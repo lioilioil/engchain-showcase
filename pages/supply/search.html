@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/supply/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>搜索 · 发现 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../css/supply-cards.css?v=202611221700">
+<link rel="stylesheet" href="../../css/state.css">
+<link rel="stylesheet" href="../../css/liquid-dock.css">
+<style>
+/* ===== 发现搜索页：搜索框 + 热词/最近/分类直达 + 实时结果 ===== */
+.search-head { display: flex; align-items: center; gap: 6px; }
+.s-back {
+  flex: none; width: 32px; height: 32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: var(--text-2); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.s-back:active { background: var(--bg-card-2); }
+.s-back svg { width: 18px; height: 18px; stroke-width: 2; }
+
+.s-field {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px;
+  height: 38px; padding: 0 12px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--line); box-shadow: var(--shadow-xs);
+  transition: border-color .15s;
+}
+.s-field:focus-within { border-color: color-mix(in srgb, var(--primary) 48%, transparent); }
+.s-field .s-si { flex: none; width: 15px; height: 15px; color: var(--text-3); }
+.s-field input {
+  flex: 1 1 auto; min-width: 0; border: none; outline: none; background: none;
+  font-size: 13px; color: var(--text-1); font-family: inherit;
+}
+.s-field input::placeholder { color: var(--text-3); }
+.s-field input::-webkit-search-cancel-button { display: none; }
+.s-clear {
+  flex: none; width: 18px; height: 18px; border-radius: 50%; border: none; padding: 0;
+  display: none; align-items: center; justify-content: center;
+  background: var(--bg-card-2); color: var(--text-3); font-size: 11px; line-height: 1; cursor: pointer;
+}
+.s-clear.show { display: flex; }
+.s-cancel {
+  flex: none; font-size: 12.5px; color: var(--text-2); background: none; border: none;
+  padding: 8px 2px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+
+/* 范围：与发现页一级分类同一套口径 */
+.s-scope { display: flex; gap: 6px; padding: 10px 0 0; overflow-x: auto; scrollbar-width: none; }
+.s-scope::-webkit-scrollbar { display: none; }
+.s-scope .sp {
+  flex: none; display: inline-flex; align-items: center; height: 26px; padding: 0 12px;
+  border-radius: 999px; border: 1px solid var(--line); background: var(--bg-card);
+  color: var(--text-2); font-size: 11.5px; line-height: 1; cursor: pointer;
+  transition: all .15s;
+}
+.s-scope .sp.on {
+  color: var(--text-inv); font-weight: 600;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dim));
+  border-color: transparent;
+}
+
+/* ---- 默认面板 ---- */
+.s-panel { padding: 14px 16px 4px; }
+.s-sec { margin-bottom: 20px; }
+.s-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.s-sec-title { font-size: 12.5px; font-weight: 700; color: var(--text-1); }
+.s-sec-act {
+  display: inline-flex; align-items: center; gap: 4px;
+  background: none; border: none; padding: 4px 2px; cursor: pointer;
+  font-size: 11px; color: var(--text-3);
+}
+.s-sec-act svg { width: 12px; height: 12px; }
+
+.s-recent { display: flex; flex-wrap: wrap; gap: 7px; }
+.s-rc {
+  display: inline-flex; align-items: center; gap: 5px; max-width: 100%;
+  height: 28px; padding: 0 11px; border-radius: 999px;
+  background: var(--bg-card); border: 1px solid var(--line);
+  color: var(--text-2); font-size: 11.5px; cursor: pointer;
+}
+.s-rc svg { flex: none; width: 11px; height: 11px; color: var(--text-4); }
+.s-rc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.s-rc:active { transform: scale(.97); }
+
+.s-hot { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.s-hot-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 0; background: none; border: none; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.s-hot-item:active { opacity: .7; }
+.s-hot-rank {
+  flex: none; width: 14px; font-family: var(--font-num); font-size: 11.5px; font-weight: 800;
+  color: var(--text-4); text-align: left;
+}
+.s-hot-rank.is-top { color: var(--primary-dim); }
+.s-hot-name {
+  flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.s-hot-flag { flex: none; margin-left: auto; font-size: 9px; padding: 1px 4px; border-radius: 3px; background: var(--primary-soft); color: var(--primary-dim); }
+
+.s-note {
+  margin: 2px 0 6px; padding: 10px 2px 0;
+  border-top: 1px solid var(--line);
+  font-size: 10.5px; line-height: 1.7; color: var(--text-4);
+}
+
+.s-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.s-cat {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  height: 64px; border-radius: 10px; text-decoration: none;
+  background: var(--bg-card); border: 1px solid var(--line);
+  transition: transform .12s;
+}
+.s-cat:active { transform: scale(.97); }
+.s-cat svg { width: 17px; height: 17px; color: var(--primary-dim); }
+.s-cat span { font-size: 11px; color: var(--text-2); }
+
+/* ---- 结果 ---- */
+.s-res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 16px 9px; }
+.s-res-count { font-size: 12px; color: var(--text-2); }
+.s-res-count b { font-family: var(--font-num); font-size: 13.5px; font-weight: 800; color: var(--text-1); }
+.s-res-hint { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+
+.s-more { margin: 12px 16px 0; }
+.s-more button {
+  width: 100%; height: 40px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--line); background: var(--bg-card);
+  color: var(--text-2); font-size: 12px; cursor: pointer;
+}
+.s-more button:active { background: var(--bg-card-2); }
+.s-more button svg { width: 12px; height: 12px; }
+.s-more-tip { margin-top: 8px; text-align: center; font-size: 10.5px; color: var(--text-4); }
+
+/* 搜索页不显示列表页的每日额度/工具条占位 */
+.ec-quota, .ec-tools { display: none; }
+/* 滚动区顶部柔化：结果列表划过搜索头下沿时渐隐，避免硬切 */
+.page-header { position: relative; z-index: 1; }
+.page-header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+  pointer-events: none;
+}
+</style>
+</head>
+<body data-tab="discover">
+<div class="phone">
+  <div class="page-header" style="padding-top:10px;">
+    <div class="search-head">
+      <button type="button" class="s-back" id="s-back" aria-label="返回">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="s-field">
+        <svg class="s-si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="s-q" type="search" placeholder="搜索材料、设备、劳务、资质、人才" autocomplete="off" enterkeyhint="search" aria-label="搜索发现">
+        <button type="button" class="s-clear" id="s-clear" aria-label="清空">×</button>
+      </div>
+      <button type="button" class="s-cancel" id="s-cancel">取消</button>
+    </div>
+    <!-- 搜索范围：与发现页一级分类一致，默认继承来源 tab -->
+    <div class="s-scope" id="s-scope">
+      <span class="sp on" data-t="all">全部</span>
+      <span class="sp" data-t="resource">资源</span>
+      <span class="sp" data-t="biz">供需</span>
+      <span class="sp" data-t="service">服务</span>
+    </div>
+  </div>
+
+  <div class="scroll no-pad" style="padding-top:6px;padding-bottom:118px;">
+    <!-- 默认面板：最近搜索 / 热门搜索 / 分类直达 -->
+    <div class="s-panel" id="s-panel">
+      <div class="s-sec" id="s-recent-sec" style="display:none;">
+        <div class="s-sec-head">
+          <span class="s-sec-title">最近搜索</span>
+          <button type="button" class="s-sec-act" id="s-history-clear">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>
+            清空
+          </button>
+        </div>
+        <div class="s-recent" id="s-recent"></div>
+      </div>
+
+      <div class="s-sec">
+        <div class="s-sec-head"><span class="s-sec-title">热门搜索</span><span class="s-sec-act" style="cursor:default;">本周工程链热搜</span></div>
+        <div class="s-hot" id="s-hot"></div>
+      </div>
+
+      <div class="s-sec">
+        <div class="s-sec-head"><span class="s-sec-title">分类直达</span></div>
+        <div class="s-cats" id="s-cats"></div>
+      </div>
+
+      <div class="s-note">支持标题、品类、城市、企业、标签等全字段匹配；命中结果可直接进详情，也可去发现页用分类与筛选继续缩小范围。</div>
+    </div>
+
+    <!-- 结果区 -->
+    <div id="s-res" style="display:none;">
+      <div class="s-res-head">
+        <span class="s-res-count" id="s-res-count"></span>
+        <span class="s-res-hint" id="s-res-hint"></span>
+      </div>
+      <div id="list"></div>
+      <div class="s-more" id="s-more">
+        <button type="button" id="s-more-btn">查看全部结果，去发现页筛选</button>
+        <div class="s-more-tip">可按分类、地区、预算、认证继续缩小范围</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script>
+(function () {
+  window.__ROOT__ = '../../';
+  var params = new URLSearchParams(location.search);
+  var scope = params.get('type') || 'all';
+  if (['all', 'resource', 'biz', 'service'].indexOf(scope) < 0) scope = 'all';
+  var kw = (params.get('q') || '').trim();
+  var HIST_KEY = 'engchain-search-history';
+  var LIST_PAGE = 'list.html';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function norm(s) { return String(s == null ? '' : s).replace(/[\s\u3000]+/g, ' ').trim(); }
+  function go(url) { location.href = url; }
+
+  /* ================= 数据：与发现页同一套口径 ================= */
+  var BIZ_MAP = { '材料':'material','设备':'equipment','劳务':'labor','运输':'transport','服务商':'agency','资质招商':'franchise','建企买卖':'trade','招聘':'personnel','求职':'talent' };
+  function bizOf(s) {
+    if (window.DataBus && DataBus.resolveType) {
+      var m = DataBus.resolveType(s);
+      if (m && m.bizKey) return m.bizKey;
+    }
+    return s.bizKey || BIZ_MAP[s.cat] || '';
+  }
+  function varyMatch(x) {
+    if (typeof x.match === 'number' && x.match > 0) return x.match;
+    var h = 0, s = String(x.id || x.title || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return 62 + (h % 35);
+  }
+  function normItem(x) {
+    var isUser = (x.source === 'user_publish' || x.source === 'migrated_publish');
+    var meta = (window.DataBus && DataBus.resolveType) ? DataBus.resolveType(x) : null;
+    return Object.assign({}, x, {
+      id: x.id,
+      role: x.role || x.dir || x.type || (meta ? meta.role : ''),
+      detailLevel: x.detailLevel || (meta ? meta.detailLevel : ''),
+      typeKey: x.typeKey || x.pubType || (meta ? meta.typeKey : '') || '',
+      match: typeof x.match === 'number' ? x.match : (isUser ? 55 : varyMatch(x)),
+      verified: x.verified !== undefined ? x.verified : !isUser
+    });
+  }
+  function currentSelf() {
+    try {
+      if (window.DataBus && DataBus.current) {
+        var u = DataBus.current();
+        if (u) return { id: u.id || '', account: u.account || '', name: u.name || '', mobile: u.mobile || u.phone || '' };
+      }
+      var st = JSON.parse(localStorage.getItem('engchain-state') || '{}');
+      return { id: '', account: st.account || '', name: st.user || st.name || '', mobile: st.mobile || '' };
+    } catch (e) { return { id: '', account: '', name: '', mobile: '' }; }
+  }
+  function isSelfPending(x, me) {
+    if (x.status !== 'pending_review' || !me) return false;
+    var cand = [x.publisher, x.publisherId, x.owner].map(String);
+    var selfVals = [me.id, me.account, me.name, me.mobile].filter(Boolean).map(String);
+    return cand.some(function (c) { return c && selfVals.indexOf(c) >= 0; });
+  }
+  function allItems() {
+    var out = [], me = currentSelf();
+    try {
+      (window.DataBus && DataBus.getListing ? DataBus.getListing({ scope: 'mine', includePending: true }) : []).forEach(function (x) {
+        if (!x) return;
+        if (x.status === 'pending_review' && !isSelfPending(x, me)) return;
+        out.push(normItem(x));
+      });
+    } catch (e) {}
+    return out;
+  }
+  function inScope(s, sc) {
+    var b = bizOf(s);
+    if (sc === 'resource') return ['franchise', 'trade', 'personnel', 'talent'].indexOf(b) >= 0;
+    if (sc === 'biz') return ['material', 'labor', 'equipment', 'transport'].indexOf(b) >= 0;
+    if (sc === 'service') return b === 'agency';
+    return true;
+  }
+  function scoreOf(s, q) {
+    var t = String(s.title || s.name || '').toLowerCase(), sc = 0;
+    if (t === q) sc += 12;
+    else if (t.indexOf(q) === 0) sc += 8;
+    else if (t.indexOf(q) >= 0) sc += 5;
+    var hay = (String(s.cat || '') + ' ' + String(s.sub || s.subCate || '') + ' ' + ((s.tags || []).join(' ')).toLowerCase());
+    if (hay.indexOf(q) >= 0) sc += 3;
+    if (String(s.city || '').toLowerCase().indexOf(q) >= 0) sc += 2;
+    if (s.verified) sc += 1;
+    return sc;
+  }
+  function searchList(q, sc) {
+    var qq = String(q || '').toLowerCase();
+    if (!qq) return [];
+    return allItems().filter(function (s) {
+      if (!inScope(s, sc)) return false;
+      return window.ECSearch ? ECSearch.match(s, qq) : (JSON.stringify(s).toLowerCase().indexOf(qq) >= 0);
+    }).map(function (s) {
+      s._sc = scoreOf(s, qq);
+      return s;
+    }).sort(function (a, b) {
+      if (b._sc !== a._sc) return b._sc - a._sc;
+      return (b.ts || 0) - (a.ts || 0);
+    });
+  }
+
+  /* ================= 常量：热词 / 分类直达 ================= */
+  var HOT = [
+    ['商品混凝土', 1], ['盘扣脚手架', 0], ['挖机租赁', 0], ['土方车队', 1],
+    ['模板木方', 0], ['劳务班组', 0], ['资质代办', 0], ['一级建造师', 1]
+  ];
+  var CATS = [
+    { label: '材料', icon: 'box', href: 'list.html?type=biz&cat=material' },
+    { label: '设备', icon: 'tool', href: 'list.html?type=biz&cat=equipment' },
+    { label: '劳务', icon: 'users', href: 'list.html?type=biz&cat=labor' },
+    { label: '运输', icon: 'truck', href: 'list.html?type=biz&cat=transport' },
+    { label: '企业服务', icon: 'headset', href: 'list.html?type=service' },
+    { label: '资质招商', icon: 'badge', href: 'list.html?type=resource&cat=franchise' },
+    { label: '建企买卖', icon: 'briefcase', href: 'list.html?type=resource&cat=trade' },
+    { label: '企业招聘', icon: 'recruit', href: 'list.html?type=resource&cat=personnel' },
+    { label: '人才求职', icon: 'user', href: 'list.html?type=resource&cat=talent' }
+  ];
+  var SCOPE_LABEL = { all: '全部品类', resource: '资源', biz: '供需', service: '服务' };
+
+  /* ================= DOM ================= */
+  var input = document.getElementById('s-q');
+  var clearBtn = document.getElementById('s-clear');
+  var panel = document.getElementById('s-panel');
+  var resWrap = document.getElementById('s-res');
+  var listEl = document.getElementById('list');
+  var resCount = document.getElementById('s-res-count');
+  var resHint = document.getElementById('s-res-hint');
+  var moreWrap = document.getElementById('s-more');
+  var moreBtn = document.getElementById('s-more-btn');
+  var scopeBar = document.getElementById('s-scope');
+
+  /* ---- 最近搜索（本地 UI 记忆，不写业务数据层） ---- */
+  function readHist() {
+    try {
+      var a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+      return Array.isArray(a) ? a.filter(Boolean).slice(0, 8) : [];
+    } catch (e) { return []; }
+  }
+  function writeHist(a) {
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(a.slice(0, 8))); } catch (e) {}
+  }
+  function remember(q) {
+    if (!q) return;
+    var a = readHist().filter(function (x) { return x !== q; });
+    a.unshift(q);
+    writeHist(a);
+    renderHist();
+  }
+  function renderHist() {
+    var sec = document.getElementById('s-recent-sec');
+    var box = document.getElementById('s-recent');
+    var a = readHist();
+    if (!a.length) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    box.innerHTML = a.map(function (q) {
+      return '<button type="button" class="s-rc" data-q="' + esc(q) + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>' +
+        '<span>' + esc(q) + '</span></button>';
+    }).join('');
+  }
+  document.getElementById('s-history-clear').addEventListener('click', function () {
+    writeHist([]);
+    renderHist();
+  });
+
+  /* ---- 热门搜索 ---- */
+  document.getElementById('s-hot').innerHTML = HOT.map(function (h, i) {
+    return '<button type="button" class="s-hot-item" data-q="' + esc(h[0]) + '">' +
+      '<span class="s-hot-rank' + (i < 3 ? ' is-top' : '') + '">' + (i + 1) + '</span>' +
+      '<span class="s-hot-name">' + esc(h[0]) + '</span>' +
+      (h[1] ? '<span class="s-hot-flag">热</span>' : '') +
+      '</button>';
+  }).join('');
+
+  /* ---- 分类直达 ---- */
+  document.getElementById('s-cats').innerHTML = CATS.map(function (c) {
+    return '<a class="s-cat" href="' + c.href + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + c.icon + '"/></svg>' +
+      '<span>' + esc(c.label) + '</span></a>';
+  }).join('');
+
+  /* ---- 点击热词 / 历史 ---- */
+  function bindChips(sel) {
+    document.querySelectorAll(sel).forEach(function (el) {
+      el.addEventListener('click', function () {
+        input.value = el.getAttribute('data-q') || '';
+        commit(true);
+      });
+    });
+  }
+  bindChips('#s-hot .s-hot-item');
+  bindChips('#s-recent .s-rc');
+
+  /* ---- 搜索范围 ---- */
+  scopeBar.addEventListener('click', function (e) {
+    var chip = e.target && e.target.closest ? e.target.closest('.sp') : null;
+    if (!chip) return;
+    scope = chip.getAttribute('data-t');
+    paintScope();
+    if (norm(input.value)) commit(true); else syncUrl();
+  });
+  function paintScope() {
+    scopeBar.querySelectorAll('.sp').forEach(function (el) {
+      el.classList.toggle('on', el.getAttribute('data-t') === scope);
+    });
+  }
+
+  function syncUrl() {
+    try {
+      var u = new URL(location.href);
+      var q = norm(input.value);
+      if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
+      if (scope && scope !== 'all') u.searchParams.set('type', scope); else u.searchParams.delete('type');
+      history.replaceState(null, '', u.pathname + (u.search || ''));
+    } catch (e) {}
+  }
+
+  /* ---- 结果渲染 ---- */
+  function showPanel() {
+    panel.style.display = '';
+    resWrap.style.display = 'none';
+  }
+  function renderResults(q) {
+    var list = searchList(q, scope);
+    panel.style.display = 'none';
+    resWrap.style.display = '';
+    resCount.innerHTML = '找到 <b>' + list.length + '</b> 条相关供需';
+    resHint.textContent = '范围：' + (SCOPE_LABEL[scope] || '全部品类');
+
+    if (!list.length) {
+      listEl.innerHTML = '<div class="empty-state">' +
+        '<div class="e-icon"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></div>' +
+        '<div class="e-title">没有找到「' + esc(q) + '」</div>' +
+        '<div class="e-desc">换个说法试试，或直接进入对应分类浏览</div>' +
+        '</div>';
+      moreWrap.style.display = 'none';
+      return;
+    }
+    listEl.innerHTML = window.Cards.renderHome(list.slice(0, 30));
+    moreWrap.style.display = '';
+    var all = list.length;
+    moreBtn.innerHTML = '查看全部 <b style="font-family:var(--font-num);color:var(--text-1);margin:0 3px;">' + all + '</b> 条结果，去发现页筛选' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+  }
+
+  function commit(save) {
+    var q = norm(input.value);
+    toggleClear();
+    syncUrl();
+    if (!q) { showPanel(); return; }
+    if (save) remember(q);
+    renderResults(q);
+  }
+  function toggleClear() { clearBtn.classList.toggle('show', !!norm(input.value)); }
+
+  var timer = null;
+  input.addEventListener('input', function () {
+    toggleClear();
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(function () { commit(false); }, 200);
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); if (timer) clearTimeout(timer); commit(true); input.blur(); }
+    else if (e.key === 'Escape') { input.value = ''; commit(false); }
+  });
+  clearBtn.addEventListener('click', function (e) {
+    e.preventDefault();
+    input.value = '';
+    commit(false);
+    input.focus();
+  });
+
+  /* ---- 去发现页看全部 ---- */
+  moreBtn.addEventListener('click', function () {
+    var q = norm(input.value);
+    var u = LIST_PAGE + '?q=' + encodeURIComponent(q);
+    if (scope && scope !== 'all') u += '&type=' + encodeURIComponent(scope);
+    go(u);
+  });
+
+  /* ---- 返回 / 取消 ---- */
+  function back() {
+    if (history.length > 1) history.back();
+    else go('list.html');
+  }
+  document.getElementById('s-back').addEventListener('click', back);
+  document.getElementById('s-cancel').addEventListener('click', back);
+
+  /* ---- 初始化 ---- */
+  paintScope();
+  renderHist();
+  if (kw) {
+    input.value = kw;
+    toggleClear();
+    renderResults(kw);
+  } else {
+    showPanel();
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 60);
+  }
+  paintScope();
+})();
+</script>
+</body>
+</html>

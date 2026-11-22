@@ -21,9 +21,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>发现 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/supply-list.css">
+<link rel="stylesheet" href="../../css/supply-cards.css?v=202611221700">
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/liquid-dock.css">
 <style>
@@ -67,39 +68,86 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .fs-tag.selected { border-color: var(--primary); color: var(--primary-dim); background: var(--primary-soft); font-weight: 600; }
 .fs-tag.disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
+/* 顶栏右上角搜索入口（原「页内搜索行」收回为图标，点击进发现搜索页） */
+.tb-ic {
+  position: relative; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-1); background: var(--glass-bg); border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-xs); -webkit-tap-highlight-color: transparent;
+}
+.tb-ic::after { content: ''; position: absolute; inset: -5px; } /* 触控热区补到 44px */
+.tb-ic svg { width: 17px; height: 17px; stroke-width: 1.8; }
+.tb-ic:active { transform: scale(.94); }
+
+/* 发现页工具条：条数 + 今日额度 + 刷新 / 筛选 / 排序（常驻页头，筛选不再随列表滚走） */
+/* 滚动区顶部柔化：卡片划过工具条下沿时做 12px 渐隐，避免生硬切断 */
+.page-header { position: relative; z-index: 1; }
+.page-header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -12px; height: 12px;
+  background: linear-gradient(to bottom, var(--bg), transparent);
+  pointer-events: none;
+}
+
+.ec-tools { display: flex; align-items: center; gap: 8px; padding: 6px 16px 0; min-width: 0; }
+.ec-tools .et-count { font-size: 12px; color: var(--text-2); white-space: nowrap; flex: none; }
+.ec-tools .et-count b { font-family: var(--font-num); font-size: 13px; font-weight: 800; color: var(--text-1); }
+.ec-tools .et-quota {
+  flex: 1 1 auto; min-width: 0; font-size: 10.5px; color: var(--text-3);
+  padding-left: 8px; border-left: 1px solid var(--line);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ec-tools .et-quota b { color: var(--primary-dim); font-weight: 700; }
+.ec-tools .et-right { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+.ec-tool {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  height: 27px; padding: 0 10px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2);
+  font-size: 11.5px; font-weight: 500; line-height: 1; cursor: pointer; white-space: nowrap;
+  -webkit-tap-highlight-color: transparent; transition: color .15s, border-color .15s, background .15s;
+}
+.ec-tool::after { content: ''; position: absolute; inset: -8px -3px; } /* 热区 ≈43px，视觉仍紧凑 */
+.ec-tool:active { transform: scale(.96); }
+.ec-tool svg { width: 13px; height: 13px; flex: none; }
+.ec-tool.is-on {
+  color: var(--primary-dim);
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  background: var(--primary-soft);
+  font-weight: 600;
+}
+.ec-tool .cnt {
+  min-width: 14px; height: 14px; padding: 0 4px; border-radius: 7px;
+  background: var(--primary-dim); color: var(--text-inv);
+  font-size: 9px; line-height: 14px; text-align: center; font-family: var(--font-num);
+}
+.ec-refresh { width: 27px; padding: 0; }
+.ec-refresh.loading svg { animation: ptr-spin .8s linear infinite; }
+.ec-sort-wrap { position: relative; }
+
+/* 关键词深链（?q=）：一条可清除的窄条，不再占用搜索框高度 */
+.ec-kwchip { display: none; align-items: center; gap: 8px; margin: 6px 16px 0; padding: 5px 10px; border-radius: 8px; background: var(--bg-card-2); font-size: 11px; color: var(--text-2); }
+.ec-kwchip.show { display: flex; }
+.ec-kwchip b { color: var(--primary-dim); font-weight: 700; }
+.ec-kwchip button { margin-left: auto; background: none; border: none; color: var(--text-3); font-size: 11px; cursor: pointer; padding: 2px 0; }
+
 /* 页内覆写：同城标签/查看详情链接的浅金 --primary 改 --primary-dim（共享模板内联注入，此处覆盖，不改共享/js） */
 #list a.job-card span[style*="color:var(--primary)"],
 #list a.job-card > div[style*="color:var(--primary)"] { color: var(--primary-dim) !important; }
 
-/* 卡片布局调整（本页作用域）：企业简称右移 meta 行右侧；价格/交易城市移入底部 CTA 行；删除联系方式提示 */
-#list .job-card .jc-meta { justify-content: space-between; }
-#list .job-card .jc-meta .jc-company {
-  flex: none; min-width: 0; margin-left: auto; padding-left: 8px;
-  display: inline-flex; align-items: center; gap: 4px;
-  font-size: 11px; color: var(--text-3);
-}
-#list .job-card .jc-meta .jc-company svg { width: 11px; height: 11px; flex: none; }
-/* 底部行：价格(+补充信息如「100%转让」)与地域标签左聚，查看详情靠右 */
-#list .job-card .sc-card-foot { justify-content: flex-start; gap: 8px; }
-#list .job-card .sc-card-foot .jc-price {
-  font-family: var(--font-num); font-size: 15px; font-weight: 700; color: var(--text-1);
-  white-space: nowrap; display: inline-flex; align-items: baseline; gap: 2px;
-}
-#list .job-card .sc-card-foot .jc-price .unit { font-size: 10px; color: var(--text-3); font-weight: 400; margin-left: 2px; }
-#list .job-card .sc-card-foot .sc-geo { margin: 0; flex: none; }
-/* margin-left:auto 覆盖共享的负左外边距，其余 -10px/-6px 热区扩展保留 */
-#list .job-card .sc-card-foot .sc-foot-cta { margin-left: auto; }
-#list .sc-foot-row:empty { display: none; }
+/* 卡片骨架已切到首页 V3 信息卡（见 css/supply-cards.css），
+   原先针对旧 job-card（拇指图/底栏 CTA）的覆写规则随之不再需要。 */
 </style>
 </head>
 <body data-tab="discover">
 <div class="phone">
   <div class="page-header" style="padding-top:10px;">
-    <div class="topbar" style="margin-bottom:12px;">
+    <div class="topbar" style="margin-bottom:8px;">
       <div class="topbar-left"><div class="app-eyebrow">ENGCHAIN</div></div>
       <div class="topbar-title">发现</div>
       <div class="topbar-right">
-        <a href="../search/index.html?v=global" class="icon-btn" title="搜索" aria-label="搜索"><svg class="ic"><use href="#i-search"/></svg></a>
+        <!-- 搜索入口收回右上角图标：点击进入「发现搜索页」（热词 / 最近搜索 / 分类直达 + 实时结果） -->
+        <a id="tb-search" class="tb-ic" href="search.html" aria-label="搜索发现" title="搜索">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
+        </a>
       </div>
     </div>
     <!-- 一级分类：全部 / 资源 / 供需 / 服务（供需方向在筛选弹窗中选择） -->
@@ -108,19 +156,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="seg-item" data-t="resource">资源</div>
       <div class="seg-item" data-t="biz">供需</div>
       <div class="seg-item" data-t="service">服务</div>
-      <div class="seg-item" data-t="industry" style="color:var(--primary-dim);">行业咨询</div>
     </div>
     <!-- 二级分类：资源/供需/服务 各自的分项（全部+子类） -->
     <div class="discover-sub" id="discover-sub" style="display:none;"></div>
-  </div>
-
-  <div class="scroll no-pad" style="padding-top:8px;padding-bottom:100px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 16px;position:relative;">
-      <span class="text-2 fs-12" id="count"></span>
-      <div style="display:flex;align-items:center;gap:14px;">
-        <button id="filter-btn" style="color:var(--text-2);font-size:12px;display:flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;">筛选 <span id="filter-cnt" style="display:none;min-width:16px;height:16px;border-radius:8px;background:var(--primary);color:var(--text-inv);font-size:10px;line-height:16px;text-align:center;padding:0 4px;">0</span></button>
-        <div style="position:relative;">
-          <button id="sort-btn" style="color:var(--text-2);font-size:12px;display:flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer;">排序 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:11px;height:11px;"><path d="m6 9 6 6 6-6"/></svg></button>
+    <!-- 工具条：条数 + 今日额度 + 刷新 / 筛选 / 排序（筛选入口常驻页头，不随列表滚走） -->
+    <div class="ec-tools">
+      <span class="et-count" id="count">共 0 条</span>
+      <!-- [FEAT 9.2-4] 每日免费浏览额度：收为工具条内一行小字，不再单独占一条横幅 -->
+      <span class="et-quota" title="今日免费浏览摘要剩余条数 · 查看详情自动扣减">今日剩余 <b id="dq-remain">–</b> 条</span>
+      <div class="et-right">
+        <button type="button" id="ptr-bar" class="ec-tool ec-refresh" aria-label="刷新列表" title="刷新列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button id="filter-btn" class="ec-tool" aria-label="筛选">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8.4V19l-4 1.6v-7.2z"/></svg>
+          筛选<span class="cnt" id="filter-cnt" style="display:none;">0</span>
+        </button>
+        <div class="ec-sort-wrap">
+          <button id="sort-btn" class="ec-tool" aria-label="排序">排序
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <div class="sort-popover" id="sort-popover" style="display:none;">
             <button class="sort-opt active" data-sort="smart">综合排序</button>
             <button class="sort-opt" data-sort="newest">最新</button>
@@ -130,16 +185,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         </div>
       </div>
     </div>
-    <!-- [FEAT 9.2-4] 每日免费浏览额度提示 -->
-    <div id="dq-banner" style="margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--bg-card);border:1px solid var(--line);font-size:12px;color:var(--text-2);display:flex;align-items:center;gap:6px;">
-      <svg class="ic" style="width:14px;height:14px;color:var(--primary-dim);"><use href="#i-eye"/></svg>
-      今日免费浏览摘要剩余 <b id="dq-remain" style="color:var(--primary-dim);">–</b> 条 · 查看详情自动扣减
+    <!-- 关键词深链（?q=，来自发现搜索页「查看全部」）：一条可清除的窄条 -->
+    <div class="ec-kwchip" id="d-kw">
+      <span>搜索「<b id="d-kw-text"></b>」</span>
+      <button type="button" id="d-kw-clear">清除</button>
     </div>
+  </div>
+
+  <div class="scroll no-pad" style="padding-top:8px;padding-bottom:118px;">
     <!-- [S0 §2.2] 首屏加载骨架；数据到达后由 render() 替换为真实列表 -->
-    <button type="button" id="ptr-bar" class="ptr-bar" aria-label="刷新列表">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-      <span>下拉刷新 · 点击立即刷新（有新供需即时更新）</span>
-    </button>
     <div id="list">
       <div class="sk-list" aria-label="加载中">
         <div class="sk-card"><div class="sk-line w45"></div><div class="sk-line w95"></div><div class="sk-line w70"></div></div>
@@ -166,16 +220,60 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js?v=20261102wb1"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <script src="../../js/ranking.js"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
   var params = new URLSearchParams(location.search);
   var type = params.get('type') || 'all';
+
+  /* ---- 搜索词只从 URL 深链进入（发现搜索页「查看全部」/ 详情页相关推荐）；本页不再内嵌搜索框 ---- */
+  var searchKw = (params.get('q') || (window.ECSearch ? ECSearch.query() : '')).trim();
+  function paintSearchState() {
+    var box = document.getElementById('d-kw');
+    var txt = document.getElementById('d-kw-text');
+    if (box) box.classList.toggle('show', !!searchKw);
+    if (txt) txt.textContent = searchKw;
+    var kwClear = document.getElementById('d-kw-clear');
+    if (kwClear && !kwClear.dataset.bound) {
+      kwClear.dataset.bound = '1';
+      kwClear.addEventListener('click', clearSearch);
+    }
+  }
+  function escKw(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function clearSearch() {
+    searchKw = '';
+    try {
+      var u = new URL(location.href);
+      u.searchParams.delete('q');
+      history.replaceState(null, '', u.pathname + (u.search || ''));
+    } catch (e) {}
+    paintSearchState();
+    render();
+  }
+  window.clearDiscoverSearch = clearSearch;
+
+  /* ---- 地址栏与页内状态保持一致（<base> 指向目录，必须显式带文件名，否则会落到 /pages/supply/） ---- */
+  function setUrl() {
+    var u = 'list.html?type=' + type;
+    if (searchKw) u += '&q=' + encodeURIComponent(searchKw);
+    try { history.replaceState({}, '', u); } catch (e) {}
+  }
+
+  /* ---- 右上角搜索入口：带着当前一级分类进发现搜索页，搜索范围与所在 tab 一致 ---- */
+  function syncSearchEntry() {
+    var a = document.getElementById('tb-search');
+    if (!a) return;
+    a.href = 'search.html' + (type && type !== 'all' ? '?type=' + encodeURIComponent(type) : '');
+  }
 
   /* ---- 供需方向 + 资源分类 统一映射 ---- */
   var BIZ_MAP = { '材料':'material','设备':'equipment','劳务':'labor','运输':'transport','服务商':'agency','资质招商':'franchise','建企买卖':'trade','招聘':'personnel','求职':'talent' };
@@ -411,11 +509,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   });
   segs.forEach(function (el) {
     el.addEventListener('click', function () {
-      // 行业咨询直接跳转
-      if (el.dataset.t === 'industry') {
-        location.href = '../industry/index.html';
-        return;
-      }
       type = el.dataset.t;
       sub = 'all';
       setSeg();
@@ -425,7 +518,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       filterDraft = getDefaultFilter();
       updateFilterBadge();
       render();
-      history.replaceState({}, '', '?type=' + type);
+      setUrl();
+      syncSearchEntry();
     });
   });
 
@@ -538,8 +632,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (filterState.budget !== '全部') cnt++;
     if (filterState.verified !== '全部') cnt++;
     var badge = document.getElementById('filter-cnt');
+    var btn = document.getElementById('filter-btn');
     if (cnt > 0) { badge.style.display = 'inline-block'; badge.textContent = cnt; }
     else badge.style.display = 'none';
+    /* 已生效筛选：按钮整体转金色实心状态，避免「以为没筛」 */
+    if (btn) btn.classList.toggle('is-on', cnt > 0);
   }
   document.getElementById('filter-btn').addEventListener('click', openFilter);
 
@@ -562,30 +659,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     return val >= r[0] && val < r[1];
   }
 
-  /* ---- 卡片布局（本页作用域）：企业简称→meta 行右侧；价格/交易城市→底部 CTA 行；删除联系方式提示 ---- */
-  function patchSupplyCards() {
-    document.querySelectorAll('#list .job-card').forEach(function (card) {
-      var meta = card.querySelector('.jc-meta');
-      var company = card.querySelector('.jc-company');
-      var footRow = card.querySelector('.sc-foot-row');
-      var price = card.querySelector('.jc-price');
-      var geo = card.querySelector('.sc-geo');
-      var cardFoot = card.querySelector('.sc-card-foot');
-      /* 1) 企业简称 → meta 行右侧（appendChild 移动节点，原底行位置随之清空） */
-      if (meta && company) meta.appendChild(company);
-      /* 2) 价格 + 交易城市（同城/省内/跨省）→ 底部 CTA 行左侧（原「联系方式查看详情后可见」位置） */
-      if (cardFoot) {
-        var cta = cardFoot.querySelector('.sc-foot-cta');
-        if (price) cardFoot.insertBefore(price, cta);
-        if (geo) cardFoot.insertBefore(geo, cta);
-        /* 3) 删除「联系方式查看详情后可见」 */
-        var hint = cardFoot.querySelector('.sc-foot-hint');
-        if (hint) hint.parentNode.removeChild(hint);
-      }
-      /* 4) 价格与企业均移出后的空底行移除 */
-      if (footRow && !footRow.childElementCount) footRow.parentNode.removeChild(footRow);
-    });
-  }
+  /* ---- 卡片骨架已切换为首页 V3 信息卡：发布方在右上、价格在要点行右侧，无需再搬节点 ---- */
 
   /* ---- 主渲染 ---- */
   function render() {
@@ -610,6 +684,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (type === 'all' && sub !== 'all') {
       var catBiz = BIZ_MAP[sub] || sub;
       list = list.filter(function (s) { return bizOf(s) === catBiz; });
+    }
+
+    /* 关键词搜索：与一级/二级分类、筛选条件叠加，命中标题/品类/城市/企业/描述等全部文本字段 */
+    if (searchKw && window.ECSearch) {
+      list = list.filter(function (s) { return ECSearch.match(s, searchKw); });
     }
 
     /* 筛选条件（方向走 role 兜底 dir） */
@@ -689,11 +768,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 本人审核中卡置顶（绕过 Ranking hardFilter 的 pending_review 丢弃） */
     list = pendingSelf.concat(list);
 
-    document.getElementById('count').textContent = '共 ' + list.length + ' 条';
+    document.getElementById('count').innerHTML = '共 <b>' + list.length + '</b> 条';
+    var emptyTitle = searchKw ? '没有找到「' + escKw(searchKw) + '」相关的供需' : '暂无匹配';
+    var emptyDesc = searchKw ? '换个关键词试试，或清除搜索浏览全部供需' : '换个筛选条件试试吧';
+    var emptyActions = searchKw
+      ? '<div class="es-actions"><button type="button" class="btn btn-ghost es-action" onclick="window.clearDiscoverSearch()">清除搜索</button>' +
+        '<button type="button" class="btn btn-primary es-action" onclick="window.resetEmptyFilter()">重置筛选</button></div>'
+      : '<div class="es-actions"><button type="button" class="btn btn-ghost es-action" onclick="window.resetEmptyFilter()">重置筛选</button></div>';
     var html = list.length
-      ? window.Cards.render(list, 'detail.html?id=')
-      : '<div class="empty-state"><div class="e-icon"><svg class="ic"><use href="#i-folder"/></svg></div><div class="e-title">暂无匹配</div><div class="e-desc">换个筛选条件试试吧</div>' +
-        '<div class="es-actions"><button type="button" class="btn btn-ghost es-action" onclick="window.resetEmptyFilter()">重置筛选</button></div></div>';
+      ? window.Cards.renderHome(list)
+      : '<div class="empty-state"><div class="e-icon"><svg class="ic"><use href="#i-folder"/></svg></div><div class="e-title">' + emptyTitle + '</div><div class="e-desc">' + emptyDesc + '</div>' + emptyActions + '</div>';
     document.getElementById('list').innerHTML = html;
 
     /* 角标（方向/详细简要/认证/急热/审核中）已由 Cards.head 统一渲染；此处仅做置顶标签注入 */
@@ -726,8 +810,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         }
       });
     } catch (e) {}
-    /* 卡片布局（本页作用域）：企业简称→meta 行右侧；价格/交易城市→底部 CTA 行；删除联系方式提示 */
-    patchSupplyCards();
+    /* 卡片骨架（V3 信息卡）自带发布方/价格位，无需再做节点搬移 */
     } catch (e) {
       console.error('render() error:', e);
       var listEl = document.getElementById('list');
@@ -743,8 +826,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
   }
 
+  /* ---- 搜索只经由「发现搜索页」进入；本页仅保留 ?q= 深链的命中提示与清除 ---- */
+  paintSearchState();
+
   setSeg();
   renderSubs();
+  syncSearchEntry();
   render();
   window.addEventListener('engchain:supply', function () { render(); });
   window.addEventListener('storage', function (e) { if (e.key === 'engchain-supply') render(); });
