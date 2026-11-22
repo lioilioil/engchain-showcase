@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted } from 'vue'
 import ProTable from '@/components/ProTable/index.vue'
 import api from '@/api'
@@ -149,7 +149,7 @@ onMounted(loadData)
       row-key="id"
       @filter-change="onFilterChange"
       @page-change="onPageChange"
-      @action-click="({ action, row }) => action === 'punish' && openPunish(row)"
+      @action-click="({ action, row }) => ((action && action.action) || action) === 'punish' && openPunish(row)"
     >
       <template #level="{ row }">
         <el-tag size="small" :type="row.level === 'serious' ? 'danger' : 'warning'">

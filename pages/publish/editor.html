@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 })();
 </script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
-<title>发布信息 · 工程链</title><link rel="stylesheet" href="../../css/app.css"><link rel="stylesheet" href="../../css/guest-gate.css">
+<title>发布信息 · 工程链</title><link rel="stylesheet" href="../../css/app.css?v=202611221525"><link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="editor.css?v=20261016">
 <style>
 /* 参考弹窗体系 2026-11-04 增补（兜底子类空态 / 品名板层级 / 填入定位高亮）：不改 editor.css，样式内联于本页 */
@@ -20,6 +20,40 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .ref-empty { font-size:11px; color:var(--text-3); padding:10px 12px; background:var(--bg-card-2); border:1px dashed var(--line-strong, var(--line)); border-radius:10px; line-height:1.7; }
 /* refpop-name-remove：.rc-board-label / .rc-subcat-list / .rc-subcat 样式随品名参考下线移除 */
 .field-flash { outline:2px solid var(--primary-dim); outline-offset:2px; border-radius:8px; transition:outline .3s; }
+/* 子类前置闸门：类型未设置时灰显、不可输入；点击只给解释气泡 */
+.subname-control { position:relative; }
+.subname-control.is-locked .input {
+  color:var(--text-3); background:var(--bg-card-2, var(--bg-card));
+  border-color:var(--line); cursor:not-allowed; opacity:.76;
+}
+.subname-control.is-locked .input::placeholder { color:var(--text-3); opacity:1; }
+.subname-control.is-locked .pickx-combo-caret { display:none; }
+.subname-gate {
+  position:absolute; inset:0; z-index:4; width:100%; padding:0; border:0;
+  border-radius:10px; background:transparent; cursor:not-allowed;
+}
+.subname-gate:focus-visible { outline:2px solid var(--primary-dim); outline-offset:2px; }
+.subname-lock-bubble {
+  display:none; position:relative; align-items:flex-start; gap:8px;
+  margin-top:9px; padding:9px 11px; border-radius:10px;
+  border:1px solid var(--line); background:var(--bg-card-2, var(--bg-card));
+  color:var(--text-2); font-size:12px; line-height:1.55;
+  box-shadow:0 8px 22px rgba(0,0,0,.07);
+}
+.subname-lock-bubble.show { display:flex; animation:subnameBubbleIn .18s ease-out; }
+.subname-lock-bubble::before {
+  content:""; position:absolute; top:-5px; left:18px; width:8px; height:8px;
+  transform:rotate(45deg); background:inherit;
+  border-left:1px solid var(--line); border-top:1px solid var(--line);
+}
+.subname-bubble-ic {
+  flex:none; width:17px; height:17px; margin-top:1px; border-radius:50%;
+  display:inline-flex; align-items:center; justify-content:center;
+  background:var(--primary-soft); color:var(--primary-dim);
+  font-family:var(--font-num); font-size:10.5px; font-weight:800;
+}
+.subname-bubble-sub { display:block; margin-top:2px; color:var(--text-3); font-size:11px; }
+@keyframes subnameBubbleIn { from { opacity:0; transform:translateY(-3px); } to { opacity:1; transform:none; } }
 </style>
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
@@ -85,18 +119,25 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           </div>
           <div class="form-card">
             <div class="form-field">
-              <label for="f-subcat"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>子类 <span class="req">*</span></label>
-              <select class="input" id="f-subcat"><option value="">请选择子类</option></select>
-              <div class="field-error" id="err-subcat">请选择子类</div>
-              <div class="subcat-request"><a href="javascript:void(0)" id="subcat-request-link">没有合适的子类？申请新增</a></div>
+              <label for="f-subcat"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>类型 <span class="req">*</span></label>
+              <select class="input" id="f-subcat"><option value="">请选择类型</option></select>
+              <div class="field-error" id="err-subcat">请选择类型</div>
+              <div class="subcat-request"><a href="javascript:void(0)" id="subcat-request-link">没有合适的类型？申请新增</a></div>
               <div class="pending-chips" id="pending-subcat-chips"></div>
             </div>
             <div class="form-field">
-              <label for="f-subname"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>品名 <span class="req">*</span></label>
-              <input class="input" id="f-subname" maxlength="30" placeholder="选择或输入品名，如 C30商品混凝土" autocomplete="off">
+              <label for="f-subname"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>子类 <span class="req">*</span></label>
+              <div class="subname-control is-locked" id="subname-control">
+                <input class="input" id="f-subname" maxlength="30" placeholder="请先选择类型" autocomplete="off" disabled aria-describedby="subname-lock-bubble">
+                <button type="button" class="subname-gate" id="subname-gate" aria-label="请先选择类型，再填写子类"></button>
+              </div>
+              <div class="subname-lock-bubble" id="subname-lock-bubble" role="status" aria-live="polite">
+                <span class="subname-bubble-ic" aria-hidden="true">!</span>
+                <span>请先选择「类型」，再填写「子类」<span class="subname-bubble-sub">选好类型后，会自动给出对应的子类建议</span></span>
+              </div>
               <div class="subname-origin" id="subname-origin"></div>
               <div class="pending-chips" id="pending-subname-chips"></div>
-              <div class="field-error" id="err-sub">请填写品名</div>
+              <div class="field-error" id="err-sub">请填写子类</div>
             </div>
             <div class="form-field">
               <label for="f-category"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>品类 <span class="req">*</span></label>
@@ -114,7 +155,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
               <div class="cat-grid" id="cat-grid"><div class="cat-cell" data-val="材料" ><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="1.5"/><path d="M3 12.5h18M8.5 7v11M15.5 7v11"/></svg></span><span class="cat-meta"><b>材料</b><small>钢筋·混凝土·管材等建材</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="设备" ><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg></span><span class="cat-meta"><b>设备</b><small>塔吊·挖机·脚手架等租赁</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="劳务" ><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.3"/><path d="M5.5 20v-1.2a6.5 6.5 0 0 1 13 0V20"/></svg></span><span class="cat-meta"><b>劳务</b><small>各工种班组·用工对接</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="运输" data-side="supply"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="13" height="9" rx="1.5"/><path d="M15.5 10.5H19l2.5 3v2.5h-6M6.5 17.5a1.8 1.8 0 1 0 0 .01M16.5 17.5a1.8 1.8 0 1 0 0 .01"/></svg></span><span class="cat-meta"><b>运输</b><small>罐车·自卸车·车队运输</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="服务商" data-side="supply" data-agency="1" data-locked="1"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12.5" rx="2"/><path d="M8.5 7.5V6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v1.5M3 12.5h18"/></svg></span><span class="cat-meta"><b>服务商</b><small>资质代办·工程担保等</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="资质招商" data-side="both"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9.2 13.3L8.2 21l3.8-2 3.8 2-1-7.7"/></svg></span><span class="cat-meta"><b>资质招商</b><small>资质加盟·分公司合作</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="建企买卖" data-side="both"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13"/><path d="M9 21v-4h6v4M9 11h.01M15 11h.01"/></svg></span><span class="cat-meta"><b>建企买卖</b><small>公司股权·资质整体转收</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="招聘" data-side="demand"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.3"/><path d="M3.5 20v-1a5.5 5.5 0 0 1 11 0v1M17 8.5v6M14 11.5h6"/></svg></span><span class="cat-meta"><b>招聘</b><small>企业发布岗位招人</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div><div class="cat-cell" data-val="求职" data-side="supply"><span class="cat-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.4 16.5a2.6 2.6 0 0 1 5.2 0M15 10h3M15 13h3"/></svg></span><span class="cat-meta"><b>求职</b><small>人才找岗位·投递简历</small></span><span class="cat-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span></div></div>
               <div class="cat-selected-hint" id="cat-selected-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><span id="cat-selected-text"></span></div>
               <div class="fee-preview" id="fee-preview"></div>
-              <div class="field-hint" id="ux3-sms-hint">发布前需完成手机号短信验证，免费/付费类型以提交页为准。</div>
+              <div class="field-hint" id="ux3-sms-hint">发布前需完成手机号短信验证。</div>
               <div class="field-hint" id="comp-tip" style="display:none;background:var(--warning-soft);color:var(--warning-ink);padding:8px 12px;border-radius:10px;line-height:1.6;margin-top:6px;">资质合作仅限项目合作 / 分公司 / 联合体模式，禁止证书挂靠、人证分离，违规信息将被下架</div>
 
             </div>
@@ -126,34 +167,56 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
             </div>
           </div>
 
-          <!-- 详细描述（必填）：信息标题位于本卡第一项 -->
+          <!-- 信息标题 + 封面图（同一卡片）：5:1 横图仅用于首页信息卡 -->
           <div class="form-card">
             <div class="form-field">
               <label for="f-title"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>信息标题 <span class="req">*</span><span class="field-count" id="count-title">0/30</span></label>
               <input class="input" id="f-title" maxlength="30" placeholder="例如：C30商品混凝土 · 成都天府新区">
               <div class="field-error" id="err-title">请填写信息标题</div>
             </div>
-            <div class="form-field">
-              <div class="card-label"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>详细描述 <span class="req">*</span><span class="field-count" id="count-desc">0/500</span></div>
-              <div class="desc-wrap">
-                <textarea class="textarea" id="f-desc" rows="5" maxlength="500" placeholder="补充本次发布的详细描述（20-500字），支持简单Markdown格式（填写要点会按品类自动提示）"></textarea>
-                <button type="button" class="desc-toggle desc-expand" id="desc-expand" aria-label="放大输入框" title="放大输入框">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            <div class="form-field cover-field">
+              <div class="cover-head">
+                <div class="cover-head-t">
+                  <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="10" rx="2"/><path d="m2 12 4-3 4 3 4-3 4 3 4-3"/><circle cx="6" cy="10" r="1"/></svg>
+                  <span>封面图</span><span class="cover-optional">选填</span>
+                </div>
+                <button type="button" class="img-add-chip" id="cover-add" aria-label="添加封面图">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  <span id="cover-add-text">添加封面图</span>
                 </button>
               </div>
-              <div class="field-hint">好的描述能提升匹配度和对接效率，建议20-500字</div>
-            </div>
-          </div>
-          <!-- 图片展示 -->
-          <div class="form-card">
-            <div class="card-label"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>图片展示</div>
-            <div class="form-card-sub">上传产品/项目图片，首图为封面，最多6张</div>
-            <div class="image-upload-grid" id="image-grid">
-              <div class="image-upload-add" id="image-add">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                <span>添加图片</span>
+              <div class="field-hint cover-hint">5:1 首页信息卡横图，建议 1800×360；留空则首页显示纯文卡</div>
+              <div class="cover-edit" id="cover-edit">
+                <div class="cover-preview" id="cover-preview" hidden>
+                  <img id="cover-img" alt="封面图预览">
+                  <button type="button" class="cover-remove" id="cover-remove" aria-label="移除封面图">×</button>
+                </div>
+                <div class="cover-pos-wrap" id="cover-pos-wrap" hidden>
+                  <span class="cover-pos-label">上下取景</span>
+                  <input type="range" id="cover-pos" min="0" max="100" value="48" aria-label="封面图上下取景">
+                  <span class="cover-pos-label" id="cover-pos-val">48%</span>
+                </div>
               </div>
+              <input type="file" id="cover-file" accept="image/*" hidden>
             </div>
+            <!-- 兼容字段：原「详细描述」下线，description 由图文内容正文自动汇总，不再作为独立入口 -->
+            <textarea id="f-desc" hidden aria-hidden="true"></textarea>
+          </div>
+
+          <!-- 图文内容（选填）：内容标题（每组 1 个）+ 内容正文或图片素材（二选一，图片可多张），可添加多组。
+               仅详细类提交页出现；详情页由 detail.js 的 contentBlocksSec 按组渲染。 -->
+          <div class="form-card" id="content-blocks-card">
+            <div class="card-label">
+              <svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>
+              图文内容 <span class="cover-optional">选填</span>
+            </div>
+            <div class="form-card-sub">把要讲清楚的内容拆成多组：每组 1 个「内容标题」+「内容正文」或至少 1 张「图片素材」（二选一即可），发布后按组顺序分区展示。</div>
+            <div class="cb-list" id="cb-list"></div>
+            <button type="button" class="cb-add" id="cb-add">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              <span id="cb-add-text">添加内容组</span>
+            </button>
+            <div class="cb-limit" id="cb-limit">已达上限（最多 5 组），删除不需要的组后可继续添加</div>
           </div>
         </div>
 
@@ -347,13 +410,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           </div>
           </div><!-- /opt-group-3 -->
 
-          <!-- 本次发布费用（成本透明） -->
+          <!-- 发布费用说明（全品类免费发布） -->
           <div class="form-card" id="fee-card">
-            <div class="card-label"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>本次发布费用</div>
+            <div class="card-label"><svg class="field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>发布费用说明</div>
             <div id="fee-rows"></div>
           </div>
 
-          <!-- 发布协议：并入“联系发布”页内容流（本次发布费用卡片下方），仅末步显示，不再随底部操作栏固定 -->
+          <!-- 发布协议：并入“联系发布”页内容流（发布费用说明卡片下方），仅末步显示，不再随底部操作栏固定 -->
           <div class="agreement-row" id="agreement-row" style="display:none;">
             <input id="agree" type="checkbox">
             <label for="agree">我已阅读并同意<a href="../agreement/user.html">《用户协议》</a>、<a href="../agreement/user.html#privacy">《隐私政策》</a>与<a href="../agreement/user.html#publish">《信息发布规范》</a>，<span class="agree-commit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>承诺信息真实有效。</span></label>
@@ -363,7 +426,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </form>
     </div>
 
-    <!-- 固定底部：仅操作栏（协议勾选已并入“联系发布”页“本次发布费用”卡片下方） -->
+    <!-- 固定底部：仅操作栏（协议勾选已并入“联系发布”页“发布费用说明”卡片下方） -->
     <div class="fixed-bottom" id="fixed-bottom">
       <div class="fixed-actionbar" id="actionbar" data-lg-cta="bar">
         <button class="btn btn-ghost btn-draft" type="button" id="btn-draft">存草稿</button>
@@ -491,6 +554,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="success-title">发布成功</div>
     <div class="success-desc" id="success-desc">您的信息已提交，平台将在1-2个工作日内完成审核，审核通过后自动上架展示。</div>
     <div class="success-time" id="success-time">预计审核时间：1-2个工作日</div>
+    <div class="success-free-note" id="success-free-note">信息发布免费，无发布费用</div>
     <div class="success-actions">
       <button class="btn btn-primary" id="success-records">查看我的发布</button>
       <button class="btn btn-ghost" id="success-channel" style="display:none;">查看同类</button>
@@ -555,7 +619,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </button>
 </div>
 
-<script src="../../js/common.js"></script><script src="../../js/publish-catalog.js"></script><script src="../../js/pickx.js"></script><script src="../../js/data.js"></script><script src="../../js/stores.js"></script><script src="../../js/publish-types.js"></script><script src="../../js/publish-type-sheet.js"></script><script src="../../js/publish-type-layouts.js"></script><script src="../../js/databus.js"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/guest-gate.js"></script><!-- M4-1 补接：本省免解锁守卫（预览复用 detail.js UnlockStore 口径） --><script src="../../js/agent-store.js"></script><script src="../../js/agent-region.js"></script><script src="../../js/privacy-guard.js"></script><script src="../../js/detail.js"></script><script src="../../js/talent-adapter.js"></script>
+<script src="../../js/common.js?v=2026112126"></script><script src="../../js/image-source-sheet.js?v=20261122"></script><script src="../../js/publish-catalog.js"></script><script src="../../js/pickx.js?v=202611221550"></script><script src="../../js/data.js?v=202611221530"></script><script src="../../js/stores.js"></script><script src="../../js/publish-types.js"></script><script src="../../js/publish-type-sheet.js"></script><script src="../../js/publish-type-layouts.js"></script><script src="../../js/databus.js?v=2026112128"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/guest-gate.js"></script><!-- M4-1 补接：本省免解锁守卫（预览复用 detail.js UnlockStore 口径） --><script src="../../js/agent-store.js"></script><script src="../../js/agent-region.js"></script><script src="../../js/privacy-guard.js"></script><script src="../../js/detail.js?v=17"></script><script src="../../js/talent-adapter.js"></script>
 <script>
 (function () {
   /* ===== 身份门控 ===== */
@@ -630,7 +694,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 动态分页模型：基础信息(1) + 交易要求(2) + N 个专业分页 + 联系发布(末步)。N 随品类变化 */
   var STEP_MODEL = { total: 3, dynCount: 0, contactStep: 3 };
   var tags = [];
-  var images = [];
+  var coverUrl = '';
+  var coverPos = 48;
   var files = [];
   var expireDays = 365;
   var citySelection = { province: '', city: '', district: '' };
@@ -1310,7 +1375,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
      与动态体系边界：专业分页必填由 FIELD_CONFIG+DYN_RULES 按品类声明，
      联系发布步必填由 validateContactStep 声明——三套各自职责，不做强行合并。 */
   var stepRequiredStatic = {
-    1: ['title', 'category', 'subcat', 'sub', 'location', 'desc'],
+    1: ['title', 'category', 'subcat', 'sub', 'location'],
     2: ['price']
   };
   function isContactStep(step) { return step === STEP_MODEL.contactStep; }
@@ -1325,10 +1390,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var reqs = stepRequiredStatic[step] || [];
     reqs.forEach(function (key) {
       var f = fields[key];
+      /* 子类依赖类型：类型未选时只提示类型，子类保持灰态，不产生「请填写子类」的误导 */
+      if (key === 'sub' && fields.subcat && !fields.subcat.value) { _markRequired(key, quiet, false); return; }
       var empty = !f || !f.value.trim();
       if (empty) errors.push(key);
       _markRequired(key, quiet, empty);
     });
+    /* 图文内容（选填）：空组忽略；已填写内容的组必须有标题，且正文 / 图片素材至少有一项 */
+    if (step === 1) {
+      var cbErr = validateContentBlocks(!!quiet);
+      if (cbErr) errors.push('__contentBlocks');
+    }
     /* FIELD-RULES P0：描述低字数引导只在失焦时提示（见 f-desc blur 监听），
        这里不做 toast，避免输入过程中高频打扰。提交时由 __ecCheckDescLen 兜底。 */
     /* 手机号格式验证（联系发布步）：3-4-4 展示带空格，校验用纯数字 */
@@ -1344,7 +1416,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   /* ============================================================
      U1 专业动态字段校验闸门（强类型结构化字段）
-     在静态三步校验通过后、费用弹层/提交前执行；任一关键字段缺失即阻止发布，
+     在静态三步校验通过后、提交前执行；任一关键字段缺失即阻止发布，
      并打开「完善专业信息」面板定位到首个缺失项。规则与详情强类型组件契约对齐。
      ============================================================ */
   function dynRowHasValue(row) {
@@ -1804,6 +1876,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         UI.toast('请先完成该手机号的短信验证', 'warn');
         return;
       }
+      if (firstKey === '__contentBlocks') {
+        var cbBad = validateContentBlocks(false);
+        if (cbBad) {
+          var cbItem = document.querySelector('.cb-item[data-idx="' + cbBad.i + '"]');
+          var cbInput = cbItem ? cbItem.querySelector(cbBad.f === 'body' ? '.cb-body' : '.cb-title') : null;
+          if (cbInput) { scrollElInContainer(cbInput, 'center'); try { cbInput.focus(); } catch (e) {} }
+          UI.toast(cbBad.msg, 'warn');
+        }
+        return;
+      }
       if (fields[firstKey]) focusField(fields[firstKey]);
       UI.toast('请完善必填信息', 'warn');
       return;
@@ -2006,7 +2088,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
               fields.subname.dispatchEvent(new Event('change', { bubbles: true }));
             }
             try { flashField('#f-subname'); } catch (e) {}
-            UI.toast('操作类型：' + pair[0] + '（品名已联动）', 'ok');
+            UI.toast('操作类型：' + pair[0] + '（子类已联动）', 'ok');
           }));
         });
       } else {
@@ -2444,26 +2526,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     });
   }
 
-  /* ===== 申请新增底部弹层（子类 / 品名共用） ===== */
+  /* ===== 申请新增底部弹层（类型 / 子类共用） ===== */
   function openPendingSheet(kind, prefill) {
     var cat = fields.category.value;
     var sub = (fields.subcat && fields.subcat.value) || '';
     var isSubcat = kind === 'subcat';
-    var title = isSubcat ? '申请新增子类' : '申请收录品名';
+    var title = isSubcat ? '申请新增类型' : '申请收录子类';
     var maxLen = isSubcat ? 12 : 30;
     var ex = isSubcat ? '如「铝合金门窗」' : '如「C30 细石商品混凝土」';
     var sh = UI.sheet();
     sh.setText(title);
-    var breadcrumb = '当前品类：' + (cat || '未选择') + (isSubcat ? '' : ' · 当前子类：' + (sub || '未选择'));
+    var breadcrumb = '当前品类：' + (cat || '未选择') + (isSubcat ? '' : ' · 当前类型：' + (sub || '未选择'));
     sh.html(
       '<div class="pd-sheet">'
       + '<div class="pd-crumb">' + UI.esc(breadcrumb) + '</div>'
-      + '<label class="pd-label">' + (isSubcat ? '子类名称' : '品名名称') + '</label>'
+      + '<label class="pd-label">' + (isSubcat ? '类型名称' : '子类名称') + '</label>'
       + '<input class="pd-input" id="pd-input" maxlength="' + maxLen + '" placeholder="' + UI.esc(ex) + '" autocomplete="off">'
       + '<div class="pd-count"><span id="pd-count-num">0</span>/' + maxLen + '</div>'
       + '<div class="pd-note">'
       + '提交后进入平台<b>审核</b>，审核通过才会永久加入词库并随 App 更新生效；'
-      + '审核期间为「待定」状态，本次发布仍需先选择现有' + (isSubcat ? '子类' : '品名') + '。'
+      + '审核期间为「待定」状态，本次发布仍需先选择现有' + (isSubcat ? '类型' : '子类') + '。'
       + '</div>'
       + '<div id="pd-success" style="display:none;"></div>'
       + '<button type="button" class="btn btn-primary btn-block pd-submit" id="pd-submit">提交申请</button>'
@@ -2480,18 +2562,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     function fail(msg) { UI.toast(msg, 'warn'); }
     sh.body().querySelector('#pd-submit').addEventListener('click', function () {
       var name = input.value.trim();
-      if (!name) { fail((isSubcat ? '子类' : '品名') + '名称不能为空'); return; }
+      if (!name) { fail((isSubcat ? '类型' : '子类') + '名称不能为空'); return; }
       if (name.length > maxLen) { fail('请控制在 ' + maxLen + ' 字以内'); return; }
       /* 与永久词表查重 */
       if (isSubcat) {
         var std = (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(cat) : [];
-        if (std.some(function (s) { return pendingNorm(s) === pendingNorm(name); })) { fail('该子类已在词库中，直接选择即可'); return; }
+        if (std.some(function (s) { return pendingNorm(s) === pendingNorm(name); })) { fail('该类型已在词库中，直接选择即可'); return; }
       } else {
         var hints = (window.EngchainCatalog && EngchainCatalog.nameHints) ? EngchainCatalog.nameHints(cat, sub) : [];
-        if (hints.some(function (h) { return pendingNorm(h) === pendingNorm(name); })) { fail('该品名已是标准品名，直接选择即可'); return; }
+        if (hints.some(function (h) { return pendingNorm(h) === pendingNorm(name); })) { fail('该子类已是标准子类，直接选择即可'); return; }
       }
       /* 与待审池查重 */
-      if (pendingExists(kind, cat, sub, name)) { fail('该' + (isSubcat ? '子类' : '品名') + '已在申请队列中，请耐心等待审核'); return; }
+      if (pendingExists(kind, cat, sub, name)) { fail('该' + (isSubcat ? '类型' : '子类') + '已在申请队列中，请耐心等待审核'); return; }
       var entry = pendingAdd({ kind: kind, cat: cat, sub: isSubcat ? '' : sub, name: name, by: (window.PV && PV._authCompany) || 'user' });
       /* 成功态：替换为审核中卡片，并清空被吸底提升走的旧提交按钮 */
       var box = sh.body().querySelector('.pd-sheet');
@@ -2545,36 +2627,75 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
   });
 
-  /* 品名标准/自定义状态行：命中当前子类标准词库 → 标准；否则自定义（可申请收录） */
+  /* 子类标准/自定义状态行：命中当前类型标准词库 → 标准；否则自定义（可申请收录） */
   function refreshSubnameOrigin() {
     var box = $('subname-origin');
     if (!box) return;
     var v = fields.sub.value.trim();
-    if (!v) { box.innerHTML = ''; return; }
     var cat = fields.category.value, sub = (fields.subcat && fields.subcat.value) || '';
-    var isStd = !!(window.EngchainCatalog && EngchainCatalog.isStandardName && sub && EngchainCatalog.isStandardName(cat, sub, v));
+    if (!v || !sub) { box.innerHTML = ''; return; }
+    var isStd = !!(window.EngchainCatalog && EngchainCatalog.isStandardName && EngchainCatalog.isStandardName(cat, sub, v));
     if (isStd) {
-      box.innerHTML = '<span class="origin-tag std"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>标准品名</span>';
+      box.innerHTML = '<span class="origin-tag std"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>标准子类</span>';
     } else {
-      box.innerHTML = '<span class="origin-tag custom">自定义品名</span>'
-        + '<a href="javascript:void(0)" class="origin-apply" id="origin-apply-btn">申请收录为标准品名</a>';
+      box.innerHTML = '<span class="origin-tag custom">自定义子类</span>'
+        + '<a href="javascript:void(0)" class="origin-apply" id="origin-apply-btn">申请收录为标准子类</a>';
       var btn = box.querySelector('#origin-apply-btn');
       if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); openPendingSheet('subname', v); });
     }
   }
-  /* 品名占位提示：未选子类 → 引导先选子类；已选子类 → 角色示例占位（updateCategoryPlaceholders 设置） */
+  /* 子类前置闸门：类型未设置时不开放输入；点击只给解释气泡 */
+  var subGateTimer = null;
+  function syncSubnameGate() {
+    if (!fields.sub) return;
+    var hasType = !!(fields.subcat && fields.subcat.value);
+    var control = $('subname-control');
+    var gate = $('subname-gate');
+    var bubble = $('subname-lock-bubble');
+    fields.sub.disabled = !hasType;
+    if (control) control.classList.toggle('is-locked', !hasType);
+    if (gate) {
+      gate.hidden = hasType;
+      gate.tabIndex = hasType ? -1 : 0;
+    }
+    if (hasType) {
+      if (bubble) bubble.classList.remove('show');
+      fields.sub.removeAttribute('aria-describedby');
+      return;
+    }
+    fields.sub.setAttribute('aria-describedby', 'subname-lock-bubble');
+    fields.sub.placeholder = '请先选择类型';
+    fields.sub.classList.remove('error');
+    var _subErr = $('err-sub'); if (_subErr) _subErr.classList.remove('show');
+    if (window.__pickx && window.__pickx.subname && window.__pickx.subname.close) window.__pickx.subname.close();
+    refreshSubnameOrigin();
+  }
+  function showSubnameGateBubble() {
+    var bubble = $('subname-lock-bubble');
+    if (!bubble) return;
+    bubble.classList.remove('show');
+    void bubble.offsetWidth;
+    bubble.classList.add('show');
+    clearTimeout(subGateTimer);
+    subGateTimer = setTimeout(function () { bubble.classList.remove('show'); }, 2800);
+  }
+  var subGate = $('subname-gate');
+  if (subGate) subGate.addEventListener('click', function () {
+    if (fields.sub && fields.sub.disabled) showSubnameGateBubble();
+  });
+  /* 类型未选时的子类占位与说明 */
   function updateSubPlaceholder() {
     if (!fields.sub) return;
     var sub = (fields.subcat && fields.subcat.value) || '';
     if (!sub) {
-      fields.sub.placeholder = '先选子类可看推荐品名，也可直接输入';
+      fields.sub.placeholder = '请先选择类型';
     }
   }
   fields.sub.addEventListener('input', function () {
     refreshSubnameOrigin();
   });
 
-  /* ===== 子类 / 品名：PickX 自绘下拉接管（词表仍来自 publish-catalog.js） =====
+  /* ===== 类型 / 子类：PickX 自绘下拉接管（词表仍来自 publish-catalog.js） =====
    * 原生 <select> / <input> 保留为 value 镜像与 focus 校验通道（组件内部写回），
    * collectData / 必填校验 / 品类联动 / 续编回填等数据链路零改动。
    * 组件在首次渲染时惰性创建，此后复用。 */
@@ -2586,7 +2707,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       window.__pickx.subcat = new PickX.Select({
         native: fields.subcat,
         host: fields.subcat.parentElement,
-        placeholder: '请选择子类',
+        placeholder: '请选择类型',
         searchThreshold: 12,
         requestLink: true,
         closeOnScroll: true,
@@ -2630,8 +2751,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           var rec = PickX.helpers.readMemory(key);
           if (rec.length) out.push({ label: '最近使用', badge: '最近', badgeCls: 'recent', standard: true, items: rec.map(function (x) { return x.name; }) });
           var std = (window.EngchainCatalog && EngchainCatalog.nameHints) ? EngchainCatalog.nameHints(cat, sub) : [];
-          if (std.length) out.push({ label: '当前子类 · 标准品名', badge: '标准', badgeCls: 'standard', standard: true, items: std });
-          /* 有输入时才聚合其他子类相近名，避免无输入时列表过长 */
+          if (std.length) out.push({ label: '当前类型 · 标准子类', badge: '标准', badgeCls: 'standard', standard: true, items: std });
+          /* 有输入时才聚合其他类型相近名，避免无输入时列表过长 */
           var q = (fields.sub.value || '').trim();
           if (q && window.EngchainCatalog && EngchainCatalog.subCats && sub) {
             var others = [];
@@ -2639,7 +2760,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
               if (s2 === sub) return;
               EngchainCatalog.nameHints(cat, s2).forEach(function (h) { if (others.indexOf(h) === -1) others.push(h); });
             });
-            if (others.length) out.push({ label: '其他子类 · 相近品名', badge: '相近', badgeCls: 'similar', standard: false, items: others });
+            if (others.length) out.push({ label: '其他类型 · 相近子类', badge: '相近', badgeCls: 'similar', standard: false, items: others });
           }
           return out;
         },
@@ -2659,7 +2780,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var cats = (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(fields.category.value) : [];
     sel.innerHTML = '';
     var opt0 = document.createElement('option');
-    opt0.value = ''; opt0.textContent = '请选择子类';
+    opt0.value = ''; opt0.textContent = '请选择类型';
     sel.appendChild(opt0);
     cats.forEach(function (s) {
       var o = document.createElement('option');
@@ -2714,9 +2835,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var cfg = categoryConfig[cat] || categoryConfig['材料'];
     /* 子类受控词表渲染 + 品名联想库刷新（按品类与子类联动） */
     renderSubcatOptions();
-    /* 品名输入框提示按供需角色区分（如 建企买卖供应=转让语境、需求=收购语境） */
-    fields.sub.placeholder = '选择或输入品名，如 ' + ((role === 'supply' && cfg.subSupply) ? cfg.subSupply : cfg.sub).replace(/^例如：/, '').split(' / ')[0];
+    /* 子类输入框提示：优先取当前类型的第一条标准子类，避免类型与示例错配 */
+    var _subHints = (window.EngchainCatalog && EngchainCatalog.nameHints && fields.subcat.value)
+      ? (EngchainCatalog.nameHints(cat, fields.subcat.value) || []) : [];
+    fields.sub.placeholder = _subHints.length ? '选择或输入子类，如 ' + _subHints[0] : '选择或输入子类';
     updateSubPlaceholder();
+    syncSubnameGate();
     fields.spec.placeholder = (role === 'supply' && cfg.specSupply) ? cfg.specSupply : cfg.spec;
     fields.qual.placeholder = cfg.qual;
     // 更新推荐标签
@@ -2815,95 +2939,47 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (fields.qty) fields.qty.placeholder = _isDemand ? (cfg.qtyDemand || fields.qty.placeholder) : (cfg.qtySupply || fields.qty.placeholder);
     /* 建企买卖（收购/转让）货物交易卡已整卡隐藏，标的要素统一走专业信息页，此处不再做轻字段语义置换 */
   }
-  /* 本次发布费用：成本透明 */
+  /* 发布费用说明：全品类免费发布，统一渲染免费徽章 + 中性说明（无额度条数、无积分单价） */
   function renderFeeCard() {
     var box = $('fee-rows');
     if (!box) return;
     var card = $('fee-card');
-    var cat = fields.category.value;
-    var biz = (window.MOCK && MOCK.business && MOCK.business.credits) || {};
-    var items = [];
-    function row(k, v, note) {
-      items.push({ k: k, v: v, note: note || '' });
-    }
-    if (cat === '招聘' && role === 'demand') {
-      var freeTotal = (biz && biz.freeQuota && biz.freeQuota.monthly) || 5;
-      var used = (window.CreditStore && CreditStore.freeUsed) ? CreditStore.freeUsed() : 0;
-      var left = Math.max(0, freeTotal - used);
-      var cost = (biz && biz.consume && (biz.consume.talent || biz.consume.material)) || 98;
-      row('发布费用', left > 0 ? '免费（本月剩余 ' + left + ' 条）' : cost + ' 积分/条', left > 0 ? '免费额度每月 ' + freeTotal + ' 条' : '本月免费额度已用完');
-    } else if (cat === '求职') {
-      row('发布费用', '免费', '求职信息永久免费发布');
-    } else if (cat === '资质招商') {
-      row('发布费用', '免费', '招商合作需求免费发布，对接后按规则解锁联系');
-    } else {
-      row('发布费用', '免费', '当前品类免费发布，无额外费用');
-    }
-    /* 单行场景：徽章上移标题行、说明转副文本，避免单行内容撑高整卡（视觉对齐） */
     var oldBadge = card.querySelector('.fee-badge');
     if (oldBadge) oldBadge.remove();
     var oldNote = card.querySelector('.fee-note');
     if (oldNote) oldNote.remove();
-    if (items.length === 1) {
-      var it = items[0];
-      box.innerHTML = '';
-      var isFree = /^免费/.test(it.v);
-      var label = card.querySelector('.card-label');
-      var badge = document.createElement('span');
-      badge.className = 'fee-badge ' + (isFree ? 'free' : 'cost');
-      badge.innerHTML = (isFree
-        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
-        : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>') + it.v;
-      label.appendChild(badge);
-      if (it.note) {
-        var note = document.createElement('div');
-        note.className = 'fee-note';
-        note.textContent = it.note;
-        card.insertBefore(note, box);
-      }
-    } else {
-      box.innerHTML = items.map(function (it) {
-        var isFree = /^免费/.test(it.v);
-        var vIcon = isFree ? '<svg style="width:12px;height:12px;vertical-align:-1px;margin-right:3px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '';
-        return '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;"><span style="color:var(--text-2);">' + it.k + '</span><span style="color:' + (isFree ? 'var(--success)' : 'var(--text-1)') + ';font-weight:600;text-align:right;">' + vIcon + it.v + (it.note ? '<div style="font-size:10.5px;color:var(--text-2);font-weight:400;margin-top:3px;">' + it.note + '</div>' : '') + '</span></div>';
-      }).join('');
-    }
+    box.innerHTML = '';
+    var label = card.querySelector('.card-label');
+    var badge = document.createElement('span');
+    badge.className = 'fee-badge free';
+    badge.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>免费发布';
+    label.appendChild(badge);
+    var note = document.createElement('div');
+    note.className = 'fee-note';
+    note.textContent = '提交后进入平台审核，不收取积分或费用';
+    card.insertBefore(note, box);
   }
-  /* 品类费用预告：选品类即提示发布成本（提前感知） */
+  /* 品类费用预告：当前品类免费发布，无额外费用 */
   function renderFeePreview() {
     var box = $('fee-preview');
     if (!box) return;
-    var cat = fields.category.value;
-    var biz = (window.MOCK && MOCK.business && MOCK.business.credits) || {};
     var icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>';
-    var html = '';
-    if (cat === '招聘' && role === 'demand') {
-      var freeTotal = (biz && biz.freeQuota && biz.freeQuota.monthly) || 5;
-      var cost = (biz && biz.consume) ? (biz.consume.talent || biz.consume.material || 98) : 98;
-      html = icon + '<span>本月可免费发布 <b>' + freeTotal + '</b> 条，超出后 <b>' + cost + '</b> 积分/条</span>';
-      box.className = 'fee-preview show free';
-    } else if (cat === '求职') {
-      html = icon + '<span>求职信息 <b>永久免费</b> 发布</span>';
-      box.className = 'fee-preview show free';
-    } else if (cat === '资质招商') {
-      html = icon + '<span>招商合作需求 <b>免费</b> 发布，对接后按规则解锁联系</span>';
-      box.className = 'fee-preview show free';
-    } else {
-      html = icon + '<span>当前品类 <b>免费</b> 发布，无额外费用</span>';
-      box.className = 'fee-preview show free';
-    }
-    box.innerHTML = html;
+    box.innerHTML = icon + '<span>当前品类 <b>免费</b> 发布，无额外费用</span>';
+    box.className = 'fee-preview show free';
   }
   fields.category.addEventListener('change', function () {
     updateCategoryPlaceholders();
     updateNextButton();
     scheduleAutoSave();
   });
-  /* 子类联动：切换子类刷新品名联想库（PickX 面板分组）；未选子类时品名库为空 */
+  /* 类型联动：切换类型刷新子类联想库（PickX 面板分组）；切换前清空旧子类，避免类型与子类错配 */
   if (fields.subcat) fields.subcat.addEventListener('change', function () {
+    if (fields.sub) {
+      fields.sub.value = '';
+      refreshSubnameOrigin();
+    }
     renderSubnameList();
     refreshPendingUI();
-    refreshSubnameOrigin();
     updateCategoryPlaceholders();
     updateSubPlaceholder();
     updateNextButton();
@@ -2979,60 +3055,169 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       + '</svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  var sampleImages = [
-    demoImage('建材', '工程链 · 材料样本演示图', '#3f9d6e', '#2b6b4f'),
-    demoImage('设备', '工程链 · 设备样本演示图', '#b08a3c', '#8a6a28'),
-    demoImage('现场', '工程链 · 现场样本演示图', '#2563eb', '#1e40af')
-  ];
-  function renderImages() {
-    var grid = $('image-grid');
-    // 清除旧图片项（保留添加按钮）
-    grid.querySelectorAll('.image-upload-item').forEach(function (el) { el.remove(); });
-    var addBtn = $('image-add');
-    images.forEach(function (img, idx) {
-      var item = document.createElement('div');
-      item.className = 'image-upload-item';
-      item.dataset.idx = idx;
-      item.innerHTML = '<img src="' + img.url + '" alt="图片' + (idx + 1) + '" loading="lazy" decoding="async">' +
-        (idx === 0 ? '<span class="img-cover">封面</span>' : '<button class="img-setcover" data-idx="' + idx + '">设为封面</button>') +
-        '<button class="img-remove" data-idx="' + idx + '">×</button>';
-      grid.insertBefore(item, addBtn);
-      // 点击图片（或设为封面）→ 设为首图
-      item.addEventListener('click', function (ev) {
-        if (ev.target.classList && ev.target.classList.contains('img-remove')) return;
-        var i = parseInt(this.dataset.idx);
-        if (i === 0) { UI.toast('当前已是封面', 'ok'); return; }
-        var moved = images.splice(i, 1)[0];
-        images.unshift(moved);
-        renderImages();
-        UI.toast('已设为封面', 'ok');
-        scheduleAutoSave();
-      });
-    });
-    // 绑定删除
-    grid.querySelectorAll('.img-remove').forEach(function (btn) {
-      btn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        images.splice(parseInt(this.dataset.idx), 1);
-        renderImages();
-        scheduleAutoSave();
-      });
-    });
-    // 显示/隐藏添加按钮
-    addBtn.classList.toggle('image-add-hidden', images.length >= 6);
+  function demoCoverUrl() {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="360">' +
+      '<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f9d6e"/><stop offset="1" stop-color="#2b6b4f"/></linearGradient></defs>' +
+      '<rect width="1800" height="360" fill="url(#cg)"/>' +
+      '<text x="900" y="196" text-anchor="middle" font-size="64" font-weight="700" fill="rgba(255,255,255,.94)" font-family="system-ui,sans-serif">工程链 · 封面图（演示）</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
+  /* ===== 封面图（5:1，位于信息标题卡片内）：点「添加封面图」弹出统一图片选择弹窗 ===== */
+  function renderCover() {
+    var prev = $('cover-preview'), img = $('cover-img');
+    var wrap = $('cover-pos-wrap'), pos = $('cover-pos'), val = $('cover-pos-val');
+    var add = $('cover-add'), addText = $('cover-add-text');
+    if (!prev || !img) return;
+    if (coverUrl) {
+      prev.hidden = false; if (wrap) wrap.hidden = false;
+      if (add) add.classList.add('is-filled');
+      if (addText) addText.textContent = '更换封面图';
+      if (img.getAttribute('src') !== coverUrl) img.src = coverUrl;
+      img.style.objectPosition = '50% ' + coverPos + '%';
+      if (pos) pos.value = coverPos;
+      if (val) val.textContent = Math.round(coverPos) + '%';
+    } else {
+      prev.hidden = true; if (wrap) wrap.hidden = true;
+      if (add) add.classList.remove('is-filled');
+      if (addText) addText.textContent = '添加封面图';
+      img.removeAttribute('src');
+    }
+  }
+  function coverApply(url, name, msg) {
+    if (!url) return;
+    coverUrl = url; coverPos = 48; renderCover(); scheduleAutoSave();
+    if (msg) UI.toast(msg, 'ok');
+  }
+  /* 历史图片 / 微信来源：复用统一图片上下文的演示上传，选完即回填封面 */
+  function coverCtx() {
+    var picked = [];
+    return imgCtx({
+      kind: 'set', list: picked, max: 1,
+      onChange: function () {
+        var last = picked[picked.length - 1];
+        if (!last) return;
+        coverApply(last.url, last.name, '已添加封面图，可调整取景');
+        UI.closeSheet();
+      }
+    });
+  }
+  function coverOpenSheet() {
+    if (window.ImageSourceSheet) {
+      ImageSourceSheet.open({
+        title: '添加图片素材',
+        note: '封面图按 <b>5:1</b> 用于首页信息卡，选好后可上下调整取景；支持 <b>JPG / PNG / WebP / GIF</b>，单张不超过 <b>10MB</b>。',
+        namePrefix: '封面图', source: '发布编辑', sourceKey: 'publish-cover', record: false,
+        onLocal: function () { coverApply(demoCoverUrl(), '封面图（演示）', '已添加封面图，可调整取景'); },
+        onHistory: function () { ipOpenHistoryFor(coverCtx()); }
+      });
+      return;
+    }
+    var sh = UI.sheet();
+    sh.setText('添加图片素材');
+    sh.html(
+      '<div class="fp-tip is-compact">封面图按 5:1 用于首页信息卡，选好后可上下调整取景。</div>' +
+      '<div class="fp-pick is-dense">' +
+        '<div class="fp-pick-item" id="cover-src-local"><div class="fp-pick-ic fp-tint-d">' + FP_IC.folder + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">本机图片</div><div class="fp-pick-s">jpg / png / webp / gif 等</div></div>' + fpChev() + '</div>' +
+        '<div class="fp-pick-item" id="cover-src-history"><div class="fp-pick-ic fp-tint-a">' + IP_IC.image + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">历史图片</div><div class="fp-pick-s">本 App 中已上传过的图片</div></div>' + fpChev() + '</div>' +
+        '<div class="fp-pick-item" id="cover-src-wechat"><div class="fp-pick-ic fp-tint-b">' + FP_IC.chat + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">微信聊天记录</div><div class="fp-pick-s">微信会话中保存过的图片</div></div>' + fpChev() + '</div>' +
+      '</div>'
+    );
+    sh.show();
+    sh.body().addEventListener('click', function (e) {
+      var row = e.target.closest('[id]');
+      if (!row) return;
+      if (row.id === 'cover-src-local') {
+        UI.closeSheet();
+        setTimeout(function () { var f = $('cover-file'); if (f) f.click(); }, 260);
+      } else if (row.id === 'cover-src-history') {
+        UI.closeSheet();
+        setTimeout(function () { ipOpenHistoryFor(coverCtx()); }, 260);
+      } else if (row.id === 'cover-src-wechat') {
+        UI.closeSheet();
+        setTimeout(function () { ipOpenWechatFor(coverCtx()); }, 260);
+      }
+    });
+  }
+  function coverAcceptFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || '')) { UI.toast('请选择图片文件', 'warn'); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var image = new Image();
+      image.onload = function () {
+        try {
+          var scale = Math.min(1, 1800 / image.width);
+          var c = document.createElement('canvas');
+          c.width = Math.round(image.width * scale);
+          c.height = Math.round(image.height * scale);
+          c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+          coverUrl = c.toDataURL('image/jpeg', 0.82);
+        } catch (e) { coverUrl = reader.result; }
+        coverPos = 48; renderCover(); scheduleAutoSave();
+        UI.toast('封面已添加，可拖动滑块调整取景', 'ok');
+      };
+      image.onerror = function () {
+        coverUrl = reader.result; coverPos = 48; renderCover(); scheduleAutoSave();
+      };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  (function bindCoverEditor() {
+    var file = $('cover-file');
+    var add = $('cover-add');
+    if (add) add.addEventListener('click', function (e) { e.stopPropagation(); coverOpenSheet(); });
+    if (file) file.addEventListener('change', function () { coverAcceptFile(this.files && this.files[0]); this.value = ''; });
+    var pos = $('cover-pos');
+    if (pos) {
+      pos.addEventListener('input', function () {
+        coverPos = parseInt(this.value, 10) || 0;
+        var img = $('cover-img'), val = $('cover-pos-val');
+        if (img) img.style.objectPosition = '50% ' + coverPos + '%';
+        if (val) val.textContent = Math.round(coverPos) + '%';
+      });
+      pos.addEventListener('change', function () { scheduleAutoSave(); });
+    }
+    var rm = $('cover-remove');
+    if (rm) rm.addEventListener('click', function () { coverUrl = ''; coverPos = 48; renderCover(); scheduleAutoSave(); });
+    renderCover();
+  })();
   /* ===== 图片上传：自下而上选择来源（本机图片 / 历史图片 / 微信聊天记录） =====
      交互参考附件上传弹层；图片格式范围区别于文件上传（仅图片扩展名）。
      「本机图片」= 已完成选择的演示：点击后自动播放 已选择→上传中→上传完成，按已上传图片显示。 */
   var IMG_EXTS = ['jpg','jpeg','png','webp','gif','bmp'];
   function imgExt(name){ var i = (name || '').lastIndexOf('.'); return i > -1 ? name.slice(i + 1).toLowerCase() : ''; }
-  function imgHas(name){ return images.some(function (x){ return x.name === name; }); }
-  function imgAdd(name){
-    if (images.length >= 6) { UI.toast('最多上传6张图片', 'warn'); return false; }
-    if (imgHas(name)) { UI.toast('「' + name + '」已在图片列表中', 'warn'); return false; }
-    var url = sampleImages[images.length % sampleImages.length];
-    images.push({ url: url, name: name });
-    renderImages();
+  /* ---- 通用图片选择上下文：封面图 / 内容组「图片素材」共用同一套流程 ---- */
+  function imgCtx(opts) {
+    opts = opts || {};
+    return {
+      kind: opts.kind || 'set',
+      list: opts.list || [],
+      max: opts.max || 6,
+      grid: opts.grid || null,
+      add: opts.add || null,
+      onChange: opts.onChange || function () {},
+      namePrefix: opts.namePrefix || '图片'
+    };
+  }
+  /* 封面图 / 内容组图片素材的本机演示图片池 */
+  var CB_IMG_SAMPLES = [
+    demoImage('产品', '工程链 · 产品图（演示）', '#3f9d6e', '#2b6b4f'),
+    demoImage('规格', '工程链 · 规格图（演示）', '#b08a3c', '#8a6a28'),
+    demoImage('现场', '工程链 · 现场图（演示）', '#2563eb', '#1e40af'),
+    demoImage('检测', '工程链 · 检测报告（演示）', '#7c5cd6', '#5b3fb0'),
+    demoImage('仓储', '工程链 · 仓储图（演示）', '#d1784a', '#a8542c'),
+    demoImage('案例', '工程链 · 案例图（演示）', '#0e8ea8', '#0b6b80')
+  ];
+  function imgCtxAdd(ctx, name, url) {
+    if (ctx.list.length >= ctx.max) { UI.toast('最多上传' + ctx.max + '张图片', 'warn'); return false; }
+    if (ctx.list.some(function (x) { return (url && x.url === url) || (!url && x.name === name); })) {
+      UI.toast('「' + name + '」已在图片列表中', 'warn'); return false;
+    }
+    var pool = CB_IMG_SAMPLES;
+    var u = url || pool[ctx.list.length % pool.length];
+    ctx.list.push({ url: u, name: name });
+    ctx.onChange();
     try { if (window.FileStore) FileStore.add({ name: name, ext: imgExt(name).toUpperCase(), size: '—', source: '发布编辑', sourceKey: 'publish-img', note: '发布编辑图片' }); } catch (e) {}
     scheduleAutoSave();
     return true;
@@ -3040,22 +3225,29 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   var IP_IC = {
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>'
   };
-  function ipPickLocal(){
-    if (images.length >= 6) { UI.toast('最多上传6张图片', 'warn'); return; }
-    var grid = $('image-grid'), addBtn = $('image-add');
+  function ipPendingTile(ctx) {
     var pending = document.createElement('div');
     pending.className = 'image-upload-item up-pending';
     pending.innerHTML = '<div class="up-spin"></div><span class="up-txt">正在上传…</span>';
-    grid.insertBefore(pending, addBtn);
-    var name = '图片' + (images.length + 1) + '.jpg';
+    if (ctx.grid) {
+      if (ctx.add && ctx.add.parentNode === ctx.grid) ctx.grid.insertBefore(pending, ctx.add);
+      else ctx.grid.appendChild(pending);
+    }
+    return pending;
+  }
+  /* 本机图片：演示上传（已选择 → 上传中 → 上传完成） */
+  function ipPickLocalFor(ctx) {
+    if (ctx.list.length >= ctx.max) { UI.toast('最多上传' + ctx.max + '张图片', 'warn'); return; }
+    var pending = ipPendingTile(ctx);
+    var name = ctx.namePrefix + (ctx.list.length + 1) + '.jpg';
     setTimeout(function () {
       pending.remove();
-      if (imgAdd(name)) UI.toast('已上传「' + name + '」（演示环境）', 'ok');
+      if (imgCtxAdd(ctx, name)) UI.toast('已上传「' + name + '」（演示环境）', 'ok');
     }, 850);
   }
-  function ipOpenHistory(){
+  function ipOpenHistoryFor(ctx) {
     var items = [];
-    try { items = (window.FileStore ? FileStore.list() : []).filter(function (it){ return IMG_EXTS.indexOf(imgExt(it.name)) > -1; }); } catch (e) {}
+    try { items = (window.FileStore ? FileStore.list() : []).filter(function (it) { return IMG_EXTS.indexOf(imgExt(it.name)) > -1; }); } catch (e) {}
     var sh = UI.sheet();
     sh.setText('历史图片 · 选择添加');
     if (!items.length) {
@@ -3073,13 +3265,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var row = e.target.closest('[data-ip-hi]');
       if (!row) return;
       var f = null, id = row.getAttribute('data-ip-hi');
-      items.forEach(function (x){ if (x.id === id) f = x; });
+      items.forEach(function (x) { if (x.id === id) f = x; });
       if (!f) return;
       UI.closeSheet();
-      if (imgAdd(f.name)) UI.toast('已添加「' + f.name + '」', 'ok');
+      if (imgCtxAdd(ctx, f.name)) UI.toast('已添加「' + f.name + '」', 'ok');
     });
   }
-  function ipOpenWechat(){
+  function ipOpenWechatFor(ctx) {
     var sh = UI.sheet();
     sh.setText('微信聊天记录');
     sh.html(
@@ -3087,31 +3279,478 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       + '<div style="height:12px;"></div><button type="button" class="btn btn-block" id="ip-wx-pick">去选本机图片</button>'
     );
     sh.show();
-    document.getElementById('ip-wx-pick').addEventListener('click', function () { UI.closeSheet(); setTimeout(ipPickLocal, 260); });
+    document.getElementById('ip-wx-pick').addEventListener('click', function () { UI.closeSheet(); setTimeout(function () { ipPickLocalFor(ctx); }, 260); });
   }
-  function imgOpenSheet(){
+  function imgOpenSheetFor(ctx) {
+    if (window.ImageSourceSheet) {
+      ImageSourceSheet.open({
+        title: '添加图片素材',
+        note: '支持 <b>JPG / PNG / WebP / GIF / BMP</b>，单张不超过 <b>10MB</b>；图片需清晰、完整，主体不被裁切。',
+        namePrefix: ctx.namePrefix, source: '发布编辑', sourceKey: 'publish-img', record: false,
+        onLocal: function () { ipPickLocalFor(ctx); },
+        onHistory: function () { ipOpenHistoryFor(ctx); }
+      });
+      return;
+    }
     var sh = UI.sheet();
-    sh.setText('添加图片');
-    sh.html(
-      '<div class="fp-pick">' +
-        '<div class="fp-pick-item" id="ip-local"><div class="fp-pick-ic fp-tint-d">' + FP_IC.folder + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">本机图片</div><div class="fp-pick-s">jpg / png / webp / gif 等</div></div>' + fpChev() + '</div>' +
-        '<div class="fp-pick-item" id="ip-history"><div class="fp-pick-ic fp-tint-a">' + IP_IC.image + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">历史图片</div><div class="fp-pick-s">本 App 中已上传过的图片</div></div>' + fpChev() + '</div>' +
-        '<div class="fp-pick-item" id="ip-wechat"><div class="fp-pick-ic fp-tint-b">' + FP_IC.chat + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">微信聊天记录</div><div class="fp-pick-s">微信会话中保存过的图片</div></div>' + fpChev() + '</div>' +
-      '</div>'
-    );
+    sh.setText('添加图片素材');
+    var rows = '<div class="fp-pick is-dense">' +
+      '<div class="fp-pick-item" id="ip-local"><div class="fp-pick-ic fp-tint-d">' + FP_IC.folder + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">本机图片</div><div class="fp-pick-s">jpg / png / webp / gif 等</div></div>' + fpChev() + '</div>' +
+      '<div class="fp-pick-item" id="ip-history"><div class="fp-pick-ic fp-tint-a">' + IP_IC.image + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">历史图片</div><div class="fp-pick-s">本 App 中已上传过的图片</div></div>' + fpChev() + '</div>';
+    rows += '<div class="fp-pick-item" id="ip-wechat"><div class="fp-pick-ic fp-tint-b">' + FP_IC.chat + '</div><div style="flex:1;min-width:0;"><div class="fp-pick-t">微信聊天记录</div><div class="fp-pick-s">微信会话中保存过的图片</div></div>' + fpChev() + '</div>';
+    rows += '</div>';
+    sh.html(rows);
     sh.show();
     sh.body().addEventListener('click', function (e) {
       var row = e.target.closest('[id]');
       if (!row) return;
-      if (row.id === 'ip-local') { UI.closeSheet(); setTimeout(ipPickLocal, 260); }
-      else if (row.id === 'ip-history') { UI.closeSheet(); setTimeout(ipOpenHistory, 260); }
-      else if (row.id === 'ip-wechat') { UI.closeSheet(); setTimeout(ipOpenWechat, 260); }
+      if (row.id === 'ip-local') { UI.closeSheet(); setTimeout(function () { ipPickLocalFor(ctx); }, 260); }
+      else if (row.id === 'ip-history') { UI.closeSheet(); setTimeout(function () { ipOpenHistoryFor(ctx); }, 260); }
+      else if (row.id === 'ip-wechat') { UI.closeSheet(); setTimeout(function () { ipOpenWechatFor(ctx); }, 260); }
     });
   }
-  $('image-add').addEventListener('click', function () {
-    if (images.length >= 6) { UI.toast('最多上传6张图片', 'warn'); return; }
-    imgOpenSheet();
-  });
+
+  /* ================= 图文内容（内容标题 + 内容正文 / 图片素材，可多组） =================
+     每组：1 个内容标题（必填）、1 段内容正文（与「详细描述」同款编辑框 + 同款全屏放大）或 1–6 张图片素材；
+     可添加多组（最多 5 组），按组顺序进入 contentBlocks，详情页按序分区渲染。
+     空组不落库；组内一旦有标题/正文/图片，则标题必填，正文与图片至少有一项。 */
+  var CB_MAX = 5, CB_IMG_MAX = 6, CB_TITLE_MAX = 40, CB_BODY_MAX = 1000;
+  var contentBlocks = [];
+
+  function cbNew() { return { title: '', body: '', images: [] }; }
+  function cbHasContent(b) {
+    return !!b && (!!String(b.title || '').trim() || !!String(b.body || '').trim() || !!(b.images || []).length);
+  }
+  function cbEsc(s) { return (window.UI && UI.esc) ? UI.esc(String(s == null ? '' : s)) : String(s == null ? '' : s); }
+
+  function blockHtml(b, i) {
+    var nn = i + 1 < 10 ? '0' + (i + 1) : String(i + 1);
+    var title = String(b.title || ''), body = String(b.body || '');
+    var imgs = (b.images || []).map(function (im, k) {
+      return '<div class="cb-img-item" data-k="' + k + '">' +
+        '<img src="' + im.url + '" alt="图片素材' + (k + 1) + '" loading="lazy" decoding="async" draggable="false">' +
+        '<span class="cb-img-no">' + (k + 1) + '</span>' +
+        '<button type="button" class="cb-img-remove" data-rmimg="' + i + '" data-k="' + k + '" aria-label="移除图片素材 ' + (k + 1) + '">×</button>' +
+        '</div>';
+    }).join('');
+    return '<div class="cb-item" data-idx="' + i + '">' +
+      '<div class="cb-head"><span class="cb-no">' + nn + '</span><span class="cb-head-t">内容组</span>' +
+        '<button type="button" class="cb-del" data-del="' + i + '" aria-label="删除内容组 ' + nn + '" title="删除本组">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 10v7M14 10v7"/></svg>' +
+        '</button></div>' +
+      '<div class="cb-field">' +
+        '<div class="cb-label"><span>内容标题</span><span class="cb-req">*</span><span class="cb-num" data-tc="' + i + '">' + title.length + '/' + CB_TITLE_MAX + '</span></div>' +
+        '<input class="input cb-title" data-ti="' + i + '" maxlength="' + CB_TITLE_MAX + '" value="' + cbEsc(title) + '" placeholder="例如：产品规格与检测指标" autocomplete="off">' +
+        '<div class="cb-err" data-terr="' + i + '">请填写内容标题</div>' +
+      '</div>' +
+      '<div class="cb-field">' +
+        '<div class="cb-label"><span>内容正文</span><span class="cb-opt">与图片二选一</span><span class="cb-num" data-bc="' + i + '">' + body.length + '/' + CB_BODY_MAX + '</span></div>' +
+        '<div class="desc-wrap">' +
+          '<textarea class="textarea cb-body" data-bi="' + i + '" rows="4" maxlength="' + CB_BODY_MAX + '" placeholder="按本组标题展开说明：关键参数、交付方式、检测结果或案例背景；支持分段换行，不做 Markdown 渲染">' + cbEsc(body) + '</textarea>' +
+          '<button type="button" class="desc-toggle desc-expand" aria-label="放大内容正文" title="放大输入框">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>' +
+          '</button>' +
+        '</div>' +
+        '<div class="cb-err" data-berr="' + i + '">请填写内容正文或添加至少 1 张图片素材</div>' +
+      '</div>' +
+      '<div class="cb-field">' +
+        '<div class="cb-label"><span>图片素材</span><span class="cb-opt">与正文二选一</span><span class="cb-num" data-ic="' + i + '">' + (b.images || []).length + '/' + CB_IMG_MAX + '</span>' +
+          '<button type="button" class="img-add-chip" data-addimg="' + i + '" aria-label="为内容组 ' + nn + ' 添加图片素材"' + ((b.images || []).length >= CB_IMG_MAX ? ' style="display:none"' : '') + '>' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>' +
+            '<span>添加图片</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="cb-img-grid" data-grid="' + i + '">' + imgs + '</div>' +
+        ((b.images || []).length > 1 ? '<div class="cb-img-tip">长按图片可拖动调整顺序</div>' : '') +
+      '</div>' +
+    '</div>';
+  }
+
+  function updateCbChrome() {
+    var add = $('cb-add'), text = $('cb-add-text'), limit = $('cb-limit');
+    if (text) {
+      var left = Math.max(0, CB_MAX - contentBlocks.length);
+      if (!contentBlocks.length) text.textContent = '添加内容组';
+      else if (left <= 0) text.textContent = '已达上限（' + CB_MAX + ' 组）';
+      else text.textContent = '添加内容组（还可添加 ' + left + ' 组）';
+    }
+    if (add) add.classList.toggle('is-disabled', contentBlocks.length >= CB_MAX);
+    if (limit) limit.classList.toggle('show', contentBlocks.length >= CB_MAX);
+  }
+
+  function renderContentBlocks(focusIdx) {
+    var list = $('cb-list');
+    if (!list) return;
+    if (!contentBlocks.length) {
+      list.innerHTML = '<div class="cb-empty">' +
+        '<div class="cb-empty-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></div>' +
+        '<div class="cb-empty-t">还没有内容组</div>' +
+        '<div class="cb-empty-s">添加后可把产品参数、检测报告、合作案例等拆成「标题 + 正文 + 图片」分区展示</div>' +
+        '</div>';
+    } else {
+      list.innerHTML = contentBlocks.map(blockHtml).join('');
+    }
+    updateCbChrome();
+    if (typeof focusIdx === 'number') {
+      var item = list.querySelector('.cb-item[data-idx="' + focusIdx + '"]');
+      var input = item ? item.querySelector('.cb-title') : null;
+      if (input) {
+        try { scrollElInContainer(input, 'center'); } catch (e) {}
+        try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) {} }
+      }
+    }
+  }
+
+  function renderBlockImages(i) {
+    var b = contentBlocks[i];
+    if (!b) return;
+    var grid = document.querySelector('.cb-img-grid[data-grid="' + i + '"]');
+    if (!grid) return;
+    var add = document.querySelector('[data-addimg="' + i + '"]');
+    grid.querySelectorAll('.cb-img-item').forEach(function (el) { el.remove(); });
+    (b.images || []).forEach(function (im, k) {
+      var item = document.createElement('div');
+      item.className = 'cb-img-item';
+      item.dataset.k = k;
+      item.innerHTML = '<img src="' + im.url + '" alt="图片素材' + (k + 1) + '" loading="lazy" decoding="async" draggable="false">' +
+        '<span class="cb-img-no">' + (k + 1) + '</span>' +
+        '<button type="button" class="cb-img-remove" data-rmimg="' + i + '" data-k="' + k + '" aria-label="移除图片素材 ' + (k + 1) + '">×</button>';
+      grid.appendChild(item);
+    });
+    if (add) add.style.display = b.images.length >= CB_IMG_MAX ? 'none' : '';
+    /* 图片 ≥2 时才提示长按排序；增删图后即时更新，不必等整组重渲染 */
+    var field = grid.closest('.cb-field');
+    if (field) {
+      var tip = field.querySelector('.cb-img-tip');
+      if (b.images.length > 1 && !tip) {
+        tip = document.createElement('div');
+        tip.className = 'cb-img-tip';
+        tip.textContent = '长按图片可拖动调整顺序';
+        grid.parentNode.insertBefore(tip, grid.nextSibling);
+      } else if (b.images.length <= 1 && tip) {
+        tip.parentNode.removeChild(tip);
+      }
+    }
+    var cnt = document.querySelector('[data-ic="' + i + '"]');
+    if (cnt) cnt.textContent = b.images.length + '/' + CB_IMG_MAX;
+  }
+
+  function cbSetError(i, kind, msg) {
+    var input = document.querySelector(kind === 'title' ? '[data-ti="' + i + '"]' : '[data-bi="' + i + '"]');
+    var err = document.querySelector(kind === 'title' ? '[data-terr="' + i + '"]' : '[data-berr="' + i + '"]');
+    if (input) input.classList.add('error');
+    if (err) { if (msg) err.textContent = msg; err.classList.add('show'); }
+  }
+  function cbClearError(i, kind) {
+    var input = document.querySelector(kind === 'title' ? '[data-ti="' + i + '"]' : '[data-bi="' + i + '"]');
+    var err = document.querySelector(kind === 'title' ? '[data-terr="' + i + '"]' : '[data-berr="' + i + '"]');
+    if (input) input.classList.remove('error');
+    if (err) err.classList.remove('show');
+  }
+  function cbClearAllErrors() {
+    document.querySelectorAll('#cb-list .cb-err').forEach(function (el) { el.classList.remove('show'); });
+    document.querySelectorAll('#cb-list .cb-title, #cb-list .cb-body').forEach(function (el) { el.classList.remove('error'); });
+  }
+
+  /* 校验：空组忽略；有任意内容的组，标题必填；正文与图片素材二选一（至少一项）；标题不可重复 */
+  function validateContentBlocks(quiet) {
+    if (!quiet) cbClearAllErrors();
+    var first = null;
+    var seen = {};
+    /* 初始化阶段（本模块尚未执行到声明处）可能被 validateStep 提前调用，此处做空值兜底 */
+    var blocks = Array.isArray(contentBlocks) ? contentBlocks : [];
+    blocks.forEach(function (b, i) {
+      if (!cbHasContent(b)) return;
+      var title = String(b.title || '').trim();
+      var body = String(b.body || '').trim();
+      var imgs = (b.images || []).length;
+      var dup = false;
+      if (title) {
+        var key = title.toLowerCase();
+        if (seen[key]) dup = true; else seen[key] = 1;
+      }
+      if (!title) {
+        if (!quiet) cbSetError(i, 'title', '请填写内容标题');
+        if (!first) first = { i: i, f: 'title', msg: '内容组 ' + (i + 1) + ' 请填写内容标题' };
+      } else if (dup) {
+        if (!quiet) cbSetError(i, 'title', '内容标题「' + title + '」与前面重复，请修改');
+        if (!first) first = { i: i, f: 'title', msg: '内容标题「' + title + '」重复，请修改' };
+      }
+      if (!body && !imgs) {
+        if (!quiet) cbSetError(i, 'body', '请填写内容正文或添加至少 1 张图片素材');
+        if (!first) first = { i: i, f: 'body', msg: '内容组 ' + (i + 1) + ' 请填写内容正文或添加至少 1 张图片素材' };
+      }
+    });
+    return first;
+  }
+
+  function collectContentBlocks() {
+    return contentBlocks.map(function (b) {
+      return {
+        title: String(b.title || '').trim(),
+        body: String(b.body || '').trim(),
+        images: (b.images || []).slice()
+      };
+    }).filter(cbHasContent);
+  }
+  function fillContentBlocks(list, legacyText, legacyImages) {
+    var arr = Array.isArray(list) ? list : [];
+    var legacyImgs = (Array.isArray(legacyImages) ? legacyImages : []).filter(function (im) {
+      return im && im.url;
+    }).map(function (im) { return { url: im.url, name: im.name || '' }; });
+    /* 旧记录兼容：只有详细描述、没有图文内容时，自动迁移为 1 组（标题 + 正文） */
+    if (!arr.length && (String(legacyText || '').trim() || legacyImgs.length)) {
+      arr = [{
+        title: String(legacyText || '').trim() ? '内容详情' : '图片展示',
+        body: String(legacyText || '').trim().slice(0, CB_BODY_MAX),
+        images: legacyImgs.slice(0, CB_IMG_MAX)
+      }];
+    } else if (legacyImgs.length) {
+      /* 已下线的「图片展示」旧数据：并入图文内容，保证详情页仍能看到这些图片 */
+      var known = {};
+      arr.forEach(function (b) {
+        ((b && b.images) || []).forEach(function (im) { if (im && im.url) known[im.url] = 1; });
+      });
+      var remain = legacyImgs.filter(function (im) { return !known[im.url]; });
+      if (remain.length) {
+        if (arr.length < CB_MAX) {
+          var t = '图片展示', n = 2;
+          while (arr.some(function (b) { return String((b && b.title) || '').trim() === t; })) t = '图片展示 ' + (n++);
+          arr.push({ title: t, body: '', images: remain.slice(0, CB_IMG_MAX) });
+        } else {
+          var last = arr[arr.length - 1];
+          if (!last) { last = { title: '', body: '', images: [] }; arr.push(last); }
+          last.images = (last.images || []).slice(0, CB_IMG_MAX);
+          remain.slice(0, Math.max(0, CB_IMG_MAX - last.images.length)).forEach(function (im) { last.images.push(im); });
+        }
+      }
+    }
+    contentBlocks = arr.slice(0, CB_MAX).map(function (b) {
+      b = b || {};
+      return {
+        title: String(b.title || ''),
+        body: String(b.body || ''),
+        images: Array.isArray(b.images) ? b.images.filter(function (im) { return im && im.url; }).map(function (im) {
+          return { url: im.url, name: im.name || '' };
+        }) : []
+      };
+    });
+    renderContentBlocks();
+  }
+  function addContentBlock() {
+    if (contentBlocks.length >= CB_MAX) { UI.toast('最多添加 ' + CB_MAX + ' 组内容', 'warn'); return; }
+    contentBlocks.push(cbNew());
+    renderContentBlocks(contentBlocks.length - 1);
+    UI.toast('已添加第 ' + contentBlocks.length + ' 组', 'ok');
+    scheduleAutoSave();
+  }
+  function removeContentBlock(i) {
+    var b = contentBlocks[i];
+    if (!b) return;
+    function doRemove() {
+      contentBlocks.splice(i, 1);
+      renderContentBlocks();
+      scheduleAutoSave();
+      UI.toast('已删除内容组', 'ok');
+    }
+    if (!cbHasContent(b)) { doRemove(); return; }
+    UI.dialog({
+      title: '删除内容组',
+      text: '「' + cbEsc(String(b.title || '未命名内容组')) + '」的正文与图片素材将一并删除，确定继续？',
+      ok: '删除', cancel: '取消',
+      onOk: doRemove
+    });
+  }
+
+  /* ===== 图片素材长按拖动排序 =====
+     长按 300ms 进入拖动：原图留在网格中作为落位占位（半透明），
+     一张浮层跟随手指移动，松手后按落点位置重排 contentBlocks[i].images。
+     移动超过 8px 或提前松手视为滚动/点击，不进入拖动。 */
+  var cbDrag = null;
+  function cbDragCleanupVisual() {
+    document.querySelectorAll('.cb-img-ghost, .cb-drop-line').forEach(function (g) { if (g.parentNode) g.parentNode.removeChild(g); });
+    document.querySelectorAll('.cb-img-grid.is-sorting').forEach(function (g) { g.classList.remove('is-sorting'); });
+    document.querySelectorAll('.cb-img-item.is-drag-src').forEach(function (it) { it.classList.remove('is-drag-src'); });
+    document.body.classList.remove('cb-sorting');
+    document.removeEventListener('touchmove', cbDragPreventScroll, { passive: false });
+    document.removeEventListener('contextmenu', cbDragPreventScroll, true);
+  }
+  function cbDragPreventScroll(e) { if (cbDrag && cbDrag.active) { try { e.preventDefault(); } catch (x) {} } }
+  function cbDragBegin() {
+    if (!cbDrag || cbDrag.active) return;
+    var el = cbDrag.el, grid = cbDrag.grid;
+    if (!el || !grid || !el.parentNode) return;
+    cbDrag.active = true;
+    var r = el.getBoundingClientRect();
+    var ghost = document.createElement('div');
+    ghost.className = 'cb-img-item cb-img-ghost';
+    ghost.style.width = r.width + 'px';
+    ghost.style.height = r.height + 'px';
+    ghost.style.left = r.left + 'px';
+    ghost.style.top = r.top + 'px';
+    var img = el.querySelector('img');
+    ghost.innerHTML = img ? '<img src="' + img.src + '" alt="">' : '';
+    document.body.appendChild(ghost);
+    cbDrag.ghost = ghost;
+    cbDrag.startX = cbDrag.lastX;
+    cbDrag.startY = cbDrag.lastY;
+    el.classList.add('is-drag-src');
+    grid.classList.add('is-sorting');
+    document.body.classList.add('cb-sorting');
+    try { if (navigator.vibrate) navigator.vibrate(18); } catch (x) {}
+    document.addEventListener('touchmove', cbDragPreventScroll, { passive: false });
+    document.addEventListener('contextmenu', cbDragPreventScroll, true);
+  }
+  function cbDragMove(x, y) {
+    if (!cbDrag) return;
+    cbDrag.lastX = x; cbDrag.lastY = y;
+    if (!cbDrag.active) {
+      if (Math.abs(x - cbDrag.downX) > 8 || Math.abs(y - cbDrag.downY) > 8) cbDragCancel();
+      return;
+    }
+    var g = cbDrag.ghost;
+    if (g) {
+      g.style.transform = 'translate(' + (x - cbDrag.startX) + 'px,' + (y - cbDrag.startY) + 'px)';
+    }
+    var el = cbDrag.el, grid = cbDrag.grid;
+    var items = [].slice.call(grid.querySelectorAll('.cb-img-item')).filter(function (it) { return it !== el; });
+    if (!items.length) return;
+    var best = 0, bestD = Infinity, after = false;
+    items.forEach(function (it, j) {
+      var r = it.getBoundingClientRect();
+      var dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+      var d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = j; after = x > r.left + r.width / 2; }
+    });
+    var target = Math.max(0, Math.min(items.length, best + (after ? 1 : 0)));
+    cbDrag.targetIdx = target;
+    /* 落位提示线：不移动原图（避免指针捕获失效），只在目标间隙画一条竖线 */
+    var line = document.querySelector('.cb-drop-line');
+    if (!line) {
+      line = document.createElement('div');
+      line.className = 'cb-drop-line';
+      document.body.appendChild(line);
+    }
+    var ref = target < items.length ? items[target] : items[items.length - 1];
+    var rr = ref.getBoundingClientRect();
+    var gr = grid.getBoundingClientRect();
+    var lx = target < items.length ? rr.left - 5 : Math.min(rr.right + 3, gr.right - 2);
+    line.style.left = lx + 'px';
+    line.style.top = rr.top + 'px';
+    line.style.height = rr.height + 'px';
+  }
+  function cbDragEnd() {
+    if (!cbDrag) return;
+    clearTimeout(cbDrag.timer);
+    if (!cbDrag.active) { cbDrag = null; return; }
+    var d = cbDrag, target = d.targetIdx;
+    var b = contentBlocks[d.i];
+    cbDragCleanupVisual();
+    cbDrag = null;
+    if (!b || !b.images || !b.images[d.k]) { renderBlockImages(d.i); return; }
+    if (target == null) target = d.k;
+    if (target !== d.k) {
+      var moved = b.images.splice(d.k, 1)[0];
+      b.images.splice(Math.max(0, Math.min(target, b.images.length)), 0, moved);
+      scheduleAutoSave();
+      UI.toast('已调整图片顺序', 'ok');
+    }
+    renderBlockImages(d.i);
+  }
+  function cbDragCancel() {
+    if (!cbDrag) return;
+    clearTimeout(cbDrag.timer);
+    var i = cbDrag.i, active = cbDrag.active;
+    cbDragCleanupVisual();
+    cbDrag = null;
+    if (active) { try { renderBlockImages(i); } catch (e) {} }
+  }
+
+  (function bindContentBlocks() {
+    var list = $('cb-list');
+    if (!list) return;
+    /* 长按拖动排序：指针按下后 300ms 进入拖动；单击/滚动不受影响 */
+    list.addEventListener('pointerdown', function (e) {
+      var item = e.target.closest ? e.target.closest('.cb-img-item') : null;
+      if (!item) return;
+      if (e.target.closest('.cb-img-remove')) return;
+      var grid = item.closest('.cb-img-grid');
+      var group = item.closest('.cb-item');
+      if (!grid || !group) return;
+      var i = parseInt(grid.getAttribute('data-grid'), 10);
+      var k = parseInt(item.getAttribute('data-k'), 10);
+      if (!contentBlocks[i] || contentBlocks[i].images.length < 2) return;
+      clearTimeout(cbDrag && cbDrag.timer);
+      cbDrag = { i: i, k: k, el: item, grid: grid, downX: e.clientX, downY: e.clientY, lastX: e.clientX, lastY: e.clientY, active: false };
+      cbDrag.timer = setTimeout(cbDragBegin, 300);
+      try { item.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    list.addEventListener('pointermove', function (e) {
+      if (!cbDrag) return;
+      cbDragMove(e.clientX, e.clientY);
+    });
+    list.addEventListener('pointerup', function () { if (cbDrag) { clearTimeout(cbDrag.timer); cbDragEnd(); } });
+    list.addEventListener('pointercancel', function () { if (cbDrag) cbDragCancel(); });
+    list.addEventListener('dragstart', function (e) { if (e.target.closest && e.target.closest('.cb-img-item')) e.preventDefault(); });
+    list.addEventListener('pointerleave', function (e) {
+      if (!cbDrag) return;
+      if (!cbDrag.active && (Math.abs(e.clientX - cbDrag.downX) > 8 || Math.abs(e.clientY - cbDrag.downY) > 8)) cbDragCancel();
+    });
+    list.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.classList.contains('cb-title')) {
+        var i = parseInt(t.getAttribute('data-ti'), 10);
+        var b = contentBlocks[i];
+        if (!b) return;
+        b.title = t.value;
+        var c = list.querySelector('[data-tc="' + i + '"]');
+        if (c) c.textContent = t.value.length + '/' + CB_TITLE_MAX;
+        cbClearError(i, 'title');
+        scheduleAutoSave();
+      } else if (t.classList.contains('cb-body')) {
+        var j = parseInt(t.getAttribute('data-bi'), 10);
+        var b2 = contentBlocks[j];
+        if (!b2) return;
+        b2.body = t.value;
+        var c2 = list.querySelector('[data-bc="' + j + '"]');
+        if (c2) c2.textContent = t.value.length + '/' + CB_BODY_MAX;
+        cbClearError(j, 'body');
+        scheduleAutoSave();
+      }
+    });
+    list.addEventListener('click', function (e) {
+      var del = e.target.closest('.cb-del');
+      if (del) { removeContentBlock(parseInt(del.getAttribute('data-del'), 10)); return; }
+      var rm = e.target.closest('.cb-img-remove');
+      if (rm) {
+        var i = parseInt(rm.getAttribute('data-rmimg'), 10);
+        var k = parseInt(rm.getAttribute('data-k'), 10);
+        var b = contentBlocks[i];
+        if (!b) return;
+        b.images.splice(k, 1);
+        renderBlockImages(i);
+        scheduleAutoSave();
+        return;
+      }
+      var addImg = e.target.closest('[data-addimg]');
+      if (addImg) {
+        var ii = parseInt(addImg.getAttribute('data-addimg'), 10);
+        var bb = contentBlocks[ii];
+        if (!bb) return;
+        if (bb.images.length >= CB_IMG_MAX) { UI.toast('每组最多 ' + CB_IMG_MAX + ' 张图片', 'warn'); return; }
+        imgOpenSheetFor(imgCtx({
+          kind: 'group', list: bb.images, max: CB_IMG_MAX,
+          grid: list.querySelector('.cb-img-grid[data-grid="' + ii + '"]'),
+          add: addImg, namePrefix: '素材',
+          onChange: function () { renderBlockImages(ii); }
+        }));
+      }
+    });
+    var addBtn = $('cb-add');
+    if (addBtn) addBtn.addEventListener('click', addContentBlock);
+    contentBlocks = [cbNew()];
+    renderContentBlocks();
+  })();
 
   /* ===== 附件上传（模拟） ===== */
   var sampleFiles = [
@@ -3818,11 +4457,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
          避免主语反转/重复/脏值在详情误展示为“对对方的资质门槛”。 */
       qualification: '',
       tags: tags.slice(),
-      description: fields.desc.value.trim(),
+      /* 原「详细描述」下线：description 仅作列表摘要/搜索文本，由图文内容的正文汇总而来 */
+      description: (function () {
+        var blocks = collectContentBlocks();
+        var txt = blocks.map(function (b) { return String(b.body || '').trim(); }).filter(Boolean).join('\n\n');
+        if (!txt) txt = blocks.map(function (b) { return String(b.title || '').trim(); }).filter(Boolean).join('｜');
+        return txt || fields.desc.value.trim();
+      })(),
+      contentBlocks: collectContentBlocks(),
       contact: { name: fields.contactName.value.trim(), phone: (fields.contactPhone.dataset && fields.contactPhone.dataset.phoneRaw) || fields.contactPhone.value.replace(/\s+/g, ''), wechat: fields.contactWechat.value.trim() },
       company: PV._authCompany || '',
       address: fields.address.value.trim(),
-      images: images.slice(),
+      coverUrl: coverUrl || '',
+      coverPos: coverPos,
       files: files.slice(),
       expireDays: expireDays,
       privacyContact: $('f-privacy-contact').checked,
@@ -3833,6 +4480,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   function calcCompletion() {
     var d = collectData();
+    /* 图文内容：只要填写了正文或图片，即视为「内容」已完善（不再要求旧详细描述） */
+    if (!d.description && d.contentBlocks && d.contentBlocks.length) d.description = '__blocks__';
     var core = ['title','category','location','price','description','subType','qty','spec','delivery','qualification'];
     /* 建企买卖已隐藏通用数量/规格/交付卡（标的要素走专业信息页），不计入完整度，避免进度虚低 */
     if (d.category === '建企买卖') core = core.filter(function (k) { return k !== 'qty' && k !== 'spec' && k !== 'delivery'; });
@@ -3878,7 +4527,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     fields.delivery.value = d.delivery || '';
     if (fields.priceUnit) fields.priceUnit.value = d.priceUnit || '';
     fields.qual.value = d.qualification || '';
-    fields.desc.value = d.description || '';
+    /* 兼容字段：旧记录/草稿只有 description，迁移成 1 组图文内容（标题+正文），不再显示原详细描述入口。
+       回填后清空隐藏字段，避免用户删空图文内容后仍残留旧摘要。 */
+    fields.desc.value = '';
     var c = d.contact || {};
     fields.contactName.value = c.name || '';
     fields.contactPhone.value = c.phone || '';
@@ -3888,8 +4539,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 草稿/记录恢复：按恢复值与权威实名是否一致决定姓名标签；同时清掉残留红字（数据恢复非本次手动输入） */
     try { refreshNameAutofill(); _markFieldErr('f-contact-name','err-contact-name',''); _markFieldErr('f-contact-wechat','err-contact-wechat',''); } catch (e) {}
     tags = (d.tags || []).slice();
-    images = (d.images || []).slice();
     files = (d.files || []).slice();
+    coverUrl = d.coverUrl || '';
+    coverPos = Number(d.coverPos);
+    if (isNaN(coverPos)) coverPos = 48;
     if (d.expireDays) {
       expireDays = d.expireDays;
       $('expire-options').querySelectorAll('.expire-opt').forEach(function (o) {
@@ -3906,7 +4559,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (fields.tradeDebt) fields.tradeDebt.value = ti.debt || '';
     if (fields.tradeStaff) fields.tradeStaff.value = ti.staff || '';
     if (fields.tradeTax) fields.tradeTax.value = ti.tax || '';
-    renderTags(); renderImages(); renderFiles(); updateCategoryPlaceholders();
+    renderTags(); renderFiles(); renderCover(); updateCategoryPlaceholders();
+    fillContentBlocks(d.contentBlocks || [], d.description || d.desc || '', d.images || []);
     refreshPendingUI(); refreshSubnameOrigin(); updateSubPlaceholder();
     if (window.__syncPriceMode) window.__syncPriceMode();
   }
@@ -4093,117 +4747,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var data = collectData();
     var curUser = (window.DataBus && DataBus.current) ? DataBus.current() : null;
     var amount = data.price ? (data.price + (data.priceUnit ? ' ' + data.priceUnit : (data.unit ? ' ' + data.unit : ''))) : '';
-    /* B2：提交前费用确认（有费用项目时先弹确认层，决策前置，避免提交瞬间才告知） */
-    var fee = inspectFee(data.category, role);
-    if (fee) {
-      /* B4：余额/积分不足前置校验：不足则不弹确认层，直接 toast，保留现有充值引导 */
-      if (fee.kind === 'deposit') {
-        var avail = (window.BalanceStore && BalanceStore.available) ? BalanceStore.available() : 0;
-        if (avail < fee.dep) {
-          UI.toast('诚意保证金 ¥' + fee.dep + '，当前可用余额 ¥' + avail.toFixed(2) + '，请先充值', 'warn');
-          if (confirm('发布建企买卖需求需冻结诚意保证金 ¥' + fee.dep + '（审核不通过原路解冻）。当前可用余额不足，是否前往充值？')) {
-            location.href = '../wallet/index.html';
-          }
-          return;
-        }
-      } else if (fee.kind === 'credits') {
-        var cb = (window.CreditStore && CreditStore.read) ? CreditStore.read().balance : 0;
-        if (cb < fee.cost) {
-          UI.toast('本月免费发布额度已用完，超出需 ' + fee.cost + ' 积分/条，积分不足', 'warn');
-          return;
-        }
-      }
-      openFeeConfirm(fee, data, curUser, amount);
-      return;
-    }
+    /* 发布全程免费：无费用判定、无费用确认层、无余额前置校验，校验通过后直接提交 */
     proceedSubmit(data, curUser, amount);
   }
 
-  /* B：费用场景识别（仅产生费用的类型返回；免费类型直接提交不打扰）。
-     积分价格只取 consume.talent，不再回退 material；缺配置给显式默认 98。 */
-  function inspectFee(cat, r) {
-    var biz = (window.MOCK && MOCK.business && MOCK.business.credits) || {};
-    if (cat === '招聘' && r === 'demand') {
-      var freeTotal = (biz && biz.freeQuota && biz.freeQuota.monthly) || 3;
-      var used = (window.CreditStore && CreditStore.freeUsed) ? CreditStore.freeUsed() : 0;
-      if (used >= freeTotal) {
-        var cost = (biz && biz.consume && typeof biz.consume.talent === 'number') ? biz.consume.talent : 98;
-        return { kind: 'credits', cost: cost, freeTotal: freeTotal, used: used };
-      }
-    }
-    return null;
-  }
-  function feeRowHtml(k, v, note) {
-    return '<div class="fee-confirm-row"><span style="color:var(--text-2);">' + escHtml(k) + '</span><b>' + escHtml(v)
-      + (note ? '<em style="display:block;font-style:normal;font-size:11px;color:var(--text-2);font-weight:400;">' + escHtml(note) + '</em>' : '') + '</b></div>';
-  }
-  /* B：打开费用确认层（防叠加单例 / 防重复触发 / ESC 取消 / 滚动锁定 / 焦点返回） */
-  function openFeeConfirm(fee, data, curUser, amount) {
-    document.querySelectorAll('.fee-confirm-mask').forEach(function (m) { m.remove(); });
-    var trigger = ModalUX.saveTrigger();
-    var subHtml = fee.kind === 'deposit'
-      ? '诚意保证金将冻结至平台托管；审核不通过原路解冻，成交或下架后按平台规则退回。'
-      : '本月免费额度已用完，本条将消耗 ' + fee.cost + ' 积分。';
-    var okLabel = fee.kind === 'deposit' ? '确认冻结并发布' : '确认消耗积分并发布';
-    var rowsHtml = fee.kind === 'deposit'
-      ? feeRowHtml('诚意保证金（冻结）', '¥' + fee.dep, '审核不通过原路解冻，成交或下架后按平台规则退回')
-      : feeRowHtml('发布费用', fee.cost + ' 积分/条', '本月免费额度已用完');
-    var fcMask = document.createElement('div');
-    fcMask.className = 'fee-confirm-mask show';
-    fcMask.innerHTML = '<div class="fee-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="fc-title">'
-      + '<div class="fee-confirm-title" id="fc-title">确认发布费用</div>'
-      + '<div class="fee-confirm-sub">' + escHtml(subHtml) + '</div>'
-      + '<div class="fee-confirm-rows">' + rowsHtml + '</div>'
-      + '<div class="fee-confirm-actions">'
-      + '<button class="fc-cancel" type="button">取消</button>'
-      + '<button class="fc-ok" type="button">' + escHtml(okLabel) + '</button>'
-      + '</div></div>';
-    document.body.appendChild(fcMask);
-    ModalUX.lockScroll();
-    var closed = false;
-    function close() {
-      if (closed) return;
-      closed = true;
-      fcMask.remove();
-      ModalUX.unlockScroll();
-      ModalUX.restoreFocus(trigger);
-    }
-    fcMask.addEventListener('click', function (e) { if (e.target === fcMask) close(); });
-    fcMask.querySelector('.fc-cancel').addEventListener('click', close);
-    var okBtn = fcMask.querySelector('.fc-ok');
-    okBtn.addEventListener('click', function () {
-      if (okBtn.disabled) return; /* 防重复触发：置灰禁用，避免重复提交 */
-      okBtn.disabled = true;
-      okBtn.classList.add('is-busy');
-      close();
-      proceedSubmit(data, curUser, amount);
-    });
-    var first = fcMask.querySelector('.fc-cancel');
-    if (first) first.focus();
-  }
-  /* 仅 CDP 直调测试挂钩：?__test=1 时暴露真实费用函数，产品行为不受影响 */
-  if (location.search.indexOf('__test=1') > -1) {
-    window.__feeTest = { inspectFee: inspectFee, openFeeConfirm: openFeeConfirm };
-  }
-  /* B2：费用执行 + 提交（用户确认后进入） */
+  /* 提交：装配 payload 落库，成功后进入成功页 */
   function proceedSubmit(data, curUser, amount) {
-    /* 发布费用/押金（发布时收取）——P0-1 重构：先落库后收费。
-       此处仅做"可用性前置检查"（余额/积分不足提前拦截，避免信息落库后才发现收不了费）；
-       实际扣费（押金冻结/积分消耗）移到落库成功后执行。 */
-    var biz = (window.MOCK && MOCK.business && MOCK.business.credits) || {};
-    var feeNote = '';
-    if (data.category === '招聘' && role === 'demand') {
-      var freeTotal = (biz && biz.freeQuota && biz.freeQuota.monthly) || 5;
-      var used = (window.CreditStore && CreditStore.freeUsed) ? CreditStore.freeUsed() : 0;
-      if (used >= freeTotal) {
-        var cost = (biz && biz.consume) ? (biz.consume.talent || biz.consume.material || 98) : 98;
-        var cb = (window.CreditStore && CreditStore.read) ? CreditStore.read().balance : 0;
-        if (cb < cost) {
-          UI.toast('本月免费发布额度已用完，超出需 ' + cost + ' 积分/条，积分不足', 'warn');
-          return;
-        }
-      }
-    }
     var payload = {
       title: data.title || '未命名信息',
       type: data.role, cat: data.category, sub: data.subType,
@@ -4218,9 +4767,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       detailLevel: 'detail', role: data.role,
       unit: data.unit, qty: data.qty, spec: data.spec, delivery: data.delivery, priceUnit: data.priceUnit, priceNum: data.priceNum,
       qualification: data.qualification, tags: data.tags, address: data.address,
-      images: data.images, files: data.files, expireDays: data.expireDays,
+      files: data.files, expireDays: data.expireDays,
+      /* 图文内容（内容标题 + 内容正文 + 图片素材，多组按序）：详情页按组渲染 */
+      contentBlocks: (data.contentBlocks || []).slice(),
+      coverUrl: data.coverUrl || '', coverPos: data.coverPos,
       privacyContact: data.privacyContact, negotiable: data.negotiable,
-      tradeInfo: data.tradeInfo, feeNote: feeNote,
+      tradeInfo: data.tradeInfo,
       cats: (data.category === '服务商' && data.dynamic && Array.isArray(data.dynamic.serviceCats)) ? data.dynamic.serviceCats : [],
       match: computeMatch(data), verified: false, status: 'pending_review'
     };
@@ -4246,18 +4798,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (saved && draftId) PublishStore.removeDraft(draftId);
     }
     if (!saved) { UI.toast('发布失败，请重试', 'err'); return; }
-    /* P0-1：落库成功后才执行费用（先落库后收费）；执行异常仅提示，不影响已提交的信息 */
-    try {
-      if (data.category === '招聘' && role === 'demand') {
-        if (used >= freeTotal) {
-          CreditStore.consume(cost, '招聘需求发布（超出免费额度）');
-          feeNote = '消耗 ' + cost + ' 积分';
-        } else {
-          CreditStore.freeSpend(1);
-          feeNote = '免费额度 -1';
-        }
-      }
-    } catch (e) { console.warn('publish fee exec failed', e); UI.toast('信息已提交，但费用处理异常，请前往钱包核对', 'warn'); }
     try { localStorage.removeItem('engchain-autosave-' + role); } catch (e) {}
     // 显示成功页（按业态差异化）
     var cat2 = data.category;
@@ -4382,7 +4922,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       qual: d.qualification || '',
       publisher: '', source: 'user_publish',
       tradeInfo: d.tradeInfo || null,
-      images: (d.images || []).slice(), files: (d.files || []).slice(),
+      files: (d.files || []).slice(),
+      contentBlocks: (d.contentBlocks || []).slice(),
       dynamic: dyn,
       /* 业务嵌套对象：material/equipment/labor/franchise 详情渲染器的数据源 */
       mat: bizNested.mat || undefined,
@@ -4477,7 +5018,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
     /* 建企买卖、资质招商（供应侧）：数量/规格/交付 通用卡在交易要求页均已隐藏
        （买卖走专业页标的要素；招商为加盟费+开放区域，总部资质已独立成只读卡片），
-       不再给这些隐藏字段出"缺失引导"，否则点击会跳到不存在的输入项。图片/标签/微信/描述引导保留。 */
+       不再给这些隐藏字段出"缺失引导"，否则点击会跳到不存在的输入项。标签/微信/描述引导保留。 */
     var pvIsTrade = (d.category === '建企买卖' || d.category === '资质招商');
     if (!pvIsTrade) {
       add('数量/规模 + 单位',
@@ -4491,22 +5032,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           2, 'f-delivery', !!d.delivery);
     }
     /* 「资质要求」通用卡已在全部详细类下线（自身资质统一走专业页），不再出缺失引导，避免死链 */
-    add('图片展示',
-        '填写后：有图信息浏览与点击明显更高，视觉信任度提升，是详情页的第一印象。',
-        1, 'image-add', !!(d.images && d.images.length));
+    add('图文内容（选填）',
+        '填写后：把参数、资质、案例拆成「标题 + 正文 + 图片」分区，长内容更好读，详情页停留更久。',
+        1, 'content-blocks-card', !!(d.contentBlocks && d.contentBlocks.length));
     add('标签',
         '填写后：参与搜索与推荐匹配，曝光量提升，精准客户更多。',
         2, 'tag-input', !!(d.tags && d.tags.length));
     add('微信号',
         '填写后：多一条沟通通道，避免漏接错过合作机会。',
         3, 'f-contact-wechat', !!(d.contact && d.contact.wechat));
-    if ((d.description || '').length < 50) {
-      gaps.unshift({
-        label: '详细描述（建议 50 字以上）',
-        desc: '填写后：对方完整理解需求，减少电话反复沟通，信息完整度与匹配度更高。',
-        step: 1, fieldId: 'f-desc'
-      });
-    }
+    /* 原「详细描述」已下线，不再出缺失引导；图文内容正文是否足够由上方图文卡片统一提示 */
     var html = '';
     if (gaps.length) {
       html += '<div class="pv-gap-head"><span class="pv-gap-title"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="width:14px;height:14px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>完善建议</span>' +
@@ -4551,7 +5086,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 预览不渲染详情页底部操作栏（收藏/分享/解锁 CTA）：不提供 #actionbar，detail.js 自动跳过 */
     /* 详情页区块容器（与详情页 DOM 结构一致） */
     wrap.innerHTML = '<div id="hero"></div><div id="cert"></div><div id="body"></div><div id="lock"></div>';
-    /* 隔离真实副作用：BalanceStore 桩（跳过保证金清扫）、身份桩（预览视为已实名） */
+    /* 隔离真实副作用：BalanceStore 桩（跳过账本副作用）、身份桩（预览视为已实名） */
     var stubs = PV._stubs;
     stubs.balance = window.BalanceStore;
     if (window.BalanceStore) {
@@ -4592,6 +5127,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 默认未解锁展示，便于对比 */
     PV._ctaUnlocked = false; PV._ctaOrig = '';
     pvSetUnlock(false);
+    /* 图文内容由详情渲染器（detail.js contentBlocksSec）统一输出，预览与线上详情页保持同一套结构 */
     pvInstallGuards();
     pvRenderGaps(d);
   }
@@ -4782,7 +5318,7 @@ var FIELD_CONFIG = {
       { title: '企业基本信息', fields: [ {type:'kvlist', key:'companyInfo', label:'企业信息', hint:'如 成立时间:2010年 / 注册资本:5000万 / 员工人数:200人'} ] },
       /* 资质与证照不在此重复采集：以企业认证库为唯一权威源（Step2「总部资质包」只读带出，提交时注入 fc.qualPack，详情唯一展示） */
       { title: '合作模式与核心条件', fields: [ {type:'kvlist', key:'coopTerms', label:'合作条件', hint:'如 合作模式:区域独家代理 / 首批进货:10万'} ] },
-      { title: '费用结构（透明公开）', fields: [ {type:'kvlist', key:'feeStructure', label:'费用明细', hint:'如 加盟费:5万 / 管理费:1万/年 / 保证金:3万'} ] },
+      { title: '费用结构（透明公开）', fields: [ {type:'kvlist', key:'feeStructure', label:'费用明细', hint:'如 加盟费:5万 / 管理费:1万/年（平台不代收、两项费用公开可查）'} ] },
       { title: '注册人员配置', fields: [ {type:'kvlist', key:'staffConfig', label:'人员配置', hint:'如 一级建造师:5人 / 高级工程师:3人 / 技术工人:50人'} ] },
       { title: '扶持权益', fields: [ {type:'taglist', key:'benefits', label:'扶持权益标签', hint:'如 品牌授权、技术培训、区域保护、物料支持'} ] },
       { title: '已有分公司案例', fields: [ {type:'kvlist', key:'cases', label:'分公司案例', hint:'如 成都分公司:2020年成立 / 重庆分公司:2022年成立'} ] },
@@ -4837,15 +5373,14 @@ var FIELD_CONFIG = {
           {key:'stage', label:'阶段', ph:'如 首付款'},
           {key:'amount', label:'金额（元）', kind:'num', ph:'如 2400000'},
           {key:'note', label:'说明', ph:'如 签约后3个工作日内'}
-        ], hint:'各期金额合计应与「交易要求」页填写的转让总价一致（总价＝股权转让全款，不含诚意保证金；建议大额分期走银行共管）'},
-        {type:'text', key:'deposit', kind:'num', label:'诚意保证金金额（元）', placeholder:'如 50000（仅填数字；未成交30天内全额退还）'}
+        ], hint:'各期金额合计应与「交易要求」页填写的转让总价一致（总价＝股权转让全款；建议大额分期走银行共管）'}
       ] },
       { title: '股权·税务·社保·账户', fields: [
         {type:'obj', key:'finBase', label:'财税与账户', fields:[
           {key:'taxStatus', label:'税务清缴', ph:'如 正常申报，无欠税，纳税信用A级'},
           {key:'socialSecurity', label:'社保缴纳', ph:'如 正常缴纳，无欠缴'},
           {key:'bankAccountStatus', label:'银行账户状态', ph:'如 基本户正常，无冻结'},
-          {key:'bankAccountDetail', label:'开户行/账号说明', ph:'如 工行XX支行（账号保证金解锁后可见）'},
+          {key:'bankAccountDetail', label:'开户行/账号说明', ph:'如 工行XX支行（账号解锁后可见）'},
           {key:'guaranteeDetail', label:'对外担保说明', ph:'如 无对外担保（有则逐笔说明被担保方与金额）'},
           {key:'guaranteeAmount', label:'对外担保金额（万元）', kind:'num', ph:'如 0（无则填0）'}
         ]},
@@ -4881,7 +5416,7 @@ var FIELD_CONFIG = {
           {key:'status', label:'状态', kind:'select', options:['已结案','执行中','审理中']},
           {key:'cause', label:'案由', ph:'如 买卖合同纠纷'},
           {key:'amount', label:'标的额（万元）', kind:'num', ph:'如 50'},
-          {key:'result', label:'判决结果', ph:'如 胜诉（保证金解锁后可见）'}
+          {key:'result', label:'判决结果', ph:'如 胜诉（解锁后可见）'}
         ]},
         {type:'obj', key:'litSummary', label:'案件统计', fields:[
           {key:'asDefendant', label:'被告/被执行件数', kind:'num', ph:'如 0'},
@@ -4906,7 +5441,7 @@ var FIELD_CONFIG = {
           {key:'profit', label:'净利润', kind:'num', ph:'如 2100'},
           {key:'taxPaid', label:'纳税额', kind:'num', ph:'如 850'}
         ]},
-        {type:'steplist', key:'transferProcess', label:'转让流程（线上）', hint:'如 签订协议→支付保证金→银行共管→尽职调查→工商变更→资质变更→印章证照交接→尾款解付'}
+        {type:'steplist', key:'transferProcess', label:'转让流程（线上）', hint:'如 签订协议→首付款进共管账户→尽职调查→工商变更→资质变更→印章证照交接→尾款解付'}
       ] }
     ],
     /* trade-demand（收购方）groups：标的四要素由现有 #opt-group-trade DOM 承载（demandExtra 注入），
@@ -5179,7 +5714,7 @@ var STEP_NOTES = {
     '填写<b>货损保障、营运资质与合作流程</b>：运输许可、货物保险与准点承诺是货主选择承运方时最看重的三点。'
   ],
   franchise: [
-    '<b>企业基本信息多由企业认证档案自动带入（只读，可补充）</b>；在此基础上写清合作模式与费用结构，加盟费、管理费、保证金越透明，加盟方越敢咨询。',
+    '<b>企业基本信息多由企业认证档案自动带入（只读，可补充）</b>；在此基础上写清合作模式与费用结构，加盟费与管理费越透明，加盟方越敢咨询（平台不代收，两项费用公开可查）。',
     '说明<b>注册人员配置、总部扶持权益与分公司真实案例</b>：人员实力与可核验案例直接决定加盟方的信任度。',
     '上传<b>企业宣传册 / 资质画册等文件</b>并写清加盟流程：资料会在详情页供加盟方下载了解，流程让对方对每一步有预期。'
   ],
@@ -5231,8 +5766,8 @@ function staticStepNote(which, biz, role) {
       return '本页填写<b>岗位标题与招聘描述</b>（品类已锁定）；城市 / 区域取自企业入驻注册地，系统自动带出、无需填写。标题建议“岗位 + 关键要求或亮点 + 区域”，描述把职责、要求与福利讲清楚，直接影响候选人的点击与投递。';
     }
     return isDemand
-      ? '本页只填<b>需求标题与详细描述</b>（品类已锁定）；城市 / 区域取自企业入驻注册地，自动带出、无需填写。标题写清“要什么 + 关键规格 + 区域”，描述列明数量、标准与期望，便于供应方快速判断能否承接。'
-      : '本页只填<b>标题与详细描述</b>（品类已锁定）；城市 / 区域取自企业入驻注册地，系统自动带出、无需填写。标题建议“品类 + 关键规格或卖点 + 区域”，描述把对方最关心的要点讲清楚，直接影响详情页的点击与咨询。';
+      ? '本页只填<b>需求标题、封面图与图文内容</b>（品类已锁定）；城市 / 区域取自企业入驻注册地，自动带出、无需填写。标题写清“要什么 + 关键规格 + 区域”，图文内容按组写清数量、标准与期望，便于供应方快速判断能否承接。'
+      : '本页只填<b>信息标题、封面图与图文内容</b>（品类已锁定）；城市 / 区域取自企业入驻注册地，系统自动带出、无需填写。标题建议“品类 + 关键规格或卖点 + 区域”，图文内容把对方最关心的要点讲清楚，直接影响详情页的点击与咨询。';
   }
   if (which === 'trade') {
     if (biz === 'trade') {
@@ -5252,7 +5787,7 @@ function staticStepNote(which, biz, role) {
     if (biz === 'talent') {
       return '本页核对<b>联系方式</b>（默认来自你的入驻简历 / 实名认证，改过即视为手动填写；使用非本人号码需短信验证归属），并确认<b>信息有效期与联系方式解锁</b>设置，勾选协议后即可发布求职信息。';
     }
-    return '本页核对<b>联系人、手机号</b>（选填微信号、联系地址），默认带入你本人或本企业已认证账号的信息；使用非本人 / 非本企业关联号码时需短信验证归属。附件资料在此统一上传，并确认<b>有效期、联系方式解锁与本次费用</b>，勾选协议后提交发布。';
+    return '本页核对<b>联系人、手机号</b>（选填微信号、联系地址），默认带入你本人或本企业已认证账号的信息；使用非本人 / 非本企业关联号码时需短信验证归属。附件资料在此统一上传，并确认<b>有效期与联系方式解锁</b>，勾选协议后提交发布。';
   }
   return '';
 }
@@ -5495,11 +6030,11 @@ var DEMO_DATA = {
 
   franchise: {
     static: { title:'建筑工程总承包一级资质招商加盟 · 区域代理', category:'资质招商', subType:'施工总承包资质加盟', location:'成都市·武侯区', price:'50000', unit:'元（加盟费）', qty:'区域独家', spec:'建筑+市政双一级资质', delivery:'签约后7天内授权', qualification:'总部资质真实可查，四库一平台可验', description:'本公司拥有建筑工程施工总承包一级、市政公用工程施工总承包一级等多项资质。现面向全国招商加盟，提供品牌授权、资质共享、技术支持、人员调配等服务。区域独家保护，加盟费透明，无隐形消费。已成功扶持30余家分公司。', tags:['一级资质','区域保护','免费培训'], contactName:'刘经理', contactPhone:'13500135005', contactWechat:'liu_franchise', company:'四川中鼎建设集团有限公司', address:'成都市武侯区天府大道北段1700号' },
-    dynamic: { companyInfo:[{k:'成立时间',v:'2010年'},{k:'注册资本',v:'1亿元'},{k:'员工人数',v:'200余人'},{k:'注册建造师',v:'35人'},{k:'年营业额',v:'约8亿元'}], qualPack:[{k:'建筑工程施工总承包',v:'一级'},{k:'市政公用工程施工总承包',v:'一级'},{k:'钢结构工程专业承包',v:'二级'},{k:'建筑装修装饰工程专业承包',v:'二级'},{k:'地基基础工程专业承包',v:'二级'}], coopTerms:[{k:'合作模式',v:'区域独家代理（分公司形式）'},{k:'授权区域',v:'地级市行政区域内独家'},{k:'合作期限',v:'3年一签，可续约'},{k:'业绩要求',v:'年营业额不低于500万'}], feeStructure:[{k:'加盟费',v:'5万元/年'},{k:'管理费',v:'营业额的1.5%/年'},{k:'保证金',v:'3万元（合同到期无息退还）'},{k:'人员使用费',v:'按实际使用人次另计'}], staffConfig:[{k:'一级建造师',v:'15人（建筑+市政）'},{k:'二级建造师',v:'20人'},{k:'高级工程师',v:'8人'},{k:'技术工人',v:'100余人'}], benefits:['品牌授权','资质共享','技术支持','人员调配','投标协助','区域保护','免费培训','物料支持'], cases:[{k:'成都分公司',v:'2020年成立，年产值约5000万'},{k:'重庆分公司',v:'2022年成立，团队30人'},{k:'贵阳分公司',v:'2023年成立，已承接项目3个'}], pdfFiles:['企业宣传册','资质画册','招商手册'], joinProcess:['咨询了解','资质审核','实地考察','签订合同','分公司注册','人员培训','开业运营','持续支持'] }
+    dynamic: { companyInfo:[{k:'成立时间',v:'2010年'},{k:'注册资本',v:'1亿元'},{k:'员工人数',v:'200余人'},{k:'注册建造师',v:'35人'},{k:'年营业额',v:'约8亿元'}], qualPack:[{k:'建筑工程施工总承包',v:'一级'},{k:'市政公用工程施工总承包',v:'一级'},{k:'钢结构工程专业承包',v:'二级'},{k:'建筑装修装饰工程专业承包',v:'二级'},{k:'地基基础工程专业承包',v:'二级'}], coopTerms:[{k:'合作模式',v:'区域独家代理（分公司形式）'},{k:'授权区域',v:'地级市行政区域内独家'},{k:'合作期限',v:'3年一签，可续约'},{k:'业绩要求',v:'年营业额不低于500万'}], feeStructure:[{k:'加盟费',v:'5万元/年'},{k:'管理费',v:'营业额的1.5%/年'},{k:'人员使用费',v:'按实际使用人次另计'}], staffConfig:[{k:'一级建造师',v:'15人（建筑+市政）'},{k:'二级建造师',v:'20人'},{k:'高级工程师',v:'8人'},{k:'技术工人',v:'100余人'}], benefits:['品牌授权','资质共享','技术支持','人员调配','投标协助','区域保护','免费培训','物料支持'], cases:[{k:'成都分公司',v:'2020年成立，年产值约5000万'},{k:'重庆分公司',v:'2022年成立，团队30人'},{k:'贵阳分公司',v:'2023年成立，已承接项目3个'}], pdfFiles:['企业宣传册','资质画册','招商手册'], joinProcess:['咨询了解','资质审核','实地考察','签订合同','分公司注册','人员培训','开业运营','持续支持'] }
   },
   trade: {
     static: { title:'建筑工程总承包特级资质公司股权转让 · 800万', category:'建企买卖', subType:'施工总承包特级+市政一级', location:'成都市·青羊区', price:'8000000', unit:'元（转让价）', qty:'100%股权', spec:'建筑特级+市政一级+8项专业承包', delivery:'30天内完成变更', qualification:'资质真实有效，无债务纠纷', description:'本公司成立于2015年，注册资本1亿元。拥有建筑工程施工总承包特级、市政公用工程施工总承包一级等多项资质。公司经营规范，无债务纠纷，无司法涉诉。股权结构清晰，自然人100%持股。转让后可协助完成资质变更、人员过户等手续。', tags:['特级资质','无债务','包变更'], contactName:'赵总', contactPhone:'13400134006', contactWechat:'zhao_trade', company:'四川XX建设工程有限公司', address:'成都市青羊区光华村街', tradeInfo:{qualCat:'施工总承包',level:'特级',anxu:'带安许',region:'四川省内优先',debt:'无隐藏债务，可提供尽调报告',staff:'注册人员随公司过户',tax:'纳税信用A级，无欠税'} },
-    dynamic: { companyBase:{registeredCapital:'1亿元（实缴）',establishmentDate:'2015年6月',equityStructure:'自然人100%持股，无代持',equityPledge:'无质押、无冻结'}, companyExtra:[{k:'注册地',v:'成都市青羊区'},{k:'员工人数',v:'120人（含注册人员35人）'},{k:'经营范围',v:'建筑施工总承包、市政公用工程'}], staffRows:[{k:'一级建造师',v:'12人（建筑8+市政4）'},{k:'二级建造师',v:'18人'},{k:'高级工程师',v:'6人'},{k:'中级工程师',v:'15人'},{k:'技术工人',v:'60余人'}], staffNote:'注册人员随公司过户，社保状态正常，过户费用由受让方承担', qualPack:[{name:'建筑工程施工总承包',level:'特级',expiry:'2028-06',certNo:'****1234'},{name:'市政公用工程施工总承包',level:'一级',expiry:'2027-12',certNo:'****5678'},{name:'钢结构工程专业承包',level:'一级',expiry:'长期',certNo:''},{name:'建筑装修装饰工程专业承包',level:'一级',expiry:'长期',certNo:''}], safetyLicense:{no:'（川）JZ安许证字〔2020〕第000123号',expiry:'2027-08'}, qualExpiry:'2028年6月30日', businessAbnormal:'无经营异常、无行政处罚、无失信记录', dealBase:{transferMethod:'100%股权转让（含资质、人员、公司壳）',changeCycle:'资料齐全后30天内完成工商及资质变更',urgentReason:'股东转型，公司正常经营中诚意转让',priceDrop:'诚意可谈，议价空间约5%',fundCustody:'首付款及进度款走银行共管账户，变更完成后解付'}, paymentTerms:[{ratio:'30%',stage:'首付款',amount:2400000,note:'签约后3个工作日内，进共管账户'},{ratio:'40%',stage:'进度款',amount:3200000,note:'工商变更受理后'},{ratio:'30%',stage:'尾款',amount:2400000,note:'资质变更完成、印章证照交接后解付'}], deposit:50000, finBase:{taxStatus:'正常申报，无欠税，纳税信用A级',socialSecurity:'正常缴纳，无欠缴',bankAccountStatus:'基本户正常，无冻结',bankAccountDetail:'工行成都青羊支行（账号保证金解锁后可见）',guaranteeDetail:'无对外担保',guaranteeAmount:0}, ongoingProjects:[{name:'XX综合体项目',amount:12000,progress:'主体封顶',payment:'按节点回款正常'},{name:'XX道路工程',amount:6000,progress:'已竣工验收',payment:'回款完毕'}], ongoingHandover:'在建项目随股转一并移交，业主已出具同意函；未完合同权责由受让方承接', radarScores:{litigation:5,guarantee:0,pledge:0,tax:5,socialSecurity:5,project:20}, radarMeta:{level:'低'}, radarCounts:[{key:'司法涉诉（含失信/限高）',count:'0件'},{key:'对外担保',count:'无'},{key:'股权质押',count:'无'},{key:'税务欠缴',count:'无欠税'},{key:'社保欠缴',count:'正常'},{key:'在建工程',count:'2项在建'}], litigationRows:[], litSummary:{asDefendant:0,asPlaintiff:0,asDishonest:0}, pdfFiles:[{name:'2025年度审计报告.pdf',type:'审计报告',size:'2.3MB',visibility:'解锁后可见'},{name:'法律尽职调查报告.pdf',type:'尽调报告',size:'1.8MB',visibility:'解锁后可见'}], siteVisit:'欢迎受让方实地走访办公地与在建项目，提前3个工作日预约', commitment:'原股东承诺：1.公司无隐藏债务、无对外担保、无未决诉讼；2.资质真实有效，可通过四库一平台核验；3.变更完成前产生的所有法律责任由原股东承担；4.协助受让方完成资质变更、人员过户等全部手续。', revenue:[{year:'2023',v:28000,profit:2100,taxPaid:850},{year:'2024',v:31000,profit:2480,taxPaid:960},{year:'2025',v:33500,profit:2750,taxPaid:1080}], transferProcess:['签订转让协议','支付保证金','首付款进银行共管账户','双方尽职调查','工商股权变更','资质与安许变更','印章证照网银交接','尾款解付'], buyPayment:{payWay:'分期：首付30% / 工商变更受理40% / 资质变更取证30%',custodyReq:'大额款项须走银行共管账户',cycleReq:'2个月内完成尽调与全部变更'}, buyRisk:{maxRisk:'中',litigationAccept:'可接受已结案',dishonestForbid:'一票否决',debtTolerance:'不接受任何账外负债'}, buyDocs:['近三年审计报告','法律尽调报告','四库一平台查询截图','验资报告'], siteVisitReq:'必须实地走访办公地与在建项目', buyBiz:{minRevenue:3000,profitReq:'要求持续盈利',taxCreditReq:'B级及以上，无重大税务处罚'} }
+    dynamic: { companyBase:{registeredCapital:'1亿元（实缴）',establishmentDate:'2015年6月',equityStructure:'自然人100%持股，无代持',equityPledge:'无质押、无冻结'}, companyExtra:[{k:'注册地',v:'成都市青羊区'},{k:'员工人数',v:'120人（含注册人员35人）'},{k:'经营范围',v:'建筑施工总承包、市政公用工程'}], staffRows:[{k:'一级建造师',v:'12人（建筑8+市政4）'},{k:'二级建造师',v:'18人'},{k:'高级工程师',v:'6人'},{k:'中级工程师',v:'15人'},{k:'技术工人',v:'60余人'}], staffNote:'注册人员随公司过户，社保状态正常，过户费用由受让方承担', qualPack:[{name:'建筑工程施工总承包',level:'特级',expiry:'2028-06',certNo:'****1234'},{name:'市政公用工程施工总承包',level:'一级',expiry:'2027-12',certNo:'****5678'},{name:'钢结构工程专业承包',level:'一级',expiry:'长期',certNo:''},{name:'建筑装修装饰工程专业承包',level:'一级',expiry:'长期',certNo:''}], safetyLicense:{no:'（川）JZ安许证字〔2020〕第000123号',expiry:'2027-08'}, qualExpiry:'2028年6月30日', businessAbnormal:'无经营异常、无行政处罚、无失信记录', dealBase:{transferMethod:'100%股权转让（含资质、人员、公司壳）',changeCycle:'资料齐全后30天内完成工商及资质变更',urgentReason:'股东转型，公司正常经营中诚意转让',priceDrop:'诚意可谈，议价空间约5%',fundCustody:'首付款及进度款走银行共管账户，变更完成后解付'}, paymentTerms:[{ratio:'30%',stage:'首付款',amount:2400000,note:'签约后3个工作日内，进共管账户'},{ratio:'40%',stage:'进度款',amount:3200000,note:'工商变更受理后'},{ratio:'30%',stage:'尾款',amount:2400000,note:'资质变更完成、印章证照交接后解付'}], finBase:{taxStatus:'正常申报，无欠税，纳税信用A级',socialSecurity:'正常缴纳，无欠缴',bankAccountStatus:'基本户正常，无冻结',bankAccountDetail:'工行成都青羊支行（账号解锁后可见）',guaranteeDetail:'无对外担保',guaranteeAmount:0}, ongoingProjects:[{name:'XX综合体项目',amount:12000,progress:'主体封顶',payment:'按节点回款正常'},{name:'XX道路工程',amount:6000,progress:'已竣工验收',payment:'回款完毕'}], ongoingHandover:'在建项目随股转一并移交，业主已出具同意函；未完合同权责由受让方承接', radarScores:{litigation:5,guarantee:0,pledge:0,tax:5,socialSecurity:5,project:20}, radarMeta:{level:'低'}, radarCounts:[{key:'司法涉诉（含失信/限高）',count:'0件'},{key:'对外担保',count:'无'},{key:'股权质押',count:'无'},{key:'税务欠缴',count:'无欠税'},{key:'社保欠缴',count:'正常'},{key:'在建工程',count:'2项在建'}], litigationRows:[], litSummary:{asDefendant:0,asPlaintiff:0,asDishonest:0}, pdfFiles:[{name:'2025年度审计报告.pdf',type:'审计报告',size:'2.3MB',visibility:'解锁后可见'},{name:'法律尽职调查报告.pdf',type:'尽调报告',size:'1.8MB',visibility:'解锁后可见'}], siteVisit:'欢迎受让方实地走访办公地与在建项目，提前3个工作日预约', commitment:'原股东承诺：1.公司无隐藏债务、无对外担保、无未决诉讼；2.资质真实有效，可通过四库一平台核验；3.变更完成前产生的所有法律责任由原股东承担；4.协助受让方完成资质变更、人员过户等全部手续。', revenue:[{year:'2023',v:28000,profit:2100,taxPaid:850},{year:'2024',v:31000,profit:2480,taxPaid:960},{year:'2025',v:33500,profit:2750,taxPaid:1080}], transferProcess:['签订转让协议','首付款进银行共管账户','双方尽职调查','工商股权变更','资质与安许变更','印章证照网银交接','尾款解付'], buyPayment:{payWay:'分期：首付30% / 工商变更受理40% / 资质变更取证30%',custodyReq:'大额款项须走银行共管账户',cycleReq:'2个月内完成尽调与全部变更'}, buyRisk:{maxRisk:'中',litigationAccept:'可接受已结案',dishonestForbid:'一票否决',debtTolerance:'不接受任何账外负债'}, buyDocs:['近三年审计报告','法律尽调报告','四库一平台查询截图','验资报告'], siteVisitReq:'必须实地走访办公地与在建项目', buyBiz:{minRevenue:3000,profitReq:'要求持续盈利',taxCreditReq:'B级及以上，无重大税务处罚'} }
   },
   agency: {
     static: { title:'建筑工程施工总承包二级资质新办代办 · 45天', category:'服务商', subType:'资质新办全程代办', location:'成都市·锦江区', price:'80000', unit:'元（服务费）', qty:'全包价', spec:'建筑总承包二级新办', delivery:'45-60天取证', qualification:'服务不过全额退款', description:'专业资质代办公司，10年行业经验，已成功办理500+资质。提供建筑、市政、公路、水利等各类型资质的新办、升级、增项、延期服务。全程透明，进度可视，服务不过全额退款。拥有专业团队15人，熟悉各地区政策要求。', tags:['不过退款','45天取证','全程透明'], contactName:'周经理', contactPhone:'13300133007', contactWechat:'zhou_agency', company:'成都企航企业管理咨询有限公司', address:'成都市锦江区红星路三段' },
@@ -9206,11 +9741,11 @@ var SUBCAT_EXAMPLES = {
         "农民工工资保函": {
           "title": "农民工工资保函代办（演示样例）",
           "subType": "农民工工资保函", "price": "600", "unit": "元/笔", "qty": "按需（演示样例）",
-          "spec": "「农民工工资保函」参考口径：替代工资保证金（演示样例）",
+          "spec": "「农民工工资保函」参考口径：替代农民工工资保障金（演示样例）",
           "delivery": "3-5工作日（演示样例）",
           "qualification": "持牌担保（演示样例）",
           "description": "工资保函。（演示样例）",
-          "tags": ["工资保函","保证金"]
+          "tags": ["工资保函","工资保障"]
         },
         "工程担保服务": {
           "title": "工程担保综合服务 · 多险种（演示样例）",
@@ -10377,8 +10912,8 @@ function renderRefSample(f) {
 var refState = { board: null, group: null };
 var refTrigger = null;
 
-/* ===== R6+ 三弹窗统一交互加固：背景滚动锁定 / 焦点圈定与返回 / ESC 路由 =====
-   ref-pop / leave-dialog / fee-confirm 共用；锁滚动计数器支持嵌套，关闭归零后还原。 */
+/* ===== R6+ 弹窗统一交互加固：背景滚动锁定 / 焦点圈定与返回 / ESC 路由 =====
+   ref-pop / leave-dialog 共用；锁滚动计数器支持嵌套，关闭归零后还原。 */
 var ModalUX = (function () {
   var lockCount = 0;
   var saved = null;
@@ -10406,11 +10941,9 @@ var ModalUX = (function () {
   return { lockScroll: lockScroll, unlockScroll: unlockScroll, saveTrigger: saveTrigger, restoreFocus: restoreFocus };
 })();
 
-/* ESC 统一路由：fee(z420)=取消 → leave=取消 → ref=关闭不丢数据；遮罩点击行为保持现状 */
+/* ESC 统一路由：leave=取消 → ref=关闭不丢数据；遮罩点击行为保持现状 */
 document.addEventListener('keydown', function (e) {
   if (e.key !== 'Escape') return;
-  var fee = document.querySelector('.fee-confirm-mask.show');
-  if (fee) { e.preventDefault(); var fc = fee.querySelector('.fc-cancel'); if (fc) fc.click(); return; }
   var leave = document.getElementById('leave-dialog');
   if (leave && leave.classList.contains('show')) { e.preventDefault(); closeLeaveDialog(); return; }
   var ref = document.getElementById('ref-pop');
@@ -10426,8 +10959,8 @@ function refCrumbHtml() {
     return '<span class="rc-seg' + (val ? '' : ' is-empty') + '">' + label + '<b>' + escHtml(val || placeholder) + '</b></span>';
   }
   return seg('品类', cat, '未选品类') + '<span class="rc-sep">›</span>'
-    + seg('子类', sub, '未选择') + '<span class="rc-sep">›</span>'
-    + seg('品名', name, '未填写');
+    + seg('类型', sub, '未选择') + '<span class="rc-sep">›</span>'
+    + seg('子类', name, '未填写');
 }
 
 /* 静态单条案例行（可一键填入）；无值时渲染统一空态行而非整行消失（P1-4） */
@@ -11183,9 +11716,7 @@ function collectDynamicData() {
       var k = String(r.k || ''), v = String(r.v || '');
       if (k.indexOf('加盟') > -1 || k.indexOf('开办') > -1) fFee.join = v;
       else if (k.indexOf('管理') > -1) fFee.mgmt = v;
-      else if (k.indexOf('保证金') > -1 || k.indexOf('履约') > -1) fFee.deposit = v;
       else if (k.indexOf('周期') > -1) fFee.cycle = v;
-      else if (k.indexOf('退还') > -1) fFee.depositTerm = v;
       else if (k.indexOf('开票') > -1 || k.indexOf('账单') > -1 || k.indexOf('分成') > -1) fFee.bill = v;
     });
     /* 加盟费唯一采集点＝Step2「交易要求」页的加盟费区间；费用结构未拆分加盟费时以静态值兜底，保证详情费用区有值且不重复采集 */
@@ -11696,7 +12227,7 @@ fillData = function(d) {
   var IC_PHONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>';
 
   var steps = [
-    { icon: IC_EDIT, title: '第一步：填基础信息', desc: '填写标题、选择品类与描述。城市·区域已由企业注册区域自动带入，无需填写。' },
+    { icon: IC_EDIT, title: '第一步：填基础信息', desc: '填写信息标题、选择品类与封面图，并按组补充图文内容。城市·区域已由企业注册区域自动带入，无需填写。' },
     { icon: IC_COIN, title: '第二步：填交易要求', desc: step2Desc },
     { icon: IC_PHONE, title: '第三步：填联系发布', desc: '填写联系人、电话、企业信息。发布后买方可以直接联系你。' }
   ];
@@ -11806,14 +12337,11 @@ fillData = function(d) {
      label=表单字段 label；card=卡片 .card-label；switch=开关行 .switch-label。 */
   var HELP_ENTRIES = [
     { anchor: 'f-title', mount: 'label', text: _tt },
-    { anchor: 'f-subcat', mount: 'label', text: '子类：在所选品类下选择最贴近的受控分类，它决定系统把你的信息推荐给哪一类浏览者；列表里没有合适分类时，可点下方「申请新增」。' },
-    { anchor: 'f-subname', mount: 'label', text: '品名：写清具体产品/服务名称与关键规格（品牌、型号、标号、尺寸），如「钢筋 HRB400 Φ12」；可直接从输入框联想词中选择。' },
+    { anchor: 'f-subcat', mount: 'label', text: '类型：在所选品类下选择最贴近的受控分类，它决定系统把你的信息推荐给哪一类浏览者；列表里没有合适类型时，可点下方「申请新增」。' },
+    { anchor: 'f-subname', mount: 'label', text: '子类：需先选择「类型」才会解锁，系统会给出该类型下的常用标准子类；写清具体产品/服务名称与关键规格（品牌、型号、标号、尺寸），如「钢筋 HRB400 Φ12」，也可直接输入自定义子类。' },
     { anchor: 'f-category', mount: 'label', text: '品类：选择最匹配的品类，决定信息进入哪一类业务池，帮助对接方快速找到你；与发布身份不符的品类会被锁定或引导更换。' },
     { anchor: 'f-location', mount: 'label', text: '城市·区域：取企业注册地址（省/市/区），用于同城与就近匹配，不可手动修改；如注册地有误，请先更新企业认证信息。' },
-    { anchor: 'f-desc', mount: 'card', text: _cat
-      ? '详细描述：按输入框提示的要点补充（' + _cat + '类），把规格、数量、交付、资质等关键条件写清，50字以上提升匹配度与对接效率。'
-      : '详细描述：补充关键信息（品类、规格、数量、交付、资质等），50字以上提升匹配度与对接效率。' },
-    { anchor: 'image-grid', mount: 'card', text: '图片展示：首图作为封面，建议上传清晰的产品、场地或资质实拍，最多6张；图片越真实，对接方判断与决策越快。' },
+    { anchor: 'content-blocks-card', mount: 'card', text: '图文内容：选填，最多 5 组。每组 1 个内容标题（必填，不可重复）+ 1 段内容正文或至少 1 张图片素材（二选一即可），图片最多 6 张；发布后按组顺序展示，组内图片自上而下无缝拼接，长按图片可拖动排序。' },
     { anchor: 'f-price', mount: 'card', text: '价格：自定义可填区间上下限（支持「万」，如 135万）；选「面议」表示不公开报价、留待洽谈。完整报价比「面议」更易被精准筛选。' },
     { anchor: 'f-price-unit', mount: 'card', text: '价格单位：与金额配套，如 元/方、元/吨、万元/年；点输入框可看按品类推荐的常用单位，也可直接输入自定义单位。' },
     { anchor: 'f-qty', mount: 'label', text: '数量/规模：填写可供应或需求的数量规模，便于对方判断是否匹配套餐；选填，但填写后更易被按数量筛选命中。' },
@@ -11996,43 +12524,17 @@ fillData = function(d) {
 </script>
 
 <script>
-/* ===== FIELD-RULES P0：f-title 30字 / f-desc 20-500字 实时字数提示 + 低字数引导 ===== */
+/* ===== FIELD-RULES P0：f-title 30字实时字数提示（原「详细描述」已下线，正文长度由图文内容卡片自身计数） ===== */
 (function () {
   var tEl = document.getElementById('f-title');
-  var dEl = document.getElementById('f-desc');
   var tCount = document.getElementById('count-title');
-  var dCount = document.getElementById('count-desc');
   function upd() {
     if (tEl && tCount) tCount.textContent = tEl.value.length + '/30';
-    if (dEl && dCount) dCount.textContent = dEl.value.length + '/500';
   }
   if (tEl) tEl.addEventListener('input', upd);
-  if (dEl) dEl.addEventListener('input', upd);
   upd();
-  /* 低字数引导：仅在失焦时检查一次，达到 20 字后不再重复提醒 */
-  var __descWarned = false;
-  if (dEl) {
-    dEl.addEventListener('focus', function () { __descWarned = false; });
-    dEl.addEventListener('input', function () {
-      if (dEl.value.trim().length >= 20) __descWarned = false;
-    });
-    dEl.addEventListener('blur', function () {
-      if (__descWarned) return;
-      var n = dEl.value.trim().length;
-      if (n > 0 && n < 20) {
-        try { UI.toast('再补充 1-2 句关键信息更容易被匹配（当前 ' + n + ' 字，建议 20 字以上）', 'warn'); } catch (e) {}
-        __descWarned = true;
-      }
-    });
-  }
-  /* 提交链钩子：描述低于20字时 toast 引导（不硬拦） */
-  document.addEventListener('submit:lowdesc', function () {});
-  window.__ecCheckDescLen = function () {
-    if (!dEl) return true;
-    var n = dEl.value.trim().length;
-    if (n > 0 && n < 20) { UI.toast('再补充 1-2 句关键信息更容易被匹配（当前 ' + n + ' 字，建议 20 字以上）', 'warn'); return false; }
-    return true;
-  };
+  /* 兼容旧提交链钩子：不再拦截低字数描述 */
+  window.__ecCheckDescLen = function () { return true; };
 })();
 </script>
 
@@ -12102,20 +12604,21 @@ fillData = function(d) {
 
 <script>
 (function () {
-  /* 详细描述：默认 4 行高度；右下角「放大」→ 全屏覆盖层内动态渐变放大至最大尺寸（两侧/上/下均按页面通用 16px 边距），
-     右下角「缩小」→ 渐变还原并让内容从顶部开始显示。数据层零改动（仍是同一个 #f-desc）。 */
-  var ta = document.getElementById('f-desc');
+  /* 放大编辑框：详细描述与「内容正文」共用同一套全屏覆盖层。
+     任何 .desc-wrap 内的 .desc-expand 按钮被点击时，把同容器里的 textarea 从原位动态渐变放大到全屏；
+     右下角「缩小」或 Esc 还原并从顶部显示。数据层零改动（始终同一个 textarea）。 */
   var overlay = document.getElementById('desc-overlay');
-  var btnExpand = document.getElementById('desc-expand');
   var btnShrink = document.getElementById('desc-shrink');
-  if (!ta || !overlay || !btnExpand || !btnShrink) return;
+  if (!overlay || !btnShrink) return;
 
   var EDGE = 16;             /* 页面通用水平边距 --page-pad */
   var DUR = 340;             /* 渐变时长（ms） */
+  var EASE = 'cubic-bezier(.4,0,.2,1)';
+  var ta = null;             /* 当前放大的 textarea */
+  var triggerBtn = null;     /* 当前对应的放大按钮，用于收起后还原 */
   var expanded = false;
   var origRect = null;
   var scrollLockEl = null;
-  var EASE = 'cubic-bezier(.4,0,.2,1)';
 
   function phoneScale() {
     var phone = document.querySelector('.phone') || document.querySelector('.editor-page') || document.body;
@@ -12151,6 +12654,7 @@ fillData = function(d) {
     };
   }
   function setRect(r, animate) {
+    if (!ta) return;
     ta.style.transition = animate
       ? 'top ' + DUR + 'ms ' + EASE + ', left ' + DUR + 'ms ' + EASE + ', width ' + DUR + 'ms ' + EASE + ', height ' + DUR + 'ms ' + EASE
       : 'none';
@@ -12159,8 +12663,10 @@ fillData = function(d) {
     ta.style.width = r.width + 'px';
     ta.style.height = r.height + 'px';
   }
-  function expand() {
-    if (expanded) return;
+  function expand(next) {
+    if (expanded || !next) return;
+    ta = next;
+    triggerBtn = ta.closest('.desc-wrap') ? ta.closest('.desc-wrap').querySelector('.desc-expand') : null;
     expanded = true;
     origRect = toLocal(ta.getBoundingClientRect(), phoneScale());
     /* 覆盖层先出现（不透明，遮住被抽离流后的布局回弹），再锚定文本域原位 */
@@ -12172,14 +12678,15 @@ fillData = function(d) {
     setRect(origRect, false);
     void ta.offsetHeight; /* 强制 reflow，保证从原位起画 */
     setRect(targetRect(), true); /* 动态渐变放大 */
-    btnExpand.style.display = 'none';
+    if (triggerBtn) triggerBtn.style.display = 'none';
     btnShrink.style.display = 'flex';
     try { ta.focus(); } catch (e) {}
   }
   function collapse() {
-    if (!expanded) return;
+    if (!expanded || !ta) return;
     expanded = false;
-    var back = origRect || toLocal(ta.getBoundingClientRect(), phoneScale());
+    var target = ta;
+    var back = origRect || toLocal(target.getBoundingClientRect(), phoneScale());
     setRect(back, true); /* 渐变缩回原位（仍为 fixed） */
     var fired = false;
     var tmr = null;
@@ -12187,23 +12694,32 @@ fillData = function(d) {
       if (fired) return;
       fired = true;
       clearTimeout(tmr);
-      ta.removeEventListener('transitionend', done);
-      ta.classList.remove('desc-expanded');
-      ta.style.position = ''; ta.style.top = ''; ta.style.left = ''; ta.style.width = ''; ta.style.height = ''; ta.style.transition = ''; ta.style.zIndex = '';
-      ta.scrollTop = 0; /* 内容从顶部开始显示 */
+      target.removeEventListener('transitionend', done);
+      target.classList.remove('desc-expanded');
+      target.style.position = ''; target.style.top = ''; target.style.left = ''; target.style.width = ''; target.style.height = ''; target.style.transition = ''; target.style.zIndex = '';
+      target.scrollTop = 0; /* 内容从顶部开始显示 */
       overlay.classList.remove('show');
       if (scrollLockEl) { scrollLockEl.style.overflow = ''; scrollLockEl = null; }
       btnShrink.style.display = 'none';
-      btnExpand.style.display = 'flex';
+      if (triggerBtn) triggerBtn.style.display = 'flex';
+      ta = null; triggerBtn = null; origRect = null;
     }
     tmr = setTimeout(done, DUR + 120);
-    ta.addEventListener('transitionend', done);
+    target.addEventListener('transitionend', done);
   }
   /* 按钮不抢文本域焦点（移动端键盘保持） */
-  function keepFocus(e) { e.preventDefault(); }
-  btnExpand.addEventListener('pointerdown', keepFocus);
-  btnExpand.addEventListener('click', expand);
-  btnShrink.addEventListener('pointerdown', keepFocus);
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.desc-toggle') : null;
+    if (b) e.preventDefault();
+  }, true);
+  /* 事件委托：详细描述与新加的内容组文本框共用；内容组会动态增删，无需逐次绑定 */
+  document.addEventListener('click', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('.desc-expand') : null;
+    if (!btn) return;
+    var wrap = btn.closest('.desc-wrap');
+    var area = wrap ? wrap.querySelector('textarea') : null;
+    if (area) expand(area);
+  });
   btnShrink.addEventListener('click', collapse);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && expanded) collapse(); });
   /* 视口变化（旋转 / 移动端键盘弹起）时重新计算放大尺寸 */

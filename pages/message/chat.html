@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>聊天 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <style>
@@ -420,10 +420,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js?v=20261102wb1"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/agent-store.js"></script>
+<script src="../../js/agent-region.js"></script>
 <script src="../../js/preview-sheet.js"></script>
 <script>
 (function () {
@@ -735,37 +737,35 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       else { var co2 = cardCompany(); if (co2) openPagePreview('../company/index.html?id=' + encodeURIComponent(co2.id), co2.name || '企业认证主页'); }
     });
 
-    /* 解锁付费弹层（规则对齐 personal/index.html：免费额度 / 积分扣费 / 会员折扣） */
+    /* 解锁付费弹层（规则对齐 personal/index.html：年度会员 / 省代省内免费 → 积分扣费 → 卡片解锁持久化） */
     function openUnlock() {
       var sub = UI.sheet();
       sub.setText('解锁查看对方资料');
       var cost = (MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.material) || 98;
       var disc = window.creditDiscount ? creditDiscount() : 1;
       var costP = Math.round(cost * disc);
-      var st0 = window.deriveStatus ? deriveStatus() : 'registered';
-      var allow = (st0 === 'realname' || st0 === 'pro' || st0 === 'enterprise' || st0 === 'resident');
-      var monthly = (window.RULE ? RULE('credits.freeQuota.monthly', 5) : ((MOCK.business.credits && MOCK.business.credits.freeQuota) ? MOCK.business.credits.freeQuota.monthly : 5));
-      if (window.ModeStore && ModeStore.isBreakIn && ModeStore.isBreakIn()) monthly += ((MOCK.business.breakin || {}).registerBonus) || 0;
-      var used = window.CreditStore ? CreditStore.freeUsed() : 0;
-      var remain = allow ? Math.max(monthly - used, 0) : 0;
       var bal = window.CreditStore ? CreditStore.read().balance : 0;
-      var freeBtn = allow && remain > 0;
-      var btnText = freeBtn ? ('免费解锁（本月剩 ' + remain + ' 条）') : (bal >= costP ? ('扣 ' + costP + ' 积分解锁（余额 ' + bal + '）') : '积分不足 · 去充值');
-      var priceHtml = freeBtn
-        ? '<div style="font-size:16px;font-weight:600;color:var(--success);margin-top:6px;">本月免费额度可用</div>'
+      var chatRec = cardPerson() || cardCompany() || null;
+      var isMember = !!(window.MemberStore && MemberStore.isActive());
+      var isAgentFree = !!(window.AgentRegion && AgentRegion.isProvinceFreeUnlock(chatRec));
+      var freeUnlock = isMember || isAgentFree;
+      var btnText = freeUnlock ? '免费解锁' : (bal >= costP ? '扣 ' + costP + ' 积分解锁（余额 ' + bal + '）' : '积分不足 · 去充值');
+      var priceHtml = freeUnlock
+        ? '<div style="font-size:16px;font-weight:600;color:var(--success);margin-top:6px;">免费解锁</div>'
         : '<div style="font-size:22px;font-weight:700;color:var(--primary);font-family:var(--font-num);margin-top:6px;">' + costP + ' 积分' + (disc < 1 ? '<small>会员' + Math.round(disc * 10) + '折</small>' : '') + '</div>';
       sub.html('<div style="padding:4px 4px 16px;">' +
         '<div style="font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;">解锁后可查看该联系人的<b style="color:var(--text-1);">完整联系方式、企业及发布信息</b>，解锁即获沟通权，平台不售卖联系方式。</div>' +
         '<div style="text-align:center;">' + priceHtml +
-          '<div style="font-size:11px;color:var(--text-2);margin-top:8px;">账户余额 ' + bal + ' 积分 · 实名用户每月免费额度 ' + monthly + ' 条</div></div>' +
+          '<div style="font-size:11px;color:var(--text-2);margin-top:8px;">账户余额 ' + bal + ' 积分</div></div>' +
         '<div style="font-size:11px;color:var(--text-2);text-align:center;margin-top:10px;line-height:1.6;">积分用于解锁核心信息，可在「钱包 · 积分」充值<br>积分一经充值到账不可退款，请按需购买 · 客服 400-888-6688</div>' +
         '<button class="btn btn-primary btn-block btn-lg" id="uc-confirm" style="margin-top:14px;">' + btnText + '</button></div>');
       sub.show();
       /* #uc-confirm 为 btn-block，会被 boostStickyFoot 提升到 sheet-foot，故在弹层根 sub 上查询绑定 */
       sub.querySelector('#uc-confirm').addEventListener('click', function () {
         sub.close();
-        if (freeBtn) { CreditStore.freeSpend(1); saveCardUnlock(); applyState(true); UI.toast('已使用免费解锁额度 1 条', 'ok'); return; }
-        if (bal >= costP) { CreditStore.consume(costP, '解锁' + (cert || '联系人')); saveCardUnlock(); applyState(true); UI.toast('已扣 ' + costP + ' 积分解锁', 'ok'); return; }
+        if (isMember) { saveCardUnlock(); applyState(true); UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok'); return; }
+        if (isAgentFree) { saveCardUnlock(); applyState(true); UI.toast('省内免费解锁', 'ok'); return; }
+        if (bal >= costP) { CreditStore.consume(costP, '解锁' + (certifiedName() || '联系人')); saveCardUnlock(); applyState(true); UI.toast('已扣 ' + costP + ' 积分解锁', 'ok'); return; }
         UI.toast('积分不足，请先充值', 'warn');
         setTimeout(function () { location.href = '../wallet/credits.html'; }, 700);
       });
@@ -870,7 +870,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       { me: false, type: 'text', text: '我们仓库现货充足，明天即可安排泵送，您项目地址在哪？', t: '09:12' },
       { me: true,  type: 'text', text: '天府新区核心区，麻烦先发一份报价单，含泵送和税。', t: '09:14' },
       { me: true,  type: 'card', t: '09:14', card: {
-        kind: 'quote', title: '报价单 · C30 商品混凝土', sub: '四川中建××建设 → 供方', icon: 'doc',
+        kind: 'quote', title: '报价单 · C30 商品混凝土', sub: '四川中建建设 → 供方', icon: 'doc',
         desc: '按 C30 预拌混凝土含泵送报价，量大可议，账期按月结算。',
         fields: [['单价', '¥468/m³'], ['含泵送', '含 37m 汽车泵'], ['税率', '13% 专票'], ['账期', '月结 30 天'], ['有效期', '2026-09-25']],
         actions: [{ label: '确认报价', primary: true, act: 'confirm-quote' }, { label: '再议', ghost: true, act: 'reject-quote' }],
@@ -883,13 +883,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       { me: true,  type: 'text', text: '收到，请问含运费吗？', t: '08:45' },
       { me: false, type: 'text', text: '成都市内含运输，专票统一开', t: '08:47' },
       { me: false, type: 'card', t: '08:48', card: {
-        kind: 'quote', title: '报价单 · 盘扣脚手架', sub: '四川××租赁 → 需方', icon: 'doc',
+        kind: 'quote', title: '报价单 · 盘扣脚手架', sub: '四川宏远租赁 → 需方', icon: 'doc',
         desc: '双排盘扣脚手架租赁报价，含运输与卸货，押金可退。',
         fields: [['租金', '¥9.8/㎡/月'], ['面积', '3000 ㎡'], ['运输', '成都市内免费'], ['押金', '¥20,000'], ['账期', '月结']],
         actions: [{ label: '确认报价', primary: true, act: 'confirm-quote' }, { label: '暂不', ghost: true, act: 'reject-quote' }],
         state: 'pending' } },
       { me: false, type: 'card', t: '08:50', card: {
-        kind: 'contact', title: '四川××租赁有限公司', sub: '企业认证 · 机械租赁', icon: 'shield',
+        kind: 'contact', title: '四川宏远租赁有限公司', sub: '企业认证 · 机械租赁', icon: 'shield',
         desc: '主营盘扣脚手架、塔吊、施工电梯租赁，注册资金 5000 万。',
         fields: [['信用', 'AAA 级'], ['存续', '在营'], ['服务', '成都全域']],
         actions: [{ label: '查看企业主页', primary: true, act: 'company' }] } }
@@ -918,7 +918,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       { me: false, type: 'card', t: '周一 09:20', card: {
         kind: 'order', title: '发票已开具成功', sub: '平台客服 · 财务', icon: 'wallet',
         desc: '您申请的增值税专用发票已开具，可在线查看或下载。',
-        fields: [['发票号', 'EC2026090xxx'], ['金额', '¥126,000'], ['抬头', '四川省××建设有限公司']],
+        fields: [['发票号', 'EC2026090xxx'], ['金额', '¥126,000'], ['抬头', '四川省蜀建第九建筑工程有限公司']],
         actions: [{ label: '查看发票', primary: true, act: 'order' }] } },
       { me: false, type: 'text', text: '如需人工服务请在 周一至周日 9:00-21:00 内留言，紧急问题可致电平台热线。', t: '周一 09:21' }
     ]
@@ -1254,9 +1254,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var mobile = (u && u.auth && u.auth.realname && u.auth.realname.mobile) || '138****1234';
     var tag = (u && u.tag) || (p.role ? (p.role === '供方' ? '入驻企业 · 建筑' : p.role) : '企业认证');
     var name = (u && u.name) || p.name || '我';
-    var co = en.co || p.company || '四川省××建设有限公司';
+    var co = en.co || p.company || '四川省蜀建第九建筑工程有限公司';
     var legal = en.legal || name;
-    var code = en.code || '91510100MA6×××12X';
+    var code = en.code || '91510107MA6C9LKD1X';
     /* 资质：入驻档案 qualifications[]（名称+等级）优先，认证列表兜底 */
     var quals = [];
     (et.qualifications || []).forEach(function (q) {
@@ -1693,7 +1693,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (/报价/.test(text) && !/收到|确认/.test(text)) {
         setTimeout(function () {
           messages.push({ me: false, type: 'card', t: '刚刚', card: {
-            kind: 'quote', title: '报价单 · C30 商品混凝土', sub: '四川中建××建设 → 需方', icon: 'doc',
+            kind: 'quote', title: '报价单 · C30 商品混凝土', sub: '四川中建建设 → 需方', icon: 'doc',
             desc: '按 C30 含泵送报价，量大可议。',
             fields: [['单价', '¥468/m³'], ['含泵送', '含 37m 汽车泵'], ['税率', '13% 专票'], ['账期', '月结 30 天']],
             actions: [{ label: '确认报价', primary: true, act: 'confirm-quote' }, { label: '再议', ghost: true, act: 'reject-quote' }],

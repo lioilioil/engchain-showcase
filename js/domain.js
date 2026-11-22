@@ -72,7 +72,7 @@
     },
     accountTypes: {
       available: '可用余额', withdraw_frozen: '提现冻结',
-      deposit: '转让诚意保证金', rebate_frozen: '返佣冻结', platform_income: '平台收入'
+      rebate_frozen: '返佣冻结', platform_income: '平台收入'
     },
     credits: { deduct: { pointsToYuan: 100, capRate: 0.1 } },
     invoice: { taxRate: 0.06 },
@@ -347,7 +347,7 @@
     var cur = currentUid();
     var users = DataBus.users();
     for (var i = 0; i < users.length; i++) if (users[i].id === uidStr) {
-      users[i].credits = users[i].credits || { balance: 0, quota: { month: '', used: 0 } };
+      users[i].credits = users[i].credits || { balance: 0 };
       users[i].credits.balance = (users[i].credits.balance || 0) + amount; break;
     }
     try { LS.setItem(DataBus.USERS_KEY, JSON.stringify(users)); } catch (e) {}
@@ -599,7 +599,7 @@
     var nu = {
       id: 'u' + (maxN + 1), account: account, name: name || ('用户' + String(account).slice(-4)), avatar: '新',
       identity: { enterprise: 'registered', professional: 'registered', entryTypes: [], entryType: '', entryStatus: '', statusId: 'registered' },
-      credits: { balance: 0, quota: { month: '', used: 0 } }, balance: { balance: 0, frozen: 0, totalIn: 0, logs: [] },
+      credits: { balance: 0 }, balance: { balance: 0, frozen: 0, totalIn: 0, logs: [] },
       entry: { active: false, types: [], records: [] }, createdAt: Date.now()
     };
     users.push(nu); LS.setItem(DataBus.USERS_KEY, JSON.stringify(users));

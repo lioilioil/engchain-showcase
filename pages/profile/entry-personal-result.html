@@ -11,24 +11,24 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 })();
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>个人入驻 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<title>个人专业入驻 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">个人入驻</div>
+    <div class="nav-title">个人专业入驻</div>
     <div class="nav-right"></div>
   </div>
   <div class="scroll pr-scroll" id="root"></div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <script>
 (function(){window.__ROOT__='../../';
 function esc(s){if(s==null)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -69,13 +69,24 @@ function renderCerts(pe){
     var name=c.name||c.title||c;
     var no=c.no||c.number||c.certNo||'';
     var img=c.image||c.certImage||c.img||'';
+    var exp=c.expireAt||c.validTo||c.expireDate||'';
+    var expMs=0;
+    if(exp){ var m=/^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(String(exp).replace(/[.\/]/g,'-')); if(m) expMs=new Date(+m[1],+m[2]-1,m[3]?+m[3]:1).getTime(); }
+    var dl=expMs?Math.floor((expMs-Date.now())/864e5):null;
+    var expired=(dl!==null&&dl<0), soon=(dl!==null&&dl>=0&&dl<=30);
+    var stTag = expired ? '<span class="tag" style="background:rgba(212,76,71,.10);color:var(--danger);">已过期</span>'
+              : (soon ? '<span class="tag" style="background:var(--warning-soft);color:var(--warning-ink);">即将到期</span>' : '');
+    var expLine = exp ? ('<span'+(expired?' style="color:var(--danger);"':'')+'>有效期至：'+esc(exp)
+              + (expired?(' · 已过期 '+(-dl)+' 天'):(soon?(' · 剩余 '+dl+' 天'):''))+'</span>') : '';
     html+='<div class="pr-card">'+
       '<div class="pr-card-head">'+
         '<span class="pr-card-title">'+esc(name)+'</span>'+
-        (c.level?'<span class="tag tag-gold">'+esc(c.level)+'</span>':'')+
+        '<span style="display:flex;gap:6px;align-items:center;flex:none;">'+(c.level?'<span class="tag tag-gold">'+esc(c.level)+'</span>':'')+stTag+'</span>'+
       '</div>'+
       (no?'<div class="pr-card-meta"><span>证书编号：<b class="mono">'+esc(no)+'</b></span></div>':'')+
+      (expLine?'<div class="pr-card-meta">'+expLine+'</div>':'')+
       (img?'<div class="pr-thumb"><img src="'+esc(img)+'" alt="证书影像" loading="lazy" decoding="async"></div>':'')+
+      ((expired||soon)?'<a class="pr-cert-update" href="auth-qualification.html?mode=edit">更新证书 ›</a>':'')+
     '</div>';
   });
   html+='</div>';
@@ -189,7 +200,7 @@ function render(){
   var root=document.getElementById('root');
   /* 未入驻 → 跳转认证页 */
   if(!pe.ok){
-    root.innerHTML='<div class="pr-empty" style="margin-top:40px;"><svg class="ic" style="width:40px;height:40px;opacity:.4;"><use href="#i-doc"/></svg><span>尚未完成个人入驻</span></div>'+
+    root.innerHTML='<div class="pr-empty" style="margin-top:40px;"><svg class="ic" style="width:40px;height:40px;opacity:.4;"><use href="#i-doc"/></svg><span>尚未完成个人专业入驻</span></div>'+
       '<div class="fixed-cta pr-cta" data-lg-cta="bar"><a href="auth-qualification.html" class="btn btn-primary btn-block btn-lg">去入驻</a></div>';
     return;
   }
@@ -210,10 +221,12 @@ function render(){
   if(pf.jobIntent){tf+=4;if(pf.jobIntent.position)ff++;if(pf.jobIntent.salary)ff++;if(pf.jobIntent.location)ff++;if(pf.jobIntent.workType)ff++;}
   tf+=1;if(pf.intro&&pf.intro.trim())ff++;
   var pct=tf?Math.round(ff/tf*100):0;
+  /* 完整度 100% 时视为简历已完成，避免"100% · 未完成"自相矛盾 */
+  if(pct>=100) rc=true;
   root.innerHTML=
     '<div class="pr-hero"><span class="pr-glow"></span>'+
     '<span class="pr-h-ic"><svg class="ic" style="width:26px;height:26px;"><use href="#i-user"/></svg></span>'+
-    '<div class="fw-700 fs-19" style="color:#fff;margin-top:13px;">个人入驻</div>'+
+    '<div class="fw-700 fs-19" style="color:#fff;margin-top:13px;">个人专业入驻</div>'+
     '<div class="fs-12" style="color:rgba(255,255,255,.72);margin-top:6px;">资质与简历详情</div>'+
     '<div class="pr-hero-user"><span class="pr-hero-name">'+esc(name)+'</span><span class="tag tag-gold" style="background:rgba(176, 138, 60, .25);color:#EED697;">'+esc(statusText)+'</span><span class="pr-ut-tag '+utCls+'">'+utLabel+'</span></div>'+
     '</div>'+
@@ -284,6 +297,7 @@ window.addEventListener('engchain:state',render);
 .pr-cta{left:14px;right:14px;}
 .pr-back-link{display:block;text-align:center;color:var(--text-3);font-size:13px;margin-top:12px;cursor:pointer;text-decoration:none;}
 .mono{font-family:var(--font-mono);}
+.pr-cert-update{display:inline-flex;align-items:center;gap:2px;margin-top:10px;font-size:12.5px;font-weight:600;color:var(--primary-dim);text-decoration:none;}
 /* ============================================================
    v3.1: 用户类型标签
    ============================================================ */

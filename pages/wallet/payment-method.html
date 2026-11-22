@@ -12,7 +12,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>支付方式 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<style>
+  /* 扣款顺序：优先项标记（品牌金胶囊），与页内 .row 的右对齐槽位一致 */
+  .po-prio{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;background:var(--primary-soft);border:1px solid var(--accent-line);color:var(--primary-dim);font-size:11px;font-weight:700;letter-spacing:.02em;}
+  .po-prio::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--primary);}
+  .po-row{cursor:pointer;}
+  .po-row:active{opacity:.7;}
+  .po-hint{margin:10px 2px 0;font-size:11px;line-height:1.7;color:var(--text-3);}
+</style>
 </head>
 <body>
 <div class="phone">
@@ -24,18 +32,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   <div class="scroll" style="padding-top:8px;">
     <div class="group">
-      <div class="row"><span class="row-icon" style="background:rgba(255,214,10,.16)"><svg class="ic"><use href="#i-wallet"/></svg></span><span class="label">余额支付 <span class="text-3 fs-11">¥1,286.50</span></span><input type="radio" name="pay" checked></div>
-      <div class="row"><span class="row-icon" style="background:rgba(176, 138, 60, .16)"><svg class="ic"><use href="#i-chat"/></svg></span><span class="label">微信支付</span><input type="radio" name="pay"></div>
-      <div class="row"><span class="row-icon" style="background:rgba(37,99,235,.16)"><svg class="ic"><use href="#i-card"/></svg></span><span class="label">支付宝</span><input type="radio" name="pay"></div>
-      <div class="row" onclick="location.href='../wallet/corp-pay.html'"><span class="row-icon" style="background:var(--glass-bg-2)"><svg class="ic"><use href="#i-company"/></svg></span><span class="label">对公转账付款</span><span class="arrow">›</span></div>
+      <div class="row"><span class="row-icon" style="background:rgba(255,214,10,.16)"><svg class="ic"><use href="#i-wallet"/></svg></span><span class="label">余额支付 <span class="text-3 fs-11" id="pm-bal">—</span></span></div>
+      <div class="row"><span class="row-icon" style="background:rgba(176, 138, 60, .16)"><svg class="ic"><use href="#i-chat"/></svg></span><span class="label">微信支付</span></div>
+      <div class="row"><span class="row-icon" style="background:rgba(37,99,235,.16)"><svg class="ic"><use href="#i-card"/></svg></span><span class="label">支付宝</span></div>
+      <div class="row" onclick="location.href='corp-transfer.html'"><span class="row-icon" style="background:var(--glass-bg-2)"><svg class="ic"><use href="#i-company"/></svg></span><span class="label">对公转账付款 <span class="text-3 fs-11">公对公打款 · 单笔 5 万内</span></span><span class="arrow">›</span></div>
     </div>
 
     <div class="section-title" style="margin-top:18px;"><div class="st-left">默认扣款顺序</div></div>
-    <div class="group">
-      <div class="row" onclick="UI.toast('已设为默认','ok')"><span class="label">余额支付</span><span class="value">优先</span></div>
-      <div class="row" onclick="UI.toast('已设为默认','ok')"><span class="label">微信支付</span></div>
-      <div class="row" onclick="UI.toast('已设为默认','ok')"><span class="label">支付宝</span></div>
+    <div class="group" id="pay-order-list">
+      <div class="row po-row" data-po="balance"><span class="label">余额支付</span><span class="po-prio" data-prio></span></div>
+      <div class="row po-row" data-po="wechat"><span class="label">微信支付</span></div>
+      <div class="row po-row" data-po="alipay"><span class="label">支付宝</span></div>
     </div>
+    <div class="po-hint">点击任一行设为优先扣款。支付时：<b>支持积分的款项自动优先使用积分支付</b>；积分不足或该款项不支持积分时，按此顺序扣款。</div>
 
     <div class="card" style="margin-top:16px;">
       <div class="fw-600 fs-14" style="margin-bottom:6px;display:flex;align-items:center;gap:6px;"><svg class="ic" style="width:14px;height:14px;color:var(--primary);"><use href="#i-bolt"/></svg> 开通免密支付</div>
@@ -45,6 +54,58 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js?v=2026112128"></script>
+<script>
+(function () {
+  /* 余额真账本：负数按警示红显示（与钱包首页同口径） */
+  var balEl = document.getElementById('pm-bal');
+  function renderBal() {
+    if (!balEl) return;
+    var avail = 0;
+    try { avail = window.BalanceStore ? BalanceStore.available() : 0; } catch (e) {}
+    balEl.textContent = UI.money(avail);
+    balEl.classList.toggle('val-neg', Number(avail) < 0);
+  }
+  renderBal();
+  window.addEventListener('engchain:balance', renderBal);
+
+  /* 扣款顺序：点击任一行 → 该项成为「优先」，落库并派发事件 */
+  var list = document.getElementById('pay-order-list');
+  function paint() {
+    var pid = window.PayOrder ? PayOrder.get() : 'balance';
+    [].forEach.call(list.querySelectorAll('.po-row'), function (row) {
+      var id = row.getAttribute('data-po');
+      var slot = row.querySelector('[data-prio]');
+      if (id === pid) {
+        if (!slot) {
+          slot = document.createElement('span');
+          slot.className = 'po-prio'; slot.setAttribute('data-prio', '');
+          row.appendChild(slot);
+        }
+        slot.textContent = '优先';
+        row.classList.add('is-prio');
+      } else if (slot) {
+        slot.parentNode.removeChild(slot);
+        row.classList.remove('is-prio');
+      }
+    });
+  }
+  if (list) {
+    list.addEventListener('click', function (e) {
+      var row = e.target.closest ? e.target.closest('.po-row') : null;
+      if (!row) return;
+      var id = row.getAttribute('data-po');
+      if (!window.PayOrder || PayOrder.get() === id) return;
+      PayOrder.set(id);
+      paint();
+      UI.toast('已将「' + (PayOrder.LABEL[id] || '') + '」设为优先扣款', 'ok');
+    });
+    paint();
+  }
+  window.addEventListener('engchain:pay-priority', paint);
+})();
+</script>
 </body>
 </html>

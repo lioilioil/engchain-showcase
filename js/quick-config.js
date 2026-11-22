@@ -48,7 +48,7 @@
     'geo':           { id:'geo',           n:'18', label:'GEO 品牌雷达', href:'../geo/index.html' },
     /* 市场与服务 */
     'trade':         { id:'trade',         n:'19', label:'建企买卖', href:'../trade/index.html' },
-    'ent-search':    { id:'ent-search',    n:'49', label:'企业查询', href:'../search/index.html?v=enterprise' },
+    'ent-search':    { id:'ent-search',    n:'49', label:'企业查询', href:'../company/query.html' },
     'personnel':     { id:'personnel',    n:'20', label:'人员招聘', href:'../personnel/index.html' },
     'agency-plaza':  { id:'agency-plaza',  n:'21', label:'服务广场', href:'../agency/index.html' },
     'franchise':     { id:'franchise',     n:'22', label:'资质招商', href:'../franchise/index.html' },
@@ -75,7 +75,6 @@
     /* 钱包与积分 */
     'credits':       { id:'credits',       n:'38', label:'我的积分', href:'../wallet/credits.html' },
     'credits-mall':  { id:'credits-mall',  n:'39', label:'积分商城', href:'../wallet/credits-mall.html' },
-    'free-quota':    { id:'free-quota',    n:'40', label:'免费额度', href:'../wallet/free-quota.html' },
     'pay-method':    { id:'pay-method',    n:'41', label:'支付方式', href:'../wallet/payment-method.html' },
     /* 平台治理 */
     'platform-dash': { id:'platform-dash', n:'42', label:'平台运营台', href:'../platform/dashboard.html' },

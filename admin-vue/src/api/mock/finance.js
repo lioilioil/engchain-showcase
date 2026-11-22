@@ -19,16 +19,16 @@ const seedWithdrawals = [
 
 // ========== 发票数据 ==========
 const seedInvoices = [
-  { id: 'INV20260904001', title: '四川省××建设有限公司', tax: '91510100MA6C9LKD1X', type: '增值税专用发票', amount: 8600, status: 'pending', applyAt: t(0), note: '' },
-  { id: 'INV20260903012', title: '××工程咨询有限公司', tax: '91510100MA5A1B2C3D', type: '增值税专用发票', amount: 5000, status: 'issued', applyAt: t(1), note: '' },
-  { id: 'INV20260902007', title: '四川××机械租赁有限公司', tax: '91510100MA6B2C3D4E', type: '增值税普通发票', amount: 1280, status: 'shipped', applyAt: t(2), note: '' },
-  { id: 'INV20260901005', title: '成都××建材供应有限公司', tax: '91510100MA7C3D4E5F', type: '增值税普通发票', amount: 960, status: 'void', applyAt: t(3), note: '信息有误，已作废' }
+  { id: 'INV20260904001', title: '四川省蜀建第九建筑工程有限公司', tax: '91510100MA6C9LKD1X', type: '增值税专用发票', amount: 8600, status: 'pending', applyAt: t(0), note: '' },
+  { id: 'INV20260903012', title: '成都鼎信建设工程有限公司', tax: '91510100MA5A1B2C3D', type: '增值税专用发票', amount: 5000, status: 'issued', applyAt: t(1), note: '' },
+  { id: 'INV20260902007', title: '四川宏远机械租赁有限公司', tax: '91510100MA6B2C3D4E', type: '增值税普通发票', amount: 1280, status: 'shipped', applyAt: t(2), note: '' },
+  { id: 'INV20260901005', title: '成都宏建建材供应有限公司', tax: '91510100MA7C3D4E5F', type: '增值税普通发票', amount: 960, status: 'void', applyAt: t(3), note: '信息有误，已作废' }
 ]
 
 // ========== 违规处罚 ==========
 const seedViolations = [
-  { id: 'VIO001', uid: 'u5', userName: '赵磊', company: '成都××机械租赁有限公司', level: 'warn', desc: '撮合后绕开平台线下交易（订单 EN20260903058 疑似跳单）', ts: t(2), status: 'open', note: '' },
-  { id: 'VIO002', uid: 'u3', userName: '王强', company: '××工程咨询有限公司', level: 'serious', desc: '多次线下接单规避平台规则', ts: t(5), status: 'open', note: '' }
+  { id: 'VIO001', uid: 'u5', userName: '赵磊', company: '成都宏远机械租赁有限公司', level: 'warn', desc: '撮合后绕开平台线下交易（订单 EN20260903058 疑似跳单）', ts: t(2), status: 'open', note: '' },
+  { id: 'VIO002', uid: 'u3', userName: '王强', company: '成都鼎信建设工程有限公司', level: 'serious', desc: '多次线下接单规避平台规则', ts: t(5), status: 'open', note: '' }
 ]
 
 // ========== 内存缓存 ==========

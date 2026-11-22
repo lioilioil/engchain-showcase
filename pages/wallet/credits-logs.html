@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/wallet/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>积分明细 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/credits.css">
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">积分明细</div>
+    <div class="nav-right"><a href="credits-rules.html" class="nav-text-btn">规则</a></div>
+  </div>
+
+  <div class="scroll cc-pane">
+    <div class="lg-sum">
+      <div class="lg-cell"><div class="lg-cell-label">当前积分</div><div class="lg-cell-val" id="lg-bal" style="color:var(--primary-dim);">0</div></div>
+      <div class="lg-cell"><div class="lg-cell-label">本月获取</div><div class="lg-cell-val" id="lg-in" style="color:var(--success);">0</div></div>
+      <div class="lg-cell"><div class="lg-cell-label">本月消耗</div><div class="lg-cell-val" id="lg-out">0</div></div>
+    </div>
+    <div class="lg-chips" id="lg-chips">
+      <button class="lg-chip on" data-f="all">全部</button>
+      <button class="lg-chip" data-f="in">获取</button>
+      <button class="lg-chip" data-f="out">消费</button>
+      <button class="lg-chip" data-f="expire">到期</button>
+    </div>
+    <div id="lg-body"></div>
+    <div class="cc-foot-link" id="lg-foot-duo">
+      <a href="credits.html">去充值</a><i>·</i><a href="credits-earn.html">去赚积分</a>
+    </div>
+    <div class="cc-foot-link cc-foot-link--sub">
+      <a href="../order/index.html">解锁记录见「我的订单」 ›</a>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/credits-core.js"></script>
+<script>
+(function(){
+window.__ROOT__='../../';
+
+/* 口径与工具统一取自 CC（js/credits-core.js），不在此重复定义 */
+var CFG=CC.CFG, RW=CC.RW, CONS=CC.CONS, packs=CC.packs,
+    BASE_UNLOCK=CC.BASE_UNLOCK, TTL_DAYS=CC.TTL_DAYS, BEST_I=CC.BEST_I, state=CC.state,
+    discountRate=CC.discountRate, unitCost=CC.unitCost, unlocksOf=CC.unlocksOf,
+    loggedIn=CC.loggedIn, banned=CC.banned,
+    fmt=CC.fmt, money=CC.money, pad2=CC.pad2, esc=CC.esc,
+    typeOf=CC.typeOf, TYPE_META=CC.TYPE_META;
+
+/* ═════════ ① 明细 ═════════ */
+function renderLogs(){
+  var logs = [];
+  try { logs = CreditStore.read().logs || []; } catch(e){}
+  var bal = 0;
+  try { bal = CreditStore.read().balance || 0; } catch(e){}
+
+  var now = new Date();
+  var y = now.getFullYear(), m = now.getMonth() + 1;
+  var monthIn = 0, monthOut = 0;
+  logs.forEach(function(l){
+    var d = new Date(l.ts || Date.now());
+    if (d.getFullYear() !== y || d.getMonth() + 1 !== m) return;
+    if ((Number(l.credits) || 0) > 0) monthIn += Number(l.credits);
+    else monthOut += Math.abs(Number(l.credits) || 0);
+  });
+  document.getElementById('lg-bal').textContent = loggedIn() ? fmt(bal) : '—';
+  document.getElementById('lg-in').textContent = monthIn > 0 ? '+' + fmt(monthIn) : '0';
+  document.getElementById('lg-out').textContent = monthOut > 0 ? '-' + fmt(monthOut) : '0';
+
+  /* 空账户时正文已有「去充值 / 去赚积分」大按钮，底部不再重复这两个入口 */
+  var duo = document.getElementById('lg-foot-duo');
+  if (duo) duo.style.display = logs.length ? '' : 'none';
+
+  var filtered = logs.filter(function(l){
+    var t = typeOf(l);
+    if (state.filter === 'all') return true;
+    if (state.filter === 'in') return t === 'recharge' || t === 'bonus';
+    if (state.filter === 'out') return t === 'spend';
+    return t === 'expire';
+  });
+
+  var body = document.getElementById('lg-body');
+  if (!filtered.length) {
+    body.innerHTML = '<div class="cc-empty">' +
+      '<div class="cc-empty-ic"><svg class="ic"><use href="#i-doc"/></svg></div>' +
+      '<div class="cc-empty-t">' + (logs.length ? '这个分类下没有记录' : '还没有积分记录') + '</div>' +
+      '<div class="cc-empty-s">' + (logs.length ? '换个分类看看' : '充值、做任务或解锁后，每一笔都会记在这里') + '</div>' +
+      (logs.length ? '' : '<div class="cc-empty-row"><button class="btn btn-primary" onclick="location.href=\'credits.html\'">去充值</button><button class="btn btn-ghost" onclick="location.href=\'credits-earn.html\'">去赚积分</button></div>') +
+    '</div>';
+    return;
+  }
+
+  var shown = filtered.slice(0, state.limit);
+  var groups = [];
+  var map = {};
+  shown.forEach(function(l){
+    var d = new Date(l.ts || Date.now());
+    var key = d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+    if (!map[key]) { map[key] = { key:key, label:d.getFullYear() + ' 年 ' + (d.getMonth() + 1) + ' 月', rows:[], in:0, out:0 }; groups.push(map[key]); }
+    map[key].rows.push(l);
+    if ((Number(l.credits) || 0) > 0) map[key].in += Number(l.credits);
+    else map[key].out += Math.abs(Number(l.credits) || 0);
+  });
+
+  body.innerHTML = groups.map(function(g){
+    var rows = g.rows.map(function(l){
+      var t = typeOf(l);
+      var meta = TYPE_META[t] || TYPE_META.spend;
+      var cr = Number(l.credits) || 0;
+      var d = new Date(l.ts || Date.now());
+      var ds = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+      var expTxt = '';
+      if (cr > 0 && l.expireAt) {
+        var ed = new Date(l.expireAt);
+        var leftDays = Math.ceil((ed.getTime() - Date.now()) / 864e5);
+        if (leftDays > 0 && leftDays <= 90) {
+          var sameYear = ed.getFullYear() === new Date().getFullYear();
+          expTxt = ' · ' + (sameYear ? '' : (ed.getFullYear() + '年')) + (ed.getMonth() + 1) + '月' + ed.getDate() + '日到期';
+        }
+      }
+      var amtCls = cr > 0 ? 'color:var(--success)' : (t === 'expire' ? 'color:var(--warning)' : 'color:var(--text-1)');
+      return '<div class="lg-row">' +
+        '<span class="lg-ic" style="background:' + meta.bg + ';color:' + meta.color + '"><svg class="ic"><use href="#i-' + meta.icon + '"/></svg></span>' +
+        '<div class="lg-main">' +
+          '<div class="lg-t">' + esc(l.reason || meta.tag) + '</div>' +
+          '<div class="lg-s">' + ds + expTxt + '<span class="lg-tag" style="color:' + meta.color + ';background:' + meta.bg + '">' + meta.tag + '</span></div>' +
+        '</div>' +
+        '<div class="lg-amt" style="' + amtCls + '">' + (cr > 0 ? '+' : '-') + fmt(Math.abs(cr)) + '<small>分</small></div>' +
+      '</div>';
+    }).join('');
+    var sumTxt = (g.in ? '+' + fmt(g.in) : '') + (g.in && g.out ? ' / ' : '') + (g.out ? '-' + fmt(g.out) : '');
+    return '<div class="lg-month"><span class="lg-month-l">' + g.label + '</span>' +
+      '<span class="lg-month-r">' + (sumTxt || '本月无变动') + '</span></div>' +
+      '<div class="lg-list">' + rows + '</div>';
+  }).join('');
+
+  if (filtered.length > shown.length) {
+    body.innerHTML += '<button class="lg-more" id="lg-more">加载更早的 ' + (filtered.length - shown.length) + ' 条</button>';
+    document.getElementById('lg-more').addEventListener('click', function(){ state.limit += 30; renderLogs(); });
+  }
+}
+
+document.getElementById('lg-chips').addEventListener('click', function(e){
+  var c = e.target.closest ? e.target.closest('.lg-chip') : null;
+  if (!c) return;
+  state.filter = c.getAttribute('data-f');
+  state.limit = 30;
+  Array.prototype.forEach.call(this.querySelectorAll('.lg-chip'), function(x){ x.classList.toggle('on', x === c); });
+  renderLogs();
+});
+
+renderLogs();
+CC.onData(renderLogs);
+CC.intro('.lg-sum,.lg-chip,.lg-month,.lg-list');
+})();
+</script>
+</body>
+</html>

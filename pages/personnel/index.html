@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>人员招聘 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
 <link rel="stylesheet" href="../../css/delegates.css">
@@ -406,7 +406,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="nav-title">人员招聘</div>
     <div class="nav-right">
       <button class="icon-btn" id="navMyJobs" onclick="location.href='../profile/my-jobs.html'" style="display:none;" aria-label="我的招聘"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg></button>
-      <button class="icon-btn" onclick="location.href='../search/index.html?v=business&b=personnel'" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+      <button class="icon-btn" onclick="window.prFocusSearch && window.prFocusSearch()" aria-label="搜索本页岗位 / 人才"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
     </div>
   </div>
 
@@ -442,6 +442,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="sticky-filter-bar" id="stickyFilterBar">
       <div class="sec-head" style="margin-bottom:2px;">
         <div class="sh-title" id="listTitle">全部招聘岗位</div>
+      </div>
+      <!-- 就地搜索：企业招聘 / 持证人才 两个 tab 共用，命中职位、证书、公司、地区 -->
+      <div class="ec-searchrow" style="margin:0 0 8px;">
+        <div class="ec-searchbox">
+          <svg class="ec-si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="pr-q" type="search" placeholder="搜索职位、证书或地区" autocomplete="off" enterkeyhint="search" aria-label="搜索岗位或人才">
+          <button type="button" class="ec-sclear" id="pr-q-clear" aria-label="清空搜索">×</button>
+        </div>
       </div>
       <div class="subbar-row">
         <div class="sort-tabs" id="sortTabs"></div>
@@ -613,14 +621,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <!-- 隐私护栏：屏蔽企业 / 简历公开 的唯一判定入口（见 js/privacy-guard.js 头部说明） -->
 <script src="../../js/privacy-guard.js"></script>
 <script src="../../js/talent-adapter.js"></script>
-<script src="../../js/delegates.js"></script>
+<script src="../../js/delegates.js?v=2026112230"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
@@ -840,8 +848,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
 
   /* ===== 过滤+排序（统一走 applyFilters，certType 由分类栏与弹窗联动） ===== */
+  /* ===== 就地搜索关键词（?q= 深链进入时直接生效；原「搜索中心」页已下线） ===== */
+  var searchKw = (window.ECSearch ? ECSearch.query() : '');
+  function kwEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
   function filtered() {
-    return sortArr(applyFilters(currentData()));
+    var list = currentData();
+    if (searchKw && window.ECSearch) {
+      list = list.filter(function (r) { return ECSearch.match(r, searchKw); });
+    }
+    return sortArr(applyFilters(list));
   }
 
   /* ===== 渲染证书分类 icon 栏（与筛选弹窗 certType 维度联动） ===== */
@@ -907,7 +926,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var noun = isEnt ? '岗位' : '持证人才';
     var label3 = isEnt ? '急聘' : '急寻';
     stats.innerHTML =
-      '共筛选出 <b class="rs-c1">' + total + '</b> ' + unit + noun + '，其中已核验 <b class="rs-c2">' + verified + '</b> ' + unit + '，' + label3 + ' <b class="rs-c3">' + urgent + '</b> ' + unit;
+      (searchKw ? '「' + kwEsc(searchKw) + '」匹配 ' : '共 ') +
+      '<b class="rs-c1">' + total + '</b> ' + unit + noun + ' · 已核验 <b class="rs-c2">' + verified + '</b> ' + unit + ' · ' + label3 + ' <b class="rs-c3">' + urgent + '</b> ' + unit;
   }
 
   /* ===== 渲染列表（带过渡动效） ===== */
@@ -928,7 +948,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (!list.length) {
       loadMoreBtn.style.display = 'none';
       var isEnt = currentTab === 'enterprise';
-      var hasFilter = Object.keys(activeFilters).filter(function (k) { return activeFilters[k]; }).length > 0;
+      var hasFilters = Object.keys(activeFilters).filter(function (k) { return activeFilters[k]; }).length > 0;
+      var hasFilter = !!searchKw || hasFilters;
+      var emptyTitle = searchKw
+        ? '没有找到「' + kwEsc(searchKw) + '」相关的' + (isEnt ? '招聘岗位' : '持证人才')
+        : (hasFilter ? '没有找到匹配的' + (isEnt ? '招聘岗位' : '持证人才') : '暂无' + (isEnt ? '招聘岗位' : '持证人才') + '数据');
+      var emptyDesc = searchKw
+        ? '换个关键词试试，或清除搜索浏览全部' + (isEnt ? '招聘岗位' : '持证人才')
+        : (hasFilter ? '当前筛选条件下暂无结果，试试调整筛选条件' : '平台正在持续拓展' + (isEnt ? '企业招聘需求' : '持证人才资源') + '，敬请期待');
       container.innerHTML = '<div class="empty-state">' +
         '<div class="es-illustration">' +
           '<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">' +
@@ -939,13 +966,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
             '<path d="M52 58 L58 64 L70 52" stroke="var(--primary-dim)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
           '</svg>' +
         '</div>' +
-        '<div class="es-title">' + (hasFilter ? '没有找到匹配的' + (isEnt ? '招聘岗位' : '持证人才') : '暂无' + (isEnt ? '招聘岗位' : '持证人才') + '数据') + '</div>' +
-        '<div class="es-desc">' + (hasFilter ? '当前筛选条件下暂无结果，试试调整筛选条件' : '平台正在持续拓展' + (isEnt ? '企业招聘需求' : '持证人才资源') + '，敬请期待') + '</div>' +
-        (hasFilter ? '<button class="es-btn es-btn-primary" id="emptyReset">重置筛选条件</button>' : '') +
+        '<div class="es-title">' + emptyTitle + '</div>' +
+        '<div class="es-desc">' + emptyDesc + '</div>' +
+        (searchKw ? '<button class="es-btn es-btn-primary" id="emptyClearKw">清除搜索</button>' : '') +
+        (hasFilters ? '<button class="es-btn es-btn-outline" id="emptyReset">重置筛选条件</button>' : '') +
         '<button class="es-btn es-btn-outline" id="emptyDelegate">' + (isEnt ? '发布招聘需求' : '委托顾问匹配') + '</button>' +
         '<button class="es-btn es-btn-outline" id="emptyExclusive">提交专享委托</button>' +
       '</div>';
-      if (hasFilter) {
+      if (searchKw) {
+        document.getElementById('emptyClearKw').addEventListener('click', function () {
+          if (searchBar) { searchBar.clear(); } else { searchKw = ''; renderList(); }
+        });
+      }
+      if (hasFilters) {
         document.getElementById('emptyReset').addEventListener('click', function () {
           activeFilters = {};
           currentSort = 'default';
@@ -1418,7 +1451,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       UI.toast('您已投递该岗位，可在「我的投递」中查看状态','info');
       return;
     }
-    var result = {can:false, reason:'请先完成个人入驻', userType:'', type:'entry'};
+    var result = {can:false, reason:'请先完成个人专业入驻', userType:'', type:'entry'};
     try{
       if(window.DataBus && DataBus.canDeliverResume){
         /* 找到岗位记录传入，做条目级能力判定（该岗位是否开放投递） */
@@ -1438,7 +1471,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if(titleEl){
         titleEl.textContent = (rtype === 'resume') ? '完善简历信息'
           : (rtype === 'standard') ? '升级为求职者入驻'
-          : (rtype === 'entry') ? '需要个人入驻'
+          : (rtype === 'entry') ? '需要个人专业入驻'
           : '该信息暂不支持在线投递';
       }
       var descEl = document.getElementById('deliverModalDesc');
@@ -1599,6 +1632,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
 
   /* ===== 初始化 ===== */
+  /* 就地搜索：两个 tab 共用同一关键词，搜索在本页完成 */
+  var searchBar = null;
+  if (window.ECSearch) {
+    searchBar = ECSearch.bind({
+      input: 'pr-q', clear: 'pr-q-clear', initial: searchKw, syncUrl: true,
+      onQuery: function (kw) { searchKw = kw; shownCount = 0; renderList(); }
+    });
+    window.prFocusSearch = function () {
+      if (searchBar) searchBar.focus();
+      scrollToSticky();
+    };
+  }
   if (currentTab === 'talent') {
     document.querySelectorAll('#tabBar .tab-item').forEach(function (x) { x.classList.toggle('active', x.dataset.tab === 'talent'); });
     var _lt = document.getElementById('listTitle'); if (_lt) _lt.textContent = '全部持证人才';

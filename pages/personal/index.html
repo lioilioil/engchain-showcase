@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>个人主页 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
@@ -236,11 +236,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/file-download.js?v=2"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <!-- M4-1 补接：本省免解锁守卫（同 detail.js/company 口径：省名归一、默认拒绝、终止态不放行、不写 engchain-unlocked、排除 trade） -->
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-region.js"></script>
@@ -684,33 +684,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '<div class="sc-foot">' + priceHtml + locHtml + '</div></a>';
   }).join('') || '<div class="empty-state"><div class="e-icon"><svg class="ic" style="width:44px;height:44px;stroke-width:1.2;color:var(--text-3);"><use href="#i-folder"/></svg></div><div class="e-title">暂未发布供需信息</div><div class="e-desc">该用户还没有发布供需内容，可去供需大厅浏览其他商机</div><div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a></div></div>';
 
-  /* ---- 解锁流程 (M3: 统一积分体系) ---- */
-  function freeQuotaInfoP() {
-    var st = window.deriveStatus ? deriveStatus() : 'registered';
-    var allow = (st === 'realname' || st === 'pro' || st === 'enterprise' || st === 'resident');
-    var monthly = (window.RULE ? RULE('credits.freeQuota.monthly', 5) : ((MOCK.business.credits && MOCK.business.credits.freeQuota) ? MOCK.business.credits.freeQuota.monthly : 5));
-    if (window.ModeStore && ModeStore.isBreakIn()) monthly += ((MOCK.business.breakin || {}).registerBonus) || 0;
-    var used = window.CreditStore ? CreditStore.freeUsed() : 0;
-    return { allow: allow, remain: allow ? Math.max(monthly - used, 0) : 0 };
-  }
+  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员 / 省代省内免费 → 积分扣费 → 持久化 ---- */
   function openUnlockSheet() {
     var sh = UI.sheet();
     sh.setText(isResume ? '解锁查看完整简历与联系方式' : '解锁查看联系方式');
     var cost = (MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.material) || 98;
     var disc = window.creditDiscount ? creditDiscount() : 1;
     var costP = Math.round(cost * disc);
-    var fq = freeQuotaInfoP();
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
-    var freeBtn = (fq.allow && fq.remain > 0);
-    var btnText = freeBtn ? '免费解锁（本月剩 ' + fq.remain + ' 条）' : (bal >= costP ? '扣 ' + costP + ' 积分解锁（余额 ' + bal + '）' : '积分不足 · 去充值');
-    var priceHtml = freeBtn
-      ? '<div class="fw-600" style="font-size:16px;color:var(--success);margin-top:6px;">本月免费额度可用</div>'
+    var isMember = !!(window.MemberStore && MemberStore.isActive());
+    var isAgentFree = !!(window.AgentRegion && AgentRegion.isProvinceFreeUnlock(pwRec));
+    var freeUnlock = isMember || isAgentFree;
+    var btnText = freeUnlock ? '免费解锁' : (bal >= costP ? '扣 ' + costP + ' 积分解锁（余额 ' + bal + '）' : '积分不足 · 去充值');
+    var priceHtml = freeUnlock
+      ? '<div class="fw-600" style="font-size:16px;color:var(--success);margin-top:6px;">免费解锁</div>'
       : '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:6px;">' + costP + ' 积分' + (disc < 1 ? ' <span style="font-size:11px;color:var(--text-3);">会员' + Math.round(disc * 10) + '折</span>' : '') + '</div>';
     sh.html(
       '<div style="padding:4px 4px 16px;">' +
         '<div style="font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;">解锁后可查看该用户的<b style="color:var(--text-1);">完整联系方式</b>，解锁即获沟通权，平台不售卖联系方式。</div>' +
         '<div style="text-align:center;">' + priceHtml +
-          '<div style="font-size:11px;color:var(--text-3);margin-top:8px;">账户余额 ' + bal + ' 积分 · 实名用户每月免费额度 ' + (function(){var m=(window.RULE?RULE('credits.freeQuota.monthly',5):((MOCK.business.credits&&MOCK.business.credits.freeQuota)?MOCK.business.credits.freeQuota.monthly:5));if(window.ModeStore&&ModeStore.isBreakIn())m+=((MOCK.business.breakin||{}).registerBonus)||0;return m;})() + ' 条</div>' +
+          '<div style="font-size:11px;color:var(--text-3);margin-top:8px;">账户余额 ' + bal + ' 积分</div>' +
         '</div>' +
         '<div class="unlock-note">积分用于解锁供需详情，可在「钱包 · 积分」充值<br>积分一经充值到账不可退款，请按需购买 · 客服 400-888-6688</div>' +
         '<button class="btn btn-primary btn-block btn-lg" id="confirm-unlock" style="margin-top:14px;">' + btnText + '</button>' +
@@ -719,7 +712,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     sh.show();
     sh.body().querySelector('#confirm-unlock').addEventListener('click', function () {
       sh.close();
-      if (freeBtn) { CreditStore.freeSpend(1); saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('已使用免费解锁额度 1 条', 'ok'); return; }
+      if (isMember) { saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok'); return; }
+      if (isAgentFree) { saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('省内免费解锁', 'ok'); return; }
       if (bal >= costP) { CreditStore.consume(costP, '解锁' + (p.name || '')); saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('已扣 ' + costP + ' 积分解锁', 'ok'); return; }
       UI.toast('积分不足，请先充值', 'warn');
       setTimeout(function () { location.href = '../../pages/wallet/credits.html'; }, 700);
@@ -759,7 +753,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       convId: 'c1',
       name: p.name || '对方',
       role: p.title || p.expectedPosition || '',
-      cert: isResume ? '个人认证' : '资质展示',
+      cert: isResume ? '实名认证' : '资质展示',
       ctx: { title: '正在沟通 · ' + (p.name || '个人'), sub: (p.title || p.expectedPosition || '个人主页沟通') }
     });
   });

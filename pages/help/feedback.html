@@ -13,13 +13,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>意见反馈 · 工程链</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23C9A961'/%3E%3Cpath d='M3 21h18M5 21V7l7-4 7 4v14' stroke='white' stroke-width='1.8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 <style>
 /* ============================================================
    意见反馈 · 设计系统令牌化（与帮助中心 V3.3 同体系）
    布局：类型 → 描述（计数）→ 截图（选填）→ 联系方式（选填）→ 提交
    ============================================================ */
-.fb-scroll{height:100%;overflow-y:auto;padding:10px 16px calc(var(--sp-6) + 20px);}
+/* 底部提交按钮改为固定悬浮（.fixed-cta），滚动区预留出 CTA 高度 + 安全区 */
+.fb-scroll{height:100%;overflow-y:auto;padding:10px 16px calc(132px + env(safe-area-inset-bottom, 0px));}
 .fb-card{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-xl);padding:16px;margin-bottom:12px;box-shadow:var(--shadow-xs);}
 .fb-label{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--text-1);margin-bottom:12px;}
 .fb-label .req{color:var(--error);font-weight:700;}
@@ -61,9 +63,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .fb-input:focus{border-color:var(--primary);box-shadow:var(--shadow-focus);}
 .fb-input::placeholder{color:var(--text-3);}
 
-/* 提交与说明 */
-.fb-submit{width:100%;height:48px;border-radius:var(--r-l);font-size:15px;font-weight:700;margin-top:4px;}
-.fb-note{font-size:11px;color:var(--text-3);line-height:1.7;margin-top:12px;text-align:center;padding:0 8px;}
+/* 提交按钮（位于底部固定悬浮栏内） */
+.fb-cta{padding:0;}
+.fb-submit{width:100%;height:48px;border-radius:var(--r-l);font-size:15px;font-weight:700;}
+.fb-note{font-size:11px;color:var(--text-3);line-height:1.7;margin-top:4px;text-align:center;padding:0 8px;}
 </style>
 </head>
 <body>
@@ -109,12 +112,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <input id="fbContact" class="fb-input" type="text" inputmode="tel" maxlength="30" placeholder="手机号或微信号">
     </section>
 
-    <button type="button" class="btn btn-primary btn-block fb-submit" id="fbSubmit">提交反馈</button>
     <div class="fb-note">提交后我们将在 1–3 个工作日内处理并回复<br>优质反馈将有机会获得信用积分奖励</div>
   </main>
+
+  <!-- 底部固定悬浮提交栏：不随内容滚动 -->
+  <div class="fixed-cta fb-cta" id="fbCta" data-lg-cta="bar">
+    <button type="button" class="btn btn-primary btn-block fb-submit" id="fbSubmit">提交反馈</button>
+  </div>
 </div>
 
-<script src="../../js/common.js"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
+<script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
+<script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
 (function(){
   window.__ROOT__='../../';
@@ -134,14 +144,25 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 字数统计 */
   var text=document.getElementById('fbText');
   var count=document.getElementById('fbCount');
+  /* 从客服弹窗「在线留言」跳来时带 scene/from，先把来源写进正文，避免用户重复描述在哪一页出的问题 */
+  try{
+    var qs=new URLSearchParams(location.search);
+    var SCENE={'pay':'支付与充值','withdraw':'提现到账','auth':'实名与认证','esign':'电子签','refund':'退款与售后','publish':'发布协助','message':'沟通与举报'};
+    var sc=qs.get('scene'); var fr=qs.get('from');
+    if(sc||fr){
+      var tip='【'+(sc&&SCENE[sc]?SCENE[sc]:'客服中心')+(fr?(' · 来自 '+fr):'')+'】\n';
+      if(!text.value) text.value=tip;
+      count.textContent=text.value.length+' / 500';
+    }
+  }catch(e){}
   text.addEventListener('input',function(){
     var n=text.value.length;
     count.textContent=n+' / 500';
     count.classList.toggle('over',n>=500);
   });
 
-  /* 截图添加（演示：生成占位缩略图，可删除） */
-  document.getElementById('fbAddShot').addEventListener('click',function(){
+  /* 截图添加：统一来源选择弹窗；「本机图片」演示上传后回填占位缩略图（可删除） */
+  function addShot(name){
     if(shots>=MAX_SHOTS){UI.toast('最多添加 3 张截图','warn');return;}
     shots++;
     var wrap=document.createElement('div');
@@ -155,6 +176,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var add=document.getElementById('fbAddShot');
     add.parentNode.insertBefore(wrap,add);
     if(shots>=MAX_SHOTS)add.style.display='none';
+  }
+  document.getElementById('fbAddShot').addEventListener('click',function(){
+    if(shots>=MAX_SHOTS){UI.toast('最多添加 3 张截图','warn');return;}
+    if(window.ImageSourceSheet){
+      ImageSourceSheet.open({
+        title:'添加反馈截图',
+        note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；截图需能看清问题位置与报错内容。',
+        namePrefix:'反馈截图', source:'意见反馈', sourceKey:'feedback-shot',
+        onLocal:function(meta){ addShot(meta.name); }
+      });
+    } else {
+      addShot('反馈截图'+(shots+1)+'.jpg');
+    }
   });
 
   /* 提交 */

@@ -220,7 +220,7 @@
 
   /* ---- 查看者身份（企业侧） ----
      口径：企业全称 / 简称 / 信用代码 / 所属组织。
-     注意：DataBus.current() 在账号匹配不到时会回退成 u1（四川省××建设有限公司），
+     注意：DataBus.current() 在账号匹配不到时会回退成 u1（四川省蜀建第九建筑工程有限公司），
      因此这里额外校验 account 与 uid 是否自洽，不自洽就不臆测身份，避免误屏蔽。 */
   function viewerIdent() {
     var out = { guest: true, uid: '', account: '', names: [], codes: [], orgIds: [] };

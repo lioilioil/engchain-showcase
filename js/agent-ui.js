@@ -309,7 +309,7 @@
   function certiHtml(me) {
     var off = me.status === 'terminated' || me.status === 'revoked';
     var no = 'AG-' + (me.province || 'SC').toUpperCase().slice(0, 2) + '-2026-' + (me.uid || '0001').toUpperCase().slice(-4);
-    var company = (me.branchCompany && me.branchCompany.name) || '四川某某工程科技有限公司';
+    var company = (me.branchCompany && me.branchCompany.name) || '四川华建工程管理有限公司';
     var province = me.province || '四川省';
     return '<div class="ag-cert-paper ' + (off ? 'is-off' : '') + '">'
       + '<div class="ag-cert-frame">'

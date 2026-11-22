@@ -4,7 +4,7 @@
  * 被以下页面共用：
  *   - pages/publish/editor.html      （详细类提交页：子类受控选择 + 品名联想/自定义）
  *   - js/detail.js                   （详情页三段式权威展示）
- *   - pages/search/index.html        （搜索页受控子类筛选）
+ *   - pages/supply/list.html         （「发现」页关键词命中受控子类）
  *   - pages/publish/brief-editor.html（简要类轻量子类猜测）
  *
  * 设计口径（2026-10-17 与用户确认）：

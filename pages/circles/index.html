@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/circles/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>工程圈子 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<style>
+/* ═══════════════════════════════════════════════════════════
+   工程圈子：私域社群频道页
+   目的：将注册用户沉淀至平台企业微信群，做供需对接 / 同行交流 / 行情政策营销
+   演示口径：圈子人数、群二维码、入群福利均为静态演示数据，不接后台 CMS
+   ═══════════════════════════════════════════════════════════ */
+body { background: var(--bg); }
+
+/* ── 固定头部带：状态栏 + 标题行 + 搜索行，统一暖金氛围渐变，底端收束到页面底色 ── */
+.cir-fixed {
+  --band-top: #F1E8D6;
+  flex: 0 0 auto; position: relative; z-index: 8;
+  display: flex; flex-direction: column;
+  background:
+    radial-gradient(150% 130% at 0% 0%, var(--primary-soft-2) 0%, rgba(0, 0, 0, 0) 56%),
+    radial-gradient(120% 100% at 100% 0%, var(--primary-soft) 0%, rgba(0, 0, 0, 0) 52%),
+    linear-gradient(180deg, var(--band-top) 0%, var(--bg) 100%);
+}
+[data-theme="dark"] .cir-fixed { --band-top: #282115; }
+.cir-fixed .navbar { background: transparent; }
+/* 顶部金色高光发丝线：两端淡出，不压文字 */
+.cir-fixed::after {
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(176, 138, 60, 0) 0%, var(--accent-line) 32%, var(--accent-line) 68%, rgba(176, 138, 60, 0) 100%);
+  opacity: .55; pointer-events: none;
+}
+/* 标题两侧四芒星点缀 */
+.nav-spark { position: absolute; top: 50%; transform: translateY(-50%); color: var(--primary); display: inline-flex; opacity: .8; }
+.nav-spark svg { width: 13px; height: 13px; display: block; }
+.nav-spark--l { left: calc(50% - 64px); }
+.nav-spark--r { left: calc(50% + 51px); }
+.nav-spark--r svg { width: 10px; height: 10px; opacity: .7; }
+.cir-header {
+  flex: 0 0 auto; position: relative; z-index: 1;
+  padding: 4px var(--page-pad) var(--sp-3);
+  background: transparent;
+}
+
+/* ── 搜索栏（本地过滤） ── */
+.cir-search {
+  display: flex; align-items: center; gap: 10px;
+  margin: 0; height: 44px; padding: 0 14px;
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-full);
+  box-shadow: var(--shadow-card);
+}
+.cir-search svg { width: 17px; height: 17px; color: var(--text-3); flex: none; stroke-width: 1.8; }
+.cir-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: inherit; font-size: 13.5px; color: var(--text-1); }
+.cir-search input::placeholder { color: var(--text-3); }
+.cir-clear {
+  flex: none; width: 24px; height: 24px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--bg-card-2); color: var(--text-3); display: inline-flex; align-items: center; justify-content: center;
+}
+.cir-clear svg { width: 12px; height: 12px; }
+.cir-clear[hidden] { display: none; }
+
+/* ── 分组卡片：右上角主题色渐变 + 角标水印融入背景 ── */
+.circle-group {
+  position: relative; overflow: hidden;
+  background-color: var(--bg-card);
+  background-image: linear-gradient(215deg, var(--cg-tint, transparent) 0%, var(--cg-tint-soft, transparent) 42%, var(--bg-card) 82%);
+  border: 1px solid var(--line); border-radius: var(--r-xl);
+  padding: var(--sp-4) var(--sp-4) var(--sp-1); margin: 0 0 14px; box-shadow: var(--shadow-card);
+}
+.cg--g-match { --cg-tint: rgba(176, 138, 60, .16); --cg-tint-soft: rgba(176, 138, 60, .07); --cg-accent: var(--primary-dim); }
+.cg--g-pro  { --cg-tint: rgba(43, 107, 79, .15); --cg-tint-soft: rgba(43, 107, 79, .07); --cg-accent: var(--success); }
+.cg--g-info { --cg-tint: rgba(37, 99, 235, .14); --cg-tint-soft: rgba(37, 99, 235, .06); --cg-accent: var(--blue); }
+
+.cg-head { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 10px; padding: 2px 60px 12px 0; }
+.cg-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cg-avatars { display: flex; flex: none; padding-top: 1px; }
+.cg-avatars img {
+  width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--bg-card); margin-left: -8px; display: block;
+}
+.cg-avatars img:first-child { margin-left: 0; }
+.cg-count { flex: 1; min-width: 0; font-size: var(--fs-xs); color: var(--text-3); display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.cg-count b { font-family: var(--font-num); font-weight: 600; color: var(--cg-ink, var(--text-2)); }
+.cg-title { line-height: 0; }
+.cg-title-img { display: block; height: 28px; width: auto; }
+.cg-title-img.dark { display: none; }
+[data-theme="dark"] .cg-title-img.light { display: none; }
+[data-theme="dark"] .cg-title-img.dark { display: block; }
+/* 分组右上角主题图：放大为角落水印，圆形径向遮罩淡出，融入渐变底色 */
+.cg-emblem {
+  position: absolute; top: -8px; right: -6px; width: 96px; height: 96px; flex: none;
+  border-radius: 50%; overflow: hidden; pointer-events: none;
+  opacity: .17;
+  -webkit-mask-image: radial-gradient(circle at 60% 38%, #000 28%, rgba(0, 0, 0, .55) 56%, transparent 78%);
+  mask-image: radial-gradient(circle at 60% 38%, #000 28%, rgba(0, 0, 0, .55) 56%, transparent 78%);
+}
+.cg-emblem img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+[data-theme="dark"] .cg--g-match { --cg-tint: rgba(201, 164, 92, .13); --cg-tint-soft: rgba(201, 164, 92, .05); }
+[data-theme="dark"] .cg--g-pro  { --cg-tint: rgba(110, 170, 138, .13); --cg-tint-soft: rgba(110, 170, 138, .05); }
+[data-theme="dark"] .cg--g-info { --cg-tint: rgba(110, 165, 250, .13); --cg-tint-soft: rgba(110, 165, 250, .05); }
+[data-theme="dark"] .cg-emblem { opacity: .13; filter: brightness(.68) saturate(.9); }
+
+.cg-list { list-style: none; margin: 0; padding: 0; }
+.circle-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 15px 0; border-top: 1px solid var(--line-hairline); cursor: pointer;
+}
+.circle-row:active { opacity: .85; }
+
+/* ── 圈子图标（生成的系列位图） ── */
+.cr-icon {
+  width: 48px; height: 48px; border-radius: var(--r-m); flex: none;
+  overflow: hidden; background: transparent;
+}
+.cr-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.cr-body { flex: 1; min-width: 0; }
+.cr-name { display: flex; align-items: center; gap: 6px; font-size: var(--fs-base); font-weight: 700; color: var(--text-1); line-height: 1.35; min-width: 0; }
+.cr-name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cr-tag {
+  font-style: normal; font-size: var(--fs-xs); font-weight: 600; border-radius: var(--r-full);
+  padding: 2px 7px; letter-spacing: .02em; flex: none;
+}
+.cr-tag--hot { color: var(--primary-dim); background: var(--primary-soft); }
+.cr-tag--active { color: var(--blue); background: rgba(47, 109, 181, .10); }
+.cr-tag--new { color: var(--success); background: var(--success-soft); }
+.cr-intro {
+  display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ── 加圈 / 已加圈 胶囊按钮 ── */
+.cr-btn {
+  flex: none; min-width: 72px; height: 34px; padding: 0 12px; border-radius: var(--r-full);
+  border: 1.2px solid var(--primary); background: var(--primary-soft); color: var(--primary-dim);
+  font-size: var(--fs-sm); font-weight: 600; font-family: inherit; cursor: pointer; white-space: nowrap;
+  transition: transform var(--d-fast) var(--e-standard), background var(--d-fast), color var(--d-fast), border-color var(--d-fast);
+}
+.cr-btn:active { transform: scale(.94); }
+.cr-btn.is-joined { border-color: transparent; background: var(--bg-card-2); color: var(--text-3); cursor: default; }
+
+/* ── 空态 ── */
+.cir-empty {
+  margin: 24px 0; padding: 34px 18px; text-align: center;
+  background: var(--bg-card); border: 1px dashed var(--line); border-radius: var(--r-l);
+  color: var(--text-3); font-size: var(--fs-sm); line-height: 1.7;
+}
+.cir-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.cir-chip {
+  height: 32px; padding: 0 14px; border-radius: var(--r-full); cursor: pointer; font-family: inherit;
+  border: 1px solid var(--line); background: var(--bg-card-2); color: var(--text-2); font-size: var(--fs-sm);
+}
+.cir-chip:active { transform: scale(.96); }
+
+/* ═══════════════════════════════════════════════════════════
+   加圈居中弹窗：群二维码 + 圈子信息 + 入群福利 + 群规
+   ═══════════════════════════════════════════════════════════ */
+.circle-modal {
+  width: min(calc(100% - var(--page-pad) * 2), calc(var(--phone-w) - var(--page-pad) * 2));
+  max-height: 84dvh; overflow-y: auto; text-align: left;
+  background: var(--bg-elev); border: 1px solid var(--glass-border); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-xl);
+  padding: var(--sp-6) var(--sp-5) var(--sp-5); position: relative;
+  transform: scale(.92); opacity: 0;
+  transition: transform var(--d-norm) var(--e-spring), opacity var(--d-norm);
+}
+[data-theme="dark"] .circle-modal { background: #232326; }
+#circleOverlay.show { opacity: 1; visibility: visible; }
+#circleOverlay.show #circleModal { transform: scale(1); opacity: 1; }
+.cm-close {
+  position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border: 0; border-radius: 50%;
+  cursor: pointer; background: transparent; color: var(--text-3);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.cm-close svg { width: 16px; height: 16px; stroke-width: 2.2; }
+
+.cm-head { display: flex; gap: 12px; align-items: center; padding-right: 28px; }
+.cm-head .cr-icon { width: 52px; height: 52px; }
+.cm-head-body { flex: 1; min-width: 0; }
+.cm-name { font-size: var(--fs-title); font-weight: 700; font-family: var(--font-display); color: var(--text-1); }
+.cm-count { margin-top: 4px; font-size: var(--fs-xs); color: var(--text-3); }
+
+.cm-qr { display: flex; flex-direction: column; align-items: center; margin: 18px 0 4px; }
+.cm-qr-box {
+  width: 176px; height: 176px; padding: 12px; background: #fff;
+  border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow-card);
+}
+.cm-qr-box canvas { width: 100%; height: 100%; display: block; }
+.cm-qr-tip { margin-top: 12px; font-size: var(--fs-base); font-weight: 600; color: var(--text-1); }
+.cm-qr-note { margin-top: 4px; font-size: var(--fs-xs); color: var(--text-3); }
+
+.cm-section { margin-top: var(--sp-4); }
+.cm-sec-title { font-size: var(--fs-sm); font-weight: 700; color: var(--text-1); margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
+.cm-sec-title::before { content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--primary); }
+.cm-welfare { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.cm-welfare li { display: flex; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); line-height: 1.55; }
+.cm-welfare li::before { content: "✓"; flex: none; color: var(--primary-dim); font-weight: 700; }
+.cm-rules { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.7; margin: 0; }
+.cm-admin {
+  display: flex; align-items: center; gap: 8px; margin-top: 14px; width: 100%;
+  font-size: var(--fs-sm); color: var(--text-3); cursor: pointer; border: 0; background: none;
+  font-family: inherit; padding: 4px 0; text-align: left;
+}
+.cm-admin:hover, .cm-admin:active { color: var(--primary-dim); }
+.cm-admin-avatar { width: 24px; height: 24px; border-radius: 50%; overflow: hidden; flex: none; border: 1px solid var(--line); }
+.cm-admin-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cm-admin-text { flex: 1; min-width: 0; }
+.cm-admin .cm-admin-name { color: var(--text-2); }
+.cm-admin-hand { width: 15px; height: 15px; stroke-width: 1.8; flex: none; margin-left: auto; color: var(--primary-dim); }
+
+.cm-actions { display: flex; gap: 10px; margin-top: 20px; }
+.cm-actions .btn { flex: 1; height: 44px; font-size: var(--fs-md); }
+.cm-actions .btn-ic { width: 16px; height: 16px; }
+.cm-joined { margin-top: 10px; text-align: center; }
+.cm-joined button {
+  border: 0; background: none; cursor: pointer; font-family: inherit;
+  font-size: var(--fs-xs); color: var(--text-3); text-decoration: underline; text-underline-offset: 3px;
+}
+.cm-joined button.is-on { color: var(--primary-dim); text-decoration: none; }
+
+/* ═══════════════════════════════════════════════════════════
+   管理员企业微信联系卡（二级弹窗，叠加在圈子弹窗之上）
+   ═══════════════════════════════════════════════════════════ */
+#adminOverlay { z-index: 172; }
+.admin-card {
+  width: min(calc(100% - var(--page-pad) * 2), calc(var(--phone-w) - var(--page-pad) * 2));
+  max-height: 82dvh; overflow-y: auto; text-align: left; position: relative;
+  background: var(--bg-elev); border: 1px solid var(--glass-border); border-radius: var(--r-xl);
+  box-shadow: var(--shadow-xl); padding: var(--sp-6) var(--sp-5) var(--sp-5);
+  transform: scale(.92); opacity: 0;
+  transition: transform var(--d-norm) var(--e-spring), opacity var(--d-norm);
+}
+[data-theme="dark"] .admin-card { background: #232326; }
+#adminOverlay.show .admin-card { transform: scale(1); opacity: 1; }
+.ac-head { display: flex; gap: 12px; align-items: center; padding-right: 28px; }
+.ac-avatar { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: none; }
+.ac-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ac-head-body { flex: 1; min-width: 0; }
+.ac-name { font-size: var(--fs-title); font-weight: 700; font-family: var(--font-display); color: var(--text-1); }
+.ac-role {
+  margin-top: 4px; display: inline-block; font-size: var(--fs-xs); font-weight: 600;
+  color: var(--primary-dim); background: var(--primary-soft); border-radius: var(--r-full); padding: 2px 8px;
+}
+.ac-main { display: flex; gap: 12px; margin-top: var(--sp-4); align-items: center; }
+.ac-qr-box { flex: none; width: 128px; padding: 4px; text-align: center; background: #fff; border-radius: var(--r-m); }
+.ac-qr-box canvas { width: 120px; height: 120px; display: block; border-radius: var(--r-s); }
+.ac-qr-tip { font-size: var(--fs-xs); color: var(--text-3); margin-top: 4px; }
+.ac-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.ac-side-tip { font-size: var(--fs-xs); color: var(--text-3); line-height: 1.6; }
+.ac-wecom-id { font-size: var(--fs-xs); color: var(--text-2); font-family: var(--font-num); }
+.ac-actions { display: flex; flex-direction: column; gap: 8px; }
+.ac-actions .btn { width: 100%; height: 40px; }
+.ac-note { margin: var(--sp-3) 0 0; font-size: var(--fs-xs); color: var(--text-3); text-align: center; }
+
+/* ═══════════════════════════════════════════════════════════
+   分享底部弹层：复用全站 .sheet / .sheet-overlay（统一玻璃材质与定位），
+   本页只覆盖层级、内边距与内部排布；遮罩/面板随 .phone 裁剪，不越出模型窗口
+   ═══════════════════════════════════════════════════════════ */
+.share-mask { z-index: 170; }
+.share-sheet { z-index: 171; padding: 10px var(--page-pad) 22px; }
+.share-grab { width: 40px; height: 5px; border-radius: var(--r-full); background: var(--line-strong); margin: 6px auto 12px; }
+.share-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 18px; }
+.share-head-text { flex: 1; min-width: 0; }
+.share-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--text-1); letter-spacing: -.01em; }
+.share-sub { font-size: 11.5px; color: var(--text-2); margin-top: 3px; }
+.share-close {
+  width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--bg-card-2); color: var(--text-3);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+}
+.share-close svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.share-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.share-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  border: 0; background: transparent; cursor: pointer; padding: 6px 0; font-family: inherit;
+}
+.share-opt:active .share-ic { transform: scale(.94); }
+.share-ic {
+  width: 54px; height: 54px; border-radius: var(--r-l);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--d-fast) var(--e-standard);
+}
+.share-ic svg { width: 25px; height: 25px; stroke-width: 1.8; }
+.share-ic-wechat { background: var(--success-soft); color: var(--success); }
+.share-ic-moments { background: rgba(37, 99, 235, .10); color: var(--blue); }
+.share-ic-download { background: var(--primary-soft); color: var(--primary-dim); }
+.share-label { font-size: 12px; color: var(--text-1); }
+.share-cancel { margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="phone cir-phone">
+  <div class="navbar">
+    <button class="nav-back" id="navBack" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <span class="nav-spark nav-spark--l" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 L14.2 9.8 L21.5 12 L14.2 14.2 L12 21.5 L9.8 14.2 L2.5 12 L9.8 9.8 Z"/></svg></span>
+    <div class="nav-title">工程圈子</div>
+    <span class="nav-spark nav-spark--r" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 L14.2 9.8 L21.5 12 L14.2 14.2 L12 21.5 L9.8 14.2 L2.5 12 L9.8 9.8 Z"/></svg></span>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="cir-header">
+    <label class="cir-search" aria-label="搜索圈子">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+      <input type="text" id="cirSearch" placeholder="搜索圈子：建材、班组、行情、考证…" autocomplete="off">
+      <button type="button" class="cir-clear" id="cirClear" hidden aria-label="清空搜索">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </label>
+  </div>
+
+  <div class="scroll" style="padding-bottom:34px;">
+    <div id="cirList"></div>
+  </div>
+
+  <!-- 分享底部弹层：挂载在手机框内，遮罩/面板被 .phone 裁剪，不超出模型窗口边界 -->
+  <div class="sheet-overlay share-mask" id="shareMask"></div>
+  <div class="sheet share-sheet" id="shareSheet" data-sheet-box data-sheet-mask="#shareMask" role="dialog" aria-modal="true" aria-label="分享圈子">
+    <div class="share-grab" data-sheet-drag></div>
+    <div class="share-head">
+      <div class="share-head-text">
+        <div class="share-title">分享圈子</div>
+        <div class="share-sub" id="shareSub"></div>
+      </div>
+      <button class="share-close" type="button" id="shareClose" aria-label="关闭分享">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="share-options">
+      <button type="button" class="share-opt" data-channel="wechat">
+        <span class="share-ic share-ic-wechat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-chat"/></svg>
+        </span>
+        <span class="share-label">微信好友</span>
+      </button>
+      <button type="button" class="share-opt" data-channel="moments">
+        <span class="share-ic share-ic-moments">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-sparkle"/></svg>
+        </span>
+        <span class="share-label">朋友圈</span>
+      </button>
+      <button type="button" class="share-opt" data-channel="download">
+        <span class="share-ic share-ic-download">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-download"/></svg>
+        </span>
+        <span class="share-label">下载海报</span>
+      </button>
+    </div>
+    <button type="button" class="btn btn-ghost share-cancel" id="shareCancel">取消</button>
+  </div>
+
+  <!-- 加圈居中弹窗（与分享层同挂在 .phone 内，受手机框裁剪；层级在框内排序：弹窗 160 / 分享蒙版 170 / 分享面板 171 / 联系卡 172） -->
+  <div class="modal-overlay" id="circleOverlay" role="dialog" aria-modal="true" aria-label="圈子详情">
+    <div class="circle-modal" id="circleModal">
+      <button class="cm-close" type="button" data-close aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+
+      <div class="cm-head">
+        <span class="cr-icon" id="cmIcon"></span>
+        <div class="cm-head-body">
+          <div class="cm-name" id="cmName"></div>
+          <div class="cm-count" id="cmCount"></div>
+        </div>
+      </div>
+
+      <div class="cm-qr">
+        <div class="cm-qr-box"><canvas id="cmQr" width="180" height="180"></canvas></div>
+        <div class="cm-qr-tip">长按识别二维码 · 加入企业微信群</div>
+        <div class="cm-qr-note">二维码 7 天内有效，若过期请联系群管理员</div>
+      </div>
+
+      <div class="cm-section">
+        <div class="cm-sec-title">入群福利</div>
+        <ul class="cm-welfare" id="cmWelfare"></ul>
+      </div>
+
+      <div class="cm-section">
+        <div class="cm-sec-title">群内须知</div>
+        <p class="cm-rules" id="cmRules"></p>
+        <button type="button" class="cm-admin" id="cmAdmin" aria-haspopup="dialog">
+          <span class="cm-admin-avatar"><img src="../../assets/circles/admin-avatar.png" alt="顾问小链头像"></span>
+          <span class="cm-admin-text">群管理员：<span class="cm-admin-name">平台社群顾问 · 小链</span></span>
+          <svg class="cm-admin-hand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
+        </button>
+      </div>
+
+      <div class="cm-actions">
+        <button type="button" class="btn btn-primary" id="cmShare">
+          <svg class="btn-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-share"/></svg>分享给同行
+        </button>
+      </div>
+      <div class="cm-joined">
+        <button type="button" id="cmJoined"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理员企业微信联系卡（二级弹窗，叠加在圈子弹窗之上） -->
+  <div class="modal-overlay" id="adminOverlay" role="dialog" aria-modal="true" aria-label="联系平台社群顾问">
+    <div class="admin-card" id="adminCard">
+      <button class="cm-close" type="button" data-admin-close aria-label="关闭顾问联系卡">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div class="ac-head">
+        <span class="ac-avatar"><img src="../../assets/circles/admin-avatar.png" alt="顾问小链头像"></span>
+        <div class="ac-head-body">
+          <div class="ac-name">小链</div>
+          <span class="ac-role">平台社群顾问</span>
+        </div>
+      </div>
+      <div class="ac-main">
+        <div class="ac-qr-box">
+          <canvas id="adminQr" width="120" height="120"></canvas>
+          <div class="ac-qr-tip">长按扫码添加企业微信（演示）</div>
+        </div>
+        <div class="ac-side">
+          <div class="ac-side-tip">入群咨询、群满、二维码过期等问题，都可联系顾问协助处理。</div>
+          <div class="ac-wecom-id">微信号：xiaolian-engchain（演示号）</div>
+          <div class="ac-actions">
+            <button type="button" class="btn btn-primary" id="acWecom">打开企业微信</button>
+            <button type="button" class="btn btn-ghost" id="acDownload">下载名片</button>
+          </div>
+        </div>
+      </div>
+      <p class="ac-note">演示原型：二维码、电话与微信号为占位内容，名片仅作演示导出</p>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script>
+(function () {
+  window.__ROOT__ = '../../';
+
+  /* ── 静态演示数据：圈子分组与圈内信息（演示口径，非真实后台数据） ── */
+  var JOIN_KEY = 'engchain-circles-joined';
+  var COMMON_RULES = '入群请将昵称改为「公司+岗位」；群内禁止广告刷屏、虚假报价与私下违规担保；商务对接请尽量通过平台留痕。';
+
+  var ASSET_ROOT = '../../assets/circles/';
+  function circleIcon(id) { return ASSET_ROOT + 'icons/' + id + '.png'; }
+  function emblemIcon(gid) { return ASSET_ROOT + 'icons/emblem-' + gid + '.png'; }
+function titleIcon(gid, variant) { return ASSET_ROOT + 'titles/title-' + gid + '-' + variant + '.png'; }
+  var TAG_CLASS = { '热门': 'cr-tag--hot', '活跃': 'cr-tag--active', '新': 'cr-tag--new' };
+
+  var GROUPS = [
+    {
+      id: 'g-match', tone: 't-gold', emblem: 'crew',
+      sloganA: '好项目', sloganB: ' · 好货源 · 好班组',
+      avatars: ['c1', 'c2', 'c3'],
+      circles: [
+        { id: 'c1', name: '建材供需对接群', intro: '钢筋、水泥、管材、机电建材每日报量询价，厂家与采购直接对接', tone: 't-gold', icon: 'box', tag: '热门',
+          welfare: ['每日建材供需清单优先推送', '入群可领《建材采购询价表》模板', '平台顾问协助对接合适厂家'] },
+        { id: 'c2', name: '劳务班组撮合群', intro: '各工种待工班组与招工单位对接，工长带队、按工种就近匹配', tone: 't-blue', icon: 'crew',
+          welfare: ['待工班组信息优先曝光', '招工需求定向推给对应工种', '入群可领《班组用工协议》模板'] },
+        { id: 'c3', name: '机械设备租赁群', intro: '塔吊、挖机、装载机、施工电梯租赁发布与就近调度', tone: 't-teal', icon: 'truck',
+          welfare: ['闲置设备优先匹配就近项目', '群内共享租赁行情参考价', '设备进场问题群内协助协调'] },
+        { id: 'c4', name: '工程承包分包群', intro: '总包、分包单位发布与承接工程，资质匹配后再安排对接', tone: 't-violet', icon: 'building', tag: '活跃',
+          welfare: ['分包项目信息优先推送', '资质材料清单办理指导', '对接前平台初审企业资质'] }
+      ]
+    },
+    {
+      id: 'g-pro', tone: 't-green', emblem: 'clipboard',
+      sloganA: '聊进度', sloganB: ' · 聊造价 · 聊考证',
+      avatars: ['c5', 'c6', 'c7'],
+      circles: [
+        { id: 'c5', name: '项目经理交流圈', intro: '进度、成本、安全、现场管理经验复盘，同行互相支招', tone: 't-green', icon: 'clipboard',
+          welfare: ['项目管理资料包定期分享', '每月线上管理话题复盘', '现场疑难问题群内答疑'] },
+        { id: 'c6', name: '造价预算交流圈', intro: '清单、定额、结算、控价疑问，造价同行互助答疑', tone: 't-gold', icon: 'calc',
+          welfare: ['造价常用指标参考', '清单计价资料包分享', '结算争议案例交流'] },
+        { id: 'c7', name: '建造师考证交流圈', intro: '一建、二建备考打卡、资料分享与上岸经验交流', tone: 't-orange', icon: 'badge',
+          welfare: ['备考资料与真题分享', '学习打卡互助监督', '报考节点与政策提醒'] },
+        { id: 'c8', name: '施工技术交流圈', intro: '施工工艺、图纸会审、方案做法与现场疑难问题讨论', tone: 't-teal', icon: 'wrench',
+          welfare: ['施工方案范本库共享', '行业专家定期答疑', '新工艺、新材料案例分享'] }
+      ]
+    },
+    {
+      id: 'g-info', tone: 't-blue', emblem: 'chart',
+      sloganA: '行情政策，', sloganB: '早知道',
+      avatars: ['c9', 'c10', 'c11'],
+      circles: [
+        { id: 'c9', name: '建材行情报价圈', intro: '主要建材每日价格行情与涨跌播报，辅助采购决策', tone: 't-green', icon: 'chart', tag: '新',
+          welfare: ['每日建材行情早报推送', '涨跌原因与走势解读', '大宗采购议价参考'] },
+        { id: 'c10', name: '政策资质解读圈', intro: '政策动态、资质办理、招投标规则解读与办理提醒', tone: 't-violet', icon: 'scroll',
+          welfare: ['政策要点解读速递', '资质办理流程指引', '招投标时间节点提醒'] },
+        { id: 'c11', name: '成都同城工程圈', intro: '同城工程项目、队伍与本地人脉对接（示例同城圈，可按城市开通）', tone: 't-orange', icon: 'pin',
+          welfare: ['同城项目优先匹配', '本地行业资源对接', '线下沙龙活动通知'] }
+      ]
+    }
+  ];
+
+  /* ── 工具函数 ── */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* 确定性人数：260–4500，同一圈子多次打开保持稳定（演示口径，非真实计数） */
+  function membersOf(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return 260 + (h % 4240);
+  }
+  function fmtNum(n) { return Number(n).toLocaleString('zh-CN'); }
+  function fmtMembers(n) { return n >= 10000 ? (n / 10000).toFixed(1) + '万' : fmtNum(n); }
+
+  function loadJoined() {
+    try { var a = JSON.parse(localStorage.getItem(JOIN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function saveJoined(a) { try { localStorage.setItem(JOIN_KEY, JSON.stringify(a)); } catch (e) {} }
+  function isJoined(id) { return loadJoined().indexOf(id) > -1; }
+  function toggleJoined(id, on) {
+    var a = loadJoined();
+    var ix = a.indexOf(id);
+    if (on && ix < 0) a.push(id);
+    if (!on && ix > -1) a.splice(ix, 1);
+    saveJoined(a);
+  }
+
+  function findCircle(id) {
+    for (var g = 0; g < GROUPS.length; g++) {
+      for (var i = 0; i < GROUPS[g].circles.length; i++) {
+        if (GROUPS[g].circles[i].id === id) return GROUPS[g].circles[i];
+      }
+    }
+    return null;
+  }
+
+  /* 确定性伪二维码（演示装饰，非真实可扫群码）：25×25 网格 + 三个定位角 */
+  function paintQr(canvas, seed) {
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext('2d');
+    var size = canvas.width || 180;
+    var n = 25, cell = size / n;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+    var h = 0; seed = String(seed == null ? 'circle' : seed);
+    for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    function rnd() { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; }
+    ctx.fillStyle = '#20232a';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        var inFinder = (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+        if (inFinder) continue;
+        if (rnd() > 0.52) ctx.fillRect(c * cell + 1, r * cell + 1, cell - 2, cell - 2);
+      }
+    }
+    function finder(x, y) {
+      ctx.fillStyle = '#20232a';
+      ctx.fillRect(x * cell, y * cell, cell * 7, cell * 7);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x * cell + cell, y * cell + cell, cell * 5, cell * 5);
+      ctx.fillStyle = '#20232a';
+      ctx.fillRect(x * cell + cell * 2, y * cell + cell * 2, cell * 3, cell * 3);
+    }
+    finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+  }
+
+  /* ── 列表渲染 ── */
+  var listEl = document.getElementById('cirList');
+  var searchEl = document.getElementById('cirSearch');
+  var clearEl = document.getElementById('cirClear');
+
+  function rowHtml(c) {
+    var joined = isJoined(c.id);
+    var tag = c.tag ? '<em class="cr-tag ' + (TAG_CLASS[c.tag] || 'cr-tag--hot') + '">' + esc(c.tag) + '</em>' : '';
+    var btn = '<button type="button" class="cr-btn' + (joined ? ' is-joined' : '') + '" data-action="join" aria-pressed="' + joined + '">' +
+      (joined ? '已加圈' : '+ 加圈') + '</button>';
+    return '<li class="circle-row" data-id="' + esc(c.id) + '">' +
+      '<span class="cr-icon"><img src="' + circleIcon(c.id) + '" alt="' + esc(c.name) + '" loading="lazy"></span>' +
+      '<span class="cr-body">' +
+        '<span class="cr-name"><span class="cr-name-text">' + esc(c.name) + '</span>' + tag + '</span>' +
+        '<span class="cr-intro">' + esc(c.intro) + '</span>' +
+      '</span>' + btn +
+    '</li>';
+  }
+
+  function render(filter) {
+    var kw = (filter || '').trim().toLowerCase();
+    var html = '';
+    var any = false;
+    GROUPS.forEach(function (g) {
+      var list = g.circles.filter(function (c) {
+        return !kw || (c.name + ' ' + c.intro).toLowerCase().indexOf(kw) > -1;
+      });
+      if (!list.length) return;
+      any = true;
+      var total = list.reduce(function (s, c) { return s + membersOf(c.id); }, 0);
+      var avatars = g.avatars.map(function (cid) {
+        return '<img src="' + circleIcon(cid) + '" alt="" loading="eager">';
+      }).join('');
+      var emblem = '<span class="cg-emblem"><img src="' + emblemIcon(g.id) + '" alt="" loading="eager"></span>';
+      var sloganText = g.sloganA + g.sloganB;
+      var titleImgs = '<div class="cg-title">' +
+        '<img class="cg-title-img light" src="' + titleIcon(g.id, 'light') + '" alt="' + esc(sloganText) + '" loading="eager">' +
+        '<img class="cg-title-img dark" src="' + titleIcon(g.id, 'dark') + '" alt="" loading="eager">' +
+      '</div>';
+      html += '<section class="circle-group cg--' + g.id + '">' +
+        '<header class="cg-head">' +
+          '<div class="cg-top">' +
+            '<span class="cg-avatars">' + avatars + '</span>' +
+            '<div class="cg-count"><b>' + fmtMembers(total) + '</b> 位同行 · 正在交流</div>' +
+          '</div>' +
+          titleImgs +
+          emblem +
+        '</header>' +
+        '<ul class="cg-list">' + list.map(rowHtml).join('') + '</ul>' +
+      '</section>';
+    });
+    if (!any) {
+      html = '<div class="cir-empty">未找到相关圈子<br>换个关键词试试' +
+        '<span class="cir-chips">' +
+          '<button type="button" class="cir-chip" data-kw="建材">建材</button>' +
+          '<button type="button" class="cir-chip" data-kw="班组">班组</button>' +
+          '<button type="button" class="cir-chip" data-kw="行情">行情</button>' +
+        '</span></div>';
+    }
+    listEl.innerHTML = html;
+    clearEl.hidden = !searchEl.value;
+  }
+
+  /* ── 弹窗逻辑 ── */
+  var overlay = document.getElementById('circleOverlay');
+  var modal = document.getElementById('circleModal');
+  var els = {
+    icon: document.getElementById('cmIcon'),
+    name: document.getElementById('cmName'),
+    count: document.getElementById('cmCount'),
+    welfare: document.getElementById('cmWelfare'),
+    rules: document.getElementById('cmRules'),
+    qr: document.getElementById('cmQr'),
+    share: document.getElementById('cmShare'),
+    admin: document.getElementById('cmAdmin'),
+    joined: document.getElementById('cmJoined')
+  };
+  var shareMask = document.getElementById('shareMask');
+  var shareSheet = document.getElementById('shareSheet');
+  var phoneEl = document.querySelector('.phone');
+  var shareSub = document.getElementById('shareSub');
+  var adminOverlay = document.getElementById('adminOverlay');
+  var adminQr = document.getElementById('adminQr');
+  var ACCOUNT_WECOM = 'xiaolian-engchain（演示号）';
+  var CARD = {
+    name: '小链',
+    role: '平台社群顾问',
+    company: '工程链 ENGCHAIN 平台',
+    wecom: ACCOUNT_WECOM,
+    phone: '138-0000-0000（演示）',
+    intro: '面向建筑供方、班组与求方的供需对接与社群协作平台；入群咨询、群满或二维码过期，均可联系顾问协助处理。'
+  };
+  var bizAvatar = new Image();
+  var bizAvatarReady = false;
+  bizAvatar.onload = function () { bizAvatarReady = true; };
+  bizAvatar.src = ASSET_ROOT + 'admin-avatar.png';
+  var currentId = null;
+  var sourceRow = null;
+
+  function refreshModalState() {
+    var joined = !!(currentId && isJoined(currentId));
+    els.joined.classList.toggle('is-on', joined);
+    els.joined.setAttribute('aria-pressed', String(joined));
+    els.joined.textContent = joined ? '已标记入群 · 点击取消标记' : '我已扫码入群，标记为已加圈';
+  }
+
+  function openCircle(id, row) {
+    var c = findCircle(id);
+    if (!c) return;
+    currentId = id;
+    sourceRow = row || null;
+    els.icon.className = 'cr-icon';
+    els.icon.innerHTML = '<img src="' + circleIcon(c.id) + '" alt="' + esc(c.name) + '" loading="lazy">';
+    els.name.textContent = c.name;
+    els.count.textContent = fmtNum(membersOf(c.id)) + ' 位成员 · 企业微信群';
+    els.welfare.innerHTML = c.welfare.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('');
+    els.rules.textContent = COMMON_RULES;
+    paintQr(els.qr, 'circle-' + c.id);
+    shareSub.textContent = c.name + ' · ' + fmtNum(membersOf(c.id)) + ' 位成员';
+    refreshModalState();
+    /* 静态遮罩/弹层首次挂载后基础隐藏态不会自动回退，打开前重新挂到手机框内刷新渲染上下文 */
+    phoneEl.appendChild(overlay);
+    overlay.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeCircle() {
+    closeAdmin();
+    closeShare();
+    overlay.classList.remove('show');
+    phoneEl.appendChild(overlay);
+    document.body.style.overflow = '';
+    var back = sourceRow;
+    currentId = null;
+    sourceRow = null;
+    if (back) { var btn = back.querySelector('.cr-btn'); (btn || back).focus({ preventScroll: true }); }
+  }
+
+  function syncRowButton(id) {
+    var row = listEl.querySelector('.circle-row[data-id="' + id + '"]');
+    if (!row) return;
+    var btn = row.querySelector('.cr-btn');
+    var joined = isJoined(id);
+    btn.classList.toggle('is-joined', joined);
+    btn.setAttribute('aria-pressed', String(joined));
+    btn.textContent = joined ? '已加圈' : '+ 加圈';
+  }
+
+  /* ── 分享底部弹层 ── */
+  function openShare() {
+    if (!currentId) return;
+    phoneEl.appendChild(shareMask);
+    phoneEl.appendChild(shareSheet);
+    shareMask.classList.add('show');
+    shareSheet.classList.add('show');
+  }
+  function closeShare() {
+    shareMask.classList.remove('show');
+    shareSheet.classList.remove('show');
+    phoneEl.appendChild(shareMask);
+    phoneEl.appendChild(shareSheet);
+  }
+
+  /* ── 管理员企业微信联系卡（二级弹窗） ── */
+  function cardRR(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapText(ctx, text, x, y, maxW, lh) {
+    var line = '', yy = y;
+    for (var i = 0; i < text.length; i++) {
+      var t = line + text[i];
+      if (line && ctx.measureText(t).width > maxW) { ctx.fillText(line, x, yy); line = text[i]; yy += lh; }
+      else line = t;
+    }
+    ctx.fillText(line, x, yy);
+  }
+  function drawBizCard(canvas) {
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var F = '"PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#FFFDF8'); g.addColorStop(1, '#F4EAD6');
+    cardRR(ctx, 0, 0, W, H, 24); ctx.fillStyle = g; ctx.fill();
+
+    ctx.textAlign = 'right'; ctx.fillStyle = '#7A5C1E';
+    ctx.font = '700 19px ' + F; ctx.fillText('ENGCHAIN', W - 48, 50);
+    ctx.fillStyle = '#6B6353'; ctx.font = '500 15px ' + F; ctx.fillText('工程链平台', W - 48, 74);
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(120, 126, 56, 0, Math.PI * 2); ctx.clip();
+    if (bizAvatarReady) ctx.drawImage(bizAvatar, 64, 70, 112, 112);
+    else { ctx.fillStyle = '#E7DCC2'; ctx.fillRect(64, 70, 112, 112); }
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(120, 126, 56, 0, Math.PI * 2); ctx.lineWidth = 3; ctx.strokeStyle = '#7A5C1E'; ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#1C1B18'; ctx.font = '700 40px ' + F; ctx.fillText(CARD.name, 204, 118);
+    ctx.fillStyle = '#7A5C1E'; ctx.font = '600 20px ' + F; ctx.fillText(CARD.role, 204, 154);
+    ctx.fillStyle = '#6B6353'; ctx.font = '500 20px ' + F; ctx.fillText(CARD.company, 204, 190);
+
+    ctx.strokeStyle = 'rgba(122,92,30,.28)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(56, 226); ctx.lineTo(704, 226); ctx.stroke();
+
+    ctx.fillStyle = '#1C1B18'; ctx.font = '500 21px ' + F;
+    ctx.fillText('企业微信：' + CARD.wecom, 56, 270);
+    ctx.fillText('咨询热线：' + CARD.phone, 56, 306);
+
+    ctx.fillStyle = '#6B6353'; ctx.font = '400 20px ' + F;
+    wrapText(ctx, CARD.intro, 56, 352, 430, 28);
+
+    var qr = document.createElement('canvas'); qr.width = qr.height = 116;
+    paintQr(qr, 'admin-xiaolian');
+    ctx.fillStyle = '#fff'; cardRR(ctx, 562, 96, 136, 136, 16); ctx.fill();
+    ctx.drawImage(qr, 572, 106, 116, 116);
+    ctx.fillStyle = '#6B6353'; ctx.font = '500 17px ' + F; ctx.textAlign = 'center';
+    ctx.fillText('扫码联系顾问', 630, 256);
+  }
+  function openAdmin() {
+    paintQr(adminQr, 'admin-xiaolian');
+    phoneEl.appendChild(adminOverlay);
+    adminOverlay.classList.add('show');
+  }
+  function closeAdmin() {
+    adminOverlay.classList.remove('show');
+    phoneEl.appendChild(adminOverlay);
+  }
+  function downloadCard() {
+    var finish = function () {
+      try {
+        var canvas = document.createElement('canvas');
+        canvas.width = 760; canvas.height = 440;
+        drawBizCard(canvas);
+        var url = canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url; a.download = '小链-工程链名片.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        if (window.UI && UI.toast) UI.toast('名片已下载到本地（演示）', 'ok');
+      } catch (err) {
+        if (window.UI && UI.toast) UI.toast('名片生成失败（演示）', '');
+      }
+    };
+    if (bizAvatarReady) finish();
+    else { bizAvatar.onload = function () { bizAvatarReady = true; finish(); }; }
+  }
+
+  var SHARE_TEXT = {
+    wechat: '分享卡片已复制，去微信粘贴发给好友（演示）',
+    moments: '已生成朋友圈分享图，可直接发布（演示）',
+    download: '圈子海报已保存到本地相册（演示）'
+  };
+
+  listEl.addEventListener('click', function (e) {
+    var chip = e.target.closest('.cir-chip');
+    if (chip) { searchEl.value = chip.dataset.kw; render(searchEl.value); searchEl.focus(); return; }
+    var row = e.target.closest('.circle-row');
+    if (!row) return;
+    var btn = e.target.closest('.cr-btn');
+    if (btn) {
+      var id = row.dataset.id;
+      var next = !isJoined(id);
+      toggleJoined(id, next);
+      syncRowButton(id);
+      if (currentId === id) refreshModalState();
+      if (window.UI && UI.toast) UI.toast(next ? '已标记入群（演示）' : '已取消标记（演示）', next ? 'ok' : '');
+      return;
+    }
+    openCircle(row.dataset.id, row);
+  });
+
+  els.joined.addEventListener('click', function () {
+    if (!currentId) return;
+    var next = !isJoined(currentId);
+    toggleJoined(currentId, next);
+    refreshModalState();
+    syncRowButton(currentId);
+    if (window.UI && UI.toast) UI.toast(next ? '已标记入群（演示）' : '已取消标记（演示）', next ? 'ok' : '');
+  });
+
+  els.admin.addEventListener('click', openAdmin);
+
+  els.share.addEventListener('click', openShare);
+  document.getElementById('shareClose').addEventListener('click', closeShare);
+  document.getElementById('shareCancel').addEventListener('click', closeShare);
+  shareMask.addEventListener('click', closeShare);
+  shareSheet.addEventListener('click', function (e) {
+    var opt = e.target.closest('.share-opt');
+    if (!opt) return;
+    var ch = opt.dataset.channel;
+    closeShare();
+    if (window.UI && UI.toast) UI.toast(SHARE_TEXT[ch] || '已生成分享内容（演示）', 'ok');
+  });
+
+  document.getElementById('acWecom').addEventListener('click', function () {
+    if (window.UI && UI.toast) UI.toast('正在打开企业微信（演示）', 'ok');
+  });
+  document.getElementById('acDownload').addEventListener('click', downloadCard);
+
+  overlay.addEventListener('click', function (e) {
+    if (e.target === overlay || e.target.closest('[data-close]')) closeCircle();
+  });
+  adminOverlay.addEventListener('click', function (e) {
+    if (e.target === adminOverlay || e.target.closest('[data-admin-close]')) closeAdmin();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (adminOverlay.classList.contains('show')) { closeAdmin(); return; }
+    if (shareSheet.classList.contains('show')) { closeShare(); return; }
+    if (overlay.classList.contains('show')) closeCircle();
+  });
+
+  searchEl.addEventListener('input', function () { render(searchEl.value); });
+  clearEl.addEventListener('click', function () {
+    searchEl.value = '';
+    render('');
+    searchEl.focus();
+  });
+
+  document.getElementById('navBack').addEventListener('click', function () {
+    if (history.length > 1) history.back();
+    else if (window.UI && UI.homeUrl) location.href = window.UI.homeUrl;
+    else location.href = '../../home.html';
+  });
+
+  /* 把时间/信号/电量状态栏、标题行、搜索行收进同一固定容器，整段渐变自左上角向下、底端收束到页面底色 */
+  function wrapFixed() {
+    var phoneEl = document.querySelector('.phone.cir-phone');
+    if (!phoneEl) return;
+    var fixedEl = phoneEl.querySelector('.cir-fixed');
+    if (!fixedEl) {
+      fixedEl = document.createElement('div');
+      fixedEl.className = 'cir-fixed';
+      var scrollEl = phoneEl.querySelector('.scroll');
+      phoneEl.insertBefore(fixedEl, scrollEl);
+    }
+    ['.status-bar', '.navbar', '.cir-header'].forEach(function (sel) {
+      var node = phoneEl.querySelector(sel);
+      if (node) fixedEl.appendChild(node);
+    });
+  }
+  wrapFixed();
+  document.addEventListener('DOMContentLoaded', wrapFixed);
+
+  render('');
+})();
+</script>
+</body>
+</html>

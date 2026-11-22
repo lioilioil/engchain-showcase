@@ -13,7 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>投诉 / 举报 · 工程链</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%23B89968'/%3E%3Cpath d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' fill='none' stroke='%23282310' stroke-width='1.8' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 <style>
 /* ============================================================
@@ -294,7 +294,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="fixed-cta" data-lg-cta="bar" id="cp-cta-detail" style="display:none;"></div>
 </div>
 
-<script src="../../js/common.js"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -640,7 +641,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     document.getElementById('cp-extra').addEventListener('input', function (e) {
       document.getElementById('cp-extra-len').textContent = e.target.value.length;
     });
-    document.getElementById('cp-add-shot').addEventListener('click', function () {
+    function addShot(name) {
       if (shots >= 3) { UI.toast('最多上传 3 张凭证', 'warn'); return; }
       shots++;
       var wrap = document.createElement('div');
@@ -654,7 +655,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var add = document.getElementById('cp-add-shot');
       add.parentNode.insertBefore(wrap, add);
       if (shots >= 3) add.style.display = 'none';
-      UI.toast('凭证已添加（原型演示）', 'ok');
+    }
+    document.getElementById('cp-add-shot').addEventListener('click', function () {
+      if (shots >= 3) { UI.toast('最多上传 3 张凭证', 'warn'); return; }
+      if (window.ImageSourceSheet) {
+        ImageSourceSheet.open({
+          title: '上传凭证截图',
+          note: '支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；请确保聊天记录、转账凭证等内容清晰可辨。',
+          namePrefix: '凭证截图', source: '投诉举报', sourceKey: 'complaint-shot',
+          onLocal: function (meta) { addShot(meta.name); UI.toast('凭证已添加（原型演示）', 'ok'); }
+        });
+      } else {
+        addShot('凭证截图' + (shots + 1) + '.jpg');
+        UI.toast('凭证已添加（原型演示）', 'ok');
+      }
     });
     document.getElementById('cp-submit').addEventListener('click', submit);
   }

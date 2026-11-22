@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted, computed } from 'vue'
 import ProTable from '@/components/ProTable/index.vue'
 import api from '@/api'
@@ -129,7 +129,7 @@ onMounted(loadData)
       row-key="id"
       @filter-change="onFilterChange"
       @page-change="onPageChange"
-      @action-click="({ action, row }) => action === 'audit' && openAudit(row)"
+      @action-click="({ action, row }) => ((action && action.action) || action) === 'audit' && openAudit(row)"
     >
       <template #status="{ row }">
         <el-tag

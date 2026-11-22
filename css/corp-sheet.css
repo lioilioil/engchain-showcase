@@ -1,0 +1,72 @@
+/* ============================================================================
+   对公转账记录弹层（js/corp-sheet.js 专用）
+   仅服务「收支明细」行内点开与「账户充值」选对公转账后的上传凭证流程
+   ========================================================================== */
+
+/* ① 金额 + 五步进度 */
+/* 这张弹层是「填表 + 核对账号」，需要实底可读：覆盖钱包页的液态玻璃半透明底 */
+.sheet.cs-sheet { background: var(--bg-elev); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sheet.cs-sheet .sheet-body { background: transparent; }
+
+.cs-head { text-align: center; padding: 2px 0 14px; }
+.cs-head-l { font-size: 12px; color: var(--text-3); }
+.cs-head-v { font-family: var(--font-num); font-size: 28px; font-weight: 700; color: var(--primary-dim); margin-top: 2px; letter-spacing: .5px; }
+
+.cs-flow { display: flex; margin: 2px 0 16px; }
+.cs-step { flex: 1; text-align: center; position: relative; }
+.cs-dot { width: 20px; height: 20px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; font-family: var(--font-num); background: var(--bg-card-2); color: var(--text-3); border: 1px solid var(--line); }
+.cs-label { font-size: 9px; color: var(--text-3); margin-top: 4px; white-space: nowrap; }
+.cs-step.done .cs-dot { background: var(--success-soft); color: var(--success); border-color: transparent; }
+.cs-step.done .cs-label { color: var(--success); }
+.cs-step.active .cs-dot { background: var(--primary); color: #fff; border-color: transparent; box-shadow: 0 0 0 3px var(--primary-soft); }
+.cs-step.active .cs-label { color: var(--primary-dim); font-weight: 600; }
+.cs-step:not(:last-child)::after { content: ""; position: absolute; top: 9px; left: calc(50% + 15px); right: calc(-50% + 15px); height: 1.5px; background: var(--line); }
+.cs-step.done:not(:last-child)::after { background: var(--success); }
+
+/* ② 收款信息卡（可逐行复制） */
+.cs-mini { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg-card); margin-bottom: 12px; font-size: 12px; }
+.cs-mini .n { font-weight: 600; }
+.cs-mini .s { color: var(--text-3); font-size: 10.5px; }
+.cs-card { border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg-card); padding: 1px 14px; margin-bottom: 12px; }
+.cs-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; }
+.cs-row:last-child { border-bottom: none; }
+.cs-row .k { color: var(--text-2); flex: none; }
+.cs-row .v { flex: 1; min-width: 0; text-align: right; font-weight: 600; word-break: break-all; }
+.cs-row .v.mono { font-family: var(--font-num); letter-spacing: .3px; }
+.cs-copy { flex: none; border: 0; background: transparent; color: var(--primary-dim); font-size: 11px; font-weight: 600; padding: 4px 2px; }
+.cs-copy:active { opacity: .6; }
+
+/* ③ 说明条 */
+.cs-note { display: flex; gap: 8px; padding: 11px 12px; border-radius: var(--r-m); background: var(--bg-subtle); font-size: 11.5px; color: var(--text-2); line-height: 1.65; margin-bottom: 12px; }
+.cs-note svg { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--primary); }
+.cs-note b { color: var(--primary-dim); }
+.cs-note--quiet { background: transparent; border: 1px solid var(--line); color: var(--text-3); margin-top: 10px; margin-bottom: 0; }
+.cs-note--quiet svg { color: var(--text-3); }
+.cs-note--warn { background: rgba(234, 102, 104, .08); border: 1px solid rgba(234, 102, 104, .22); color: var(--text-2); }
+.cs-note--warn svg { color: var(--danger); }
+.cs-note--warn b { color: var(--danger); }
+
+/* ④ 上传回单 */
+.cs-upload { padding: 20px 12px; text-align: center; border: 1.5px dashed var(--line); border-radius: var(--r-m); background: var(--bg-card); color: var(--text-2); margin-bottom: 2px; transition: border-color var(--d-fast), background var(--d-fast); }
+.cs-upload:active { transform: scale(.995); }
+.cs-upload svg { width: 24px; height: 24px; color: var(--text-3); }
+.cs-upload.on { border-color: var(--primary); background: var(--primary-soft); }
+.cs-upload.on svg { color: var(--success); }
+.cs-upload .ub-title { font-size: 13px; font-weight: 600; margin-top: 6px; }
+.cs-upload .ub-sub { font-size: 11px; color: var(--text-3); margin-top: 3px; }
+
+/* ⑤ 已提交 / 已入账 / 已驳回 结果态 */
+.cs-done { text-align: center; padding: 18px 6px 4px; }
+.cs-done-ic { width: 52px; height: 52px; margin: 0 auto; border-radius: 50%; background: var(--success-soft); color: var(--success); display: flex; align-items: center; justify-content: center; }
+.cs-done-ic svg { width: 25px; height: 25px; stroke-width: 2.4; }
+.cs-done-ic--warn { background: rgba(234, 102, 104, .12); color: var(--danger); }
+.cs-done-t { font-size: 15px; font-weight: 700; margin-top: 12px; }
+.cs-done-s { font-size: 12px; color: var(--text-2); line-height: 1.7; margin-top: 6px; }
+.cs-done-s b { color: var(--success); }
+.cs-done-tip { display: inline-flex; align-items: center; font-size: 11px; color: var(--text-3); margin-top: 10px; }
+
+/* ⑥ 原型审批入口（仅 submitted 态出现） */
+.cs-demo { margin-top: 14px; padding: 12px; border-radius: var(--r-m); border: 1px dashed var(--line); background: var(--bg-card-2); }
+.cs-demo-t { font-size: 10.5px; color: var(--text-3); letter-spacing: .04em; margin-bottom: 9px; }
+.cs-demo-btns { display: flex; gap: 9px; }
+.cs-demo-btns .btn { flex: 1; height: 38px; font-size: 12.5px; }

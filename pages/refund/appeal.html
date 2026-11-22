@@ -12,8 +12,52 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>申请退款 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
+<style>
+  /* 售后须知：一行说明积分 / 现金两种去向，替代原来的模式分段条 */
+  .rf-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--primary-soft); }
+  .rf-note svg { width: 14px; height: 14px; flex: none; margin-top: 2px; color: var(--primary-dim); }
+  .rf-note span { font-size: 11.5px; line-height: 1.65; color: var(--text-2); }
+
+  /* 订单行 */
+  .rf-row { display: flex; align-items: center; gap: 10px; }
+  .rf-row.selected { background: var(--primary-soft); box-shadow: inset 3px 0 0 var(--primary); }
+  .rf-main { flex: 1; min-width: 0; }
+  .rf-title { font-size: 13.5px; font-weight: 600; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rf-meta { font-size: 10.5px; color: var(--text-3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rf-meta .dot { margin: 0 5px; color: var(--line-strong); }
+  .rf-right { flex: none; text-align: right; }
+  .rf-amt { font-family: var(--font-mono); font-weight: 700; color: var(--text-1); white-space: nowrap; }
+  .rf-amt .n { font-size: 15px; }
+  .rf-amt .u { font-size: 10px; font-weight: 600; color: var(--text-2); margin-left: 3px; }
+  .rf-amt.off .n { font-size: 13px; color: var(--text-3); }
+  .rf-amt.off .u { color: var(--text-3); }
+  .rf-flag { margin-top: 3px; font-size: 10px; color: var(--text-3); letter-spacing: .02em; }
+  .rf-row.off .rf-title { color: var(--text-2); font-weight: 600; }
+  .rf-block { margin-top: 5px; font-size: 10.5px; line-height: 1.4; color: var(--text-3); }
+  .rf-block::before { content: ''; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); margin-right: 6px; vertical-align: 1px; }
+
+  /* 退款明细 */
+  .rf-sum-top { display: flex; align-items: baseline; justify-content: space-between; }
+  .rf-sum-value { font-family: var(--font-mono); font-weight: 700; font-size: 22px; color: var(--text-1); letter-spacing: -.01em; }
+  .rf-sum-value .u { font-size: 11px; font-weight: 600; color: var(--text-2); margin-left: 3px; }
+  .rf-sum-rows { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .rf-sum-note { margin-top: 12px; font-size: 11.5px; line-height: 1.7; color: var(--text-3); }
+
+  /* 原因 chips */
+  .reason-wrap { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .reason-chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--text-2); background: var(--bg-card); cursor: pointer; transition: background var(--d-fast), color var(--d-fast), border-color var(--d-fast); }
+  .reason-chip.active { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); font-weight: 600; }
+  .reason-tip { padding: 14px 16px; font-size: 12px; color: var(--text-3); }
+
+  /* 凭证 */
+  .upload-box { border: 1.5px dashed var(--line-strong); border-radius: 14px; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-3); cursor: pointer; transition: border-color var(--d-fast), color var(--d-fast); }
+  .upload-box svg { width: 24px; height: 24px; }
+  .upload-box.done { border-color: var(--primary); color: var(--primary); }
+
+  .empty-state .es-cta { background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); box-shadow: var(--btn-lift); }
+</style>
 </head>
 <body>
 <div class="phone">
@@ -23,194 +67,382 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="nav-right"></div>
   </div>
 
-  <div class="scroll" style="padding-top:8px;padding-bottom:120px;">
+  <div class="scroll" style="padding-top:10px;padding-bottom:120px;">
 
-    <!-- 退款模式 -->
-    <div class="section-title" style="margin-top:2px;"><div class="st-left">退款模式</div></div>
-    <div class="seg" id="mode">
-      <div class="seg-item active is-on" data-m="order">订单退款</div>
-      <div class="seg-item" data-m="balance">余额退款</div>
+    <div class="rf-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1" stroke-linecap="round"/></svg>
+      <span>积分订单退回积分账户，现金订单原路退回；解锁信息原则上不退，信息不实、主管部门要求等特殊情况核实后可退。</span>
     </div>
 
-    <!-- 订单列表（订单模式） -->
-    <div id="order-block">
-      <div class="section-title" style="margin-top:16px;"><div class="st-left">选择订单</div></div>
-      <div class="group" id="order-list"></div>
+    <!-- 选择订单 -->
+    <div class="section-title" style="margin-top:16px;"><div class="st-left">选择订单</div><div class="more" id="sel-hint"></div></div>
+    <div id="order-wrap"></div>
+    <div id="state-empty" class="empty-state" style="display:none;"></div>
+
+    <!-- 退款原因（选中订单后出现） -->
+    <div id="reason-block" style="display:none;">
+      <div class="section-title" style="margin-top:18px;"><div class="st-left">退款原因</div></div>
+      <div class="group"><div id="reason-list" class="reason-wrap"></div></div>
     </div>
 
-    <!-- 退款原因 -->
-    <div class="section-title" style="margin-top:16px;"><div class="st-left">退款原因</div></div>
-    <div class="group">
-      <div id="reason-list" style="padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;"></div>
-    </div>
-
-    <!-- 退款金额 -->
-    <div class="section-title" style="margin-top:16px;"><div class="st-left">退款金额</div></div>
+    <!-- 退款明细 -->
+    <div class="section-title" style="margin-top:18px;"><div class="st-left">退款明细</div></div>
     <div class="card">
-      <div class="fb-between"><span class="text-2 fs-13">可退金额</span><span class="mono fw-700" id="r-amount">¥0.00</span></div>
-      <div class="fb-between" style="margin-top:8px;"><span class="text-2 fs-13">退回方式</span><span class="fw-600 fs-13" id="r-back">原路退回</span></div>
-      <div class="text-3 fs-12" style="margin-top:10px;line-height:1.7;">退款将在审核通过后 <b>T+1</b> 退回原支付账户；已解锁、已对接、已产生交易的订单不支持退款。</div>
+      <div class="rf-sum-top">
+        <span class="text-2 fs-13">可退金额</span>
+        <span class="rf-sum-value" id="r-amount">—</span>
+      </div>
+      <div class="rf-sum-rows">
+        <div class="fb-between"><span class="text-2 fs-13">退回方式</span><span class="fw-600 fs-13" id="r-back">—</span></div>
+        <div class="fb-between" style="margin-top:10px;"><span class="text-2 fs-13">到账时效</span><span class="fw-600 fs-13" id="r-eta">—</span></div>
+      </div>
+      <div class="rf-sum-note" id="r-note">选择订单后显示可退金额与退回方式。</div>
     </div>
 
-    <!-- 凭证上传 -->
-    <div class="section-title" style="margin-top:16px;"><div class="st-left">凭证（选填）</div></div>
+    <!-- 凭证 -->
+    <div class="section-title" style="margin-top:18px;"><div class="st-left">凭证 · 选填</div></div>
     <div class="upload-box" id="upload" onclick="pick()" role="button" tabindex="0">
       <svg class="ic"><use href="#i-upload"/></svg>
       <div class="text-3 fs-12">点击上传订单截图 / 沟通记录</div>
     </div>
+    <div class="text-3" style="margin:10px 16px 0;font-size:11px;line-height:1.6;">材料越完整审核越快；提交后可在「我的订单」查看处理状态。</div>
   </div>
 
-  <div class="fixed-cta" data-lg-cta="bar"><button class="btn btn-primary btn-block btn-lg" onclick="submit()">提交退款申请</button></div>
+  <div class="fixed-cta" data-lg-cta="bar"><button class="btn btn-primary btn-block btn-lg" onclick="submitRefund()">提交退款申请</button></div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/unlock-rights.js?v=2026112121"></script>
+<script src="../../js/domain.js"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
-  var r = MOCK.business.refund;         /* 7 天无理由 */
-  var w = MOCK.business.withdraw;
+  var TYPE_LABEL = { supply: '供方承接', need: '需求匹配', agency: '服务商撮合', transfer: '建企买卖', qual: '资质招商', unlock: '信息解锁' };
 
-  /* 演示订单（内容非业务常量，M3 对齐积分/入驻费口径） */
-  var ORDERS = [
-    { id: 'EC202608300042', desc: '商品混凝土 C30 · 98 积分解锁', amt: 98,  date: '2026-08-30', ok: true },
-    { id: 'EC202608270088', desc: '充值 ¥580 · 1000 积分',        amt: 580, date: '2026-08-27', ok: true },
-    { id: 'EC202608280121', desc: '建筑企业入驻费 · 按次',          amt: 3999, date: '2026-08-28', ok: false }
-  ];
-  var BALANCE = { amount: 1086.50, back: '退回余额卡' };
+  /* ---- 退款通道：金额单位、去向、时效、说明全部由通道决定 ---- */
+  var CH = {
+    credit:  { back: '退回积分账户', eta: '即时到账', unit: '积分',
+               note: '积分按原额退回，退回后重新计 365 天有效期；解锁信息原则上不退，信息严重不实、主管部门要求等特殊情况经平台核实后可退。' },
+    wechat:  { back: '原路退回 · 微信支付', eta: '1–3 个工作日', unit: '¥',
+               note: '审核通过后原路退回原支付账户，到账时间以支付渠道为准。' },
+    alipay:  { back: '原路退回 · 支付宝', eta: '1–3 个工作日', unit: '¥',
+               note: '审核通过后原路退回原支付账户，到账时间以支付渠道为准。' },
+    balance: { back: '退回平台余额', eta: '即时到账', unit: '¥',
+               note: '余额属平台内账户：余额支付的解锁类订单提交后即时退回余额账户（演示环境即时结算），同时收回该单解锁的信息权限；交易类订单按审核结论结算。' },
+    free:    { back: '无需退款', eta: '—', unit: '—',
+               note: '该订单由会员权益完成，未发生实际支付。' }
+  };
 
-  var mode = 'order';
-  var selOrder = null;
+  var REASONS = {
+    /* 与「退款规则」页口径一致：解锁原则上不退，信息不实 / 主管部门要求等特殊情况可退 */
+    unlock: ['信息严重不实', '重复扣款', '支付故障', '主管部门要求', '其他'],
+    order:  ['服务未开始', '对方未按约定履约', '进度与约定不符', '重复支付', '其他']
+  };
+
+  var ORDERS = [];
+  var sel = null;
   var selReason = null;
   var uploaded = false;
+  var LOCKED = false;
 
-  function money(n) { return '¥' + (n || 0).toLocaleString(); }
+  function me() {
+    try { return (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) { return null; }
+  }
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function money2(n) { return '¥' + Number(n || 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function dateOf(o) {
+    var ts = o.ts || o.createdAt;
+    if (!ts) return '';
+    var d = (typeof ts === 'number') ? new Date(ts) : new Date(String(ts).replace(/-/g, '/'));
+    return isNaN(d.getTime()) ? '' : d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+  }
+  function channelOf(o) {
+    if (o.type === 'unlock') {
+      if (o.payMethod === 'credit' && Number(o.credits) > 0) return 'credit';
+      if (o.payMethod === 'wechat') return 'wechat';
+      if (o.payMethod === 'alipay') return 'alipay';
+      if (o.payMethod === 'balance') return 'balance';
+      return 'free';
+    }
+    /* 普通交易订单：演示口径为平台余额支付 */
+    return 'balance';
+  }
 
-  /* ---- 退款模式切换 ---- */
-  document.querySelectorAll('#mode .seg-item').forEach(function (el) {
-    el.onclick = function () {
-      document.querySelectorAll('#mode .seg-item').forEach(function (x) { x.classList.remove('active', 'is-on'); });
-      el.classList.add('active', 'is-on');
-      mode = el.dataset.m;
-      document.getElementById('order-block').style.display = mode === 'order' ? '' : 'none';
-      document.getElementById('r-back').textContent = mode === 'order' ? '原路退回' : BALANCE.back;
-      renderAmount();
+  /* 一条订单 → 可退与否 + 可退金额 + 原因 */
+  function payLabelOf(key, o) {
+    if (key === 'credit') return '积分解锁';
+    if (o.payMethod === 'wechat') return '微信支付';
+    if (o.payMethod === 'alipay') return '支付宝';
+    if (o.payMethod === 'balance') return '余额支付';
+    if (key === 'free') return '会员免费';
+    return '';
+  }
+
+  function build(o) {
+    var key = channelOf(o);
+    var it = {
+      id: o.id,
+      kind: o.type,
+      title: o.title || '订单',
+      type: TYPE_LABEL[o.type] || o.type || '订单',
+      key: key,
+      credit: key === 'credit',
+      amount: key === 'credit' ? (Number(o.credits) || 0) : (Number(o.amount) || 0),
+      date: dateOf(o),
+      payLabel: payLabelOf(key, o),
+      refundable: false,
+      block: '',
+      src: o,
+      locked: false
     };
-  });
+    var s = o.status;
+    if (key === 'free') it.block = '免费订单，无需退款';
+    else if (s === 'refunded' || s === 'partial_refund') it.block = '该订单已有退款记录';
+    else if (s === 'cancelled') it.block = '订单已取消';
+    else if (s === 'pending' || s === 'draft') { it.block = '订单未支付'; it.payLabel = ''; }
+    else if (o.type === 'unlock') {
+      if (!s || s === 'settled') it.refundable = true;
+      else it.block = '当前状态不可申请';
+    } else if (['serving', 'escrowed', 'await_accept', 'await_confirm', 'disputed'].indexOf(s) > -1) {
+      it.refundable = true;
+    } else if (s === 'settled') {
+      it.block = '订单已验收完成';
+    } else {
+      it.block = '当前状态不可申请';
+    }
+    if (it.refundable && !it.amount) { it.refundable = false; it.block = '订单金额为 0，无需退款'; }
+    if (it.block) it.refundable = false;
+    return it;
+  }
+
+  function loadOrders() {
+    var user = me();
+    var uid = user ? (user.id || '') : '';
+    if (!uid) return [];
+    var raw = [];
+    try { raw = (window.DataBus && DataBus.orders) ? DataBus.orders() : JSON.parse(localStorage.getItem('engchain-orders') || '[]'); } catch (e) {}
+    return raw.filter(function (o) {
+      /* 退款申请人 = 实际付款人（payer）；老数据没有该字段时退回 owner */
+      if (!o) return false;
+      var whoPay = o.payer || o.owner;
+      if (whoPay !== uid) return false;
+      /* 未支付 / 已取消的订单没有可退的钱，不进退款列表，避免"不可退"噪音 */
+      return !(o.status === 'pending' || o.status === 'draft' || o.status === 'cancelled');
+    }).map(build).sort(function (a, b) {
+      if (a.refundable !== b.refundable) return a.refundable ? -1 : 1;
+      return String(b.date).localeCompare(String(a.date));
+    });
+  }
+
+  /* ---- 空态 ---- */
+  function showEmpty(kind) {
+    var box = document.getElementById('state-empty');
+    var wrap = document.getElementById('order-wrap');
+    wrap.innerHTML = '';
+    box.style.display = 'block';
+    var icon = '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>';
+    if (kind === 'guest') {
+      box.innerHTML = '<div class="e-title">登录后申请退款</div><div class="e-desc">登录后可查看你的订单并提交退款申请</div>' +
+        '<div class="es-actions"><a href="../auth/login.html" class="btn es-cta es-action">去登录</a></div>';
+    } else {
+      box.innerHTML = '<div class="e-title">暂无可申请的订单</div><div class="e-desc">成交或消费后会生成订单，未完成订单可在这里申请退款</div>' +
+        '<div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a>' +
+        '<a href="../order/index.html" class="btn btn-ghost es-action">查看我的订单</a></div>';
+    }
+  }
 
   /* ---- 订单列表 ---- */
-  /* 检查URL是否带orderId参数（从订单详情页跳转过来） */
-  var urlOrderId = new URLSearchParams(location.search).get('orderId');
-  var lockedOrder = null;
-
-  /* 如果带orderId，从真实订单数据中获取并添加到列表顶部 */
-  if (urlOrderId) {
-    try {
-      var rawOrders = JSON.parse(localStorage.getItem('engchain-orders') || '[]');
-      var found = rawOrders.find(function (ro) { return ro.id === urlOrderId; });
-      if (found) {
-        lockedOrder = {
-          id: found.id,
-          desc: (found.title || found.item || '订单') + ' · ' + (found.amount ? '¥' + found.amount : ''),
-          amt: parseFloat(found.amount) || 0,
-          date: found.createdAt ? new Date(found.createdAt).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
-          ok: true,
-          locked: true
-        };
-        /* 将锁定订单插入到列表顶部 */
-        ORDERS.unshift(lockedOrder);
-      }
-    } catch (e) { console.warn('读取订单数据失败', e); }
+  function renderRows() {
+    var box = document.getElementById('order-wrap');
+    var hint = document.getElementById('sel-hint');
+    var refundableCount = ORDERS.filter(function (x) { return x.refundable; }).length;
+    if (LOCKED && ORDERS.length === 1 && !ORDERS[0].refundable) {
+      hint.innerHTML = '<span style="color:var(--text-3);">' + (ORDERS[0].block || '当前不可退款') + '</span>';
+    } else {
+      hint.textContent = ORDERS.length ? ('可退 ' + refundableCount + ' 笔 / 共 ' + ORDERS.length + ' 笔') : '';
+    }
+    box.innerHTML = '<div class="group">' + ORDERS.map(function (it, i) {
+      var amtHtml = it.credit
+        ? '<span class="n">' + Number(it.amount).toLocaleString('zh-CN') + '</span><span class="u">积分</span>'
+        : '<span class="n">' + money2(it.amount) + '</span>';
+      var right = it.refundable
+        ? '<div class="rf-amt">' + amtHtml + '</div>'
+        : '<div class="rf-amt off">' + (it.amount ? amtHtml : '<span class="n">—</span>') + '</div><div class="rf-flag">不可退</div>';
+      var meta = [it.id, it.date, it.payLabel, it.locked ? '来自订单详情' : ''].filter(Boolean).join('<span class="dot">·</span>');
+      var blockLine = (!it.refundable && it.block) ? '<div class="rf-block">' + it.block + '</div>' : '';
+      return '<div class="row rf-row' + (it.refundable ? '' : ' off') + (sel && sel.id === it.id ? ' selected' : '') + '" data-i="' + i + '" onclick="pickRefund(' + i + ')">' +
+        '<div class="rf-main">' +
+          '<div class="rf-title">' + it.title + '</div>' +
+          '<div class="rf-meta">' + meta + '</div>' +
+          blockLine +
+        '</div>' +
+        '<div class="rf-right">' + right + '</div>' +
+      '</div>';
+    }).join('') + '</div>';
   }
 
-  function renderOrderList() {
-    document.getElementById('order-list').innerHTML = ORDERS.map(function (o, i) {
-      var isLocked = o.locked;
-      var cursor = isLocked ? 'default' : 'pointer';
-      var lockIcon = isLocked ? '<span style="display:inline-flex;align-items:center;gap:4px;margin-right:6px;color:var(--text-3);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span style="font-size:10px;">已锁定</span></span>' : '';
-      return '<div class="row" data-i="' + i + '" ' + (isLocked ? '' : 'onclick="pickOrder(' + i + ')"') + ' style="cursor:' + cursor + ';' + (isLocked ? 'background:var(--bg-card-2);border:1px solid var(--primary);' : '') + '">' +
-        '<div style="flex:1;min-width:0;">' +
-          '<div class="fw-600 fs-14 elip">' + lockIcon + o.desc + '</div>' +
-          '<div class="text-3 fs-11 mt-1">' + o.id + ' · ' + o.date + (o.ok ? '' : ' · <span style="color:var(--text-2)">已使用</span>') + '</div>' +
-        '</div>' +
-        (o.ok ? '<span class="mono fw-600 fs-13" style="margin-left:10px;">' + money(o.amt) + '</span>' : '<span class="tag tag-gray">不可退</span>') +
-        (isLocked ? '' : '<span class="arrow">›</span>') +
-      '</div>';
+  window.pickRefund = function (i) {
+    var it = ORDERS[i];
+    if (!it) return;
+    if (LOCKED && !it.locked) { UI.toast('该订单由订单详情带入，不可更换', 'info'); return; }
+    if (!it.refundable) { UI.toast(it.block || '该订单暂不可退款', 'warn'); return; }
+    sel = it;
+    selReason = null;
+    renderRows();
+    renderReasons();
+    renderSummary();
+  };
+
+  /* ---- 原因 ---- */
+  function renderReasons() {
+    var block = document.getElementById('reason-block');
+    if (!sel || !sel.refundable) { block.style.display = 'none'; return; }
+    block.style.display = '';
+    var list = REASONS[sel.kind === 'unlock' ? 'unlock' : 'order'];
+    document.getElementById('reason-list').innerHTML = list.map(function (t, i) {
+      return '<span class="reason-chip" data-i="' + i + '" onclick="pickReason(' + i + ')">' + t + '</span>';
     }).join('');
   }
-  renderOrderList();
-
-  window.pickOrder = function (i) {
-    var o = ORDERS[i];
-    if (!o.ok) { UI.toast('该订单已使用，暂不可退款', 'warn'); return; }
-    if (o.locked) { UI.toast('该订单已从订单详情带入，不可更改', 'info'); return; }
-    selOrder = o;
-    document.querySelectorAll('#order-list .row').forEach(function (rd, x) {
-      var isLocked = ORDERS[x] && ORDERS[x].locked;
-      rd.style.background = (x === i || isLocked) ? 'var(--bg-card-2)' : '';
-      if (isLocked) rd.style.border = '1px solid var(--primary)';
-      else rd.style.border = '';
-    });
-    renderAmount();
-  };
-
-  /* 如果有锁定订单，自动选中 */
-  if (lockedOrder) {
-    selOrder = lockedOrder;
-    renderAmount();
-    /* 锁定订单模式下隐藏退款模式切换（只能订单退款） */
-    var modeSeg = document.getElementById('mode');
-    if (modeSeg) modeSeg.style.display = 'none';
-  }
-
-  /* ---- 退款原因 ---- */
-  var reasons = ['未解锁使用', '解锁后无帮助', '重复扣款', '信息不实', '服务未达预期', '其他'];
-  document.getElementById('reason-list').innerHTML = reasons.map(function (t, i) {
-    return '<span class="reason-chip" data-i="' + i + '" onclick="pickReason(' + i + ')">' + t + '</span>';
-  }).join('');
-
   window.pickReason = function (i) {
     document.querySelectorAll('.reason-chip').forEach(function (c, x) { c.classList.toggle('active', x === i); });
-    selReason = reasons[i];
+    var list = REASONS[sel.kind === 'unlock' ? 'unlock' : 'order'];
+    selReason = list[i];
   };
 
-  /* ---- 金额 ---- */
-  function renderAmount() {
-    var amt = mode === 'order' ? (selOrder ? selOrder.amt : 0) : BALANCE.amount;
-    document.getElementById('r-amount').textContent = money(amt);
+  /* ---- 明细 ---- */
+  function renderSummary() {
+    var amtEl = document.getElementById('r-amount');
+    var backEl = document.getElementById('r-back');
+    var etaEl = document.getElementById('r-eta');
+    var noteEl = document.getElementById('r-note');
+    if (!sel) {
+      amtEl.innerHTML = '—'; backEl.textContent = '—'; etaEl.textContent = '—';
+      noteEl.textContent = '选择订单后显示可退金额与退回方式。';
+      return;
+    }
+    var ch = CH[sel.key];
+    if (!sel.refundable) {
+      amtEl.innerHTML = '<span style="font-size:15px;color:var(--text-3);">不可退</span>';
+      backEl.textContent = '—'; etaEl.textContent = '—';
+      noteEl.textContent = sel.block || '该订单暂不支持退款。';
+      return;
+    }
+    amtEl.innerHTML = sel.credit
+      ? (sel.amount + '<span class="u">积分</span>')
+      : money2(sel.amount);
+    backEl.textContent = ch.back;
+    etaEl.textContent = ch.eta;
+    noteEl.textContent = ch.note;
   }
 
-  /* ---- 凭证 ---- */
-  window.pick = function () {
-    uploaded = !uploaded;
+  /* ---- 凭证：统一来源选择弹窗；「本机图片」演示上传后回填已附状态 ---- */
+  function markUploaded(name) {
+    uploaded = true;
     var u = document.getElementById('upload');
-    u.classList.toggle('done', uploaded);
-    u.querySelector('.fs-12').textContent = uploaded ? '已上传 1 张凭证（模拟）' : '点击上传订单截图 / 沟通记录';
+    u.classList.add('done');
+    u.querySelector('.fs-12').textContent = '已上传 1 张凭证（' + (name || '原型演示') + '）';
+  }
+  window.pick = function () {
+    if (window.ImageSourceSheet) {
+      ImageSourceSheet.open({
+        title: '上传退款凭证',
+        note: '支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；请确保订单截图、沟通记录清晰完整。',
+        namePrefix: '退款凭证', source: '退款申诉', sourceKey: 'refund-appeal',
+        onLocal: function (meta) { markUploaded(meta.name); }
+      });
+    } else {
+      markUploaded();
+    }
   };
 
   /* ---- 提交 ---- */
-  window.submit = function () {
-    if (mode === 'order' && !selOrder) { UI.toast('请选择要退款的订单'); return; }
+  window.submitRefund = function () {
+    if (!me()) { UI.toast('请先登录', 'warn'); return; }
+    if (!sel) { UI.toast('请选择要退款的订单', 'warn'); return; }
+    if (!sel.refundable) { UI.toast(sel.block || '该订单暂不可退款', 'warn'); return; }
     if (!selReason) { UI.toast('请选择退款原因', 'warn'); return; }
-    var amt = mode === 'order' ? (selOrder ? selOrder.amt : 0) : BALANCE.amount;
-    var who = mode === 'order' ? (selOrder ? selOrder.desc : '') : '余额';
+    var ch = CH[sel.key];
+    var amtText = sel.credit ? ('<b style="color:var(--primary)">' + sel.amount + ' 积分</b>') : ('<b style="color:var(--primary)">' + money2(sel.amount) + '</b>');
+    /* 仅「余额支付的信息解锁单」可即时结算（该笔款项确实从余额扣过，退回不会凭空造钱）；
+       交易类订单虽演示口径为余额支付，但未真实扣减过余额，仍走审核结论，不本地入账。 */
+    var canSettleBal = (sel.key === 'balance' && sel.kind === 'unlock' && sel.src && sel.src.payMethod === 'balance');
     UI.dialog({
-      title: '提交退款申请', ok: '确认提交', cancel: '取消',
-      text: '将就「<b style="color:var(--text-1)">' + who + '</b>」申请退款 <b style="color:var(--primary)">' + money(amt) + '</b>，原因：' + selReason + '。' + r.days + ' 天未使用可保障退回余额，是否提交？',
-      onOk: function () { UI.toast('退款申请已提交', 'ok'); setTimeout(function () { history.back(); }, 900); }
+      title: '提交退款申请',
+      ok: '确认提交',
+      cancel: '取消',
+      text: '订单 <b style="color:var(--text-1)">' + sel.id + '</b><br>' +
+            '可退金额 ' + amtText + '<br>' +
+            '退回方式 ' + ch.back + '（' + ch.eta + '）<br>' +
+            '退款原因 ' + selReason + '<br><br>' +
+            (canSettleBal
+              ? '余额渠道由平台内账户结算：提交后即时退回余额，可在钱包收支明细中查看退款流水；<b>该订单解锁的信息权限会同步收回</b>。'
+              : '提交后进入平台审核，审核结论会在订单与消息中通知；退款结算完成时同步收回该单解锁的信息权限。'),
+      onOk: function () {
+        /* [FEAT 退款结算] 余额通道：平台内账户结算，提交即退回余额并写退款流水、订单置为已退款；
+           微信 / 支付宝 / 积分仍按原路退回或积分退回，待审核结论（演示仅提示，不本地结算）。
+           [FEAT 退款回收权益] 结算即回收该单已解锁的信息权限（钱退了、权限必须同时收回）。 */
+        if (canSettleBal) {
+          var okMoney = false;
+          var revoked = null;
+          try {
+            if (window.BalanceStore) {
+              BalanceStore.refund(Number(sel.amount) || 0, '退款 · 订单 ' + sel.id, { method: 'balance' });
+              okMoney = true;
+            }
+            if (window.DataBus && DataBus.markOrderRefunded) {
+              DataBus.markOrderRefunded(sel.id, { refundMethod: 'balance', refundAmount: Number(sel.amount) || 0 });
+            }
+            if (window.UnlockRights && sel.src) revoked = UnlockRights.revokeOrder(sel.src);
+          } catch (e) {}
+          UI.toast(okMoney
+            ? ('退款成功 · ' + money2(sel.amount) + ' 已退回平台余额' + (revoked && revoked.revoked ? '，解锁权益已收回' : ''))
+            : '退款申请已提交，审核通过后退回平台余额', okMoney ? 'ok' : 'info');
+          sel = selReason = null; uploaded = false;
+          ORDERS = loadOrders();
+          renderRows(); renderSummary();
+          document.getElementById('reason-block').style.display = 'none';
+          return;
+        }
+        UI.toast('退款申请已提交' + (sel.credit ? '，积分退回审核通过后即时到账' : '，审核通过后按原路退回'), 'ok');
+        setTimeout(function () { history.back(); }, 900);
+      }
     });
   };
 
-  renderAmount();
+  /* ---- 初始化 ---- */
+  function init() {
+    var user = me();
+    if (!user) { showEmpty('guest'); renderSummary(); return; }
+    ORDERS = loadOrders();
+    if (!ORDERS.length) { showEmpty('empty'); renderSummary(); return; }
+
+    /* 从订单详情带入：只保留该单并锁定 */
+    var lockedId = new URLSearchParams(location.search).get('orderId');
+    if (lockedId) {
+      var hit = ORDERS.filter(function (x) { return x.id === lockedId; })[0];
+      if (hit) {
+        hit.locked = true;
+        ORDERS = [hit];
+        LOCKED = true;
+        sel = hit;
+      } else {
+        UI.toast('未找到该订单，请重新选择', 'warn');
+      }
+    }
+
+    document.getElementById('state-empty').style.display = 'none';
+    renderRows();
+    renderSummary();
+    if (sel) { renderReasons(); }
+  }
+
+  init();
 })();
 </script>
-<style>
-  .reason-chip { padding:8px 14px; border-radius:999px; border:1px solid var(--line); font-size:12px; color:var(--text-2); background:var(--bg-card); cursor:pointer; transition:background var(--d-fast), color var(--d-fast), border-color var(--d-fast); }
-  .reason-chip.active { color:var(--primary); border-color:var(--primary); background:var(--primary-soft); }
-  .upload-box { border:1.5px dashed var(--line-strong); border-radius:14px; padding:26px 16px; display:flex; flex-direction:column; align-items:center; gap:8px; color:var(--text-3); cursor:pointer; transition:border-color var(--d-fast), color var(--d-fast); }
-  .upload-box svg { width:24px; height:24px; }
-  .upload-box.done { border-color:var(--primary); color:var(--primary); }
-</style>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 </body>

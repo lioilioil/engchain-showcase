@@ -112,9 +112,13 @@ window.UI = (function () {
     overlay.addEventListener('click', () => { if (wrap._closable !== false) close(); });
     wrap.querySelector('.sheet-close').addEventListener('click', () => { if (wrap._closable !== false) close(); });
     wrap.show = () => {
-      requestAnimationFrame(() => { overlay.style.opacity = '1'; overlay.style.visibility = 'visible'; wrap.classList.add('show'); });
+      /* 兼容后台/无头环境 RAF 被冻结：强制重排后同步挂上显隐态（与 kefu 弹窗同一兜底策略），
+         不再依赖 rAF 回调；过渡动画由初始隐藏位 → show 位自然播放 */
+      wrap.getBoundingClientRect();
+      overlay.style.opacity = '1'; overlay.style.visibility = 'visible';
+      wrap.classList.add('show');
       document.body.style.overflow = 'hidden';
-      requestAnimationFrame(() => { boostStickyFoot(); bindDrag(); });
+      boostStickyFoot(); bindDrag();
     };
     wrap.setText = (title) => { wrap.querySelector('.sheet-head .fs-17').textContent = title; };
     wrap.body = () => wrap.querySelector('.sheet-body');
@@ -149,6 +153,8 @@ window.UI = (function () {
     }
     function boostStickyFoot() {
       if (!foot) return;
+      /* 页面已自定义底部操作栏（data-static）：不扫描正文按钮、不提升、不隐藏 */
+      if (foot.hasAttribute('data-static')) return;
       const body = wrap.querySelector('.sheet-body');
       if (!body) return;
       let last = null;
@@ -540,7 +546,13 @@ window.UI = (function () {
   function dynamicIsland() { return `<div class="dynamic-island"></div>`; }
 
   /* ---- 金额格式化 ---- */
-  function money(n) { return '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+  /* 负数按「-¥1,320」输出（原实现会拼成「¥-1,320」）；配 .val-neg 走警示红 */
+  function money(n) {
+    var v = Number(n) || 0;
+    var neg = v < 0;
+    var body = Math.abs(v).toLocaleString('zh-CN', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    return (neg ? '-¥' : '¥') + body;
+  }
 
   /* ---- HTML 转义 ---- */
   function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
@@ -560,7 +572,7 @@ window.UI = (function () {
      注意：用户是「供需综合体」——一个用户/企业可同时是供方与需方，因此不设身份切换。 */
   const stateStore = (function () {
     const KEY = 'engchain-state';
-    const def = { user: '陈建国', company: '四川省××建设有限公司', member: false, account: 'demo@engchain.cn', mobile: '13800138000' };
+    const def = { user: '陈建国', company: '四川省蜀建第九建筑工程有限公司', member: false, account: 'demo@engchain.cn', mobile: '13800138000' };
     function load() { let s = {}; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) {} return Object.assign({}, def, s); }
     function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} window.dispatchEvent(new CustomEvent('engchain:state', { detail: s })); return s; }
     return {
@@ -579,19 +591,30 @@ window.UI = (function () {
   function tabbar(active, root) {
     root = root || window.__ROOT__ || '';
     const TABS = [
-      { key: 'home',     label: '首页', href: root + 'home.html',                          icon: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3Z"/>' },
-      { key: 'discover', label: '发现', href: root + 'pages/supply/list.html',               icon: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
-      { key: 'message',  label: '消息', href: root + 'pages/message/index.html',             icon: '<path d="M21 12a8 8 0 1 0-3.2 6.4L21 21l-.6-3.2A8 8 0 0 0 21 12Z"/>' },
-      { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',             icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' },
+      /* 图标：Tabler Icons（MIT）outline，24×24 网格，stroke 1（细笔画），全部闭口轮廓。
+         带 data-f="1" 的 path 是「可填充面」：选中时只填这些闭合面（房身/罗盘外环/气泡/头像外环），
+         细节笔画（门、指针、人像）保持空心，避免整枚图标糊成一块实心色。 */
+      { key: 'home',     label: '首页', href: root + 'home.html',                          icon: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path data-f="1" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path data-f="1" d="M10 12h4v4h-4l0 -4"/>' },
+      { key: 'discover', label: '发现', href: root + 'pages/supply/list.html',               icon: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' },
+      { key: 'message',  label: '消息', href: root + 'pages/message/index.html',             icon: '<path data-f="1" d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/>' },
+      { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',             icon: '<path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>' },
     ];
-    /* [E3 FIX] 消息badge动态化：从MOCK.conversations未读数求和，无数据则不显示 */
+    /* [E3 FIX] 消息badge动态化：优先读消息页写入的 engchain-msg-badge（P0/P1 未读口径）；
+       读不到该键时保持原 MOCK.conversations 未读求和兜底，不影响仍使用会话的页面。 */
     var _msgBadge = 0;
-    try { if (window.MOCK && MOCK.conversations) { for (var _mi=0;_mi<MOCK.conversations.length;_mi++) { _msgBadge += (MOCK.conversations[_mi].unread||0); } } } catch(_e){}
+    try {
+      var _badgeStored = localStorage.getItem('engchain-msg-badge');
+      if (_badgeStored != null && _badgeStored !== '') {
+        _msgBadge = parseInt(_badgeStored, 10) || 0;
+      } else if (window.MOCK && MOCK.conversations) {
+        for (var _mi=0;_mi<MOCK.conversations.length;_mi++) { _msgBadge += (MOCK.conversations[_mi].unread||0); }
+      }
+    } catch(_e){}
     if (_msgBadge > 0) TABS[2].badge = _msgBadge > 99 ? '99+' : _msgBadge;
     var tabs = '<nav class="app-tabbar" aria-label="主导航">' +
       TABS.map(function (t) {
       return '<a href="' + t.href + '" class="app-tab' + (active === t.key ? ' active' : '') + '" data-key="' + t.key + '">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor">' + t.icon + '</svg>' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">' + t.icon + '</svg>' +
         '<span class="tab-label">' + t.label + '</span>' +
         (t.badge ? '<span class="badge">' + t.badge + '</span>' : '') +
         '</a>';
@@ -1331,18 +1354,59 @@ window.UI = (function () {
 
   /* ================================================================
      联系客服弹窗（全站统一 · 基准样式见 wallet/index.html 客服中心弹窗）
-     内容：客服热线 + 企业微信二维码 + 添加/复制链接 + 忙线提示
+     —— 双轨客服（2026-11：按拍板结论拆成两条线，不再各自写号码）——
+     A 轨 用户客服：400-888-6688，解决障碍（账号/资金/材料/签章/发布/售后）
+     B 轨 商务顾问：400-880-6688 分机，承接生意（入驻/运营包/招商/代理/经纪）
+     口径只在这里改：页面传 scene（场景）与 agent（顾问），不传号码。
      ================================================================ */
   var KEFU_HOTLINE = '400-888-6688';
+  var KEFU_HOURS = '周一至周日 9:00–21:00';
   var KEFU_WECOM_LINK = 'https://work.weixin.qq.com/kf/0000-demo-engchain'; /* [模拟] 企业微信加好友链接占位 */
-  /* [模拟] 招商商务经理名片：生产环境由后台按省/业务线分配，前端只读展示 */
+  var BIZ_HOTLINE = '400-880-6688';
+  /* 分机按身份路由：1 企业 / 2 个人 / 3 服务商 / 0 区域代理 / 4 招商 */
+  var BIZ_EXT = { enterprise: '1', personal: '2', service: '3', agent: '0', franchise: '4' };
+  /* [模拟] 招商商务经理：按拍板结论匿名展示——只出职务与服务时段，不露个人姓名与手机号；
+     生产环境由后台按省与业务线分配，前端只读展示 */
   var BIZ_MANAGER = {
-    name: '王振',
     title: '省代招商 · 商务经理',
-    mobile: '138 0013 8888',
-    wecom: '省代招商商务经理',
-    banner: '<b>省级总代（省代）招商咨询</b>：一省独家授权，省级名额、分成比例与开通流程由商务经理一对一说明。'
+    short: '商务经理',
+    role: 'franchise',
+    hours: KEFU_HOURS,
+    sla: '2 小时内响应',
+    banner: '<b>省级总代（省代）招商</b>：一省独家授权，名额、分成与开通流程由商务经理一对一说明。'
   };
+  /* 场景键 → 提示条文案。页面只传键，文案不各写一套 */
+  var KEFU_SCENE = {
+    pay:      { t: '支付与充值', s: '充值未到账、重复扣款、发票信息填错，可直接联系客服核对流水。' },
+    withdraw: { t: '提现到账', s: '提现超过 3 个工作日未到账、到账金额不符，请提供提现单号由客服核查。' },
+    auth:     { t: '实名与认证', s: '认证被驳回、材料不符、审核长时间无进度，客服可代为查询审核节点。' },
+    esign:    { t: '电子签', s: '签署失败、签章无效、对方长时间未签，客服可重置签署流程。' },
+    refund:   { t: '退款与售后', s: '退款被驳回、退款金额与订单不符，请带上订单号联系客服。' },
+    publish:  { t: '发布协助', s: '发布不通过、类目受限、内容被下架，客服可协助核对驳回原因。' },
+    message:  { t: '沟通与举报', s: '会话异常、投诉与举报受理进度，可联系客服查询处理记录。' },
+    invoice:  { t: '发票重发', s: '同一张发票的重发次数已达上限，客服可协助核对接收邮箱或手工补发。' }
+  };
+  /* A 轨顶栏常驻入口的投放范围：只投「卡点域」页面，不按页面总数铺 */
+  var KEFU_ENTRY_PREFIX = ['wallet/', 'order/', 'refund/', 'auth/', 'profile/auth', 'profile/entry', 'esign/', 'publish/', 'message/', 'vendor/'];
+  var KEFU_ENTRY_SKIP = ['profile/index.html', 'message/index.html', 'home.html', 'supply/list.html'];
+  /* B 轨页面：同样给顶栏常驻入口，但点击直达商务顾问，而不是客服中心 */
+  var KEFU_BIZ_PAGES = ['profile/entry.html', 'franchise/index.html', 'co-create/index.html', 'trade/broker.html', 'distribution/index.html', 'api/index.html', 'agency/seller-board.html'];
+  /* 顶栏图标注入在另一个 IIFE 里执行，这里把「该不该投 / 投哪条轨」的判断挂到 window 上 */
+  window.__kefuEntryTrack = function () {
+    var seg = '';
+    try {
+      var p = (location.pathname || '').replace(/\\/g, '/');
+      seg = (p.indexOf('/pages/') >= 0) ? p.split('/pages/')[1] : p.split('/').slice(-2).join('/');
+    } catch (e) { return null; }
+    if (!seg) return null;
+    if (KEFU_BIZ_PAGES.indexOf(seg) >= 0) return 'biz';
+    for (var i = 0; i < KEFU_ENTRY_SKIP.length; i++) { if (seg === KEFU_ENTRY_SKIP[i]) return null; }
+    for (var j = 0; j < KEFU_ENTRY_PREFIX.length; j++) { if (seg.indexOf(KEFU_ENTRY_PREFIX[j]) === 0) return 'user'; }
+    return null;
+  };
+  window.__kefuShouldInject = function () { return !!window.__kefuEntryTrack(); };
+  window.__kefuEnsureStyle = function () { try { injectKefuStyle(); } catch (e) {} };
+
   var KEFU_STYLE_ID = 'engchain-kefu-style';
   var KEFU_CSS = '' +
     '.dg-handoff { padding: 6px 0 2px; }' +
@@ -1375,11 +1439,39 @@ window.UI = (function () {
     '.kefu-banner svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--primary-dim); }' +
     '[data-theme="dark"] .kefu-banner { background: linear-gradient(135deg, rgba(201, 164, 92, .22), rgba(201, 164, 92, .08)); }';
 
+  /* 双轨新增样式：顶栏常驻图标、副标、互跳脚注、复制按钮、预约表单 */
+  var KEFU_CSS2 = '' +
+    '.kefu-nav-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; border: none; background: transparent; color: var(--text-2); border-radius: 50%; padding: 0; cursor: pointer; flex: none; }' +
+    '.kefu-nav-btn:active { transform: scale(.94); background: var(--primary-soft); }' +
+    '.kefu-nav-btn.biz { color: #6B4E86; }' +
+    '.kefu-nav-btn svg { width: 20px; height: 20px; }' +
+    '.kefu-role { font-size: 10.5px; font-weight: 700; letter-spacing: .04em; color: var(--primary-dim); text-align: center; margin: -2px 0 8px; }' +
+    '.kefu-role.biz { color: #6B4E86; }' +
+    '.kefu-sub { font-size: 11px; color: var(--text-3); text-align: center; line-height: 1.5; margin-top: 2px; }' +
+    '.kefu-act { margin: 10px 0 0; }' +
+    '.kefu-act-btn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; height: 42px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-card); font-size: 12.5px; font-weight: 600; color: var(--text-1); cursor: pointer; }' +
+    '.kefu-act-btn svg { width: 16px; height: 16px; color: var(--primary-dim); }' +
+    '.kefu-act-btn:active { transform: scale(.98); }' +
+    '.kefu-jump { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; margin: 12px 0 8px; padding: 6px 0 8px; border: none; background: none; font-size: 11.5px; color: var(--primary-dim); cursor: pointer; }' +
+    '.kefu-jump b { font-weight: 700; }' +
+    '.kefu-copy { flex: none; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent-line); background: transparent; color: var(--primary-dim); font-size: 11.5px; font-weight: 700; cursor: pointer; }' +
+    '.kefu-copy:active { transform: scale(.96); }' +
+    '.kefu-form-t { font-size: 12px; font-weight: 600; color: var(--text-1); margin: 14px 0 8px; }' +
+    '.kefu-chips { display: flex; flex-wrap: wrap; gap: 8px; }' +
+    '.kefu-chip { height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-card); font-size: 12px; color: var(--text-2); cursor: pointer; }' +
+    '.kefu-chip.on { border-color: var(--accent-line); background: var(--primary-soft); color: var(--primary-dim); font-weight: 700; }' +
+    '.kefu-input { width: 100%; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-card); padding: 0 12px; font-size: 14px; color: var(--text-1); box-sizing: border-box; }' +
+    '.kefu-form-note { font-size: 11px; color: var(--text-3); line-height: 1.6; margin-top: 8px; }' +
+    /* 场景内联提示片（第 3 批落位用，统一一个类，避免各页手写间距） */
+    '.kefu-inline { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--primary-dim); background: none; border: none; padding: 6px 0; cursor: pointer; }' +
+    '.kefu-inline svg { width: 15px; height: 15px; }';
+
+
   function injectKefuStyle() {
     if (document.getElementById(KEFU_STYLE_ID)) return;
     var st = document.createElement('style');
     st.id = KEFU_STYLE_ID;
-    st.textContent = KEFU_CSS;
+    st.textContent = KEFU_CSS + KEFU_CSS2;
     document.head.appendChild(st);
   }
 
@@ -1420,33 +1512,157 @@ window.UI = (function () {
   function helpAddWecom() { /* [模拟] 真实环境唤起企业微信加好友页（KEFU_WECOM_LINK / 长按识别） */ toast('已唤起企业微信添加好友（演示）', 'ok'); }
   function helpCopyWecom() { /* [模拟] 真实环境为企业微信加好友链接，可复制分享 */ try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(KEFU_WECOM_LINK); } catch (e) {} toast('企业微信链接已复制', 'ok'); }
 
-  /* 全站统一联系弹窗：openKefu() / UI.openKefu()
-     openKefu()                  → 客服中心（默认）
-     openKefu({role:'manager'})  → 商务经理身份（省代招商等业务对接，样式复用同一套） */
+  /* —— 双轨路由辅助 —— */
+  function kefuRoot() { return (window.__ROOT__ || ''); }
+  function kefuExt(who) {
+    if (who && who.ext) return String(who.ext);
+    if (who && who.role && BIZ_EXT[who.role]) return BIZ_EXT[who.role];
+    if (who && who.phone) { var m = String(who.phone).match(/转\s?(\d)/); if (m) return m[1]; }
+    return '';
+  }
+  function kefuNumber(isBiz, who) {
+    if (!isBiz) return KEFU_HOTLINE;
+    var ext = kefuExt(who);
+    return ext ? (BIZ_HOTLINE + ' 转 ' + ext) : BIZ_HOTLINE;
+  }
+  /* 复制号码：PC 演示点 tel: 无效，复制是唯一能闭环的动作 */
+  function kefuCopy(text, tip) {
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', 'readonly');
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+        document.body.appendChild(ta);
+        ta.select();
+        try { ta.setSelectionRange(0, text.length); } catch (e2) {}
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        toast(tip || ('已复制 ' + text), 'ok');
+      } catch (e) { toast('复制失败，请长按号码手动复制', 'err'); }
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { toast(tip || ('已复制 ' + text), 'ok'); }, fallback);
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
+  window.kefuCopy = kefuCopy;
+
+  /* 从 data.js 的运营包分档里取该身份的专属顾问（姓名/职务/时段/SLA/分机都在这份数据里） */
+  function kefuAgent(groupKey) {
+    try {
+      var g = window.MOCK && MOCK.opsPackages && MOCK.opsPackages.groups && MOCK.opsPackages.groups[groupKey];
+      return (g && g.manager) ? g.manager : null;
+    } catch (e) { return null; }
+  }
+
+  var KEFU_SLOTS = ['上午 9:00–12:00', '下午 13:00–18:00', '晚间 18:00–21:00'];
+  var KEFU_TOPICS = ['入驻与认证', '运营包与权益', '省级招商', '区域代理', '建企买卖经纪'];
+
+  /* B 轨预约回电（替代在线留言：商务沟通靠电话，留言只会拉长成交周期） */
+  function openKefuAppointment(who) {
+    who = who || BIZ_MANAGER;
+    var s = sheet();
+    s.setText('预约回电');
+    var slot = KEFU_SLOTS[0], topic = KEFU_TOPICS[0];
+    var chips = function (arr, key, on) {
+      return arr.map(function (v) {
+        return '<button type="button" class="kefu-chip' + (v === on ? ' on' : '') + '" data-k="' + key + '" data-v="' + esc(v) + '">' + esc(v) + '</button>';
+      }).join('');
+    };
+    s.html(
+      '<div class="kefu-form-t">希望顾问什么时候联系你</div>' +
+      '<div class="kefu-chips">' + chips(KEFU_SLOTS, 'slot', slot) + '</div>' +
+      '<div class="kefu-form-t">想聊的事由</div>' +
+      '<div class="kefu-chips">' + chips(KEFU_TOPICS, 'topic', topic) + '</div>' +
+      '<div class="kefu-form-t">联系电话</div>' +
+      '<input class="kefu-input" id="kefuApptPhone" type="tel" inputmode="tel" placeholder="顾问回电时联系你" />' +
+      '<div class="kefu-form-note">' + esc(who.title || '商务顾问') + ' · ' + esc(who.hours || KEFU_HOURS) + ' · ' + esc(who.sla || '2 小时内响应') + '</div>' +
+      '<button type="button" class="btn btn-primary btn-block" id="kefuApptOk" style="height:46px;margin-top:14px;">提交预约</button>'
+    );
+    var body = s.body();
+    body.addEventListener('click', function (e) {
+      var chip = e.target && e.target.closest ? e.target.closest('.kefu-chip') : null;
+      if (!chip) return;
+      var k = chip.getAttribute('data-k'), v = chip.getAttribute('data-v');
+      if (k === 'slot') slot = v; else topic = v;
+      Array.prototype.forEach.call(body.querySelectorAll('.kefu-chip[data-k="' + k + '"]'), function (c) { c.classList.toggle('on', c === chip); });
+    });
+    var okBtn = body.querySelector('#kefuApptOk');
+    if (okBtn) okBtn.addEventListener('click', function () {
+      var pe = body.querySelector('#kefuApptPhone');
+      var phone = pe ? String(pe.value).replace(/\s/g, '') : '';
+      if (phone.length < 7) { toast('请填写可回拨的手机号', 'err'); if (pe) pe.focus(); return; }
+      try {
+        var KEY = 'engchain-kefu-appts';
+        var arr = JSON.parse(localStorage.getItem(KEY) || '[]');
+        if (!Array.isArray(arr)) arr = [];
+        arr.unshift({ id: 'A' + Date.now().toString(36), slot: slot, topic: topic, phone: phone, to: who.title || '商务顾问', at: Date.now(), status: '待回电' });
+        localStorage.setItem(KEY, JSON.stringify(arr.slice(0, 20)));
+      } catch (e) {}
+      s.close();
+      toast('已预约 · ' + slot + ' 由' + (who.short || who.name || '商务经理') + '回电', 'ok');
+    });
+    s.show();
+    return s;
+  }
+
+  /* 全站统一联系弹窗（双轨）：
+     openKefu()                         → 客服中心（A 轨 · 问题求助）
+     openKefu({scene:'withdraw'})       → 客服中心 + 场景提示条（文案见 KEFU_SCENE）
+     openKefu({track:'biz'})            → 商务顾问（B 轨 · 默认省代招商，匿名）
+     openKefu({track:'biz',agent:{…}})  → 指定顾问（取 data.js 的 manager：name/title/hours/sla/phone）
+     openKefu({role:'manager'})         → 兼容旧调用，等价于 track:'biz' */
   function openKefu(cfg) {
-    /* 兼容被当作事件处理器直接传入（Event 对象），非对象或非 manager 一律回落客服口径 */
-    var isMgr = !!(cfg && cfg.role === 'manager');
-    var who = Object.assign({}, BIZ_MANAGER, isMgr && cfg.agent ? cfg.agent : {});
-    var title = isMgr ? '商务经理' : '客服中心';
-    var banner = isMgr ? who.banner : '7×12 小时人工服务（周一至周日 9:00 - 21:00），电话咨询与微信留言均可获得平台顾问的及时响应。';
-    var lineLabel = isMgr ? who.name + ' · ' + who.title : '客服热线（周一至周日 9:00–21:00）';
-    var lineVal = isMgr ? who.mobile : KEFU_HOTLINE;
-    var wecomLabel = isMgr ? '企业微信 · ' + who.name : '客服微信 · 企业微信';
-    var wecomVal = isMgr ? '扫码添加 · 商务经理一对一' : '扫码添加 · 微信私聊咨询';
-    var wecomTip = isMgr
+    /* 兼容被当作事件处理器直接传入（Event 对象）——非对象一律回落客服口径 */
+    cfg = (cfg && typeof cfg === 'object' && !cfg.nativeEvent) ? cfg : {};
+    var isBiz = !!(cfg.track === 'biz' || cfg.track === 'manager' || cfg.role === 'manager' || cfg.role === 'biz');
+    var scene = KEFU_SCENE[cfg.scene || ''] || null;
+    var who = Object.assign({}, BIZ_MANAGER, kefuAgent(cfg.group || cfg.role) || {}, cfg.agent || {});
+    var title = isBiz ? (who.name ? ('专属顾问 · ' + who.name) : who.title) : '客服中心';
+    var roleLine = isBiz
+      ? ('商业合作 · ' + (who.hours || KEFU_HOURS) + ' · ' + (who.sla || '2 小时内响应'))
+      : ('常规客服' + (scene ? ' · ' + scene.t : '') + ' · 问题求助');
+    var banner = isBiz
+      ? (cfg.banner || who.banner || '')
+      : (scene ? scene.s : ('7×12 小时人工服务（' + KEFU_HOURS + '），电话咨询与微信留言均可获得平台顾问的及时响应。'));
+    var bizExt = isBiz ? kefuExt(who) : '';
+    var lineLabel = isBiz
+      ? ('顾问专线' + (bizExt ? (' · 分机 ' + bizExt) : ' · 直通'))
+      : '客服热线 · 人工接听';
+    var lineVal = isBiz ? BIZ_HOTLINE : KEFU_HOTLINE;
+    var lineCopy = (isBiz && bizExt) ? (BIZ_HOTLINE + ' 转 ' + bizExt) : lineVal;
+    var wecomLabel = isBiz ? ('企业微信 · ' + (who.name || '商务经理')) : '客服微信 · 企业微信';
+    var wecomVal = isBiz ? '扫码添加 · 商务经理一对一' : '扫码添加 · 微信私聊咨询';
+    var wecomTip = isBiz
       ? '扫码添加商务经理企业微信，索取省级名额测算表与授权协议范本'
       : '扫码添加专属客服微信，随时私聊咨询平台业务与问题反馈';
-    var note = isMgr
-      ? '如需指定回访时间，可在申请备注中说明，商务经理将优先回电。'
+    var note = isBiz
+      ? '如当前不便通话，可直接预约回电时间，商务经理优先回拨。'
       : '如遇忙线，请添加客服微信留言，顾问将优先处理。';
-    /* 重复打开保护：弹窗已存在时不再叠加 */
-    if (document.querySelector('.kefu-modal')) return;
+    /* 单例改为「替换式」：互跳时要能换成另一条轨，不能静默吞掉请求 */
+    var oldModal = document.querySelector('.kefu-modal');
+    if (oldModal) {
+      var oldOv = oldModal.closest ? oldModal.closest('.modal-overlay') : null;
+      if (oldOv && oldOv.parentNode) oldOv.parentNode.removeChild(oldOv);
+      document.body.style.overflow = '';
+    }
     injectKefuStyle();
+    var actHtml = isBiz
+      ? '<button type="button" class="kefu-act-btn" data-kefu-appt="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>预约回电 · 选个时间让顾问打给你</button>'
+      : '<button type="button" class="kefu-act-btn" data-kefu-msg="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>在线留言 · 附上截图更快处理</button>';
+    var jumpHtml = isBiz
+      ? '<button type="button" class="kefu-jump" data-kefu-jump="user">账号、资金、签章问题？<b>走客服中心 →</b></button>'
+      : '<button type="button" class="kefu-jump" data-kefu-jump="biz">想入驻、开运营包或做区域代理？<b>找商务顾问 →</b></button>';
     var ov = document.createElement('div');
     ov.className = 'modal-overlay';
     ov.innerHTML =
       '<div class="kefu-modal">' +
         '<div class="kefu-head"><div class="kefu-title">' + esc(title) + '</div><button type="button" class="kefu-close" id="kefuCloseBtn" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>' +
+        '<div class="kefu-role' + (isBiz ? ' biz' : '') + '">' + esc(roleLine) + '</div>' +
         '<div class="kefu-banner"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><div>' + banner + '</div></div>' +
         '<div class="dg-handoff-card">' +
           '<div class="dg-handoff-card-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div>' +
@@ -1454,7 +1670,8 @@ window.UI = (function () {
             '<div class="dg-handoff-card-label">' + esc(lineLabel) + '</div>' +
             '<div class="dg-handoff-card-val">' + esc(lineVal) + '</div>' +
           '</div>' +
-          '<button type="button" class="dg-handoff-btn" onclick="helpDial(\'' + esc(lineVal) + '\')">点击拨打</button>' +
+          '<button type="button" class="kefu-copy" data-kefu-copy="' + esc(lineCopy) + '">复制</button>' +
+          '<button type="button" class="dg-handoff-btn" onclick="helpDial(\'' + esc(lineVal) + '\')">拨打</button>' +
         '</div>' +
         '<div class="dg-handoff-card dg-handoff-wecom">' +
           '<div class="dg-handoff-card-head">' +
@@ -1468,12 +1685,14 @@ window.UI = (function () {
             '<div class="dg-qr-box"><canvas id="kefuWecomQr" width="120" height="120"></canvas><div class="dg-qr-tip">长按识别二维码添加好友</div></div>' +
             '<div class="dg-wecom-side">' +
               '<div class="dg-wecom-tip">' + esc(wecomTip) + '</div>' +
-              '<button type="button" class="dg-handoff-btn" onclick="helpAddWecom()">' + (isMgr ? '添加商务经理微信' : '添加客服微信') + '</button>' +
+              '<button type="button" class="dg-handoff-btn" onclick="helpAddWecom()">' + (isBiz ? '添加商务经理微信' : '添加客服微信') + '</button>' +
               '<button type="button" class="dg-handoff-btn ghost" onclick="helpCopyWecom()">复制链接</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="dg-handoff-note">' + esc(note) + '</div>' +
+        '<div class="kefu-act">' + actHtml + '</div>' +
+        jumpHtml +
+        (isBiz ? '' : ('<div class="dg-handoff-note">' + esc(note) + '</div>')) +
         '<button type="button" class="btn btn-primary btn-block" style="height:46px;" id="kefuBackBtn">返回</button>' +
       '</div>';
     document.body.appendChild(ov);
@@ -1487,9 +1706,38 @@ window.UI = (function () {
     var closeBtn = ov.querySelector('#kefuCloseBtn');
     if (closeBtn) closeBtn.addEventListener('click', function () { closeKefu(ov); });
     var qr = ov.querySelector('#kefuWecomQr');
-    if (qr) paintKefuQr(qr, isMgr ? 'kefu-manager' : 'kefu-engchain');
+    if (qr) paintKefuQr(qr, isBiz ? 'kefu-manager' : 'kefu-engchain');
+    /* 复制号码 */
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-kefu-copy]'), function (btn) {
+      btn.addEventListener('click', function () { kefuCopy(btn.getAttribute('data-kefu-copy')); });
+    });
+    /* A 轨在线留言：带场景跳到意见反馈，留言里能对上问题 */
+    var msgBtn = ov.querySelector('[data-kefu-msg]');
+    if (msgBtn) msgBtn.addEventListener('click', function () {
+      var url = kefuRoot() + 'pages/help/feedback.html';
+      var q = [];
+      if (cfg.scene) q.push('scene=' + encodeURIComponent(cfg.scene));
+      try { q.push('from=' + encodeURIComponent((location.pathname || '').split('/').slice(-2).join('/'))); } catch (e) {}
+      closeKefu(ov);
+      location.href = url + (q.length ? ('?' + q.join('&')) : '');
+    });
+    /* B 轨预约回电 */
+    var apptBtn = ov.querySelector('[data-kefu-appt]');
+    if (apptBtn) apptBtn.addEventListener('click', function () { closeKefu(ov); setTimeout(function () { openKefuAppointment(who); }, 200); });
+    /* 两轨互跳：脚注一行，不做并列按钮 */
+    var jumpBtn = ov.querySelector('[data-kefu-jump]');
+    if (jumpBtn) jumpBtn.addEventListener('click', function () {
+      closeKefu(ov);
+      setTimeout(function () { openKefu({ track: jumpBtn.getAttribute('data-kefu-jump') === 'biz' ? 'biz' : 'user' }); }, 200);
+    });
   }
   window.openKefu = openKefu;
+  /* 页面上的 B 轨入口统一用这个：openKefuBiz({agent:{…}}) */
+  window.openKefuBiz = function (o) {
+    o = (o && typeof o === 'object') ? o : {};
+    o.track = 'biz';
+    return openKefu(o);
+  };
   window.helpDial = helpDial;
   window.helpAddWecom = helpAddWecom;
   window.helpCopyWecom = helpCopyWecom;
@@ -1734,23 +1982,34 @@ window.UI = (function () {
 
 /* ============================================================================
    对公转账记录 (CorpPay) —— localStorage 持久化，余额充值 / 钱包收支明细 / 对公确认支付 共用
-   status: pending(待上传凭证) → submitted(待确认入账)
+   status: pending(待上传凭证) → submitted(待确认入账) → approved(已入账) / rejected(已驳回)
+   payNo: 付款编号，GC + 年月日 + 当日 3 位序号（GC20261121001）。
+          用户在转账时把它写进银行附言，财务按编号核销到账；收支明细逐条显示，避免多笔对公混淆。
    ============================================================================ */
 const CorpPay = (function () {
   const KEY = 'engchain-corp-pays';
   const BANK = { name: '四川成链信息科技有限公司', bank: '中国建设银行成都高新支行', acct: '5100 0000 0000 0000 0000' };
   const STATUS = { pending: '待上传凭证', submitted: '待确认入账', approved: '已入账', rejected: '已驳回' };
+  const MAX_AMOUNT = 50000;                 /* 对公转账单笔上限：5 万元 */
+  const REMARK_PREFIX = '工程链对公付款';     /* 转账备注固定前缀，后接付款编号 */
+  const NO_PREFIX = 'GC';
   function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} return a; }
-  // 首次初始化：预置「待上传凭证 + 待确认入账」两条演示记录，让钱包收支明细默认展示两个状态并完整可跳转
-  function seed() {
-    const now = Date.now();
-    return save([
-      { id: genId(), amount: 800, status: 'pending', createdAt: now - 60 * 60 * 1000, account: BANK, remark: '工程链充值・尾号 4638' },
-      { id: genId(), amount: 1500, status: 'submitted', createdAt: now - 24 * 60 * 60 * 1000, submittedAt: now - 23 * 60 * 60 * 1000, account: BANK, remark: '工程链充值・尾号 4638' }
-    ]);
+  function pad2(n) { return ('0' + n).slice(-2); }
+  function pad3(n) { return ('00' + n).slice(-3); }
+  function ymd(ts) { const d = new Date(ts || Date.now()); return '' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  /* 按「当天已有编号的最大序号 +1」生成，保证编号全局唯一且不跳号 */
+  function nextNo(list, ts) {
+    const head = NO_PREFIX + ymd(ts);
+    let seq = 0;
+    (list || []).forEach(function (r) {
+      if (!r || !r.payNo || String(r.payNo).indexOf(head) !== 0) return;
+      const n = parseInt(String(r.payNo).slice(head.length), 10);
+      if (n > seq) seq = n;
+    });
+    return head + pad3(seq + 1);
   }
-  function load() {
+  function save(a) { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} return a; }
+  function read() {
     let a = [];
     try {
       if (localStorage.getItem(KEY) === null) return seed(); // 从未初始化 → 写入演示记录
@@ -1758,13 +2017,37 @@ const CorpPay = (function () {
     } catch (e) { return []; }
     return Array.isArray(a) ? a : [];
   }
+  /* 读取即补编号：早期记录没有 payNo，一次性回填并落盘，保证收支明细里每条对公记录都能凭编号区分 */
+  function load() {
+    const a = read();
+    let changed = false;
+    a.forEach(function (r) {
+      if (r && !r.payNo) { r.payNo = nextNo(a, r.createdAt || Date.now()); changed = true; }
+    });
+    if (changed) save(a);
+    return a;
+  }
+  // 首次初始化：预置「待上传凭证 + 待确认入账」两条演示记录，让钱包收支明细默认展示两个状态并完整可跳转
+  function seed() {
+    const now = Date.now();
+    const a = [
+      { id: genId(), amount: 800, status: 'pending', createdAt: now - 60 * 60 * 1000, account: BANK },
+      { id: genId(), amount: 1500, status: 'submitted', createdAt: now - 24 * 60 * 60 * 1000, submittedAt: now - 23 * 60 * 60 * 1000, account: BANK }
+    ];
+    a.forEach(function (r) { r.payNo = nextNo(a, r.createdAt); r.remark = REMARK_PREFIX + ' ' + r.payNo; });
+    return save(a);
+  }
   return {
-    KEY, BANK, STATUS, seed,
+    KEY, BANK, STATUS, MAX_AMOUNT, REMARK_PREFIX, seed,
     list: load,
     get(id) { return load().find(r => String(r.id) === String(id)) || null; },
+    nextPayNo(ts) { return nextNo(load(), ts); },
     create(rec) {
       const a = load();
       const r = Object.assign({ id: genId(), createdAt: Date.now(), status: 'pending' }, rec);
+      const taken = a.some(function (x) { return x.payNo === r.payNo; });
+      if (!r.payNo || taken) r.payNo = nextNo(a, r.createdAt);
+      if (!r.remark) r.remark = REMARK_PREFIX + ' ' + r.payNo;
       a.unshift(r); save(a); return r;
     },
     update(id, patch) {
@@ -1887,10 +2170,48 @@ window.ViewHistory = ViewHistory;
         _navBack.parentNode.insertBefore(_homeBtn, _divider.nextSibling);
       }
     } catch (e) {}
+    /* 顶栏常驻联系入口：卡点页投「客服中心」，B 轨页投「商务顾问」；页面已有 3 个以上右上角动作时不挤占 */
+    try {
+      var _track = (window.__kefuEntryTrack ? window.__kefuEntryTrack() : null);
+      if (_track && !document.querySelector('.kefu-nav-btn')) {
+        if (window.__kefuEnsureStyle) window.__kefuEnsureStyle();
+        var _navR = document.querySelector('.navbar .nav-right, .editor-navbar .nav-right, .wb-top .nav-right');
+        if (_navR && _navR.children.length < 3) {
+          var _isBizEntry = (_track === 'biz');
+          var _kefuBtn = document.createElement('button');
+          _kefuBtn.type = 'button';
+          _kefuBtn.className = 'kefu-nav-btn' + (_isBizEntry ? ' biz' : '');
+          _kefuBtn.title = _isBizEntry ? '联系商务顾问' : '联系客服';
+          _kefuBtn.setAttribute('aria-label', _kefuBtn.title);
+          _kefuBtn.innerHTML = _isBizEntry
+            ? '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.6" y="7" width="18.8" height="12.6" rx="2.4"/><path d="M9 7V5.4A1.6 1.6 0 0 1 10.6 3.8h2.8A1.6 1.6 0 0 1 15 5.4V7"/><path d="M2.6 12.4h18.8"/></svg>'
+            : '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 14v-2.2a8.5 8.5 0 0 1 17 0V14"/><rect x="2.4" y="12.6" width="3.6" height="7.2" rx="1.7"/><rect x="18" y="12.6" width="3.6" height="7.2" rx="1.7"/></svg>';
+          _kefuBtn.addEventListener('click', function () {
+            try {
+              if (window.openKefuBiz && _isBizEntry) window.openKefuBiz();
+              else if (window.UI && window.UI.openKefu) window.UI.openKefu();
+              else if (window.openKefu) window.openKefu();
+            } catch (e) { if (window.openKefu) window.openKefu(); }
+          });
+          _navR.appendChild(_kefuBtn);
+        }
+      }
+    } catch (e) {}
     // 底部悬浮导航栏：页面 <body data-tab="home|discover|publish|message|me"> 时统一注入
     const tab = document.body.dataset.tab;
     if (tab && phone && !phone.querySelector('.app-tabbar')) {
       phone.insertAdjacentHTML('beforeend', UI.tabbar(tab, window.__ROOT__));
+    }
+    /* Dock 材质统一（20261122）：凡是有 Dock 的页面，都必须挂上同一份 Dock 样式表。
+       此前只有 home / message / profile / publish / supply 五个页面手写了
+       <link href="css/liquid-dock.css">，其余上百个 tab 页仍吃 css/app.css 里的旧白药丸，
+       于是同一个 Dock 在不同页面呈现两套完全不同的玻璃 —— 这是跨页不一致的第一层根因。
+       这里按 root 动态补一条 <link>，避免逐个改 HTML（且页面已手写时自动跳过）。 */
+    if (tab && phone && !document.querySelector('link[href*="liquid-dock.css"]')) {
+      const dockCss = document.createElement('link');
+      dockCss.rel = 'stylesheet';
+      dockCss.href = (window.__ROOT__ || '') + 'css/liquid-dock.css';
+      document.head.appendChild(dockCss);
     }
 
     /* ---- Pura X View 侧边栏布局（短屏触发，resize 时也检查，支持运行中切换视口高度） ---- */
@@ -1909,9 +2230,16 @@ window.ViewHistory = ViewHistory;
           { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',     icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' }
         ];
 
-        /* 消息badge动态化：从MOCK.conversations未读数求和，与底部tabbar展示一致 */
+        /* 消息badge动态化：优先读 engchain-msg-badge；读不到保持 MOCK.conversations 求和兜底，与底部tabbar一致 */
         var _sidebarMsgBadge = 0;
-        try { if (window.MOCK && MOCK.conversations) { for (var _smi=0;_smi<MOCK.conversations.length;_smi++) { _sidebarMsgBadge += (MOCK.conversations[_smi].unread||0); } } } catch(_se){}
+        try {
+          var _sbBadgeStored = localStorage.getItem('engchain-msg-badge');
+          if (_sbBadgeStored != null && _sbBadgeStored !== '') {
+            _sidebarMsgBadge = parseInt(_sbBadgeStored, 10) || 0;
+          } else if (window.MOCK && MOCK.conversations) {
+            for (var _smi=0;_smi<MOCK.conversations.length;_smi++) { _sidebarMsgBadge += (MOCK.conversations[_smi].unread||0); }
+          }
+        } catch(_se){}
         if (_sidebarMsgBadge > 0) SIDEBAR_TABS[2].badge = _sidebarMsgBadge > 99 ? '99+' : _sidebarMsgBadge;
 
         /* 读取持久化状态：默认展开 */
@@ -2155,9 +2483,18 @@ window.Cards = (function () {
     return arr.filter(Boolean);
   }
 
-  /* [P1-05] 可选首图缩略：images[0]，onerror 占位，无图纯文降级（不补假图） */
+  /* 列表缩略：封面图优先；无封面时取图文内容首图；旧记录再回退 images[0]。
+     只做纯文降级，不补假图。 */
   function thumbHtml(s) {
-    var img = (s.images && s.images[0]) || '';
+    var img = s.coverUrl || '';
+    if (!img && Array.isArray(s.contentBlocks)) {
+      for (var i = 0; i < s.contentBlocks.length && !img; i++) {
+        var b = s.contentBlocks[i] || {};
+        var list = Array.isArray(b.images) ? b.images : [];
+        if (list.length) img = (list[0] && list[0].url) || (typeof list[0] === 'string' ? list[0] : '');
+      }
+    }
+    if (!img) img = (s.images && s.images[0]) || '';
     if (!img) return '';
     return '<div class="sc-thumb"><img src="' + esc(img) + '" alt="" loading="lazy" ' +
       'onerror="this.parentNode.classList.add(\'is-empty\');this.remove();">' +
@@ -2461,7 +2798,262 @@ window.Cards = (function () {
     }).join('');
   }
 
-  return { render: render, esc: esc };
+  /* ==================== 首页信息卡 V3（5:1 封面） ====================
+     仅首页调用 Cards.renderHome()，不改动 render() 共享模板：列表页/详情页零影响。
+     结构：顶行（方向角标 + 发布方）→ 标题 2 行 → 城市·要点 + 价格 → 5:1 封面 → 数据/标签 → AI 摘要。
+     规则：整卡唯一链接、无内嵌可聚焦控件；无封面不渲染图位；缺失字段不造假值；超宽一律省略号。 */
+  function shortCompany(n) {
+    var t = String(n || '').trim();
+    if (!t) return '';
+    t = t.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '');
+    t = t.replace(/(集团)?(股份)?有限责任公司$/, '').replace(/(集团)?有限公司$/, '').replace(/公司$/, '');
+    return t.length > 8 ? t.slice(0, 8) : t;
+  }
+  function cityOf(s) {
+    var c = s.city || String(s.location || '').split('·')[0] || '';
+    return String(c).replace(/^[\s·]+|[\s·]+$/g, '');
+  }
+  function publisherHtml(s, variant) {
+    var M = window.MOCK || {};
+    if (variant === 'talent') {
+      var nm = s.nameMasked || s.name || '';
+      if (!nm) return '';
+      return '<div class="hc-pub is-person"><span class="hc-pav">' + esc(String(nm).charAt(0)) + '</span>' +
+        '<span class="hc-pname">' + esc(nm) + '</span></div>';
+    }
+    var co = (M.companyById ? M.companyById(s.companyId) : null) || {};
+    var name = shortCompany(co.short || s.company || '');
+    if (!name) return '';
+    return '<div class="hc-pub"><span class="hc-cav">' + esc(co.avatar || String(name).charAt(0)) + '</span>' +
+      '<span class="hc-pname">' + esc(name) + '</span></div>';
+  }
+  function aiList(s, n) {
+    var tags = (s.aiAnalysis && s.aiAnalysis.tags) || [];
+    return tags.filter(function (t) { return t && t.v; }).slice(0, n == null ? 3 : n)
+      .map(function (t) { return (t.k ? t.k + ' ' : '') + t.v; });
+  }
+  /* 语义化价格：前缀（解锁/总价/预算/月薪/年薪/期望年薪/运费）+ 主值 + 单位。
+     目的：不同口径的金额不在同一行被横向比价；面议单独弱化。 */
+  function priceView(s, variant, role) {
+    var unlock = s.unlockPrice;
+    var unlockTxt = (typeof unlock === 'number' || (typeof unlock === 'string' && /^\d/.test(unlock))) ? String(unlock) : '';
+    var raw = '';
+    if (variant === 'talent') raw = (s.expectedSalary && s.expectedSalary.salaryRange) || s.salaryRange || '';
+    if (!raw) raw = unlockTxt ? '¥' + unlockTxt : (s.price || s.budget || '');
+    if (!raw || typeof raw !== 'string') raw = String(raw || '');
+    if (!raw) return null;
+    raw = raw.replace(/\s+/g, ' ').trim();
+    var unit = String(s.unit || s.priceUnit || '').trim();
+    var pre = '', val = raw, suffix = '', preForce = '';
+    /* 招商方缺价格字段、只在 unit 里写「10-30万」时，把它还原成投资额，避免显示成「解锁 ¥49 10-30万」 */
+    if (variant === 'franchise' && role !== 'demand' && !s.budget && !s.price &&
+        /\d\s*[–—~-]\s*\d/.test(unit) && /万|亿/.test(unit)) {
+      val = unit; unit = ''; suffix = ''; unlockTxt = ''; preForce = '投资额';
+    }
+    var slash = val.match(/^(.+?)\s*\/\s*(.+)$/);
+    if (slash) { val = slash[1].trim(); suffix = slash[2].trim(); }
+    if (/^(万|亿)/.test(unit)) {
+      val += unit.charAt(0);
+      unit = unit.slice(1).replace(/^[\s·]+/, '');
+      if (/^元/.test(unit)) unit = unit.replace(/^元/, '').replace(/^[\s·]+/, '');
+      /* 「万元 · 一价全包」这类营销说明不是计价单位，只在确有计量口径时保留 */
+      if (unit && !/\//.test(unit) && !/(年|月|天|人|证|笔|标|吨|台|套|次|起)/.test(unit)) unit = '';
+    }
+    if (!suffix && unit) suffix = unit;
+    suffix = suffix.replace(/^\/+\s*/, '').trim();
+    /* 单位里「· 按担保额」这类计价说明不是单位本身，过长的尾段剔除，避免价格行被截断 */
+    if (suffix && suffix.indexOf('·') !== -1) {
+      var segs = suffix.split('·');
+      if (segs[segs.length - 1].trim().length >= 3) suffix = segs.slice(0, -1).join('·').trim();
+    }
+    var nego = /面议/.test(val) || /面议/.test(suffix);
+    if (nego) { val = '面议'; suffix = ''; }
+    if (/^\d/.test(val)) val = '¥' + val;
+    /* 薪资区间「¥20万–¥30万」压成「¥20–30万」，避免在窄卡片里被截断 */
+    val = val.replace(/(¥\d+(?:\.\d+)?)万\s*[–—~-]\s*¥?(\d+(?:\.\d+)?)万/g, '$1–$2万');
+    if (nego) {
+      /* 面议不参与比价：按信息类型给语义前缀，避免「年薪 面议」这类错配 */
+      pre = (role === 'demand' || variant === 'personnel') ? '预算' : '';
+      if (variant === 'trade') pre = '总价';
+      else if (variant === 'franchise') pre = role === 'demand' ? '预算' : '投资额';
+      else if (variant === 'transportLike') pre = role === 'demand' ? '预算' : '运费';
+    } else if (preForce) { pre = preForce; }
+    else if (variant === 'talent') { pre = '期望'; suffix = ''; }
+    else if (unlockTxt) { pre = '解锁'; }
+    else if (variant === 'trade') { pre = '总价'; suffix = ''; }
+    else if (variant === 'franchise' && role !== 'demand') { pre = '投资额'; suffix = ''; }
+    else if (variant === 'personnel') {
+      if (/(年|年薪)/.test(suffix || unit)) { pre = '年薪'; suffix = suffix.replace(/^年薪?\s*[\/·]?\s*/, ''); }
+      else { pre = '月薪'; suffix = suffix.replace(/^元\/月$/, ''); }
+    }
+    else if (role === 'demand') { pre = '预算'; }
+    else if (variant === 'transportLike') { pre = '运费'; }
+    /* 单个时间/计量单位补上斜杠，避免出现「¥39万 年」这种悬空后缀 */
+    if (suffix && !/^[/按]/.test(suffix) && suffix.indexOf('/') === -1) suffix = '/' + suffix;
+    var cls = 'hc-price' + (nego ? ' is-nego' : '') + (val.length >= 8 ? ' is-long' : '');
+    return '<div class="' + cls + '">' +
+      (pre ? '<span class="hc-pre' + (pre === '解锁' ? ' is-unlock' : '') + '">' + esc(pre) + '</span>' : '') +
+      '<span class="hc-val">' + esc(val) + '</span>' +
+      (suffix ? '<span class="hc-unit">' + esc(suffix) + '</span>' : '') + '</div>';
+  }
+  function briefTag(t) {
+    return String(t == null ? '' : t).replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
+  }
+  function metaLine(city, parts) {
+    var c = String(city || '').replace(/^[\s·]+|[\s·]+$/g, '');
+    var ps = (parts || []).filter(Boolean);
+    var out = '';
+    if (c) out += '<span class="hc-city">' + esc(c) + '</span>';
+    ps.forEach(function (p) {
+      out += (out ? '<span class="hc-dot">·</span>' : '') + '<span class="hc-mp">' + esc(p) + '</span>';
+    });
+    return out ? '<div class="hc-meta">' + out + '</div>' : '';
+  }
+  function coverHtml(s) {
+    var u = s.coverUrl || '';
+    if (!u) return '';
+    var pos = Number(s.coverPos); if (isNaN(pos)) pos = 48;
+    pos = Math.max(0, Math.min(100, pos));
+    return '<div class="hc-cover"><img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" ' +
+      'style="object-position:50% ' + pos + '%" ' +
+      'onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></div>';
+  }
+  function chipRow(list, n, svcCls) {
+    var arr = (list || []).filter(Boolean).slice(0, n == null ? 3 : n);
+    if (!arr.length) return '';
+    return '<div class="hc-tags">' + arr.map(function (t, i) {
+      return '<span class="hc-tag' + (svcCls && i < 2 ? ' is-svc' : '') + '">' + esc(t) + '</span>';
+    }).join('') + '</div>';
+  }
+  function statStrip(items) {
+    return '<div class="hc-stats">' + items.map(function (it) {
+      return '<div><span class="hc-stat-v">' + esc(it[0]) + '</span><span class="hc-stat-k">' + esc(it[1]) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function homeCard(s) {
+    var ctx = resolveCtx(s);
+    var v = ctx.variant;
+    var role = ctx.role || s.role || s.dir || s.type || '';
+    var tk = String(ctx.typeKey || '');
+    if (!tk && s.bizKey === 'trade') tk = 'trade-supply';
+    /* 存量记录常缺 role 或角色值反转：以 typeKey 后缀为准（人才=供应、招聘=需求、买卖供应=供应） */
+    if (/-demand$/.test(tk)) role = 'demand';
+    else if (/-supply$/.test(tk) || role === 'supply' || role === 'opportunity' || !role) {
+      if (v !== 'generic') role = 'supply';
+    }
+    ctx.role = role;
+    var title = s.title || s.name || '';
+    var city = cityOf(s);
+    var parts = [], chipsList = [], stats = '', summary = '';
+
+    if (v === 'franchise') {
+      if (role === 'demand') {
+        title = s.title || s.name || '';
+        parts = ['资质招商', '项目合作'];
+        summary = (s.aiAnalysis && s.aiAnalysis.summary) || s.desc || '';
+        var ai = aiList(s, 3);
+        chipsList = ai.length ? ai : (s.tags || []);
+        city = city || s.region || '';
+      } else {
+        var q = ((s.qualCategory || '') + (s.qualLevel || '')).trim();
+        title = (s.name || s.title || '') + (q ? ' · ' + q : '');
+        parts = ['资质招商', s.mode || '区域加盟'];
+        chipsList = s.tags || [];
+        city = city || s.region || '';
+        if (s.regions && s.regions.length) {
+          stats = statStrip([
+            [s.branchCount || 0, '已加盟'],
+            [s.annualProjects || 0, '年中标'],
+            [(s.regions || []).filter(function (r) { return r.status !== 'full'; }).length, '区域空缺']
+          ]);
+        }
+      }
+    } else if (v === 'trade') {
+      if (role === 'demand') {
+        title = s.title || '';
+        parts = ['建企买卖', '收购意向'];
+        summary = (s.aiAnalysis && s.aiAnalysis.summary) || s.desc || '';
+        var at = aiList(s, 3);
+        chipsList = at.length ? at : (s.tags || []);
+      } else {
+        title = s.maskedName || s.title || '';
+        parts = ['建企买卖', s.transferMethod || '股权转让'];
+        chipsList = s.tags || [];
+      }
+    } else if (v === 'personnel') {
+      title = s.title || '';
+      if (s.jobType) parts.push(briefTag(s.jobType));
+      if (s.hireCount) parts.push('招 ' + s.hireCount);
+      chipsList = s.tags || [];
+    } else if (v === 'talent') {
+      title = s.title || '';
+      if (s.expectedPosition) parts.push(s.expectedPosition);
+      if (s.experience) parts.push(s.experience);
+      var reg = s.registerStatus && typeof s.registerStatus === 'object' ? s.registerStatus.status : s.registerStatus;
+      var ss = s.socialSecurity && typeof s.socialSecurity === 'object' ? s.socialSecurity.status : s.socialSecurity;
+      chipsList = [briefTag(reg), briefTag(ss), briefTag(s.workArea), s.arrivalTime ? briefTag(s.arrivalTime) + '到岗' : ''];
+    } else if (v === 'transportLike') {
+      title = s.title || '';
+      parts = ['运输', s.sub || s.subCate || '整车货运'];
+      var tr = s.transport || {};
+      if (role === 'supply' && tr.overview) {
+        chipsList = [tr.overview.fleet, tr.overview.capacity, tr.overview.dispatch].filter(Boolean);
+      } else {
+        var ai2 = aiList(s, 3);
+        chipsList = ai2.length ? ai2 : (s.tags || []);
+      }
+    } else if (v === 'agencyLike') {
+      title = s.title || '';
+      var sc = serviceCatsOf(s);
+      /* 「服务商」本身不携带信息，meta 位改为具体服务类目，便于扫读 */
+      parts = [sc[0] || s.cat || '服务商'];
+      chipsList = sc.slice(1, 3).concat((s.tags || []).slice(0, 2));
+    } else {
+      title = s.title || s.name || '';
+      var cat = s.cat || s.category || '';
+      var sub = s.subCate || s.sub || s.subType || '';
+      if (cat) parts.push(cat);
+      if (sub) parts.push(sub);
+      chipsList = s.tags || [];
+    }
+
+    var hb = head(s, ctx);
+    var pub = publisherHtml(s, v);
+    var top = (hb || pub)
+      ? '<div class="hc-top">' + (hb ? '<div class="hc-badges">' + hb + '</div>' : '') + pub + '</div>'
+      : '';
+    var meta = metaLine(city, parts);
+    var price = priceView(s, v, role);
+    var row = '<div class="hc-row">' + (meta || '<div class="hc-meta"></div>') + (price || '') + '</div>';
+    var roleCls = role === 'demand' ? ' is-demand' : (role === 'supply' ? ' is-supply' : '');
+    var pending = s.status === 'pending_review' ? ' is-pending' : '';
+    var ad = s._sponsored ? '<div class="sc-ad">广告</div>' : '';
+    var qs = ctx.typeKey ? '&typeKey=' + encodeURIComponent(ctx.typeKey) : '';
+    if (!qs && s.bizKey === 'trade') qs = '&typeKey=trade-supply';
+    var href = (window.__ROOT__ || '') + 'pages/supply/detail.html?id=' + encodeURIComponent(s.id) + qs;
+    var svcFirst = v === 'agencyLike';
+    return '<a href="' + href + '" class="job-card hc-card' + roleCls + pending + '">' + ad + top +
+      '<div class="jc-title hc-title">' + esc(title) + '</div>' + row +
+      coverHtml(s) + stats +
+      chipRow(chipsList, svcFirst ? 3 : 4, svcFirst) +
+      (summary ? '<div class="hc-sum">' + esc(summary) + '</div>' : '') +
+      '</a>';
+  }
+
+  function renderHome(list, href) {
+    return (list || []).map(function (s) {
+      try {
+        if (!s || typeof s !== 'object') return '';
+        return homeCard(s);
+      } catch (e) {
+        console.error('Cards.renderHome: single card render error, skipped', e, s);
+        return '';
+      }
+    }).join('');
+  }
+
+  return { render: render, renderHome: renderHome, esc: esc };
 })();
 
 /* ===== 通用列表底部组件（List Footer）===== */
@@ -3064,4 +3656,188 @@ window.ListFooter = (function () {
     t.src = FB_SVG;
   }
   document.addEventListener('error', onImgError, true);
+})();
+
+/* ============================================================================
+   频道内搜索 ECSearch（2026-11-21）
+   搜索不再走独立「搜索中心」页，改为各频道列表页就地搜索：
+   - bind：绑定输入框，去抖 220ms，回车立即生效，清空/ESC 复位，URL ?q= 同步；
+   - match：对列表项的所有字符串字段做归一化包含判断（空格分词，全部命中）；
+   - query：读取 URL 上的 q，用于深链进入时直接落到搜索态。
+   只做「过滤 + 反馈」，不做跨频道跳转；列表渲染仍由各页面自身负责。
+   ============================================================================ */
+window.ECSearch = (function () {
+  'use strict';
+
+  function norm(s) {
+    return String(s == null ? '' : s).replace(/[\s\u3000]+/g, ' ').trim().toLowerCase();
+  }
+
+  /* 递归取字符串值，跳过内部字段（_xxx）与图片/头像字段，避免误命中文件名 */
+  function collect(v, out, depth) {
+    if (v == null || depth > 3) return;
+    var t = typeof v;
+    if (t === 'string' || t === 'number') {
+      var s = String(v);
+      if (s && s.length <= 200) out.push(s);
+      return;
+    }
+    if (Array.isArray(v)) {
+      for (var i = 0; i < v.length; i++) collect(v[i], out, depth + 1);
+      return;
+    }
+    if (t === 'object') {
+      for (var k in v) {
+        if (!Object.prototype.hasOwnProperty.call(v, k)) continue;
+        if (k.charAt(0) === '_' || k === 'img' || k === 'icon' || k === 'avatar') continue;
+        collect(v[k], out, depth + 1);
+      }
+    }
+  }
+
+  function textOf(item) {
+    var out = [];
+    collect(item, out, 0);
+    return norm(out.join(' '));
+  }
+
+  function tokens(kw) {
+    var n = norm(kw);
+    return n ? n.split(' ').filter(Boolean) : [];
+  }
+
+  function match(item, kw) {
+    var ts = tokens(kw);
+    if (!ts.length) return true;
+    var text = textOf(item);
+    for (var i = 0; i < ts.length; i++) {
+      if (text.indexOf(ts[i]) === -1) return false;
+    }
+    return true;
+  }
+
+  function query() {
+    try { return norm(new URLSearchParams(location.search).get('q') || ''); } catch (e) { return ''; }
+  }
+
+  /* opts: { input, clear, initial, onQuery(kw), syncUrl } */
+  function bind(opts) {
+    opts = opts || {};
+    var input = typeof opts.input === 'string' ? document.getElementById(opts.input) : opts.input;
+    if (!input) return null;
+    var clearBtn = typeof opts.clear === 'string' ? document.getElementById(opts.clear) : opts.clear;
+    var timer = null;
+    var last = norm(opts.initial || '');
+
+    function syncUrl(kw) {
+      if (!opts.syncUrl) return;
+      try {
+        var u = new URL(location.href);
+        if (kw) u.searchParams.set('q', kw); else u.searchParams.delete('q');
+        history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+      } catch (e) {}
+    }
+
+    function toggleClear() {
+      if (clearBtn) clearBtn.classList.toggle('show', !!input.value);
+    }
+
+    function commit() {
+      if (timer) { clearTimeout(timer); timer = null; }
+      var kw = norm(input.value);
+      toggleClear();
+      if (kw === last) return;
+      last = kw;
+      syncUrl(kw);
+      try { opts.onQuery && opts.onQuery(kw); } catch (e) {}
+    }
+
+    input.addEventListener('input', function () {
+      toggleClear();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(commit, 220);
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); commit(); input.blur(); }
+      else if (e.key === 'Escape') { input.value = ''; commit(); }
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        input.value = '';
+        commit();
+        input.focus();
+      });
+    }
+
+    if (opts.initial) {
+      input.value = opts.initial;
+      toggleClear();
+    }
+
+    return {
+      input: input,
+      value: function () { return norm(input.value); },
+      set: function (v) { input.value = v || ''; commit(); },
+      clear: function () { input.value = ''; commit(); },
+      focus: function () {
+        try {
+          input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        } catch (e) {}
+        try { input.focus({ preventScroll: true }); } catch (e2) { input.focus(); }
+      }
+    };
+  }
+
+  return { match: match, textOf: textOf, tokens: tokens, bind: bind, query: query, norm: norm };
+})();
+
+/* ================= 扣款顺序（PayOrder）=================
+   统一口径：
+   1) 款项支持积分支付时，积分支付恒为第一且默认选中（积分优先于任何现金方式）；
+   2) 其次为「支付方式」页设定的优先扣款方式（localStorage: engchain-pay-priority，默认 balance）；
+   3) 其余方式按原顺序排在下方。
+   变更优先项会派发 window 事件 'engchain:pay-priority'，供各支付弹层即时重排。 */
+window.PayOrder = (function () {
+  var KEY = 'engchain-pay-priority';
+  var VALID = ['balance', 'wechat', 'alipay', 'corp'];
+  var LABEL = { balance: '余额支付', wechat: '微信支付', alipay: '支付宝', corp: '对公转账', credit: '积分支付' };
+
+  function get() {
+    var v = '';
+    try { v = localStorage.getItem(KEY) || ''; } catch (e) {}
+    return VALID.indexOf(v) >= 0 ? v : 'balance';
+  }
+  function set(id) {
+    if (VALID.indexOf(id) < 0) return false;
+    try { localStorage.setItem(KEY, id); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('engchain:pay-priority', { detail: { id: id } })); } catch (e) {}
+    return true;
+  }
+  /* methods: [{id|key, ...}]，返回同结构新数组（不改原数组） */
+  function sort(methods) {
+    var list = (methods || []).slice();
+    var pid = get();
+    var credit = [], pri = [], rest = [];
+    list.forEach(function (m) {
+      var id = m.id != null ? m.id : m.key;
+      if (id === 'credit') credit.push(m);
+      else if (id === pid) pri.push(m);
+      else rest.push(m);
+    });
+    return credit.concat(pri, rest);
+  }
+  /* 默认选中的方式：积分（若支持且可用）→ 优先项 → 列表第一条 */
+  function defaultId(methods, opts) {
+    var o = opts || {};
+    var list = methods || [];
+    var hasCredit = list.some(function (m) { return (m.id != null ? m.id : m.key) === 'credit'; });
+    if (hasCredit && o.creditOk !== false) return 'credit';
+    var pid = get();
+    var hit = list.filter(function (m) { return (m.id != null ? m.id : m.key) === pid; })[0];
+    if (hit) return pid;
+    var first = list[0];
+    return first ? (first.id != null ? first.id : first.key) : '';
+  }
+  return { KEY: KEY, LABEL: LABEL, get: get, set: set, sort: sort, defaultId: defaultId };
 })();

@@ -11,15 +11,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 })();
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>个人入驻 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<title>个人专业入驻 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">个人入驻</div>
+    <div class="nav-title">个人专业入驻</div>
     <div class="nav-right"></div>
   </div>
 
@@ -301,7 +301,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div id="review-box" style="display:none;">
       <div class="ae-review">
         <span class="ae-r-ic pulse"><svg class="ic" style="width:24px;height:24px;"><use href="#i-clock"/></svg></span>
-        <div class="fw-700 fs-17">个人入驻审核中</div>
+        <div class="fw-700 fs-17">个人专业入驻审核中</div>
         <div class="text-2 fs-13" style="margin-top:6px;line-height:1.7;">资质证书与简历资料已提交，预计 <b>24 小时内</b> 完成人工核验，结果将在此页与消息中心同步。</div>
         <div class="ae-progress"><i style="width:55%;"></i></div>
         <div class="ae-rv-steps"><div class="ok">提交资料</div><div class="on">人工核验</div><div>入驻生效</div></div>
@@ -316,7 +316,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="ap-done">
         <span class="ap-done-ic"><svg class="ic"><use href="#i-check"/></svg></span>
         <div>
-          <div class="fw-700 fs-15">已认证 · 个人入驻</div>
+          <div class="fw-700 fs-15">已认证 · 个人专业入驻</div>
           <div class="text-3 fs-12" style="margin-top:2px;">资质与简历已核验，专业身份全站生效</div>
         </div>
       </div>
@@ -341,10 +341,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/talent-adapter.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
@@ -529,13 +530,13 @@ window.fillExample = function(){
       if(p.regStatus){
         draft.regStatus = Object.assign({}, p.regStatus);
       } else {
-        draft.regStatus = {status:'已注册（可变更转出）', registerUnit:'四川省××建设有限公司', registerDate:'2018-06', expireDate:'2027-12', registerMajor:'建筑工程'};
+        draft.regStatus = {status:'已注册（可变更转出）', registerUnit:'四川省蜀建第九建筑工程有限公司', registerDate:'2018-06', expireDate:'2027-12', registerMajor:'建筑工程'};
       }
       /* 社保情况 */
       if(p.socialSecurity){
         draft.socialSecurity = Object.assign({}, p.socialSecurity);
       } else {
-        draft.socialSecurity = {status:'社保在缴', payUnit:'四川省××建设有限公司', lastPayMonth:'2026-08', canTransfer:true, uniqueSocial:true};
+        draft.socialSecurity = {status:'社保在缴', payUnit:'四川省蜀建第九建筑工程有限公司', lastPayMonth:'2026-08', canTransfer:true, uniqueSocial:true};
       }
       if(p.education) draft.education = p.education.map(function(e){return Object.assign({},e);});
       if(p.work) draft.work = p.work.map(function(w){return Object.assign({industry:'房屋建筑',summary:'',detail:''},w);});
@@ -824,15 +825,39 @@ window.addCert = function(){
   setTimeout(function(){ var el=document.getElementById('cert-name'); if(el) el.focus(); },100);
 };
 
-/* v3.1: 证书照片上传（预览+水印） */
+/* v3.1: 证书照片上传（预览+水印），统一来源选择弹窗；「本机图片」演示上传后回填 */
 var certImgUploaded = false;
 window.uploadCertImg = function(){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传证书照片',
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；请保证证书完整、编号与印章清晰，无反光遮挡。',
+      namePrefix:'证书照片', source:'专业入驻', sourceKey:'auth-cert-img',
+      onLocal:function(){ runCertImgUpload(); }
+    });
+  } else {
+    runCertImgUpload();
+  }
+};
+function runCertImgUpload(){
   certImgUploaded = true;
   var empty = document.getElementById('cert-img-empty');
   var preview = document.getElementById('cert-img-preview');
   if(empty) empty.style.display = 'none';
   if(preview) preview.style.display = 'block';
   UI.toast('证书照片已上传','ok');
+}
+window.uploadEduCert = function(){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传学历证书',
+      note:'支持 <b>JPG / PNG</b> 格式，单张不超过 <b>10MB</b>；毕业证 / 学位证照片需完整清晰。',
+      namePrefix:'学历证书', source:'专业入驻', sourceKey:'auth-edu-cert',
+      onLocal:function(){ UI.toast('学历证书已选择（演示环境）','ok'); }
+    });
+  } else {
+    UI.toast('已选择学历证书','ok');
+  }
 };
 
 window.confirmCert = function(){
@@ -966,7 +991,7 @@ window.openEduSheet = function(editIdx){
       '<input id="edu-start" type="month" placeholder="开始时间" class="sheet-input half" value="'+esc(e.start)+'">'+
       '<input id="edu-end" type="month" placeholder="结束时间" class="sheet-input half" value="'+esc(e.end)+'">'+
     '</div>'+
-    '<div class="aq-fakeup" onclick="UI.toast(\'已选择学历证书\',\'ok\')"><svg class="ic" style="width:16px;height:16px;"><use href="#i-upload"/></svg> 上传学历证书（选填）</div>'+
+    '<div class="aq-fakeup" onclick="uploadEduCert()"><svg class="ic" style="width:16px;height:16px;"><use href="#i-upload"/></svg> 上传学历证书（选填）</div>'+
     '<button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="confirmEdu('+(typeof editIdx==='number'?editIdx:'null')+')">保存</button>'+
     '<button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="UI.closeSheet()">取消</button></div>');
   sh.show();

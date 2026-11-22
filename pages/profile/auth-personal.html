@@ -11,14 +11,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 })();
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>个人认证 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<title>实名认证 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 </head>
 <body>
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">个人认证</div>
+    <div class="nav-title">实名认证</div>
     <div class="nav-right"></div>
   </div>
 
@@ -95,7 +95,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="card ap-face-card">
         <div class="fw-600 fs-14" style="margin-bottom:6px;">人脸信息</div>
         <div class="text-3 fs-12" style="margin-bottom:12px;">已采集活体人脸并与公安照片比对成功。如身份信息或容貌发生变化，可更新认证。</div>
-        <button class="btn btn-ghost btn-block" onclick="askUpdate()">更新个人认证</button>
+        <button class="btn btn-ghost btn-block" onclick="askUpdate()">更新实名认证</button>
       </div>
     </div>
   </div>
@@ -112,10 +112,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function(){window.__ROOT__='../../';
 var a=AuthStore.read(), st=UI.state.get();
@@ -132,10 +133,10 @@ function showDone(){
   document.getElementById('d-mobile').textContent=maskMobile(a.realname.mobile);
   document.getElementById('d-ts').textContent=fmtTs(a.realname.ts);
 }
-/* 更新个人认证：弹窗提醒 → 确认后预填并进入表单态 */
+/* 更新实名认证：弹窗提醒 → 确认后预填并进入表单态 */
 window.askUpdate=function(){
   UI.dialog({
-    title:'更新个人认证',
+    title:'更新实名认证',
     text:'本认证需通过手机号、身份证号、实名三要素验证，如重新认证不满足上述条件，则无需重新认证。',
     ok:'我知道了，继续更新',
     cancel:'取消',
@@ -163,7 +164,8 @@ function validId(id){
   return c[s%11]===id[17].toUpperCase();
 }
 var _upInitial={front:'<div class="ap-up-ic"><svg class="ic"><use href="#i-form"/></svg></div><div class="ap-up-t1">身份证人像面</div><div class="ap-up-t2">点击拍照 / 上传</div>',back:'<div class="ap-up-ic"><svg class="ic"><use href="#i-folder"/></svg></div><div class="ap-up-t1">身份证国徽面</div><div class="ap-up-t2">点击拍照 / 上传</div>'};
-window.mockUpload=function(side){
+/* 演示上传：已选择 → 上传中 → 回填证件预览（原 mock 流程保留） */
+function runDemoUpload(side){
   var box=document.getElementById('up-'+side);
   if(box.classList.contains('up-loading'))return;
   box.classList.add('up-loading');
@@ -176,6 +178,19 @@ window.mockUpload=function(side){
     var label=side==='front'?'人像面':'国徽面';
     box.innerHTML='<img src="'+img+'" class="up-preview" alt="身份证'+label+'"><button class="up-reupload" onclick="event.stopPropagation();resetUpload(\''+side+'\')">重新上传</button>';
   },800);
+}
+window.mockUpload=function(side){
+  var label=side==='front'?'身份证人像面':'身份证国徽面';
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传'+label,
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；请保证证件四角完整、文字清晰，无反光、遮挡与镜像。',
+      namePrefix:label, source:'实名认证', sourceKey:'auth-id',
+      onLocal:function(){ runDemoUpload(side); }
+    });
+  } else {
+    runDemoUpload(side);
+  }
 };
 window.resetUpload=function(side){
   uploaded[side]=false;

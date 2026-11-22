@@ -290,7 +290,7 @@ window.MOCK = (function () {
         { k: '分包范围', v: '屋面及外墙防水，包工包料' },
         { k: '合作方式', v: '专业分包，签订三方协议' },
         { k: '付款节点', v: '进场 20% · 进度 60% · 验收 20%' },
-        { k: '保证金', v: '可提供履约保函替代现金' }
+        { k: '履约担保', v: '可提供履约保函替代现金' }
       ],
       qual: '分包方须具备防水防腐保温工程专业承包二级及以上资质，有老旧小区改造业绩优先，防水材料品牌需报审封样。', match: 79, views: 87, verified: false, hot: false
     ,
@@ -988,7 +988,7 @@ window.MOCK = (function () {
         { id: 'pack30', price: 1280, credits: 3000 }
       ],
       consume: { material: 98, equipment: 98, labor: 98, transport: 98,
-        /* [收购意向付费墙] 建企买卖-需求（收购意向·简要类）积分解锁 198 积分；建企转让-需求仍为保证金（tradeDeposit） */
+        /* [FEAT 取消冻结机制] 建企买卖（含收购意向）全线积分解锁 198 积分，不再有 ¥5,000 可退冻结 */
         trade: 198,
         /* [PHASE 0] 服务商积分解锁：比价免费、解锁联系方式消耗 98 积分（与主板块一致） */
         agency: 98,
@@ -998,9 +998,7 @@ window.MOCK = (function () {
           t2: { price: 39, original: 79, label: '二级总包/设计·监理甲级' },
           t3: { price: 29, original: 59, label: '专业承包/其他加盟' }
         }, talent: 29 },
-      tradeDeposit: 5000,
       free: { agency: true, personnel: true },
-      freeQuota: { monthly: 3 },
       /* 积分获取渠道奖励（v1.3：注册/签到/实名/入驻/邀请 多渠道；后台可调） */
       rewards: {
         register: 50,            /* 注册即送 */
@@ -1026,6 +1024,18 @@ window.MOCK = (function () {
           { min: 10000, discount: 0.85, label: '85折' }
         ]
       }
+    },
+    /* ---- 首单限时价（演示营销活动 · 纯前端 mock） ----
+       口径：首次打开任一详情页起 24 小时有效，过期不补、不随重开重置。
+       真实活动接入时，后台只需下发 expireAt 与恢复价；这里仅提供倒计时所需的最小配置。
+       restoreUplift：无真实划线原价的品类，用「当前价 × 系数」生成演示用恢复价。 */
+    limitedOffer: {
+      enabled: true,
+      hours: 24,
+      criticalMinutes: 60,          /* 进入临界态的剩余分钟数 */
+      restoreUplift: 1.5,           /* 无原价品类的演示恢复价系数 */
+      startKey: 'engchain:promo-start',
+      previewKey: 'engchain:promo-preview'
     },
     /* ============================================================================
        惊喜时刻 Wonder Moment（2026-09-28 新增）
@@ -1470,9 +1480,9 @@ window.MOCK = (function () {
           { kind: '价格行情', title: '本周成都建筑人才行情', body: '项目经理岗位均价环比上涨 4.2%，一级建造师证书补贴中位数 ¥1,800/月。' }
         ],
         enterprise: [
-          { kind: '招标公告', title: '四川省××医院改扩建工程招标', body: '项目预算 1.2 亿元，报名截止 11-08，要求建筑工程施工总承包贰级及以上，与你企业资质匹配。' },
+          { kind: '招标公告', title: '四川省第一人民医院改扩建工程招标', body: '项目预算 1.2 亿元，报名截止 11-08，要求建筑工程施工总承包贰级及以上，与你企业资质匹配。' },
           { kind: '采购需求', title: '钢材集中采购询价', body: '成都某总包单位发布钢材集采询价，需求量约 3,200 吨，支持账期结算。' },
-          { kind: '中标动态', title: '成都××市政项目中标公示', body: '你关注的市政道路改造项目公布中标结果，中标价 8,600 万元，可查看中标单位与报价。' },
+          { kind: '中标动态', title: '成都武侯市政道路项目中标公示', body: '你关注的市政道路改造项目公布中标结果，中标价 8,600 万元，可查看中标单位与报价。' },
           { kind: '资质政策', title: '建筑业资质动态核查提醒', body: '本月起开展资质动态核查，请确认人员社保与业绩材料齐全，避免影响投标。' }
         ],
         agency: [
@@ -1534,22 +1544,12 @@ window.MOCK = (function () {
       /* 破冰期结束日（含当日）：到期后 ModeStore.isBreakIn() 自动返回 false，页面与后台按成熟期标准价执行。
          2026-11-07 由运营确认；延期只要改这一处，页面无需改动。 */
       endAt: '2027-09-30',
-      registerBonus: 2,
-      monitorTrialDays: 7,
-      guestSample: 1
-    },
-    /* [FEAT 9.2-4] 游客/注册/实名 每日免费浏览摘要额度，跨天重置（FreeQuotaStore 单一来源） */
-    freeDailyQuota: {
-      guest: 2,
-      registered: 3,
-      realname: 5,
-      resetHour: 0,
-      label: '每日免费浏览'
+      monitorTrialDays: 7
     },
     /* [FEAT 9.2-5] 行业资讯/数据报告订阅（P2） */
     industryReport: {
       label: '行业资讯',
-      categories: ['建筑材料','工程机械','劳务用工','政策法规','市场分析'],
+      categories: ['建筑材料','工程机械','劳务用工','政策法规','市场分析','城市建设'],
       subscription: { monthly: 29, yearly: 299, label: '数据报告订阅' },
       freePreview: 3
     },
@@ -1572,7 +1572,7 @@ window.MOCK = (function () {
     {
       id: 'c-znzjs', name: '四川中建建设有限公司', short: '中建建工', avatar: '中',
       industry: '建筑施工总承包', mainBusiness: '房屋建筑 · 市政 · 装饰装修', location: '成都·天府新区',
-      creditCode: '91510100MA6C9LKD1X', legalRep: '李建国', regCapital: '8,800万元', founded: '2011-06-18', status: '存续（在营）',
+      creditCode: '91510100MA6C9LKD2X', legalRep: '李建国', regCapital: '8,800万元', founded: '2011-06-18', status: '存续（在营）',
       score: { value: 9.2, grade: 'AAA级' },
       dims: [
         { k: '资质合规', v: '9.5', s: 95, c: 'accent' },
@@ -1594,7 +1594,7 @@ window.MOCK = (function () {
     {
       id: 'c-cdrj', name: '成都润锦工程管理有限公司', short: '润锦工程', avatar: '润',
       industry: '工程管理·综合资质', mainBusiness: '建筑工程 · 市政 · 机电安装', location: '成都·高新区',
-      creditCode: '91510100MA6CXXXXXX', legalRep: '张锦程', regCapital: '5,000万元', founded: '2012-03-15', status: '存续（在营）',
+      creditCode: '91510100MA6C8R7T3K', legalRep: '张锦程', regCapital: '5,000万元', founded: '2012-03-15', status: '存续（在营）',
       score: { value: 9.6, grade: 'AAA级' },
       dims: [
         { k: '资质合规', v: '9.7', s: 97, c: 'accent' },
@@ -2120,7 +2120,7 @@ window.MOCK = (function () {
       id: 'f1', bizType: '招商加盟', cat: '加盟', sub: '建材供应链', verified: true, hot: true,
       fc: {
         mode: '区域代理（经销授权）',
-        fee: { join: '9.8万元（含首批铺货）', mgmt: '无年度管理费 · 厂家直供价', deposit: '意向金2万元（签约抵货款，未签约全额退）', depositTerm: '锁定区域名额，签约自动转为进货款', bill: '款到发货 · 厂家统一开票', cycle: '按进货订单结算' },
+        fee: { join: '9.8万元（含首批铺货）', mgmt: '无年度管理费 · 厂家直供价', bill: '款到发货 · 厂家统一开票', cycle: '按进货订单结算' },
         protect: '云贵川按县级区域独家代理，区域内不再发展第二家',
         account: '经销代理模式，不设分公司账户，款到发货',
         term: '首批开放24家，年度考核续约',
@@ -2158,7 +2158,7 @@ window.MOCK = (function () {
       id: 'f2', bizType: '招商加盟', cat: '加盟', sub: '劳务联盟', verified: true, hot: false,
       fc: {
         mode: '城市合伙人（劳务资源整合）',
-        fee: { join: '履约金5万元（退出可退）', mgmt: '项目结算分成 8%-12%', deposit: '履约金即保证金（退出无纠纷全额退）', depositTerm: '合伙人退出且无在建项目纠纷后30日内退还', bill: '工资专户代发 · 平台协同开票', cycle: '项目结算按月兑付分成' },
+        fee: { join: '履约金5万元（退出可退）', mgmt: '项目结算分成 8%-12%', bill: '工资专户代发 · 平台协同开票', cycle: '项目结算按月兑付分成' },
         protect: '每个城市仅发展1名城市合伙人，享本地资源独家对接',
         account: '总部工资专户代发，项目结算与开票协同',
         term: '年度合伙人协议，达标自动续约',
@@ -2209,14 +2209,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2027-06-14',
         safety: { no: '（京）JZ安许证字〔2014〕010023号', expiry: '2026-03-19' },
-        fee: { join: '面议（参考3万-8万/年，按区域与规模）', mgmt: '项目回款额 1%-2%', deposit: '20 万元', depositTerm: '合同期满无债务纠纷，30个工作日内无息全额退还', bill: '独立开票 · 工程款直达分公司账户', cycle: '管理费按季结算' },
+        fee: { join: '面议（参考3万-8万/年，按区域与规模）', mgmt: '项目回款额 1%-2%', bill: '独立开票 · 工程款直达分公司账户', cycle: '管理费按季结算' },
         protect: '同一区/县仅限1家分公司，享区域独家经营权；总部在保护范围内另设合作方，赔偿该区域加盟费2倍',
         staff: [{ k: '一级建造师', v: '12人' }, { k: '二级建造师', v: '28人' }, { k: '中级及以上职称', v: '35人' }, { k: '持证技术工人', v: '86人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '3年起签，续签免加盟费',
         contact: { name: '李工', title: '招商经理', phone: '13808008888', wechat: 'ligong_zjjs66', addr: '北京市朝阳区建国路号中辉大厦18层' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '中辉建工集团 · 建筑工程施工总承包一级 · 全国寻分公司合作',
       name: '中辉建工集团有限公司', qualType: '施工总承包', qualLevel: '一级', qualCategory: '建筑工程',
@@ -2225,12 +2225,12 @@ window.MOCK = (function () {
       mode: '分公司独立核算', fee: '面议（根据区域与规模）', managementFee: '项目金额的1%-2%', contractTerm: '3年起签，可续签',
       founded: '2014年', years: 12, capital: '1亿元', registeredArea: '北京市朝阳区', annualProjects: 156, branchCount: 28,
       qualPack: ['建筑工程施工总承包一级','市政公用工程施工总承包二级','机电工程施工总承包二级','消防设施专业承包一级','防水防腐保温专业承包一级','钢结构专业承包三级','建筑装修装饰专业承包二级','环保工程专业承包三级'],
-      benefits: ['资质共享：全套资质+安许+八大员+建造师','投标支持：投标文件编制、保证金协助、业绩配合','人员备案：注册建造师备案通道、技术负责人在岗','财务独立：分公司独立银行账户、独立核算、独立开票','技术指导：施工方案审核、安全质量监督','培训支持：定期运营培训、政策解读、资源对接'],
+      benefits: ['资质共享：全套资质+安许+八大员+建造师','投标支持：投标文件编制、保函协助、业绩配合','人员备案：注册建造师备案通道、技术负责人在岗','财务独立：分公司独立银行账户、独立核算、独立开票','技术指导：施工方案审核、安全质量监督','培训支持：定期运营培训、政策解读、资源对接'],
       regions: [{city:'南京',status:'full'},{city:'苏州',status:'limited',seats:1},{city:'杭州',status:'limited',seats:1},{city:'合肥',status:'vacant'}],
       branches: [{area:'江苏分公司',year:2021,projects:23},{area:'浙江分公司',year:2022,projects:18},{area:'安徽分公司',year:2023,projects:12},{area:'山东分公司',year:2023,projects:9}],
       unlockPrice: 49, originalPrice: 99, publishTime: '今天',
       desc: '中辉建工集团成立于2014年，注册资本1亿元，持有建筑工程施工总承包一级等8项资质，年中标项目156个。现面向全国招募分公司合作，提供全套资质共享、投标支持、人员备案、财务独立、技术指导、培训支持六大扶持。',
-      descMd: '## 企业概况\n\n中辉建工集团有限公司成立于 **2014年**，注册资本 **1亿元**，总部位于北京市朝阳区，是一家集建筑施工、市政公用、机电安装于一体的综合性建筑企业。\n\n## 资质实力\n\n- 建筑工程施工总承包 **一级**\n- 市政公用工程施工总承包 **二级**\n- 机电工程施工总承包 **二级**\n- 消防设施专业承包 **一级**\n- 年中标项目 **156个**（近3年平均）\n- 已加盟分公司 **28家**，覆盖华东、华北、华南\n\n## 六大扶持体系\n\n> 全套资质共享 · 投标支持 · 人员备案 · 财务独立 · 技术指导 · 培训支持\n\n1. **资质共享**：全套资质+安许+八大员+建造师\n2. **投标支持**：投标文件编制、保证金协助、业绩配合\n3. **人员备案**：注册建造师备案通道、技术负责人在岗\n4. **财务独立**：分公司独立银行账户、独立核算、独立开票\n5. **技术指导**：施工方案审核、安全质量监督\n6. **培训支持**：定期运营培训、政策解读、资源对接\n\n## 合作模式\n\n设立分公司，独立运营、独立核算、独立财务。合同期限 **3年起签**，可续签。管理费为项目金额的 **1%-2%**。\n\n现面向全国招募分公司合作伙伴，期待与您共创辉煌。',
+      descMd: '## 企业概况\n\n中辉建工集团有限公司成立于 **2014年**，注册资本 **1亿元**，总部位于北京市朝阳区，是一家集建筑施工、市政公用、机电安装于一体的综合性建筑企业。\n\n## 资质实力\n\n- 建筑工程施工总承包 **一级**\n- 市政公用工程施工总承包 **二级**\n- 机电工程施工总承包 **二级**\n- 消防设施专业承包 **一级**\n- 年中标项目 **156个**（近3年平均）\n- 已加盟分公司 **28家**，覆盖华东、华北、华南\n\n## 六大扶持体系\n\n> 全套资质共享 · 投标支持 · 人员备案 · 财务独立 · 技术指导 · 培训支持\n\n1. **资质共享**：全套资质+安许+八大员+建造师\n2. **投标支持**：投标文件编制、保函协助、业绩配合\n3. **人员备案**：注册建造师备案通道、技术负责人在岗\n4. **财务独立**：分公司独立银行账户、独立核算、独立开票\n5. **技术指导**：施工方案审核、安全质量监督\n6. **培训支持**：定期运营培训、政策解读、资源对接\n\n## 合作模式\n\n设立分公司，独立运营、独立核算、独立财务。合同期限 **3年起签**，可续签。管理费为项目金额的 **1%-2%**。\n\n现面向全国招募分公司合作伙伴，期待与您共创辉煌。',
       certImages: [
         { name: '建筑工程施工总承包一级资质证书', no: 'D111000001', date: '2022-06-15', expire: '2027-06-14' },
         { name: '安全生产许可证', no: '(京)JZ安许证字[2014]010023', date: '2023-03-20', expire: '2026-03-19' },
@@ -2289,14 +2289,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2028-05-30',
         safety: { no: '（川）JZ安许证字〔2016〕008812号', expiry: '2027-05-29' },
-        fee: { join: '3万元/年起', mgmt: '项目回款额 1.5%', deposit: '10 万元', depositTerm: '合同期满无债务纠纷，30个工作日内无息退还', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
+        fee: { join: '3万元/年起', mgmt: '项目回款额 1.5%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '同一区/县仅限1家；西南重点城市每市限1-2家，先签先得',
         staff: [{ k: '一级建造师', v: '5人' }, { k: '二级建造师', v: '11人' }, { k: '中级及以上职称', v: '14人' }, { k: '持证技术工人', v: '38人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签，续签优惠',
         contact: { name: '张经理', title: '招商总监', phone: '13908001234', wechat: 'zhangmj_runjin', addr: '成都市武侯区天府三街号润锦中心' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '十局建工 · 市政公用工程施工总承包二级 · 全国开放',
       name: '十局建工有限公司', qualType: '施工总承包', qualLevel: '二级', qualCategory: '市政公用工程',
@@ -2325,14 +2325,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2028-09-20',
         safety: { no: '（黔）JZ安许证字〔2015〕005533号', expiry: '2027-09-19' },
-        fee: { join: '10万-30万元/年（按区域电力市场规模）', mgmt: '项目回款额 2%-3%', deposit: '30 万元', depositTerm: '合同期满无债务纠纷、无在建项目遗留后无息退还', bill: '独立开票 · 工程款直达', cycle: '管理费按项目回款逐笔计提' },
+        fee: { join: '10万-30万元/年（按区域电力市场规模）', mgmt: '项目回款额 2%-3%', bill: '独立开票 · 工程款直达', cycle: '管理费按项目回款逐笔计提' },
         protect: '西南地市级独家授权，同一地市不再发展第二家',
         staff: [{ k: '机电/电力一级建造师', v: '7人' }, { k: '二级建造师', v: '9人' }, { k: '注册电气工程师', v: '12人' }, { k: '持证技术工人', v: '45人' }],
         share: '电力工程业绩共享，可用于总承包升特级与承装（修、试）许可证升级',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '1年起签，可逐年续签',
         contact: { name: '赵有材', title: '招商负责人', phone: '13595114451', wechat: 'zhao_gzlw0851', addr: '贵阳市观山湖区产业园电力大厦' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '黔电电力 · 电力工程施工总承包一级 · 寻分公司合作',
       name: '贵州黔电电力工程有限公司', qualType: '电力/机电', qualLevel: '一级', qualCategory: '电力工程',
@@ -2360,14 +2360,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2028-10-15',
         safety: { no: '（云）JZ安许证字〔2017〕003321号', expiry: '2027-07-14', note: '企业资质年审中，平台持续跟进' },
-        fee: { join: '5万元/年', mgmt: '项目回款额 1.5%', deposit: '10 万元', depositTerm: '合同期满无债务纠纷后无息退还', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
+        fee: { join: '5万元/年', mgmt: '项目回款额 1.5%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '全国空缺区域优先开放，省域独家授权',
         staff: [{ k: '一级建造师', v: '4人' }, { k: '二级建造师', v: '8人' }, { k: '中级及以上职称', v: '10人' }, { k: '持证技术工人', v: '26人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签',
         contact: { name: '陈经理', title: '渠道经理', phone: '13888007710', wechat: 'chen_ynjc', addr: '昆明市五华区商务广场A座' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '云路建设 · 公路工程施工总承包二级 · 全国空缺',
       name: '云南云路建设工程有限公司', qualType: '水利/公路', qualLevel: '二级', qualCategory: '公路工程',
@@ -2395,14 +2395,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2029-06-30',
         safety: { no: 'ISO9001 质量管理体系认证', expiry: '长期有效', note: '设计资质企业不适用安全生产许可证，已投保建设工程设计责任险' },
-        fee: { join: '1万元以下/项目', mgmt: '按设计费 5%-8% 计提', deposit: '无（居间模式按项目结算，不收保证金）', depositTerm: '按项目签订居间协议，项目交付后结清', bill: '总公司统一开票', cycle: '按项目节点结算' },
+        fee: { join: '1万元以下/项目', mgmt: '按设计费 5%-8% 计提', bill: '总公司统一开票', cycle: '按项目节点结算' },
         protect: '西北地区同类项目优先推荐给签约合作方',
         staff: [{ k: '一级注册建筑师', v: '3人' }, { k: '注册结构工程师', v: '4人' }, { k: '注册设备/电气工程师', v: '6人' }, { k: '高级及以上职称', v: '15人' }],
         share: '设计业绩与获奖作品可署名共享，用于合作方投标',
         account: '不设分公司账户，按项目签约、总公司统一结算开票',
         term: '按项目签约，长期合作可签框架协议',
         contact: { name: '张经理', title: '设计合作总监', phone: '13908001234', wechat: 'zhangmj_runjin', addr: '西安市雁塔区设计产业园（西北对接点）' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '华设工程设计 · 建筑行业甲级设计 · 寻合作',
       name: '陕西华设工程设计有限公司', qualType: '工程设计', qualLevel: '甲级', qualCategory: '建筑工程',
@@ -2430,14 +2430,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2029-03-15',
         safety: { no: 'ISO9001/ISO14001/ISO45001 三体系认证', expiry: '长期有效', note: '监理企业不适用安全生产许可证' },
-        fee: { join: '1万-5万元/项目', mgmt: '按监理费 10%-15% 计提', deposit: '无（项目合作制，不收保证金）', depositTerm: '按项目签订合作协议，按进度结算', bill: '总公司统一开票', cycle: '按监理进度月结' },
+        fee: { join: '1万-5万元/项目', mgmt: '按监理费 10%-15% 计提', bill: '总公司统一开票', cycle: '按监理进度月结' },
         protect: '华中区域同类项目优先匹配，避免内部撞单',
         staff: [{ k: '国家注册监理工程师', v: '12人' }, { k: '注册造价工程师', v: '6人' }, { k: '高级及以上职称', v: '18人' }, { k: '专业监理员', v: '40人' }],
         share: '监理与造价业绩共享，可用于监理甲级延续与升级',
         account: '不设分公司账户，项目款由总公司统一收取后按约划转',
         term: '按项目签约，可签年度框架',
         contact: { name: '赵有材', title: '华中合作负责人', phone: '13595114451', wechat: 'zhao_gzlw0851', addr: '长沙市岳麓区监理大楼（华中对接点）' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '湘监工程监理 · 市政公用工程监理甲级 · 项目合作',
       name: '湖南湘监工程监理有限公司', qualType: '监理/造价', qualLevel: '甲级', qualCategory: '市政公用工程',
@@ -2465,14 +2465,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2028-08-20',
         safety: { no: '（鄂）JZ安许证字〔2018〕007765号', expiry: '2027-08-19', note: '企业认证审核中，平台持续跟进' },
-        fee: { join: '2万元/年', mgmt: '项目回款额 1%', deposit: '5 万元', depositTerm: '合同期满无债务纠纷后无息退还', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
+        fee: { join: '2万元/年', mgmt: '项目回款额 1%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '全国空缺区域开放，同一区/县仅限1家，资料齐全7天完成授权',
         staff: [{ k: '一级建造师', v: '3人' }, { k: '二级建造师', v: '6人' }, { k: '注册消防工程师', v: '8人' }, { k: '持证技术工人', v: '22人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '1年起签，到期可续',
         contact: { name: '陈经理', title: '渠道经理', phone: '13888007710', wechat: 'chen_ynjc', addr: '武汉市江汉区消防产业园' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '楚专建设 · 消防设施工程专业承包一级 · 全国空缺',
       name: '湖北楚专建筑劳务有限公司', qualType: '专业承包', qualLevel: '一级', qualCategory: '机电安装工程',
@@ -2501,14 +2501,14 @@ window.MOCK = (function () {
         ],
         qualExpiry: '2029-02-28',
         safety: { no: '（川）JZ安许证字〔2012〕002208号', expiry: '2027-12-27' },
-        fee: { join: '4万元/年起', mgmt: '项目回款额 1.2%', deposit: '15 万元', depositTerm: '合同期满无债务纠纷，30个工作日内无息退还', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
+        fee: { join: '4万元/年起', mgmt: '项目回款额 1.2%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '川渝黔滇西南区域，同一区/县仅限1家，享区域独家',
         staff: [{ k: '一级建造师', v: '8人' }, { k: '二级建造师', v: '14人' }, { k: '中级及以上职称', v: '19人' }, { k: '持证技术工人', v: '52人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签，续签免加盟费',
         contact: { name: '张经理', title: '招商总监', phone: '13908001234', wechat: 'zhangmj_runjin', addr: '成都市双流区市政大厦' },
-        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费、保证金与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
+        flow: [{step:1,title:'在线咨询',desc:'提交目标区域、拟投标类型与预算，招商顾问1个工作日内联系'},{step:2,title:'资质匹配审核',desc:'双向核验资金经验与资质等级、有效期、人员配置，平台出具核验报告'},{step:3,title:'合同谈判签订',desc:'商定加盟费、管理费与区域保护，签订分公司加盟合作协议'},{step:4,title:'注册分公司',desc:'协助工商注册、税务登记、独立开户，约7-15个工作日'},{step:5,title:'人员配置授权',desc:'配置注册建造师/职称人员，移交资质复印件、出图章与投标授权书'},{step:6,title:'授权运营',desc:'以总公司名义独立投标签约施工，定期合规检查与技术支持'}]
       },
       title: '天府市政 · 市政公用工程施工总承包一级 · 西南寻分公司',
       name: '四川天府市政工程有限公司', qualType: '市政公用', qualLevel: '一级', qualCategory: '市政公用工程',
@@ -2532,7 +2532,7 @@ window.MOCK = (function () {
     {
       id: 't1', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: true,
       title: '【四川】建筑工程施工总承包一级公司带安许 · 无债务无诉讼 · 急转',
-      maskedName: '四川宏筑建设工程有限公司', creditCode: '91510100MA6XXXXX1X',
+      maskedName: '四川宏筑建设工程有限公司', creditCode: '91510100MA6K8E1X2T',
       fullAddress: '四川省成都市高新区天府大道南段1688号', legalRep: '张建国',
       shareholders: '2名自然人股东（张建国、李茂林）',
       price: '¥286', unit: '万 · 100%股权转让', location: '成都·高新区', city: '成都', distance: '—',
@@ -2540,7 +2540,6 @@ window.MOCK = (function () {
       desc: '成都市高新区建筑工程施工总承包一级企业整体转让，无对外担保、无未结诉讼，含2名一级建造师，急转降价。',
       transferMethod: '100%股权转让', changePeriod: '约35-45个工作日', urgentReason: '股东转行，诚心急售',
       priceDrop: '急降¥34万（10.6%）', originalPrice: '¥320万',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 10, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 5 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
       info: [
         { k: '成立时间', v: '2017年3月（8年）' }, { k: '注册资本', v: '5000万元' },
@@ -2550,7 +2549,7 @@ window.MOCK = (function () {
       revenue: [{ year: '2023', v: 1280 }, { year: '2024', v: 1560 }, { year: '2025', v: 1740 }],
       /* ===== 第5类建企买卖 新增 18 字段 ===== */
       qualExpiry: '2027-12-31',
-      safetyLicense: { no: '（川）JZ安许证字〔2021〕00XXXX', expiry: '2027-03-15' },
+      safetyLicense: { no: '（川）JZ安许证字〔2021〕006417', expiry: '2027-03-15' },
       registeredCapital: '5000万元（实缴 5000 万元）',
       establishmentDate: '2017-03-20（成立 8 年）',
       equityStructure: '张建国 60% · 李茂林 40%，本次转让 100% 股权',
@@ -2584,11 +2583,11 @@ window.MOCK = (function () {
       },
       exam: { price: 999, orig: 1299 },
       qualPack: [
-        { name: '建筑工程施工总承包', level: '一级', expiry: '2027-12-31', certNo: 'D1510XXXX01' },
-        { name: '市政公用工程施工总承包', level: '二级', expiry: '2027-06-30', certNo: 'D2510XXXX02' },
-        { name: '机电工程施工总承包', level: '二级', expiry: '2027-03-31', certNo: 'D2510XXXX03' },
-        { name: '消防设施工程专业承包', level: '一级', expiry: '2026-12-31', certNo: 'D2511XXXX04' },
-        { name: '防水防腐保温工程专业承包', level: '一级', expiry: '2027-09-30', certNo: 'D2511XXXX05' }
+        { name: '建筑工程施工总承包', level: '一级', expiry: '2027-12-31', certNo: 'D151089201' },
+        { name: '市政公用工程施工总承包', level: '二级', expiry: '2027-06-30', certNo: 'D251057202' },
+        { name: '机电工程施工总承包', level: '二级', expiry: '2027-03-31', certNo: 'D251063203' },
+        { name: '消防设施工程专业承包', level: '一级', expiry: '2026-12-31', certNo: 'D251174204' },
+        { name: '防水防腐保温工程专业承包', level: '一级', expiry: '2027-09-30', certNo: 'D251185205' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -2623,7 +2622,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -2636,7 +2635,7 @@ window.MOCK = (function () {
     {
       id: 't2', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: false,
       title: '【重庆】市政公用工程施工总承包二级 · 干净无债 · 含安许',
-      maskedName: '重庆渝城市政工程有限公司', creditCode: '91500100MA5XXXXX2X',
+      maskedName: '重庆渝城市政工程有限公司', creditCode: '91500100MA5Q7W2X3R',
       fullAddress: '重庆市渝北区龙溪大道266号', legalRep: '王德福',
       shareholders: '1名法人股东（渝城控股集团）',
       price: '¥128', unit: '万 · 100%股权转让', location: '重庆·渝北', city: '重庆', distance: '—',
@@ -2644,7 +2643,6 @@ window.MOCK = (function () {
       desc: '重庆渝北区市政公用工程施工总承包二级企业转让，干净无债，含安全生产许可证，变更周期短。',
       transferMethod: '100%股权转让', changePeriod: '约30-40个工作日', urgentReason: '集团业务调整，剥离非核心资产',
       priceDrop: '', originalPrice: '',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 0, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 20 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '在建 1 项 · 已收尾' } },
       info: [
         { k: '成立时间', v: '2018年6月（6年）' }, { k: '注册资本', v: '3000万元' },
@@ -2653,7 +2651,7 @@ window.MOCK = (function () {
       ],
       revenue: [{ year: '2023', v: 680 }, { year: '2024', v: 820 }, { year: '2025', v: 910 }],
       qualExpiry: '2026-12-31',
-      safetyLicense: { no: '（渝）JZ安许证字〔2020〕00XXXX', expiry: '2026-06-30' },
+      safetyLicense: { no: '（渝）JZ安许证字〔2020〕003852', expiry: '2026-06-30' },
       registeredCapital: '3000万元（实缴 3000 万元）',
       establishmentDate: '2018-06-15（成立 6 年）',
       equityStructure: '法人股东 100%（渝城控股集团），本次转让 100% 股权',
@@ -2684,9 +2682,9 @@ window.MOCK = (function () {
       },
       exam: { price: 699, orig: 999 },
       qualPack: [
-        { name: '市政公用工程施工总承包', level: '二级', expiry: '2026-12-31', certNo: 'D2510XXXX11' },
-        { name: '城市及道路照明工程专业承包', level: '三级', expiry: '2027-03-31', certNo: 'D3510XXXX12' },
-        { name: '环保工程专业承包', level: '三级', expiry: '2027-06-30', certNo: 'D3510XXXX13' }
+        { name: '市政公用工程施工总承包', level: '二级', expiry: '2026-12-31', certNo: 'D251036211' },
+        { name: '城市及道路照明工程专业承包', level: '三级', expiry: '2027-03-31', certNo: 'D351047212' },
+        { name: '环保工程专业承包', level: '三级', expiry: '2027-06-30', certNo: 'D351058213' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -2712,7 +2710,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -2725,7 +2723,7 @@ window.MOCK = (function () {
     {
       id: 't3', bizType: '企业买卖', cat: '买卖', sub: '资产转让', verified: true, hot: false,
       title: '【贵州】消防设施工程专业承包一级 · 含建造师 · 资产打包',
-      maskedName: '贵州黔安消防工程有限公司', creditCode: '91520100MA6XXXXX3X',
+      maskedName: '贵州黔安消防工程有限公司', creditCode: '91520100MA6R9T3X4V',
       fullAddress: '贵州省贵阳市观山湖区金阳南路99号', legalRep: '刘怀远',
       shareholders: '2名自然人股东',
       price: '¥86', unit: '万 · 资产打包转让', location: '贵阳·观山湖', city: '贵阳', distance: '—',
@@ -2733,7 +2731,6 @@ window.MOCK = (function () {
       desc: '贵州贵阳消防设施工程专业承包一级企业资产打包转让，含2名一级建造师，手续齐全。',
       transferMethod: '资产打包转让', changePeriod: '约25-35个工作日', urgentReason: '业务转型，出让消防资质资产',
       priceDrop: '', originalPrice: '',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 0, guarantee: 0, pledge: 0, tax: 15, socialSecurity: 15, project: 0 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
       info: [
         { k: '成立时间', v: '2019年2月（5年）' }, { k: '注册资本', v: '1500万元' },
@@ -2742,7 +2739,7 @@ window.MOCK = (function () {
       ],
       revenue: [{ year: '2023', v: 420 }, { year: '2024', v: 510 }, { year: '2025', v: 560 }],
       qualExpiry: '2026-10-31',
-      safetyLicense: { no: '（黔）JZ安许证字〔2021〕00XXXX', expiry: '2026-12-31' },
+      safetyLicense: { no: '（黔）JZ安许证字〔2021〕002196', expiry: '2026-12-31' },
       registeredCapital: '1500万元（实缴 1500 万元）',
       establishmentDate: '2019-02-28（成立 5 年）',
       equityStructure: '2 名自然人股东（刘怀远 70% · 何秀兰 30%），本次转让 100% 股权',
@@ -2773,8 +2770,8 @@ window.MOCK = (function () {
       },
       exam: { price: 499, orig: 699 },
       qualPack: [
-        { name: '消防设施工程专业承包', level: '一级', expiry: '2026-10-31', certNo: 'D2511XXXX21' },
-        { name: '防水防腐保温工程专业承包', level: '二级', expiry: '2027-02-28', certNo: 'D2512XXXX22' }
+        { name: '消防设施工程专业承包', level: '一级', expiry: '2026-10-31', certNo: 'D251129221' },
+        { name: '防水防腐保温工程专业承包', level: '二级', expiry: '2027-02-28', certNo: 'D251230222' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -2800,7 +2797,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -2813,7 +2810,7 @@ window.MOCK = (function () {
     {
       id: 't4', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: true,
       title: '【云南】电力工程施工总承包二级 · 急转 · 含承装修试许可证',
-      maskedName: '云南滇能电力工程有限公司', creditCode: '91530100MA6XXXXX4X',
+      maskedName: '云南滇能电力工程有限公司', creditCode: '91530100MA6S2Y4X5W',
       fullAddress: '云南省昆明市官渡区彩云北路188号', legalRep: '陈志远',
       shareholders: '3名自然人股东',
       price: '¥198', unit: '万 · 100%股权转让', location: '昆明·五华', city: '昆明', distance: '—',
@@ -2821,7 +2818,6 @@ window.MOCK = (function () {
       desc: '云南昆明电力工程施工总承包二级企业急转，含承装（修、试）电力设施许可证三级，手续齐全。',
       transferMethod: '100%股权转让', changePeriod: '约40-50个工作日', urgentReason: '股东移民，急售',
       priceDrop: '急降¥22万（10%）', originalPrice: '¥220万',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 15, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 25 }, counts: { litigation: '未结 0 件 · 已结 1 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '在建 1 项' } },
       info: [
         { k: '成立时间', v: '2016年8月（8年）' }, { k: '注册资本', v: '4000万元' },
@@ -2830,7 +2826,7 @@ window.MOCK = (function () {
       ],
       revenue: [{ year: '2023', v: 960 }, { year: '2024', v: 1180 }, { year: '2025', v: 1360 }],
       qualExpiry: '2027-09-30',
-      safetyLicense: { no: '（云）JZ安许证字〔2020〕00XXXX', expiry: '2026-09-30' },
+      safetyLicense: { no: '（云）JZ安许证字〔2020〕005743', expiry: '2026-09-30' },
       registeredCapital: '4000万元（实缴 4000 万元）',
       establishmentDate: '2016-08-10（成立 8 年）',
       equityStructure: '3 名自然人股东（陈志远 50% · 罗志明 30% · 杨丽华 20%），本次转让 100% 股权',
@@ -2863,10 +2859,10 @@ window.MOCK = (function () {
       },
       exam: { price: 799, orig: 1099 },
       qualPack: [
-        { name: '电力工程施工总承包', level: '二级', expiry: '2027-09-30', certNo: 'D2510XXXX31' },
-        { name: '机电工程施工总承包', level: '三级', expiry: '2027-04-30', certNo: 'D3510XXXX32' },
-        { name: '输变电工程专业承包', level: '三级', expiry: '2027-07-31', certNo: 'D3510XXXX33' },
-        { name: '承装（修、试）电力设施许可证', level: '三级', expiry: '2028-03-31', certNo: '6-6-XXXXX-2023' }
+        { name: '电力工程施工总承包', level: '二级', expiry: '2027-09-30', certNo: 'D251041231' },
+        { name: '机电工程施工总承包', level: '三级', expiry: '2027-04-30', certNo: 'D351052232' },
+        { name: '输变电工程专业承包', level: '三级', expiry: '2027-07-31', certNo: 'D351063233' },
+        { name: '承装（修、试）电力设施许可证', level: '三级', expiry: '2028-03-31', certNo: '6-6-41028-2023' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -2893,7 +2889,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -2906,7 +2902,7 @@ window.MOCK = (function () {
     {
       id: 't5', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: false,
       title: '【陕西】机电工程施工总承包三级 · 干净无债 · 变更快',
-      maskedName: '陕西秦安机电安装工程有限公司', creditCode: '91610100MA6XXXXX5X',
+      maskedName: '陕西秦安机电安装工程有限公司', creditCode: '91610100MA6T5H5X6Y',
       fullAddress: '陕西省西安市经开区未央路138号', legalRep: '赵宝山',
       shareholders: '1名自然人股东',
       price: '¥56', unit: '万 · 100%股权转让', location: '西安·雁塔', city: '西安', distance: '—',
@@ -2914,7 +2910,6 @@ window.MOCK = (function () {
       desc: '陕西西安机电工程施工总承包三级企业转让，干净无债，单股东变更快，适合快速入主。',
       transferMethod: '100%股权转让', changePeriod: '约20-30个工作日', urgentReason: '股东退休，出让公司',
       priceDrop: '', originalPrice: '',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 0, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 0 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
       info: [
         { k: '成立时间', v: '2020年4月（4年）' }, { k: '注册资本', v: '1000万元' },
@@ -2923,7 +2918,7 @@ window.MOCK = (function () {
       ],
       revenue: [{ year: '2023', v: 280 }, { year: '2024', v: 350 }, { year: '2025', v: 400 }],
       qualExpiry: '2027-01-31',
-      safetyLicense: { no: '（陕）JZ安许证字〔2021〕00XXXX', expiry: '2027-02-28' },
+      safetyLicense: { no: '（陕）JZ安许证字〔2021〕001028', expiry: '2027-02-28' },
       registeredCapital: '1000万元（实缴 1000 万元）',
       establishmentDate: '2020-04-22（成立 4 年）',
       equityStructure: '1 名自然人股东（赵宝山 100%），本次转让 100% 股权',
@@ -2954,8 +2949,8 @@ window.MOCK = (function () {
       },
       exam: { price: 399, orig: 599 },
       qualPack: [
-        { name: '机电工程施工总承包', level: '三级', expiry: '2027-01-31', certNo: 'D3510XXXX41' },
-        { name: '建筑装修装饰工程专业承包', level: '二级', expiry: '2027-05-31', certNo: 'D2512XXXX42' }
+        { name: '机电工程施工总承包', level: '三级', expiry: '2027-01-31', certNo: 'D351074241' },
+        { name: '建筑装修装饰工程专业承包', level: '二级', expiry: '2027-05-31', certNo: 'D251285242' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -2981,7 +2976,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -2994,7 +2989,7 @@ window.MOCK = (function () {
     {
       id: 't6', bizType: '企业买卖', cat: '买卖', sub: '资产转让', verified: true, hot: false,
       title: '【四川】建筑装修装饰专业承包一级 · 含设计资质 · 资产打包',
-      maskedName: '成都锦华装饰设计工程有限公司', creditCode: '91510100MA6XXXXX6X',
+      maskedName: '成都锦华装饰设计工程有限公司', creditCode: '91510100MA6U8J6X7A',
       fullAddress: '四川省成都市高新区天府大道南段1688号', legalRep: '孙慧敏',
       shareholders: '2名自然人股东',
       price: '¥128', unit: '万 · 资产打包转让', location: '成都·锦江', city: '成都', distance: '—',
@@ -3002,7 +2997,6 @@ window.MOCK = (function () {
       desc: '成都锦江建筑装修装饰专业承包一级企业资产打包转让，含建筑装饰工程设计专项乙级，含办公设备。',
       transferMethod: '资产打包转让', changePeriod: '约25-35个工作日', urgentReason: '业务调整，剥离装饰板块',
       priceDrop: '', originalPrice: '',
-      deposit: 5000,
       riskRadar: { level: '低', scores: { litigation: 0, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 0 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
       info: [
         { k: '成立时间', v: '2018年11月（6年）' }, { k: '注册资本', v: '2000万元' },
@@ -3011,7 +3005,7 @@ window.MOCK = (function () {
       ],
       revenue: [{ year: '2023', v: 780 }, { year: '2024', v: 920 }, { year: '2025', v: 1050 }],
       qualExpiry: '2027-08-31',
-      safetyLicense: { no: '（川）JZ安许证字〔2022〕00XXXX', expiry: '2027-05-31' },
+      safetyLicense: { no: '（川）JZ安许证字〔2022〕007365', expiry: '2027-05-31' },
       registeredCapital: '2000万元（实缴 2000 万元）',
       establishmentDate: '2018-11-05（成立 6 年）',
       equityStructure: '2 名自然人股东（孙慧敏 55% · 周国强 45%），本次转让 100% 股权',
@@ -3042,9 +3036,9 @@ window.MOCK = (function () {
       },
       exam: { price: 599, orig: 799 },
       qualPack: [
-        { name: '建筑装修装饰工程专业承包', level: '一级', expiry: '2027-08-31', certNo: 'D2511XXXX51' },
-        { name: '建筑装饰工程设计专项', level: '乙级', expiry: '2027-04-30', certNo: 'A2510XXXX52' },
-        { name: '电子与智能化工程专业承包', level: '二级', expiry: '2027-11-30', certNo: 'D2512XXXX53' }
+        { name: '建筑装修装饰工程专业承包', level: '一级', expiry: '2027-08-31', certNo: 'D251196251' },
+        { name: '建筑装饰工程设计专项', level: '乙级', expiry: '2027-04-30', certNo: 'A251027252' },
+        { name: '电子与智能化工程专业承包', level: '二级', expiry: '2027-11-30', certNo: 'D251238253' }
       ],
       dueDiligence: {
         business: { status: '正常', items: [
@@ -3070,7 +3064,7 @@ window.MOCK = (function () {
       },
       transferProcess: [
         { step: 1, title: '意向确认', desc: '购买方明确需求，平台初步匹配转让方' },
-        { step: 2, title: '支付保证金', desc: '支付¥5,000保证金，解锁转让方联系方式' },
+        { step: 2, title: '解锁详情', desc: '积分解锁转让方联系方式与尽调资料' },
         { step: 3, title: '查看背调', desc: '获取转让方提供的脱敏尽调报告及PDF文件' },
         { step: 4, title: '实地尽调', desc: '双方面谈，实地核验公司情况，线上流程结束' }
       ],
@@ -3519,18 +3513,18 @@ window.MOCK = (function () {
       title: '招投标标书编制/投标代办 电子标 CA 一条龙',
       budget: '¥0.2', unit: '万元/标 · 按项目', location: '成都·高新区', city: '成都', distance: '—',
       tags: ['标书编制', '投标代办', '电子标', 'CA 办理'], time: ago(19), views: 236, match: 92, companyId: 'c-bszx',
-      desc: '提供投标文件编制（技术标/商务标）、投标资料整理、电子标上传与 CA 证书办理、投标保证金代办等全流程服务，覆盖房建、市政、公路等常见招标项目。',
-      serveType: '标书编制 / 投标代办 / 电子标与 CA / 保证金代办',
+      desc: '提供投标文件编制（技术标/商务标）、投标资料整理、电子标上传与 CA 证书办理、投标担保（保函）代办等全流程服务，覆盖房建、市政、公路等常见招标项目。',
+      serveType: '标书编制 / 投标代办 / 电子标与 CA / 投标担保代办',
       targetQualLevel: '不限——按招标文件要求整理投标资格资料',
       targetQualMajor: '房建 / 市政 / 公路 / 机电安装等公开招标项目',
-      priceInclude: '含标书编制、排版封装、电子标上传指导；保证金代办手续费另计',
+      priceInclude: '含标书编制、排版封装、电子标上传指导；投标担保代办手续费另计',
       paymentTerms: '分 2 期：签约 50% · 递交前 50%（按标段计价）',
       handleCycle: '常规标书 3–7 天；加急标 24–48 小时（视项目复杂度）',
       personnelReq: '配备注册造价师与专职标书编制人员，多人复核后再递交',
       policyBasis: '依据《招标投标法》及各地电子招投标管理办法规范编制与递交',
       refundPolicy: '未按约定时限递交标书的，退还已收编制费用；已递交后不因废标退费',
       overdueClause: '承诺递交时限每逾期 1 天减免当日服务费，上限 5 天',
-      govFeeNote: '不含招标文件工本费与投标保证金（由企业直接缴纳，平台/机构不代收）',
+      govFeeNote: '不含招标文件工本费与投标担保费用（由企业直接缴纳，平台/机构不代收）',
       invoiceType: '增值税专用发票（6% 现代服务），对公结算',
       successRate: 92,
       rating: 4.8,
@@ -3542,13 +3536,13 @@ window.MOCK = (function () {
           { k: '电子标/CA 代办', v: '¥500–1500/项', note: '含平台注册指导' },
           { k: '全套投标托管', v: '按项目报价', note: '编制+递交+答疑一条龙' }
         ],
-        govFee: '标书工本费与保证金由企业直缴',
+        govFee: '标书工本费与投标担保费用由企业直缴',
         payStages: [
           { stage: '签约', pct: '50%', when: '需求确认、编制方案确定后' },
           { stage: '递交', pct: '50%', when: '标书递交前完成支付' }
         ],
         include: ['标书编制与排版', '电子标上传指导', '废标项自查清单', '递交前复核'],
-        exclude: ['招标文件工本费', '投标保证金']
+        exclude: ['招标文件工本费', '投标担保费用']
       },
       cases: [
         { caseCompany: '成都某市政项目', caseQual: '施工总承包招标', caseLevel: '市政 · 资格+商务标', caseCycle: '5 天完成', caseResult: '一次通过资格评审，未出现废标项', caseDate: '2026-02', verifyUrl: '可提供递交回执（脱敏）' },
@@ -4834,7 +4828,7 @@ window.MOCK = (function () {
       currentStatus: '离职 · 随时到岗', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '历任施工员、技术负责人、项目经理，熟悉现场进度、质量、成本与安全全过程管理，沟通协调能力强，能带团队。',
       certVerified: '核验时间 2026-08-28 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: true, views: 486, match: 94, certNo: '川151****2867', verifyDate: 2026-08-28,
+      urgent: true, views: 486, match: 94, certNo: '川151****2867', verifyDate: '2026-08-28',
       desc: '注册一级建造师（建筑工程），10年建筑行业从业经验，历任施工员、技术负责人、项目经理，主导完成多个大型房建项目，具备丰富的现场管理与成本控制经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -4890,7 +4884,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 考虑机会', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '历任施工员、技术负责人、项目经理，熟悉现场进度、质量、成本与安全全过程管理，沟通协调能力强，能带团队。',
       certVerified: '核验时间 2026-08-15 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 234, match: 86, certNo: '粤244****1234', verifyDate: 2026-08-15,
+      urgent: false, views: 234, match: 86, certNo: '粤244****1234', verifyDate: '2026-08-15',
       desc: '二级建造师（市政公用），5年市政工程施工经验，参与多个市政道路与管网项目，熟悉现场施工管理与质量验收，初始注册可配合转入。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -4946,7 +4940,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 月内可办理离职', resumeActive: '30天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '熟练广联达、斯维尔计价，精通清单编制、预结算与成本管控，做事严谨、数据敏感，能独立完成项目造价成果。',
       certVerified: '核验时间 2026-07-20 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 198, match: 88, certNo: '建[造]110****5678', verifyDate: 2026-07-20,
+      urgent: false, views: 198, match: 88, certNo: '建[造]110****5678', verifyDate: '2026-07-20',
       desc: '一级造价工程师（土建），8年工程造价与成本管控经验，熟悉房建与市政项目预结算、招投标、成本分析，有甲级造价咨询公司工作经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5002,7 +4996,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 考虑机会', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '持注册监理证，熟悉监理规范与现场旁站、验收流程，资料规范、责任心强，能独立主持项目监理工作。',
       certVerified: '核验时间 2026-06-10 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 176, match: 85, certNo: '建[监]143****9012', verifyDate: 2026-06-10,
+      urgent: false, views: 176, match: 85, certNo: '建[监]143****9012', verifyDate: '2026-06-10',
       desc: '注册监理工程师（市政+房建双专业），12年工程监理经验，历任监理员、专业监理工程师、总监代表、项目总监，具备丰富的市政与房建项目全过程监理管理经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5058,7 +5052,7 @@ window.MOCK = (function () {
       currentStatus: '离职 · 随时到岗', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '注安持证，精通安全体系、隐患排查与应急管理，熟悉住建安全标准，能建立并落地项目安全管理制度。',
       certVerified: '核验时间 2026-08-05 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: true, views: 268, match: 82, certNo: '川安注****7890', verifyDate: 2026-08-05,
+      urgent: true, views: 268, match: 82, certNo: '川安注****7890', verifyDate: '2026-08-05',
       desc: '注册安全工程师（建筑施工安全），6年建筑施工安全管理经验，熟悉安全方案编制、现场安全监督、安全教育培训、应急管理，有公路与房建项目驻场经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5114,7 +5108,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 月内可办理离职', resumeActive: '30天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '持一级注册消防工程师，熟悉消防规范、设施检测与验收流程，能独立完成消防技术文件与现场问题处置。',
       certVerified: '核验时间 2026-07-15 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 156, match: 80, certNo: '鄂消注****3456', verifyDate: 2026-07-15,
+      urgent: false, views: 156, match: 80, certNo: '鄂消注****3456', verifyDate: '2026-07-15',
       desc: '一级注册消防工程师，7年消防工程设计与施工管理经验，熟悉消防设计规范、消防设施检测与验收、消防安全评估，有大型商业综合体消防项目经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5171,7 +5165,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 考虑机会', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '一级注册建筑师，主创过多项公建与住宅项目，方案能力强、熟悉报建流程与各专业协同，能把控设计落地。',
       certVerified: '核验时间 2026-06-15 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 198, match: 87, certNo: '川注建****5678', verifyDate: 2026-06-15,
+      urgent: false, views: 198, match: 87, certNo: '川注建****5678', verifyDate: '2026-06-15',
       desc: '一级注册建筑师，14年建筑设计经验，历任建筑师、专业负责人、方案主创，主导完成多个大型公建与住宅项目方案设计，具备丰富的方案创作与投标经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5228,7 +5222,7 @@ window.MOCK = (function () {
       currentStatus: '离职 · 随时到岗', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '注册电气（供配电），熟悉强弱电设计与现场机电安装，能独立完成电气系统图纸与技术交底。',
       certVerified: '核验时间 2026-07-10 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: true, views: 245, match: 82, certNo: '川注电****3456', verifyDate: 2026-07-10,
+      urgent: true, views: 245, match: 82, certNo: '川注电****3456', verifyDate: '2026-07-10',
       desc: '注册电气工程师（供配电），7年机电安装与电气设计经验，熟悉供配电系统设计、施工现场电气技术管理与调试，有大型产业园机电项目经验，初始注册可配合转入。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5284,7 +5278,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 月内可办理离职', resumeActive: '30天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '注册公用设备（暖通），精通暖通系统设计与负荷计算，熟悉 BIM 机电协同，现场问题解决能力强。',
       certVerified: '核验时间 2026-05-20 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 167, match: 80, certNo: '渝注暖****7890', verifyDate: 2026-05-20,
+      urgent: false, views: 167, match: 80, certNo: '渝注暖****7890', verifyDate: '2026-05-20',
       desc: '注册公用设备工程师（暖通空调），9年暖通设计与施工管理经验，熟悉暖通空调系统设计、洁净空调与防排烟系统，有大型商业综合体与医院项目经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5341,7 +5335,7 @@ window.MOCK = (function () {
       currentStatus: '离职 · 随时到岗', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '注册岩土，主持过多项勘察与基坑支护设计，熟悉地勘报告与地基处理，能解决复杂地质技术问题。',
       certVerified: '核验时间 2026-04-18 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: true, views: 212, match: 84, certNo: '黔注岩****1234', verifyDate: 2026-04-18,
+      urgent: true, views: 212, match: 84, certNo: '黔注岩****1234', verifyDate: '2026-04-18',
       desc: '注册土木工程师（岩土），13年工程勘察与岩土工程经验，熟悉岩土工程勘察、深基坑支护设计、边坡治理与地基处理，有多个大型深基坑与地质灾害治理项目经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5397,7 +5391,7 @@ window.MOCK = (function () {
       currentStatus: '在职 · 考虑机会', resumeActive: '7天内活跃', languageSkill: '普通话流利；能熟练阅读行业规范与施工/设计图纸',
       selfEvaluation: '注册城乡规划师，熟悉国土空间规划、控规与城市设计编制，熟练 CAD/GIS，方案逻辑性与汇报能力强。',
       certVerified: '核验时间 2026-08-01 · 四库一平台证书编号比对一致，注册状态正常',
-      urgent: false, views: 128, match: 76, certNo: '川注规****9012', verifyDate: 2026-08-01,
+      urgent: false, views: 128, match: 76, certNo: '川注规****9012', verifyDate: '2026-08-01',
       desc: '注册城乡规划师，6年城乡规划编制经验，熟悉国土空间规划、控制性详细规划、城市设计与村庄规划编制，有规划院工作经验，未注册可初始注册。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
@@ -5679,8 +5673,8 @@ window.MOCK = (function () {
         cat: '资质招商', title: '个人带项目 寻求建筑工程总包一级公司 单项目合作 川内',
         subCate: '项目合作意向', sub: '单项目合作', location: '成都市·武侯区', city: '成都',
         price: '', budget: '面议', unit: '',
-        desc: '手上有房建标段意向，寻求施工总承包一级或市政一级总公司谈单项目合作，可接受合理管理费与保证金，希望流程透明、对公走账。',
-        detail: '手上有房建标段意向，寻求施工总承包一级或市政一级总公司谈单项目合作，可接受合理管理费与保证金，希望流程透明、对公走账。',
+        desc: '手上有房建标段意向，寻求施工总承包一级或市政一级总公司谈单项目合作，可接受合理管理费与履约担保，希望流程透明、对公走账。',
+        detail: '手上有房建标段意向，寻求施工总承包一级或市政一级总公司谈单项目合作，可接受合理管理费与履约担保，希望流程透明、对公走账。',
         tags: ['单项目合作', '找项目合作', '川内'],
         contact: { name: '蒋先生', phone: '135****3321', wechat: 'jiangxz99' },
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, match: 89, views: 97,
@@ -5711,7 +5705,7 @@ window.MOCK = (function () {
         },
         files: []
       },
-      /* 6) trade-demand 收购意向 #1（保证金锁说明见详情） */
+      /* 6) trade-demand 收购意向 #1（解锁说明见详情） */
       {
         id: 'B-TAd-01', typeKey: 'trade-demand', bizKey: 'trade', role: 'demand', detailLevel: 'brief',
         cat: '建企买卖', title: '意向收购 川内水利水电三级带安许建企 干净无诉讼 可控股',
@@ -5773,16 +5767,16 @@ window.MOCK = (function () {
           subCate 用分类 label，供需列表服务子 tab 与详情页子类行可直接命中） */
       {
         id: 'B-AGd-03', typeKey: 'agency-demand', bizKey: 'agency', role: 'demand', detailLevel: 'brief',
-        cat: '服务商', title: '成都房建项目 需履约保函 银行直开免保证金 3个工作日内出函',
+        cat: '服务商', title: '成都房建项目 需履约保函 银行直开免现金质押 3个工作日内出函',
         serviceCat: 'guarantee', sub: '履约保函', subCate: '工程担保', location: '成都市·高新区', city: '成都',
         price: '', budget: '面议', unit: '',
-        desc: '房建总包项目需开具履约保函，要求银行直开、免保证金或低保证金，3 个工作日内出函，希望找担保机构按市场费率报价。',
-        detail: '房建总包项目需开具履约保函，要求银行直开、免保证金或低保证金，3 个工作日内出函，希望找担保机构按市场费率报价。',
-        tags: ['工程担保', '履约保函', '免保证金'],
+        desc: '房建总包项目需开具履约保函，要求银行直开、免现金质押或低质押率，3 个工作日内出函，希望找担保机构按市场费率报价。',
+        detail: '房建总包项目需开具履约保函，要求银行直开、免现金质押或低质押率，3 个工作日内出函，希望找担保机构按市场费率报价。',
+        tags: ['工程担保', '履约保函', '免现金质押'],
         contact: { name: '刘经理', phone: '138****2187', wechat: 'liubh88' },
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, match: 86, views: 31,
         aiAnalysis: {
-          text: '成都房建项目 需履约保函 银行直开免保证金 3个工作日内出函',
+          text: '成都房建项目 需履约保函 银行直开免现金质押 3个工作日内出函',
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '工程担保' }, { k: '需求', v: '履约保函' }],
           summary: '系统判定为「我要找服务-需求·工程担保」意向，已匹配入驻担保服务方，解锁后可查看服务菜单与报价。',
           matchCount: 2
@@ -6004,32 +5998,271 @@ window.MOCK = (function () {
     });
   })();
 
+  /* ---- 首页封面（5:1 宽幅实拍图）：按记录 id / 品类 / 标题关键词映射，仅补 coverUrl，不改写原字段。
+     真实发布由编辑器写入 coverUrl（pages/publish/editor.html）；此处为演示数据的封面兜底。 ---- */
+  (function attachHomeCovers() {
+    var BASE = 'assets/covers/';
+    var idx = 0;
+    function pick(r, i) {
+      var id = String(r.id || '');
+      var t = [r.title, r.name, r.cat, r.sub, r.subCate, r.prodName, r.mode].filter(Boolean).join(' ');
+      var tk = String(r.typeKey || '');
+      var biz = String(r.bizType || r.bizKey || '');
+      var cat = String(r.cat || '');
+      var hit = tk + ' ' + biz + ' ' + cat + ' ' + t;
+      if (id === 'f1') return 'cover-material-concrete.jpg';
+      if (id === 'f2') return 'cover-labor-scaffold.jpg';
+      /* 旧存量记录没有 typeKey，按 bizType/cat/标题语义兜底分类 */
+      if (/持证人才|人才求职/.test(biz) || cat === '人才') {
+        return ['cover-talent-portrait.jpg', 'cover-talent-female.jpg', 'cover-talent-bim.jpg'][i % 3];
+      }
+      if (/资质人员|招聘|急聘|诚聘|聘用/.test(biz + ' ' + t) && !/收购|转让|求购/.test(t)) {
+        return ['cover-personnel-site.jpg', 'cover-personnel-interview.jpg', 'cover-labor-scaffold.jpg', 'cover-personnel-site.jpg'][i % 4];
+      }
+      if (/运输|物流|货运/.test(biz + ' ' + cat)) {
+        if (/仓储|仓库|月台/.test(t)) return 'cover-transport-warehouse.jpg';
+        return ['cover-transport-fleet.jpg', 'cover-transport-warehouse.jpg'][i % 2];
+      }
+      if (/材料/.test(biz + ' ' + cat) || /^material/.test(tk)) {
+        if (/混凝土|商砼|砼/.test(t)) return 'cover-material-concrete.jpg';
+        if (/钢筋|钢材|型钢|螺纹/.test(t)) return 'cover-material-steel.jpg';
+        if (/砂|石|骨料|碎石/.test(t)) return 'cover-material-aggregate.jpg';
+        return ['cover-material-concrete.jpg', 'cover-material-steel.jpg', 'cover-material-aggregate.jpg'][i % 3];
+      }
+      if (/设备|机械/.test(biz + ' ' + cat) || /^equipment/.test(tk)) {
+        if (/塔吊|起重机|吊装/.test(t)) return 'cover-equipment-crane.jpg';
+        if (/挖|土方|铲/.test(t)) return 'cover-equipment-excavator.jpg';
+        return ['cover-equipment-crane.jpg', 'cover-equipment-excavator.jpg'][i % 2];
+      }
+      if (/劳务|班组|用工/.test(biz + ' ' + cat) || /^labor/.test(tk)) {
+        if (/防水/.test(t)) return 'cover-labor-waterproof.jpg';
+        if (/脚手架|架子|高空/.test(t)) return 'cover-labor-scaffold.jpg';
+        return ['cover-labor-scaffold.jpg', 'cover-labor-waterproof.jpg'][i % 2];
+      }
+      if (/服务商|企业服务|服务代办/.test(biz + ' ' + cat) || /^agency/.test(tk)) {
+        if (/担保|保函/.test(t)) return 'cover-trade-office.jpg';
+        if (/检测|检验|鉴定|试验/.test(t)) return 'cover-agency-test.jpg';
+        if (/资质|安许|许可证|代办|分立|重组|升级/.test(t)) return 'cover-franchise-cert.jpg';
+        if (/标书|投标|电子标|开标/.test(t)) return 'cover-trade-office.jpg';
+        if (/劳务|派遣|班组|用工/.test(t)) return 'cover-labor-scaffold.jpg';
+        if (/造价|咨询|结算|审核|全过程/.test(t)) return 'cover-agency-consult.jpg';
+        return ['cover-agency-consult.jpg', 'cover-agency-test.jpg'][i % 2];
+      }
+      if (/招商|加盟/.test(biz + ' ' + cat) || /^franchise/.test(tk)) {
+        if (r.role === 'demand' || r.type === 'demand') return ['cover-franchise-park.jpg', 'cover-franchise-cert.jpg'][i % 2];
+        return ['cover-franchise-cert.jpg', 'cover-franchise-park.jpg', 'cover-trade-office.jpg'][i % 3];
+      }
+      if (/转让|买卖|收购/.test(biz + ' ' + cat) || /^trade/.test(tk)) {
+        return ['cover-trade-office.jpg', 'cover-franchise-cert.jpg'][i % 2];
+      }
+      return 'cover-trade-office.jpg';
+    }
+    catalog.forEach(function (r) {
+      if (!r || typeof r !== 'object') return;
+      if (r.coverUrl) { idx++; return; }
+      r.coverUrl = BASE + pick(r, idx);
+      r.coverPos = 42 + (idx % 4) * 4;
+      idx++;
+    });
+  })();
+
   /* ---- v3.1：表单预填模拟数据（实名认证/企业认证/个人入驻/企业入驻/合伙人） ---- */
   const mockFormData = {
-    realname: { name: '陈建国', idNo: '510104199003151237', mobile: '13800138000', gender: '男', birth: '1990-03-15', address: '四川省成都市武侯区天府大道北段1700号' },
-    enterprise: { co: '广州唐云科技有限公司', code: '91440101MA5D8K2X3B', legal: '陈建国', shortName: '唐云科技', nameBasis: '品牌简称', founded: '2018', capital: '500万', staffSize: '50-100人', desc: '专注建筑行业数字化供应链服务...' },
+    realname: { name: '陈建国', idNo: '510107199003151232', mobile: '13800001234', gender: '男', birth: '1990-03-15', address: '四川省成都市武侯区天府大道北段1700号蜀建大厦15楼' },
+    enterprise: { co: '四川省蜀建第九建筑工程有限公司', code: '91510107MA6C9LKD1X', legal: '陈建国', shortName: '蜀建九建', nameBasis: 'tradeName', founded: '2008', capital: '5000万', staffSize: '101-500人', desc: '集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级资质。' },
     personalEntry: {
-      qualifications: [{ name: '一级注册建造师', no: '川151201800001', year: '2018' }],
+      qualifications: [{ name: '一级建造师（建筑工程）', no: '川151201801237', year: '2018' }, { name: '注册安全工程师', no: '202002100145', year: '2020' }],
       profile: {
-        basic: { gender: '男', birth: '1990-03-15', location: '四川成都', jobStatus: '在职', mobile: '13800138000' },
-        education: [{ school: '四川大学', major: '土木工程', degree: '本科', start: '2008', end: '2012' }],
-        work: [{ company: '中建三局', position: '项目经理', start: '2015', end: '至今', desc: '负责大型建筑项目管理...' }],
-        project: [{ name: '成都天府国际机场T2航站楼', role: '项目经理', start: '2019', end: '2021', desc: '建筑面积30万平米...' }],
-        skills: ['AutoCAD', 'Revit', '项目管理', 'BIM'],
-        jobIntent: { position: '项目经理', salary: '25000-35000', location: '成都', workType: '全职' },
-        intro: '10年建筑行业经验，一级注册建造师...',
-        resumeFile: 'resume.pdf'
+        basic: { gender: '女', birth: '1990-06-12', location: '四川省成都市高新区', jobStatus: '在职-考虑机会', mobile: '13900005678' },
+        education: [{ school: '四川大学', major: '土木工程', degree: '本科', start: '2008', end: '2012' }, { school: '西南交通大学', major: '建筑与土木工程', degree: '硕士', start: '2012', end: '2015' }],
+        work: [{ company: '四川省蜀建第九建筑工程有限公司', position: '项目技术负责人', start: '2015', end: '2022', desc: '负责房建项目现场技术管理，参与3个总承包项目的施工组织设计编制与现场协调。' }, { company: '成都锦澜置业有限公司', position: '工程主管', start: '2022', end: '至今', desc: '统筹总包、监理、分包单位，管控进度、质量、安全。' }],
+        project: [{ name: '成都天府新区锦澜国际社区项目', role: '现场技术负责人', start: '2017', end: '2020', desc: '26万㎡住宅社区项目，负责主体结构施工技术管理。' }],
+        skills: ['一级建造师', '注册安全工程师', 'BIM建模', '项目管理', '施工组织设计'],
+        jobIntent: { position: '工程项目经理', salary: '25000-35000', location: '成都', workType: '全职' },
+        intro: '10年建筑行业从业经验，拥有一级建造师（建筑工程）与注册安全工程师双证，熟悉房建项目全流程管理。',
+        resumeFile: '张敏-个人简历.pdf'
       }
     },
     enterpriseEntry: {
-      qualifications: [{ name: '建筑工程施工总承包', level: '一级' }],
-      intro: { founded: '2018', capital: '5000万', staffSize: '200-500人', desc: '大型建筑施工企业...' },
-      cases: [{ name: '成都地铁18号线', year: '2020', desc: '轨道交通工程...' }],
-      address: { province: '四川', city: '成都', district: '高新区', detail: '天府大道北段1700号' },
-      website: 'www.tangyun.com'
+      qualifications: [{ name: '建筑工程施工总承包', level: '贰级' }, { name: '市政公用工程施工总承包', level: '叁级' }],
+      intro: { founded: '2008', capital: '5000万', staffSize: '101-500人', desc: '集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。' },
+      cases: [{ name: '成都天府新区锦澜商业中心项目', year: '2023', desc: '总建筑面积约18万平方米，含两栋甲级写字楼与商业裙楼。' }],
+      address: { province: '四川省', city: '成都市', district: '武侯区', detail: '天府大道北段1700号蜀建大厦15楼' },
+      website: 'https://www.shujian9.example.com'
     },
     partner: { channel: ['微信朋友圈', '行业社群'], intent: '建筑材料推广', intro: '5年建筑行业人脉资源...', experience: '曾成功推广多个建材品牌' }
   };
+
+  /* ---- 图文内容种子：按真实业务卖点重写为「商详 / 公众号」式连续叙事。
+     每组一屏内完成「场景图 + 细节图 + 可核对说明」，避免直接复述字段表；
+     图片优先使用按业务生成的实拍种子，旧通用图仅作为交付/资料补充。 ---- */
+  var SEED_CB = {
+    '1003': [
+      { title: '20000吨盘扣现货，规格统一', body: '自有盘扣式脚手架仓库常备 20,000 吨，48×3.0 系列、Q355B 材质，立杆、横杆与配件按规格分区码放。\n承接主体、模板支撑与临边防护等场景，批量进场前可先看货、抽检。', images: [
+        { url: '../../assets/seed/detail/equip-scaffold.jpg', name: '盘扣脚手架仓库' },
+        { url: '../../assets/seed/site.jpg', name: '项目现场应用' }
+      ] },
+      { title: '30天起租，进退场有人管', body: '最短租期 30 天，租金按 ¥0.32/吨/天计价，量大可面议；含运输与搭设技术指导。\n进场由出租方送场，退场由承租方承担，现场技术员可跟班指导首层搭设。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '租赁资料与合同' }
+      ] }
+    ],
+    '1004': [
+      { title: '150人成建制班组，工种配齐', body: '钢筋工 42 人、木工 60 人、混凝土工 48 人，共 150 人，可按工序组合进场。\n全员实名制，班组长驻场，工序交接与自检记录同步留档。', images: [
+        { url: '../../assets/seed/detail/labor-rebar.jpg', name: '钢筋绑扎作业面' },
+        { url: '../../assets/seed/site.jpg', name: '项目现场' }
+      ] },
+      { title: '3天集结，按月结算', body: '接到进场计划后 3 日内集结，按 ¥420/人/天计价，包工可面议。\n工资按月结算，可垫资一个月，进退场与安全交底由班组长统一对接。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '实名制与结算资料' }
+      ] }
+    ],
+    '1006': [
+      { title: 'A级防火保温板，板芯与切口看得见', body: '珍珠岩板芯呈均匀米白色，切口平整，尺寸 300×600mm，厚度 30–100mm 可按节点做法定制。\n用于外墙保温、屋面找坡与防火隔离带，板面不易吸潮，施工裁切干净。', images: [
+        { url: '../../assets/seed/detail/mat-insulation.jpg', name: '保温板成品码垛' },
+        { url: '../../assets/seed/warehouse.jpg', name: '厂内成品仓库' }
+      ] },
+      { title: '8000㎡日产能，装车即发', body: '厂内常备成品与原料，日产能约 8,000㎡；成都及西南次日达，全国物流发货。\n随车带质保书与检测报告，支持 13% 专票，长期客户可月结。', images: [
+        { url: '../../assets/seed/detail/mat-loading.jpg', name: '保温板装车发运' }
+      ] }
+    ],
+    '1008': [
+      { title: '30台自营设备，台班随叫随到', body: '自有三一 SY215 挖掘机、徐工 50 装载机等 30 台，车况与工时统一建档。\n按台班或包月出租，随机配持证操作手，燃油由承租方承担，可代办加注。', images: [
+        { url: '../../assets/seed/detail/equip-excavator.jpg', name: '挖掘机与装载机作业' },
+        { url: '../../assets/seed/site.jpg', name: '土方施工现场' }
+      ] },
+      { title: '30km内免进出场费，按周结算', body: '成都及周边 30km 内免进出场费，台班签单、按周结算，包月价格面议。\n进场前确认开挖面与行走路线，设备故障按合同响应换机。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '台班签单与设备档案' }
+      ] }
+    ],
+    '1009': [
+      { title: '2000吨罐仓常备，散装水泥当日达', body: '自有罐仓常备 2,000 吨，P.O42.5 散装水泥与商品砂浆按项目计划排产。\n罐车直达工地，成都主城区及周边当日送达，减少现场二次倒运。', images: [
+        { url: '../../assets/seed/detail/transport-fleet.jpg', name: '罐车装料发运' },
+        { url: '../../assets/seed/site.jpg', name: '项目浇筑现场' }
+      ] },
+      { title: '随车质保书，13%专票', body: '每车随带质保书与出厂检测资料，支持 13% 专票；月结或款到发货均可。\n大批量项目可提前锁价，按浇筑节点分批配送。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '质保书与票据资料' }
+      ] }
+    ],
+    '1012': [
+      { title: '120台套塔吊与施工电梯，整机出租', body: 'QTZ80 塔吊、施工电梯等自有设备 120 台套，覆盖成都及西南全域。\n支持短期周转，租期不限，月付、押金一个月，设备档案与检测报告齐全。', images: [
+        { url: '../../assets/seed/detail/equip-tower.jpg', name: '塔吊与在建高层' },
+        { url: '../../assets/publish/hero-light.jpg', name: '塔吊群作业面' }
+      ] },
+      { title: '安拆、维保、检测一站对接', body: '租金 ¥32,000/月起，含安装、拆除、维保与检测；进场前完成基础验收与专项方案交底。\n设备运行数据与维保记录留档，故障按合同时限响应。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '安拆方案与检测报告' }
+      ] }
+    ],
+    '1013': [
+      { title: '50人水电班组，全员持证', body: '水电安装班组 50 人，均持电工证或焊工证，实名制管理。\n承接水电安装、消防弱电配合，按 ¥380/人/天计价，可全国调动进场。', images: [
+        { url: '../../assets/seed/detail/labor-mep.jpg', name: '配电箱接线作业' },
+        { url: '../../assets/seed/site.jpg', name: '水电安装现场' }
+      ] },
+      { title: '按进度结算，资料同步交付', body: '按月进度结算，进场前完成安全教育与技术交底；管线预埋、隐蔽验收与调试记录同步整理。\n可提供近 3 年水电安装项目业绩，配合总包资料归档。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '隐蔽验收与业绩资料' }
+      ] }
+    ],
+    '1014': [
+      { title: '20台自有车辆，24小时调度', body: '自有混凝土罐车 8 台（12–15 方）、自卸车 12 台（30–40 吨），长期服务成都周边砂石场与搅拌站。\n覆盖主城区及二绕内项目，高峰期单日可出车 30 车次。', images: [
+        { url: '../../assets/seed/detail/transport-fleet.jpg', name: '罐车与自卸车队列' },
+        { url: '../../assets/seed/site.jpg', name: '运输作业现场' }
+      ] },
+      { title: '定点班线，保险齐全', body: '砂石按 0.5 元/吨·公里起计价，混凝土运距费另议；月结 70%，季度结清。\n车辆保险与货运险齐全，运输轨迹与签收单据逐车留档。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '运输单据与保险资料' }
+      ] }
+    ],
+    'f1': [
+      { title: 'A级防火保温，云贵川区域代理', body: '云岭建材开放云南、贵州、四川区域代理，主营 A 级防火保温板与保温砂浆。\n首批开放 24 家，一个区域一个名额，招完即止。', images: [
+        { url: '../../assets/seed/detail/franchise-showroom.jpg', name: '建材样品展厅' },
+        { url: '../../assets/franchise/hero.jpg', name: '品牌总部大楼' }
+      ] },
+      { title: '9.8万起，授权、培训、物料到店', body: '加盟费用 ¥9.8 万（含首批货），提供品牌授权、区域保护、市场扶持与驻店培训。\n从门店选品、样品陈列到本地推广，总部按开业节点派人对接。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '授权与加盟资料' }
+      ] }
+    ],
+    'fc1': [
+      { title: '一级总包资质，8项资质包', body: '中辉建工集团成立于 2014 年，注册资本 1 亿元，持有建筑工程施工总承包一级等 8 项资质。\n近 3 年年中标的项目 156 个，资质与人员在四库一平台可查。', images: [
+        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质证书与印章' },
+        { url: '../../assets/franchise/hero.jpg', name: '集团总部办公' }
+      ] },
+      { title: '分公司独立运营，六大扶持', body: '合作模式为设立分公司、独立运营，开放江苏、浙江、安徽，每市 1 家。\n提供资质共享、投标支持、人员备案、财务独立、技术指导与培训支持，管理费按项目金额 1%–2%。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '分公司合作资料' }
+      ] }
+    ],
+    't1': [
+      { title: '成都高新区一级总包，整体转让', body: '成都市高新区建筑工程施工总承包一级企业整体转让，含 2 名一级建造师。\n公司无对外担保、无未结诉讼，资质与安许状态可先核验。', images: [
+        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质档案与公司印章' },
+        { url: '../../assets/franchise/hero.jpg', name: '高新区办公物业' }
+      ] },
+      { title: '尽调到变更，按节点交付', body: '可预约查阅营业执照、资质证书、安许与近三年财务报表；确认意向后签排他协议。\n交易按股权变更、资质变更、安许变更节点推进，交接清单逐项签认。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '尽调与变更清单' }
+      ] }
+    ],
+    't4': [
+      { title: '云南电力二级，含承装修试三级', body: '云南昆明电力工程施工总承包二级企业急转，含承装（修、试）电力设施许可证三级。\n手续齐全，资质与安许状态可核验，适合电力施工企业快速补资质。', images: [
+        { url: '../../assets/franchise/hero.jpg', name: '昆明城市办公场景' },
+        { url: '../../assets/seed/detail/trade-office.jpg', name: '电力资质与安许资料' }
+      ] },
+      { title: '先尽调，再变更', body: '支持先查工商、资质、诉讼与债务情况，确认后签转让协议。\n按股权、资质、安许与税务节点分步变更，交接资料清单逐项签认。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '转让协议与交接清单' }
+      ] }
+    ],
+    'a1': [
+      { title: '二级升一级，材料与人员一起配', body: '面向建筑施工企业提供资质升级、安许新办/延期、资质分立重组等代办。\n从人员匹配、业绩梳理到材料组卷全程跟进，四川本地可上门，全国接单。', images: [
+        { url: '../../assets/seed/detail/agency-consult.jpg', name: '顾问核对申报材料' },
+        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质证书与印章' }
+      ] },
+      { title: '6–10个月，节点付款', body: '周期约 6–10 个月，费用一价全包、按节点付款；未办结按约退款。\n办理进度线上可视，材料加密保管，办结后按约定归还或销毁。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '办理进度与合同' }
+      ] }
+    ],
+    'a10': [
+      { title: 'CMA检测，报告可对接备案', body: '提供建筑材料见证取样、桩基与主体结构、消防/防雷、环境等工程检测。\n具备 CMA 资质认定与建设工程质量检测机构资质，报告可用于质监备案。', images: [
+        { url: '../../assets/seed/docs.jpg', name: 'CMA 报告与检测资料' },
+        { url: '../../assets/seed/site.jpg', name: '工程检测现场' }
+      ] },
+      { title: '2–15天出报告，按项目排期', body: '常规检测 2–15 天按项目出报告，费用按检测项目与数量核算。\n可上门取样或收样，检测数据与报告编号可查，异常项及时复检。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '检测报告编号页' }
+      ] }
+    ],
+    'p3': [
+      { title: '市政二级企业，急聘市政二建', body: '市政公用工程施工总承包二级企业，多个在建项目急聘二级建造师（市政）。\n可全职或项目合作，社保可配合转入，证书须可注册。', images: [
+        { url: '../../assets/seed/site.jpg', name: '市政项目现场' },
+        { url: '../../assets/seed/detail/labor-rebar.jpg', name: '项目施工班组' }
+      ] },
+      { title: '到岗即接手项目', body: '全职到岗或项目合作均可，薪资按证书与项目经验面议，项目奖金另计。\n面试后 3 个工作日内反馈，入职即办理注册与社保接续。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '证书与入职资料' }
+      ] }
+    ],
+    'p13': [
+      { title: '甲级规划院，招注册城乡规划师', body: '城乡规划编制甲级企业招聘注册城乡规划师全职入职，负责国土空间规划、控规与城市设计编制。\n有规划院工作经验优先，需持有注册城乡规划师证书。', images: [
+        { url: '../../assets/seed/detail/personnel-planning.jpg', name: '规划师讨论城市设计' },
+        { url: '../../assets/industry/park-1.jpg', name: '城市规划片区' }
+      ] },
+      { title: '项目制协作，注册与社保可接续', body: '薪资按资历与项目经验面议，项目提成与年终奖另计；注册关系与社保可接续。\n办公地点成都，需配合项目短期出差，作品集与项目经历是面试重点。', images: [
+        { url: '../../assets/seed/docs.jpg', name: '证书与项目作品资料' }
+      ] }
+    ]
+  };
+  function seedFillBlocks(list, ids) {
+    var want = {};
+    ids.forEach(function (id) { want[String(id)] = 1; });
+    (list || []).forEach(function (r) {
+      if (!r || !want[String(r.id)] || (r.contentBlocks && r.contentBlocks.length)) return;
+      var preset = SEED_CB[String(r.id)];
+      if (!preset) return;
+      r.contentBlocks = preset.map(function (b) {
+        return {
+          title: b.title,
+          body: b.body,
+          images: b.images.map(function (im) { return { url: im.url, name: im.name }; })
+        };
+      });
+    });
+  }
+  seedFillBlocks(supplies, [1003, 1004, 1006, 1008, 1009, 1012, 1013, 1014]);
+  seedFillBlocks(franchises, ['f1', 'fc1']);
+  seedFillBlocks(trades, ['t1', 't4']);
+  seedFillBlocks(agencies, ['a1', 'a10']);
+  seedFillBlocks(personnels, ['p3', 'p13']);
 
   return { supplies, conversations, chats, wallet, transactions, distribution, earnings, profile, aiRecommend, systemMessages, statuses, business, companies, persons, workDemands, franchises, trades, agencies, personnels, talents, catalog, ago, mockFormData };
 })();
@@ -6110,27 +6343,67 @@ window.MOCK.reports = [
   { id: 'r012', title: '商品混凝土价格指数周报', category: '建筑材料', date: '2026-09-10', isFree: false, price: 29, summary: '成都C30商品混凝土均价485元/方，周环比上涨1.2%，砂石成本传导明显。', content: '成都C30商品混凝土均价485元/方，周环比上涨1.2%。砂石价格持续高位运行，机制砂均价115元/吨，碎石95元/吨。预计短期混凝土价格仍有上行压力，建议施工方锁定长期供货协议。' },
   { id: 'r013', title: '2026年工程担保行业发展白皮书', category: '市场分析', date: '2026-08-08', isFree: false, price: 29, summary: '银行保函占比首次超过60%，担保公司电子化保函渗透率达45%。', content: '2026年工程担保行业持续数字化转型。银行保函占比首次超过60%，担保公司电子化保函渗透率达45%。投标保函平均费率从0.8%降至0.5%，履约保函费率维持在1.0-1.5%。建议企业优先使用电子保函降低成本。' },
   { id: 'r014', title: '建筑废料资源化利用政策解读', category: '政策法规', date: '2026-08-05', isFree: true, price: 0, summary: '住建部要求2027年新建建筑施工现场建筑垃圾排放量不低于30%的减排目标。', content: '住建部发布《关于推进建筑垃圾资源化利用的实施意见》，要求2027年新建建筑施工现场建筑垃圾排放量较2023年减排30%。鼓励采用装配式建筑、可周转材料。成都已获批国家级建筑垃圾资源化利用试点城市。' },
-  { id: 'r015', title: '叉车与高空作业设备租赁价格月报', category: '工程机械', date: '2026-09-09', isFree: false, price: 29, summary: '12米高空作业车月租7500-9000元，叉车月租3500-4500元，需求旺季价格坚挺。', content: '9月高空作业设备租赁需求进入旺季。12米高空作业车月租7500-9000元，20米以上直臂车月租12000-15000元。3吨叉车月租3500-4500元。随国庆前赶工需求，预计价格将上浮5-8%。' }
+  { id: 'r015', title: '叉车与高空作业设备租赁价格月报', category: '工程机械', date: '2026-09-09', isFree: false, price: 29, summary: '12米高空作业车月租7500-9000元，叉车月租3500-4500元，需求旺季价格坚挺。', content: '9月高空作业设备租赁需求进入旺季。12米高空作业车月租7500-9000元，20米以上直臂车月租12000-15000元。3吨叉车月租3500-4500元。随国庆前赶工需求，预计价格将上浮5-8%。' },
+  {
+    id: 'r016',
+    title: '建了1500多座公园后，成都如何用公园链接更大世界',
+    category: '城市建设',
+    date: '2026-11-15',
+    isFree: true,
+    price: 0,
+    summary: '四年建成1500多座公园、1万多公里绿道，成都把公园城市场景转化为产业承接与国际合作平台。',
+    content: '11月15日，2026年第四届成都飞盘公开赛（掷准飞盘）在环城生态区江家艺苑落幕。初冬清晨，绿道上有人跑步、骑车，也有人上龙泉山登高。四年下来，1500多座公园、1万多公里绿道、400多公里蓝网铺开，环城生态区留下133平方公里生态用地。空间重塑的不只是生活，还有产业生长的土壤，截至2025年底兴隆湖周边新经济企业累计突破3万家。第六届公园城市论坛以“共建公园城市、共享开放机遇”为主题，发布示范区“十五五”行动构想与成都共识；成都已明确到2030年基本建成、到2035年全面建成的阶段性目标。',
+    images: [
+      { src: '../../assets/industry/park-1.jpg', cap: '桂溪生态公园' },
+      { src: '../../assets/industry/park-2.jpg', cap: '锦城湖公园' },
+      { src: '../../assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
+      { src: '../../assets/industry/park-4.jpg', cap: '锦城湖公园' },
+      { src: '../../assets/industry/park-5.jpg', cap: '桂溪生态公园' },
+      { src: '../../assets/industry/park-6.jpg', cap: '青龙湖湿地公园' }
+    ],
+    blocks: [
+      { t: 'p', x: '11月15日，2026年第四届成都飞盘公开赛（掷准飞盘）在环城生态区江家艺苑落幕。18洞赛道铺在公园里，选手判断风向、选择路线，把飞盘投向目标筐，这项本土赛事已连续举办四届。' },
+      { t: 'p', x: '飞盘落地，只是公园里的一帧画面。初冬清晨，绿道上有人跑步、骑车，也有人上龙泉山登高。一座城市的日常，正随公园城市示范区建设而变。2022年，国家发展改革委等部委联合印发《成都建设践行新发展理念的公园城市示范区总体方案》，明确到2025年取得明显成效。四年来，成都以新发展理念为“魂”、公园城市为“形”，探索山水人城和谐相融、超大特大城市转型发展新路径，主要目标任务进展顺利，重大改革试点取得突破，制度标准体系基本成型。' },
+      { t: 'img', src: '../../assets/industry/park-1.jpg', cap: '桂溪生态公园' },
+      { t: 'p', x: '目标交账，空间和功能已经长出来。但公园城市建到这一程，问题随之而来：建好用好公园只是第一步，接下来拿什么承接产业与合作？' },
+      { t: 'h3', x: '城市之变：一座“大公园”如何重塑生活与生产' },
+      { t: 'p', x: '摊开成都地图，龙门山、龙泉山分立两侧，岷江、沱江穿行其间。整座城市被当作“大公园”来规划建设，山水林田湖草作为一个完整的生命共同体被系统治理。' },
+      { t: 'img', src: '../../assets/industry/park-2.jpg', cap: '锦城湖公园' },
+      { t: 'p', x: '四年下来，1500多座公园、1万多公里绿道、400多公里蓝网铺开。环城生态区留下133平方公里生态用地，湖泊、湿地、农田被绿道串起；锦江沿线公共空间持续改善；口袋公园、社区绿道和“金角银边”把街旁桥下零散空间用起来，绿色推到居民楼下。公园城市建得好不好，最终要落到人每天经过的那条路、歇脚的那把椅子上。' },
+      { t: 'p', x: '空间一变，人使用城市的方式也变。作为成都公园城市建设的“起笔”之处，8.84公里环湖绿道、鹿溪智谷等载体，把生态空间与公共生活组织在一起。' },
+      { t: 'img', src: '../../assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
+      { t: 'p', x: '空间重塑的不只是生活，还有产业生长的土壤。兴隆湖周边集聚了一批新经济与科技服务企业，截至2025年底新经济企业累计突破3万家。' },
+      { t: 'p', x: '上海市城市规划设计研究院规划师申旸在调研现场判断：“成都的公园城市将人、城、境、业融为一体。”' },
+      { t: 'img', src: '../../assets/industry/park-4.jpg', cap: '锦城湖公园' },
+      { t: 'h3', x: '向外链接：让公园城市成为全球合作平台' },
+      { t: 'p', x: '人和企业留下来、长起来，示范区的发展内生动力才能持续。近期目标交账后，成都把目光投向更深一层：持续塑造示范区发展内生动力。' },
+      { t: 'img', src: '../../assets/industry/park-5.jpg', cap: '桂溪生态公园' },
+      { t: 'p', x: '企业愿意留、愿意长，说明城市接得住。不久前举行的第六届公园城市论坛以“共建公园城市、共享开放机遇”为主题，将讨论延伸至绿色低碳、科技创新、产业发展与国际合作。论坛上，德国世界隐形冠军学会主席瓦尔特·多林拿出一份合作设想：组织欧洲企业，把绿色建筑、低碳制造、海绵城市基础设施等方案带到成都，在真实城市和产业场景里对接应用；同时推动科研机构与企业联合研发，探索双向投资。' },
+      { t: 'img', src: '../../assets/industry/park-6.jpg', cap: '青龙湖湿地公园' },
+      { t: 'p', x: '多林的设想代表需求一端，成都则在准备供给一端的具体入口。第六届公园城市论坛发布公园城市示范区“十五五”行动构想，解读创新生态、产业金融、场景供给“三大政策”，中外企业和研究机构共同发起的成都共识，提出利用公园城市真实场景试验绿色技术、推动成果转化。' },
+      { t: 'p', x: '成都已明确阶段性目标：到2030年基本建成，到2035年全面建成。这意味着，公园城市建设要往深处走：不再满足于“看得见的变化”，而是要在机制创新上破题——让绿色发展的底子更牢，让创新成果更快落地，让开放合作更有实效，让城市治理更聪明、更有韧性，让市民从发展中得到更多实惠。' }
+    ]
+  }
 ];
 
 /* [FEAT 9.2-6] Mock API 返回结果定义 */
 window.MOCK.apiResults = {
   enterprise_info: function (params) {
     return { code: 0, message: 'success', data: {
-      name: params.name || '四川示例建筑工程有限公司', creditCode: '91510100MA6CXXXXXX',
-      legalRep: '张某某', regCapital: '5000万元', established: '2015-06-18',
-      status: '存续', address: '四川省成都市高新区天府大道123号',
-      scope: '房屋建筑工程施工总承包；市政公用工程；装饰装修工程',
-      shareholders: [{ name: '张三', ratio: '60%' }, { name: '李四', ratio: '40%' }],
-      annualReport: '2024年已公示', riskLevel: '低风险'
+      name: params.name || '四川省蜀建第九建筑工程有限公司', creditCode: '91510107MA6C9LKD1X',
+      legalRep: '陈建国', regCapital: '5000万元', established: '2008-03-18',
+      status: '存续', address: '四川省成都市武侯区天府大道北段1700号蜀建大厦15楼',
+      scope: '房屋建筑工程施工总承包；市政公用工程施工总承包；建筑装修装饰工程；地基基础工程',
+      shareholders: [{ name: '陈建国', ratio: '55%' }, { name: '成都蜀建投资控股有限公司', ratio: '45%' }],
+      annualReport: '2025年已公示', riskLevel: '低风险'
     }};
   },
   qualification_verify: function (params) {
     return { code: 0, message: 'success', data: {
-      company: params.company || '四川示例建筑工程有限公司',
+      company: params.company || '四川省蜀建第九建筑工程有限公司',
       qualifications: [
-        { name: '建筑工程施工总承包', level: '一级', validUntil: '2028-06-30', status: '有效' },
-        { name: '市政公用工程施工总承包', level: '二级', validUntil: '2027-12-31', status: '有效' }
+        { name: '建筑工程施工总承包', level: '二级', validUntil: '2027-12-31', status: '有效' },
+        { name: '市政公用工程施工总承包', level: '三级', validUntil: '2028-06-30', status: '有效' }
       ],
       safetyLicense: { valid: true, validUntil: '2027-03-15' },
       verifiedAt: new Date().toISOString()

@@ -1,4 +1,4 @@
-﻿/* ═══════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════════
    ENGCHAIN · 统一委托模块 v1.0
    ────────────────────────────────────────────────────────────────
    覆盖全系统「委托」事件（资质招商 / 建企买卖 / 人才服务 / 通用委托）：
@@ -725,6 +725,13 @@
      · 支付方式：积分支付 / 微信支付 / 支付宝（.unlock-paymethods + .pm-item 组件）
      · 底部置底支付区：协议勾选 + 支付按钮（按方式切换文案）+ 平台保障说明
      · 支付成功自动进入「委托信息详情」详情页 */
+  /* 委托详情跳转地址：页面可能位于站点根（home.html）或 /pages/** 下，按当前路径决定相对前缀，
+     避免出现 pages/profile/pages/profile/... 的重复拼接 */
+  function delegateDetailUrl(delegateId) {
+    var p = String(location.pathname || '');
+    var pref = /\/pages\//.test(p) ? '../profile/delegate-detail.html' : 'pages/profile/delegate-detail.html';
+    return pref + '?id=' + encodeURIComponent(delegateId || '');
+  }
   /* 积分价口径：¥1 = 1 积分（与钱包积分充值 1:1 一致），四舍五入取整 */
   function creditCostOf(order) { return Math.max(1, Math.round(Number(order && order.amount) || 0)); }
   /* 遮蔽工具（对齐详情页 Lock.partial / Lock.price：掩码文本 + 小锁标，类名复用 app.css .pw-*） */
@@ -751,20 +758,40 @@
           '<div class="up-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' +
         '</div>';
       }).join('') + '</div></div>';
-    /* 支付方式（对齐详情页解锁弹窗三方式） */
-    var methods = [
-      { id: 'credit', name: '积分支付', icon: 'i-star', color: '#D2B169', desc: '余额 ' + bal + ' 积分' + (creditEnough ? '' : '，积分不足') },
-      { id: 'wechat', name: '微信支付', icon: 'i-chat', color: '#07C160', desc: '单次 ¥' + rmb.toFixed(2) },
-      { id: 'alipay', name: '支付宝', icon: 'i-box', color: '#1677FF', desc: '单次 ¥' + rmb.toFixed(2) }
+    /* 支付方式（对齐详情页解锁弹窗：积分 / 余额 / 微信 / 支付宝；顺序统一走 PayOrder：积分优先 → 优先扣款方式 → 其他）
+       【V2.2】积分或余额不足的方式置灰不可选，默认落到第一个可用方式 */
+    var balCash = (window.BalanceStore ? BalanceStore.available() : 0);
+    var creditGap = Math.max(0, creditCost - bal);
+    var balanceGap = Math.max(0, rmb - balCash);
+    var baseMethods = [
+      { id: 'credit', name: '积分支付', icon: 'i-star', color: '#D2B169', ok: creditEnough,
+        desc: creditEnough ? ('余额 ' + bal + ' 积分') : ('差 ' + creditGap + ' 积分'), gap: '',
+        tip: '积分不足，还需 ' + creditGap + ' 积分，可选购套餐或改用其他方式' },
+      { id: 'balance', name: '余额支付', icon: 'i-wallet', color: '#B08A3C', ok: balCash >= rmb,
+        desc: balCash >= rmb ? ('可用 ' + (window.UI && UI.money ? UI.money(balCash) : '¥' + balCash)) : ('差 ' + (window.UI && UI.money ? UI.money(balanceGap) : '¥' + balanceGap)), gap: '',
+        tip: '可用余额不足，还需 ' + (window.UI && UI.money ? UI.money(balanceGap) : '¥' + balanceGap) + '，请先充值或改用其他方式' },
+      { id: 'wechat', name: '微信支付', icon: 'i-chat', color: '#07C160', ok: true, desc: '单次 ¥' + rmb.toFixed(2) },
+      { id: 'alipay', name: '支付宝', icon: 'i-box', color: '#1677FF', ok: true, desc: '单次 ¥' + rmb.toFixed(2) }
     ];
-    var payMethodHtml = '<div class="unlock-paymethods"><div class="pm-label">选择支付方式</div>' +
-      methods.map(function (pm, i) {
-        return '<div class="pm-item' + (i === 0 ? ' selected' : '') + '" data-pay="' + pm.id + '">' +
+    var methods = (window.PayOrder ? PayOrder.sort(baseMethods) : baseMethods);
+    var usableM = methods.filter(function (m) { return m.ok; });
+    var payDefault = (usableM[0] || methods[0]).id;
+    var dgLabel = function (pay) {
+      return pay === 'credit' ? '确认支付 · ' + creditCost + '积分'
+        : (pay === 'balance' ? '余额支付 ' + (window.UI && UI.money ? UI.money(rmb) : '¥' + rmb.toFixed(2))
+        : (pay === 'wechat' ? '微信支付 ¥' + rmb.toFixed(2) : '支付宝 ¥' + rmb.toFixed(2)));
+    };
+    var payMethodHtml = '<div class="unlock-paymethods"><div class="pm-label">选择支付方式</div><div class="pm-grid">' +
+      methods.map(function (pm) {
+        var dis = pm.ok ? '' : ' is-disabled';
+        return '<div class="pm-item' + dis + (pm.id === payDefault ? ' selected' : '') + '" data-pay="' + pm.id + '"' +
+            (pm.ok ? '' : ' aria-disabled="true" data-tip="' + pm.tip + '"') + '>' +
           '<div class="pm-icon" style="background:' + pm.color + '15;color:' + pm.color + ';"><svg class="ic"><use href="#' + pm.icon + '"/></svg></div>' +
-          '<div class="pm-body"><div class="pm-name">' + pm.name + '</div>' + (pm.desc ? '<div class="pm-desc">' + pm.desc + '</div>' : '') + '</div>' +
+          '<div class="pm-body"><div class="pm-name">' + pm.name + (pm.ok ? '' : '<span class="pm-warn">不足</span>') + '</div>' +
+            '<div class="pm-desc">' + pm.desc + (pm.gap ? ' · ' + pm.gap : '') + '</div></div>' +
           '<div class="pm-radio"></div>' +
         '</div>';
-      }).join('') + '</div>';
+      }).join('') + '</div></div>';
     s.html(
       '<div class="dg-pay">' +
         /* ① 商品卡：点击下滑展开「服务方匹配信息概览」 */
@@ -789,7 +816,7 @@
         /* ④ 底部置底支付区（协议 + 支付按钮 + 平台保障说明） */
         '<div class="dg-pay-footer">' +
           '<label class="pay-agree" id="dgPayAgree" style="margin:0 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>支付即视为同意《委托服务协议》与《退款规则》</span></label>' +
-          '<button type="button" class="btn btn-primary btn-block btn-lg" id="dgPayGo" data-order-no="' + order.orderNo + '" data-method="credit">确认支付 · ' + creditCost + '积分</button>' +
+          '<button type="button" class="btn btn-primary btn-block btn-lg" id="dgPayGo" data-order-no="' + order.orderNo + '" data-method="' + payDefault + '">' + dgLabel(payDefault) + '</button>' +
           '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>支付由平台担保 · 未对接成功可申请退款</div>' +
         '</div>' +
       '</div>'
@@ -816,15 +843,22 @@
       goods.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
     /* 支付方式切换（联动按钮文案） */
-    var btn = body.querySelector('#dgPayGo');
+    /* [FIX] UI.sheet 会把底部支付区提升到 .sheet-foot-inner，此时在 body 内查 #dgPayGo 会得到 null，
+       导致切换支付方式不更新文案、确认支付按钮无监听；改为全局查找兜底（同 detail.js pay-go 处理） */
+    var btn = document.querySelector('#dgPayGo') || body.querySelector('#dgPayGo');
     body.querySelectorAll('.pm-item').forEach(function (item) {
+      var isDis = item.classList.contains('is-disabled');
       item.addEventListener('click', function () {
+        if (isDis) {
+          UI.toast(item.getAttribute('data-tip') || '该支付方式余额不足，请选择其他方式', 'warn');
+          return;
+        }
         body.querySelectorAll('.pm-item').forEach(function (i) { i.classList.remove('selected'); });
         item.classList.add('selected');
         var pay = item.getAttribute('data-pay');
         if (btn) {
           btn.setAttribute('data-method', pay);
-          btn.textContent = pay === 'credit' ? '确认支付 · ' + creditCost + '积分' : (pay === 'wechat' ? '微信支付 ¥' + rmb.toFixed(2) : '支付宝 ¥' + rmb.toFixed(2));
+          btn.textContent = dgLabel(pay);
         }
       });
     });
@@ -886,18 +920,25 @@
         var foot = s.querySelector('.sheet-foot'); if (foot) foot.style.display = 'none';
       }
       /* 支付完成 → 自动进入「委托信息详情」详情页 */
-      setTimeout(function () { location.href = 'pages/profile/delegate-detail.html?id=' + encodeURIComponent(o.delegateId || ''); }, 1600);
+      setTimeout(function () { location.href = delegateDetailUrl(o.delegateId); }, 1600);
     }, 700);
   }
   /* 按支付方式执行扣款：积分支付只扣积分；微信/支付宝只走人民币流水（严禁双扣），对齐详情页 simulatePayUnlock */
   function executePay(order, method) {
     var cost = creditCostOf(order);
     var rmb = Number(order.amount) || 0;
-    var payName = method === 'alipay' ? '支付宝' : (method === 'credit' ? '积分支付' : '微信支付');
+    var payName = method === 'alipay' ? '支付宝' : (method === 'balance' ? '余额支付' : (method === 'credit' ? '积分支付' : '微信支付'));
     if (method === 'credit') {
       if (!window.CreditStore) return { ok: false, msg: '积分账户暂不可用' };
       var r = CreditStore.consume(cost, '委托信息详情解锁浏览 · ' + String(order.title || '').slice(0, 12), { method: method, ref: order.orderNo });
       if (r === null) return { ok: false, msg: '积分不足，需 ' + cost + ' 积分，请先充值积分', recharge: 'credits' };
+      return { ok: true };
+    }
+    /* [FEAT 余额支付进解锁] 余额支付：平台内账户结算，单笔记一笔支出一致扣款，余额不足前置拦截 */
+    if (method === 'balance') {
+      if (!window.BalanceStore) return { ok: false, msg: '余额账户暂不可用' };
+      var paid = BalanceStore.consume(rmb, 'delegate', { method: 'balance', remark: '余额支付 · 委托信息解锁 · ' + String(order.title || '').slice(0, 12) });
+      if (!paid) return { ok: false, msg: '余额不足，需 ¥' + rmb.toFixed(2) + '，请先充值', recharge: 'wallet' };
       return { ok: true };
     }
     if (!window.BalanceStore) return { ok: false, msg: '支付账户暂不可用' };
@@ -924,7 +965,7 @@
     var no = btn && btn.getAttribute('data-order-no');
     var o = getOrder(no); if (!o) return;
     UI.closeSheet();
-    setTimeout(function () { location.href = 'pages/profile/delegate-detail.html?id=' + encodeURIComponent(o.delegateId || ''); }, 260);
+    setTimeout(function () { location.href = delegateDetailUrl(o.delegateId); }, 260);
   }
   function viewUnlock(ev) {
     var btn = ev && ev.currentTarget;
@@ -955,36 +996,36 @@
     var biz = order && order.biz || '';
     var map = {
       material: [
-        { name: '四川××建材有限公司 · 钢材供应', tags: ['HRB400E 螺纹钢', '含税含运 支持检测'], region: '四川省 · 成都', contact: '陈经理 13822118800' },
-        { name: '成都××混凝土有限公司 · 商砼供应', tags: ['C30-C60 标号齐全', '24 小时连续供应'], region: '四川省 · 成都', contact: '周经理 13933229911' }
+        { name: '四川宏建建材有限公司 · 钢材供应', tags: ['HRB400E 螺纹钢', '含税含运 支持检测'], region: '四川省 · 成都', contact: '陈经理 13822118800' },
+        { name: '成都宏建混凝土有限公司 · 商砼供应', tags: ['C30-C60 标号齐全', '24 小时连续供应'], region: '四川省 · 成都', contact: '周经理 13933229911' }
       ],
       equipment: [
-        { name: '成都××机械租赁 · 塔吊/施工电梯', tags: ['QTZ63-QTZ125 塔吊', '含司机 按月租赁'], region: '四川省 · 成都', contact: '李经理 13655887700' },
-        { name: '四川××设备租赁 · 挖掘机/装载机', tags: ['20T-50T 挖机', '进退场费全包'], region: '四川省 · 绵阳', contact: '赵经理 13566778811' }
+        { name: '成都宏远机械租赁 · 塔吊/施工电梯', tags: ['QTZ63-QTZ125 塔吊', '含司机 按月租赁'], region: '四川省 · 成都', contact: '李经理 13655887700' },
+        { name: '四川宏远设备租赁 · 挖掘机/装载机', tags: ['20T-50T 挖机', '进退场费全包'], region: '四川省 · 绵阳', contact: '赵经理 13566778811' }
       ],
       labor: [
-        { name: '××建筑劳务 · 木工班组', tags: ['木工班组 35 人', '持证上岗 可开票'], region: '四川省 · 成都', contact: '王工 13777889900' },
-        { name: '××劳务分包 · 钢筋班组', tags: ['钢筋班组 28 人', '长期驻场 结算快'], region: '四川省 · 德阳', contact: '刘工 13888990011' }
+        { name: '四川宏泰建筑劳务 · 木工班组', tags: ['木工班组 35 人', '持证上岗 可开票'], region: '四川省 · 成都', contact: '王工 13777889900' },
+        { name: '四川宏泰劳务分包 · 钢筋班组', tags: ['钢筋班组 28 人', '长期驻场 结算快'], region: '四川省 · 德阳', contact: '刘工 13888990011' }
       ],
       cooperation: [
-        { name: '成都××综合体项目 · 联合体合作', tags: ['房建二级 总投资 3.2 亿', '寻找土建/机电合作方'], region: '四川省 · 成都', contact: '吴总 13900112233' },
-        { name: '××市政道路项目 · 专业分包', tags: ['市政二级 工期 14 个月', '接受专业分包'], region: '四川省 · 眉山', contact: '郑总 13722334455' }
+        { name: '成都天府新区综合体项目 · 联合体合作', tags: ['房建二级 总投资 3.2 亿', '寻找土建/机电合作方'], region: '四川省 · 成都', contact: '吴总 13900112233' },
+        { name: '成都武侯市政道路项目 · 专业分包', tags: ['市政二级 工期 14 个月', '接受专业分包'], region: '四川省 · 眉山', contact: '郑总 13722334455' }
       ],
       agency: [
-        { name: '××工程服务 · 资质代办/维护', tags: ['建筑资质新办/增项', '承诺不过退款'], region: '四川省 · 成都', contact: '孙经理 13644556677' },
-        { name: '××信息咨询 · 招投标代理', tags: ['招标代理甲级', '免费评估 全流程服务'], region: '四川省 · 成都', contact: '钱经理 13566778899' }
+        { name: '成都锦程工程服务 · 资质代办/维护', tags: ['建筑资质新办/增项', '承诺不过退款'], region: '四川省 · 成都', contact: '孙经理 13644556677' },
+        { name: '四川中天信息咨询 · 招投标代理', tags: ['招标代理甲级', '免费评估 全流程服务'], region: '四川省 · 成都', contact: '钱经理 13566778899' }
       ],
       franchise: [
-        { name: '四川××建设工程有限公司', tags: ['建筑工程施工总承包 二级', '市政公用工程施工总承包 二级'], region: '四川省 · 成都', contact: '刘经理 13822118866' },
-        { name: '成都××建筑劳务有限公司', tags: ['施工劳务资质', '安全生产许可证 有效'], region: '四川省 · 成都', contact: '王经理 13933229977' }
+        { name: '四川宏达建设工程有限公司', tags: ['建筑工程施工总承包 二级', '市政公用工程施工总承包 二级'], region: '四川省 · 成都', contact: '刘经理 13822118866' },
+        { name: '成都四川宏泰建筑劳务有限公司', tags: ['施工劳务资质', '安全生产许可证 有效'], region: '四川省 · 成都', contact: '王经理 13933229977' }
       ],
       trade: [
-        { name: '成都××建筑工程有限公司 · 整体转让', tags: ['建筑工程施工总承包 二级', '含在建项目 2 个'], region: '四川省 · 成都', contact: '张总 13788990011', price: '报价 ¥128 万' },
-        { name: '四川××市政工程有限公司 · 股权转让', tags: ['市政公用 二级', '无负债 账目干净'], region: '四川省 · 绵阳', contact: '李总 13677880022', price: '报价 ¥86 万' }
+        { name: '成都青羊建筑工程有限公司 · 整体转让', tags: ['建筑工程施工总承包 二级', '含在建项目 2 个'], region: '四川省 · 成都', contact: '张总 13788990011', price: '报价 ¥128 万' },
+        { name: '四川金牛市政工程有限公司 · 股权转让', tags: ['市政公用 二级', '无负债 账目干净'], region: '四川省 · 绵阳', contact: '李总 13677880022', price: '报价 ¥86 万' }
       ],
       personnel: [
         { name: '某大型施工企业 · 项目经理岗', tags: ['建筑工程总包 一级', '月薪 25-35K'], region: '四川省 · 成都', contact: 'HR 13812340001' },
-        { name: '××设计院 · 结构工程师岗', tags: ['甲级设计院', '年薪 30-45W'], region: '四川省 · 成都', contact: 'HR 13923450002' }
+        { name: '中建西南设计院 · 结构工程师岗', tags: ['甲级设计院', '年薪 30-45W'], region: '四川省 · 成都', contact: 'HR 13923450002' }
       ],
       talent: [
         { name: '张敏', tags: ['一级建造师（建筑工程）', '注册安全工程师'], region: '四川省 · 成都 · 求职：工程项目经理', contact: '13900005678' },

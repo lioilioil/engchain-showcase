@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/wallet/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>对公转账付款 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/guest-gate.css">
+<style>
+  /* ═══════════ 对公转账付款：收款信息（含付款编号）→ 付款账户登记 → 转账后上传凭证 ═══════════ */
+  .ct-intro { display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--glass-bg); border: 1px solid var(--glass-border); font-size: 11.5px; color: var(--text-2); line-height: 1.7; }
+  .ct-intro svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--primary); }
+  .ct-intro b { color: var(--primary-dim); }
+
+  .ct-sec { margin-top: 18px; }
+  .ct-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin: 0 2px 8px; }
+  .ct-sec-title { display: flex; align-items: baseline; gap: 7px; font-size: 13.5px; font-weight: 700; color: var(--text-1); }
+  .ct-sec-step { font-family: var(--font-num); font-size: 10px; font-weight: 700; color: #FFF; background: linear-gradient(135deg, #C9A24C, #B08A3C); border-radius: 6px; padding: 2px 6px; letter-spacing: .04em; }
+  .ct-sec-sub { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+  .ct-copyall { border: 0; background: var(--primary-soft); color: var(--primary-dim); font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 99px; cursor: pointer; flex: none; }
+  .ct-copyall:active { opacity: .6; }
+
+  .ct-card { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); padding: 2px 14px; }
+  .ct-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .ct-row:last-child { border-bottom: 0; }
+  .ct-k { color: var(--text-2); flex: none; }
+  .ct-v { font-weight: 600; text-align: right; word-break: break-all; min-width: 0; color: var(--text-1); }
+  .ct-copy { border: 0; background: var(--bg-inset); color: var(--text-2); font-size: 10.5px; padding: 3px 8px; border-radius: 99px; cursor: pointer; flex: none; }
+  .ct-copy:active { opacity: .6; }
+  /* 付款编号：这张卡里唯一的「金」，转账时要照抄到银行附言 */
+  .ct-row--no { padding: 11px 0 12px; }
+  .ct-row--no .ct-k { color: var(--primary-dim); font-weight: 600; }
+  .ct-row--no .ct-v { font-size: 14.5px; color: var(--primary-dim); letter-spacing: .02em; }
+  .ct-no-tip { display: flex; gap: 6px; padding: 9px 2px 0; font-size: 10.5px; color: var(--text-3); line-height: 1.6; }
+  .ct-no-tip svg { width: 12px; height: 12px; flex: none; margin-top: 2px; color: var(--warning); }
+
+  /* 付款账户表单 */
+  .ct-form { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); padding: 0 14px 14px; }
+  .ct-form .field { margin-top: 12px; }
+  .ct-form .field:first-child { margin-top: 14px; }
+  .ct-hint { font-size: 10.5px; color: var(--text-3); margin-top: 5px; line-height: 1.6; }
+  .ct-hint.warn { display: none; color: var(--danger); }
+  .ct-hint.warn.on { display: block; }
+
+  /* 转账凭证：完成转账后再上传（这里只放流程说明，不放上传框） */
+  .ct-steps { border: 1px solid var(--line); border-radius: 14px; background: var(--bg-card); padding: 6px 14px 12px; }
+  .ct-step { display: flex; gap: 10px; padding: 8px 0; }
+  .ct-step:last-child { padding-bottom: 2px; }
+  .ct-step-no { width: 18px; height: 18px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dim); font-family: var(--font-num); font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+  .ct-step-b { font-size: 12px; color: var(--text-1); line-height: 1.65; }
+  .ct-step-b b { color: var(--primary-dim); }
+  .ct-step-s { font-size: 10.5px; color: var(--text-3); margin-top: 2px; line-height: 1.6; }
+  .ct-badge { font-size: 10px; color: var(--text-3); background: var(--bg-inset); border-radius: 99px; padding: 3px 8px; }
+
+  .ct-tip { display: flex; gap: 8px; padding: 11px 13px; border-radius: 12px; background: var(--bg-subtle); font-size: 11px; color: var(--text-3); line-height: 1.65; margin-top: 14px; }
+  .ct-tip svg { width: 13px; height: 13px; flex: none; margin-top: 2px; }
+
+  /* 提交成功态 */
+  .ct-done { text-align: center; padding: 26px 4px 10px; }
+  .ct-done-ic { width: 60px; height: 60px; margin: 0 auto; border-radius: 50%; background: rgba(82,196,26,.12); color: var(--success); display: flex; align-items: center; justify-content: center; }
+  .ct-done-ic svg { width: 28px; height: 28px; stroke-width: 2.4; }
+  .ct-done-t { font-size: 16.5px; font-weight: 700; margin-top: 14px; }
+  .ct-done-s { font-size: 12px; color: var(--text-2); line-height: 1.75; margin-top: 7px; }
+  .ct-done-amt { font-family: var(--font-num); font-size: 26px; font-weight: 800; color: var(--primary-dim); margin-top: 10px; }
+  .ct-done-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .ct-done-copy { width: 100%; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">对公转账付款</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll" style="padding-top:10px;padding-bottom:104px;">
+    <div id="pageBody"></div>
+  </div>
+
+  <div class="fixed-cta" id="ctaWrap"><button class="btn btn-primary btn-block btn-lg" id="cta">提交付款信息</button></div>
+</div>
+
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/guest-gate.js"></script>
+<script>
+(function () {
+  window.__ROOT__ = '../../';
+
+  var BANK = (window.CorpPay && CorpPay.BANK) || { name: '四川成链信息科技有限公司', bank: '中国建设银行成都高新支行', acct: '5100 0000 0000 0000 0000' };
+  var MAX_AMOUNT = (window.CorpPay && CorpPay.MAX_AMOUNT) || 50000;   /* 对公转账单笔上限 5 万元 */
+  /* 付款编号：进页面即生成，写进转账备注；提交时原样落库，收支明细按它区分每一笔 */
+  var PAY_NO = (window.CorpPay && CorpPay.nextPayNo) ? CorpPay.nextPayNo() : ('GC' + String(Date.now()).slice(-11));
+  var REMARK = (window.CorpPay && CorpPay.REMARK_PREFIX ? CorpPay.REMARK_PREFIX : '工程链对公付款') + ' ' + PAY_NO;
+
+  var acctRaw = '';
+  var pageBody = document.getElementById('pageBody');
+  var cta = document.getElementById('cta');
+  var ctaWrap = document.getElementById('ctaWrap');
+
+  function isLoggedIn() { try { var st = UI.state.get(); return !!(st && st.loggedIn); } catch (e) { return false; } }
+  function me() { try { return (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) { return null; } }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; }); }
+  function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function groupAcct(v) { var d = String(v).replace(/\D/g, '').slice(0, 24); return d.replace(/(.{4})/g, '$1 ').trim(); }
+  function fmtDate(s) { return String(s || '').replace(/-/g, '/'); }
+
+  function copyText(txt, label) {
+    function done() { UI.toast('已复制' + (label || ''), 'ok'); }
+    function fallback() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta); done();
+      } catch (e) { UI.toast('复制失败，请长按手动复制', 'warn'); }
+    }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(done, fallback); return; } } catch (e) {}
+    fallback();
+  }
+
+  /* ---------- 表单态 ---------- */
+  function formHtml() {
+    var st = {}; try { st = UI.state.get() || {}; } catch (e) {}
+    return '' +
+      '<div class="ct-intro"><svg class="ic"><use href="#i-info"/></svg>' +
+        '<div>公对公打款请走三步：<b>提交付款登记</b> → 按<b>付款编号</b>完成银行转账 → 回「收支明细」<b>上传凭证</b>。财务凭编号核销，24 小时内入账。</div>' +
+      '</div>' +
+
+      /* ① 收款信息（含本笔专属付款编号） */
+      '<div class="ct-sec"><div class="ct-sec-head"><div class="ct-sec-title"><span class="ct-sec-step">1</span>收款信息</div><button type="button" class="ct-copyall" id="copyAll">复制全部</button></div>' +
+        '<div class="ct-card">' +
+          '<div class="ct-row ct-row--no"><span class="ct-k">付款编号</span><span class="ct-v mono">' + esc(PAY_NO) + '</span><button type="button" class="ct-copy" data-k="payNo">复制</button></div>' +
+          '<div class="ct-row"><span class="ct-k">收款户名</span><span class="ct-v">' + esc(BANK.name) + '</span><button type="button" class="ct-copy" data-k="name">复制</button></div>' +
+          '<div class="ct-row"><span class="ct-k">开户银行</span><span class="ct-v">' + esc(BANK.bank) + '</span><button type="button" class="ct-copy" data-k="bank">复制</button></div>' +
+          '<div class="ct-row"><span class="ct-k">收款账号</span><span class="ct-v mono">' + esc(BANK.acct) + '</span><button type="button" class="ct-copy" data-k="acct">复制</button></div>' +
+          '<div class="ct-row"><span class="ct-k">转账备注</span><span class="ct-v">' + esc(REMARK) + '</span><button type="button" class="ct-copy" data-k="remark">复制</button></div>' +
+        '</div>' +
+        '<div class="ct-no-tip"><svg class="ic"><use href="#i-alert"/></svg><div>银行附言请照抄「付款编号」：多笔对公同时到账时，财务只按编号核销，漏填会导致这笔钱查不到。</div></div>' +
+      '</div>' +
+
+      /* ② 付款账户 */
+      '<div class="ct-sec"><div class="ct-sec-head"><div class="ct-sec-title"><span class="ct-sec-step">2</span>付款账户</div><div class="ct-sec-sub">你方转出账户的信息</div></div>' +
+        '<div class="ct-form">' +
+          '<div class="field"><label class="field-label">付款单位名称 <span class="req">*</span></label><input class="input" id="payerName" placeholder="与营业执照一致的单位全称" value="' + esc(st.company || '') + '"></div>' +
+          '<div class="field"><label class="field-label">付款账号 <span class="req">*</span></label><input class="input mono" id="payerAcct" inputmode="numeric" placeholder="如 5100 1234 5678 9012" autocomplete="off"></div>' +
+          '<div class="ct-hint warn" id="hintAcct">请填写 8–24 位付款账号</div>' +
+          '<div class="field"><label class="field-label">开户银行 <span class="req">*</span></label><input class="input" id="payerBank" placeholder="如 中国建设银行成都高新支行"></div>' +
+          '<div class="field"><label class="field-label">转账金额 <span class="req">*</span></label><div class="unit-input"><input class="input" id="amount" inputmode="decimal" placeholder="0.00" autocomplete="off"><span class="unit">¥</span></div><div class="ct-hint">单笔上限 ¥50,000，超出请分笔登记</div></div>' +
+          '<div class="field"><label class="field-label">计划转账日期 <span class="req">*</span></label><input class="input" type="date" id="paidAt" min="' + today() + '" value="' + today() + '"><div class="ct-hint">今天已转就选今天，之后转就选计划当天</div></div>' +
+          '<div class="field"><label class="field-label">转账流水号</label><input class="input mono" id="serial" placeholder="银行回单流水号（选填）"></div>' +
+        '</div>' +
+      '</div>' +
+
+      /* ③ 转账凭证（此处不上传） */
+      '<div class="ct-sec"><div class="ct-sec-head"><div class="ct-sec-title"><span class="ct-sec-step">3</span>转账凭证</div><span class="ct-badge">完成转账后再上传</span></div>' +
+        '<div class="ct-steps">' +
+          '<div class="ct-step"><span class="ct-step-no">1</span><div class="ct-step-b">提交本页信息，生成付款编号 <b class="mono">' + esc(PAY_NO) + '</b> 并写入收支明细' +
+            '<div class="ct-step-s">此刻还没有转账，因此不需要、也拿不到回单。</div></div></div>' +
+          '<div class="ct-step"><span class="ct-step-no">2</span><div class="ct-step-b">按上方收款信息在银行完成转账，<b>附言填写付款编号</b>' +
+            '<div class="ct-step-s">金额、户名、账号务必与登记一致，否则财务无法匹配。</div></div></div>' +
+          '<div class="ct-step"><span class="ct-step-no">3</span><div class="ct-step-b">回到「我的钱包 › 收支明细」，在该笔对公记录点 <b>「上传凭证」</b>' +
+            '<div class="ct-step-s">上传回单后财务核验，通过即计入余额。</div></div></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ct-tip"><svg class="ic"><use href="#i-shield"/></svg><div>账户信息与回单仅用于财务核验，平台严格保护你的隐私。登记后若金额或账户填错，请驳回后重新登记，不要另起一笔。</div></div>';
+  }
+
+  function render() {
+    pageBody.innerHTML = formHtml();
+    if (!isLoggedIn()) {
+      ctaWrap.style.display = 'none';
+      window.GuestGate && GuestGate.open({
+        mode: 'overlay', icon: 'lock', badge: '游客模式',
+        title: '登录后登记对公付款',
+        note: '付款账户与付款编号仅对登录用户开放',
+        btnText: '去登录', btnHref: '../auth/login.html'
+      });
+    }
+    bindForm();
+  }
+
+  function bindForm() {
+    var acctEl = document.getElementById('payerAcct');
+    if (acctEl) acctEl.addEventListener('input', function () {
+      acctRaw = this.value.replace(/\D/g, '').slice(0, 24);
+      this.value = groupAcct(acctRaw);
+      document.getElementById('hintAcct').classList.remove('on');
+    });
+
+    var amountEl = document.getElementById('amount');
+    if (amountEl) amountEl.addEventListener('input', function () {
+      this.value = this.value.replace(/[^\d.]/g, '').replace(/^(\d*\.?\d{0,2}).*$/, '$1');
+    });
+
+    Array.prototype.forEach.call(pageBody.querySelectorAll('.ct-copy'), function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-k');
+        var label = b.parentNode.querySelector('.ct-k').textContent;
+        var txt = k === 'remark' ? REMARK : (k === 'payNo' ? PAY_NO : BANK[k]);
+        copyText(txt, '「' + label + '」');
+      });
+    });
+    var all = document.getElementById('copyAll');
+    if (all) all.addEventListener('click', function () {
+      copyText('付款编号：' + PAY_NO + '\n收款户名：' + BANK.name + '\n开户银行：' + BANK.bank + '\n收款账号：' + BANK.acct + '\n转账备注：' + REMARK, '收款信息');
+    });
+  }
+
+  /* ---------- 提交 ---------- */
+  function submit() {
+    if (!isLoggedIn()) { UI.toast('请先登录', 'warn'); return; }
+    var u = me();
+    if (u && u.banned) { UI.toast('账号已封禁，暂不能登记对公付款', 'warn'); return; }
+
+    var name = (document.getElementById('payerName').value || '').trim();
+    var acct = acctRaw || (document.getElementById('payerAcct').value || '').replace(/\D/g, '');
+    var bank = (document.getElementById('payerBank').value || '').trim();
+    var amt = parseFloat((document.getElementById('amount').value || '').replace(/,/g, ''));
+    var paidAt = document.getElementById('paidAt').value || '';
+    var serial = (document.getElementById('serial').value || '').trim();
+
+    if (!name) { UI.toast('请填写付款单位名称', 'warn'); return; }
+    if (!acct || acct.length < 8 || acct.length > 24) { document.getElementById('hintAcct').classList.add('on'); UI.toast('请填写 8–24 位付款账号', 'warn'); return; }
+    if (!bank) { UI.toast('请填写开户银行', 'warn'); return; }
+    if (!(amt > 0)) { UI.toast('请填写转账金额', 'warn'); return; }
+    if (amt > MAX_AMOUNT) { UI.toast('单笔上限 ¥50,000，请分笔登记', 'warn'); return; }
+    if (!paidAt) { UI.toast('请选择计划转账日期', 'warn'); return; }
+    if (paidAt < today()) { UI.toast('计划转账日期不能早于今天', 'warn'); return; }
+
+    var ts = new Date(paidAt + 'T' + new Date().toTimeString().slice(0, 5) + ':00').getTime();
+    var rec = CorpPay.create({
+      amount: Math.round(amt * 100) / 100,
+      status: 'pending',                 /* 登记时还没转账 → 待上传凭证，转账后到收支明细上传 */
+      account: BANK,
+      remark: REMARK,
+      payNo: PAY_NO,
+      payerName: name,
+      payerAcct: acct,
+      payerBank: bank,
+      paidAt: paidAt,
+      paidTs: ts,
+      serial: serial,
+      uid: (u && u.id) ? u.id : ''
+    });
+    try { window.dispatchEvent(new Event('engchain:store-change')); } catch (e) {}
+
+    done(rec);
+  }
+
+  function fmtTs(t) {
+    if (!t) return '—';
+    var d = new Date(t);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+
+  function done(rec) {
+    ctaWrap.style.display = 'none';
+    pageBody.innerHTML =
+      '<div class="ct-done">' +
+        '<div class="ct-done-ic"><svg class="ic"><use href="#i-check"/></svg></div>' +
+        '<div class="ct-done-t">付款信息已登记</div>' +
+        '<div class="ct-done-amt">' + UI.money(rec.amount) + '</div>' +
+        '<div class="ct-done-s">计划在 <b>' + fmtDate(rec.paidAt) + '</b> 完成银行转账，附言填写付款编号 <b class="mono">' + esc(rec.payNo) + '</b>；<br>转账后到「收支明细」该笔点「上传凭证」。</div>' +
+      '</div>' +
+      '<div class="ct-card" style="margin-top:16px;">' +
+        '<div class="ct-row ct-row--no"><span class="ct-k">付款编号</span><span class="ct-v mono">' + esc(rec.payNo) + '</span><button type="button" class="ct-copy" data-k="payNo">复制</button></div>' +
+        '<div class="ct-row"><span class="ct-k">付款单位</span><span class="ct-v">' + esc(rec.payerName) + '</span></div>' +
+        '<div class="ct-row"><span class="ct-k">付款账号</span><span class="ct-v mono">' + esc(groupAcct(rec.payerAcct)) + '</span></div>' +
+        '<div class="ct-row"><span class="ct-k">计划转账日期</span><span class="ct-v">' + esc(fmtDate(rec.paidAt)) + '</span></div>' +
+        '<div class="ct-row"><span class="ct-k">登记时间</span><span class="ct-v">' + esc(fmtTs(rec.createdAt)) + '</span></div>' +
+        '<div class="ct-row"><span class="ct-k">当前状态</span><span class="ct-v" style="color:var(--warning);">待上传凭证</span></div>' +
+      '</div>' +
+      '<button class="btn btn-ghost btn-block ct-done-copy" id="copyAllBtn">复制转账要素（含付款编号）</button>' +
+      '<div class="ct-done-btns">' +
+        '<button class="btn btn-ghost" style="flex:1;" id="againBtn">再登记一笔</button>' +
+        '<button class="btn btn-primary" style="flex:1;" id="goWallet">去收支明细上传</button>' +
+      '</div>' +
+      '<div class="ct-tip"><svg class="ic"><use href="#i-info"/></svg><div>该笔已写入钱包「收支明细」，凭付款编号可区分多笔对公转账；上传凭证后状态转为「待确认入账」。</div></div>';
+
+    var copyBtn = document.getElementById('copyAllBtn');
+    if (copyBtn) copyBtn.addEventListener('click', function () {
+      copyText('付款编号：' + rec.payNo + '\n收款户名：' + BANK.name + '\n开户银行：' + BANK.bank + '\n收款账号：' + BANK.acct + '\n转账金额：' + UI.money(rec.amount) + '\n转账备注：' + rec.remark, '转账要素');
+    });
+    var cp = pageBody.querySelector('.ct-copy[data-k="payNo"]');
+    if (cp) cp.addEventListener('click', function () { copyText(rec.payNo, '「付款编号」'); });
+    document.getElementById('againBtn').addEventListener('click', function () { location.reload(); });
+    document.getElementById('goWallet').addEventListener('click', function () { location.href = 'index.html?corp=' + encodeURIComponent(rec.id); });
+    try { UI.toast('已登记，转账后回来上传凭证', 'ok'); } catch (e) {}
+  }
+
+  cta.addEventListener('click', submit);
+
+  /* 深链：?amount= 预填金额（充值流程或订单页可直接带过来） */
+  try {
+    var q = new URLSearchParams(location.search);
+    var a = parseFloat(q.get('amount') || '');
+    if (a > 0) setTimeout(function () { var el = document.getElementById('amount'); if (el) el.value = String(a); }, 0);
+  } catch (e) {}
+
+  render();
+})();
+</script>
+</body>
+</html>

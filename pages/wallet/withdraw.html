@@ -12,33 +12,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>余额提现 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <style>
 /* 提现页局部样式（修复与视觉统一） */
-.tx-btn { display:inline-flex; align-items:center; gap:4px; padding:5px 12px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid var(--line); background:var(--bg-card-2); color:var(--text-2); cursor:pointer; transition:all .15s var(--e-standard); }
-.tx-btn:active { transform:scale(.96); }
 .wd-balance { background:var(--bg-card); border:1px solid var(--line); border-radius:var(--r-l); padding:18px 14px; }
 .wd-balance .lb { text-align:center; font-size:12px; color:var(--text-2); }
 .wd-balance .amt { text-align:center; font-size:34px; margin-top:6px; letter-spacing:-.5px; }
 .wd-balance .lim { text-align:center; font-size:11px; color:var(--text-3); margin-top:6px; }
-.wd-record-row { gap:6px; }
-/* 提现记录：独立卡片 */
-.wd-rec-card { background:var(--bg-card); border:1px solid var(--line); border-radius:var(--r-l); padding:12px 14px; margin:0 0 10px; }
-.wd-rec-top { display:flex; justify-content:space-between; align-items:center; }
-.wd-rec-meta { font-size:11px; color:var(--text-3); margin-top:5px; }
-.wd-rec-note { font-size:11px; color:var(--error); margin-top:6px; }
-.wd-rec-foot { display:flex; justify-content:flex-end; margin-top:8px; }
-/* 提现进度流程条 */
-.wd-steps { display:flex; align-items:flex-start; margin:11px 0 2px; }
-.wd-step { flex:1; min-width:0; text-align:center; }
-.wd-dot { width:18px; height:18px; margin:0 auto; border-radius:50%; background:var(--line); color:var(--text-inv); display:flex; align-items:center; justify-content:center; transition:background .2s var(--e-standard); }
-.wd-dot svg { width:10px; height:10px; }
-.wd-step.done .wd-dot { background:var(--success); }
-.wd-step.active .wd-dot { background:var(--primary); box-shadow:0 0 0 4px var(--primary-soft); }
-.wd-step-lb { font-size:10px; margin-top:5px; color:var(--text-3); white-space:nowrap; }
-.wd-step.done .wd-step-lb, .wd-step.active .wd-step-lb { color:var(--text-1); font-weight:600; }
-.wd-step-line { flex:1 1 0; min-width:10px; height:2px; margin-top:8px; background:var(--line); }
-.wd-step-line.on { background:var(--success); }
+/* 去收支明细查看提现进度：本页只做提交，记录/流程统一在钱包「收支明细」 */
+.wd-more { margin-top:18px; text-align:center; }
+.wd-link { border:0; background:transparent; color:var(--primary-dim); font-size:12px; font-weight:600; padding:6px 10px; }
+.wd-link:active { opacity:.6; }
 /* 到账银行卡选择态（复用 pm-radio 视觉语言） */
 .wd-bank-row { transition:background var(--d-fast); }
 .wd-bank-row.selected { background:var(--primary-soft); }
@@ -99,7 +83,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
 
     <div class="section-title" style="margin-top:20px;"><div class="st-left">提现记录</div></div>
-    <div id="wd-records"></div>
+    <div class="group">
+      <div class="row" onclick="location.href='index.html'" style="cursor:pointer;">
+        <span class="row-icon" style="background:rgba(37,99,235,.12)"><svg class="ic"><use href="#i-doc"/></svg></span>
+        <span class="label">提现记录与审批进度</span>
+        <span class="text-3 fs-11">已并入收支明细</span>
+        <span class="arrow">›</span>
+      </div>
+    </div>
+    <div class="text-3 fs-11" style="margin-top:6px;padding:0 2px;">本页只提交提现申请；提交后在「钱包 · 收支明细」按单号查看每一笔的审核、打款与到账进度。</div>
     </div>
   </div>
 
@@ -110,18 +102,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </button></div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js?v=20261102wb1"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/stores.js?v=2026112128"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
   var w = MOCK.business.withdraw;
   document.getElementById('w-limit').textContent = '单笔 ≤' + w.singleMax + '元 · 每日 ≤' + w.dailyMax + '次';
   try { BalanceStore.seedLogs(); } catch (e) { console.warn('BalanceStore.seedLogs failed:', e); }
-
-  var WD_STATUS = { pending: { label: '待审核', cls: 'tag-warning' }, first_ok: { label: '初审通过', cls: 'tag-primary' }, paid: { label: '已到账', cls: 'tag-success' }, rejected: { label: '已驳回', cls: 'tag-gray' }, cancelled: { label: '已撤销', cls: 'tag-gray' } };
+  /* 提现记录与审批进度已统一到钱包「收支明细」（可在条目弹层里撤销申请），本页只负责提交申请 */
+  try { if (window.DataBus && DataBus.ensureDemoWithdrawals) DataBus.ensureDemoWithdrawals(); } catch (e) {}
 
   function currentUser() { try { return (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) { return null; } }
   /* [FIX BM-046] 删除自定义 isResident()，改用全局 entryAccess() 单一来源（与其他页面门控一致） */
@@ -147,7 +139,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     el.textContent = '单笔 ≤¥' + w.singleMax + ' · 每日 ≤' + w.dailyMax + '次（今日已 ' + used + '/' + w.dailyMax + '）';
   }
   function renderAvail() {
-    document.getElementById('w-avail').textContent = UI.money(BalanceStore.available());
+    var avail = BalanceStore.available();
+    var el = document.getElementById('w-avail');
+    el.textContent = UI.money(avail);
+    /* 可提现余额为负（欠款/冲正场景）时按警示红显示 */
+    el.classList.toggle('val-neg', Number(avail) < 0);
   }
   function fmtTime(ts) {
     if (!ts) return '';
@@ -197,78 +193,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (inp2) inp2.checked = true;
   };
 
-  /* ---- E2-22 提现进度时间线：已申请→审核中→打款中→已到账（流程条） ---- */
-  var WD_STEPS = ['已申请', '审核中', '打款中', '已到账'];
-  function stepIndex(status) {
-    if (status === 'pending') return 1;
-    if (status === 'first_ok') return 2;
-    if (status === 'paid') return 4;
-    return 0;
-  }
-  function timelineHtml(status) {
-    var cur = stepIndex(status);
-    if (!cur) return '';
-    var out = '<div class="wd-steps tl-light">';
-    for (var i = 0; i < 4; i++) {
-      var done = i < cur;
-      var active = (i + 1) === cur;
-      if (i > 0) out += '<div class="wd-step-line' + (i < cur ? ' on' : '') + '"></div>';
-      out += '<div class="wd-step' + (done ? ' done' : '') + (active ? ' active' : '') + '">' +
-        '<div class="wd-dot">' + (done ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>' : '') + '</div>' +
-        '<div class="wd-step-lb">' + WD_STEPS[i] + '</div></div>';
-    }
-    out += '</div>';
-    return out;
-  }
-  /* E2-22 撤销申请：优先 DataBus.withdrawCancel，否则直接改 localStorage 状态为 cancelled 并解冻 */
-  window.cancelWithdraw = function (id) {
-    UI.dialog({
-      title: '撤销提现申请', text: '确定撤销该笔提现申请吗？撤销后资金将解冻回可用余额。', ok: '撤销申请', cancel: '再想想', danger: true,
-      onOk: function () {
-        try {
-          if (window.DataBus && typeof DataBus.withdrawCancel === 'function') {
-            DataBus.withdrawCancel(id);
-          } else {
-            var all = JSON.parse(localStorage.getItem('engchain-withdrawals') || '[]');
-            var w = null;
-            for (var i = 0; i < all.length; i++) if (all[i].id === id) { w = all[i]; break; }
-            if (w && (w.status === 'pending' || w.status === 'first_ok')) {
-              w.status = 'cancelled'; w.cancelledAt = Date.now(); w.note = '用户主动撤销';
-              var bs = BalanceStore.read();
-              bs.frozen = Math.max(0, Math.round((bs.frozen - w.amount) * 100) / 100);
-              BalanceStore.write(bs);
-              localStorage.setItem('engchain-withdrawals', JSON.stringify(all));
-              window.dispatchEvent(new CustomEvent('engchain:withdrawals'));
-            }
-          }
-          UI.toast('已撤销，资金已解冻', 'ok');
-          renderAvail(); renderRecords(); renderLimit();
-        } catch (e) { UI.toast('撤销失败：' + (e.message || e), 'err'); }
-      }
-    });
-  };
-  function renderRecords() {
-    var box = document.getElementById('wd-records');
-    if (!box) return;
-    var u = currentUser();
-    var uid = u ? u.id : '';
-    var all = [];
-    try { all = (window.DataBus && DataBus.withdrawals) ? DataBus.withdrawals() : []; } catch (e) {}
-    var mine = all.filter(function (x) { return x.uid === uid && (x.type || 'balance') !== 'commission'; });
-    if (!mine.length) { box.innerHTML = '<div class="text-3 fs-12" style="text-align:center;padding:26px 0;">暂无提现记录</div>'; return; }
-    box.innerHTML = mine.map(function (r) {
-      var st = WD_STATUS[r.status] || { label: r.status, cls: 'tag-gray' };
-      var tl = (r.status === 'pending' || r.status === 'first_ok' || r.status === 'paid') ? timelineHtml(r.status) : '';
-      var cancelBtn = (r.status === 'pending') ? '<button class="tx-btn" onclick="cancelWithdraw(\'' + r.id + '\')">撤销申请</button>' : '';
-      return '<div class="wd-rec-card">' +
-        '<div class="wd-rec-top"><span class="mono fw-600" style="font-size:14px;">¥' + Number(r.amount).toLocaleString() + '</span><span class="tag ' + st.cls + '">' + st.label + '</span></div>' +
-        '<div class="wd-rec-meta">' + (r.bank || '') + ' · ' + fmtTime(r.appliedAt) + '</div>' +
-        tl +
-        (r.note ? '<div class="wd-rec-note">' + r.note + '</div>' : '') +
-        (cancelBtn ? '<div class="wd-rec-foot">' + cancelBtn + '</div>' : '') +
-        '</div>';
-    }).join('');
-  }
+  /* ---- 提现进度与记录：已统一到钱包「收支明细」（每条可点开看审批流程、可撤销），本页不再渲染记录列表 ---- */
 
   /* ---- 身份门控：仅入驻企业可提现 ---- */
   function gate() {
@@ -281,7 +206,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (cta) cta.style.display = '';
       renderCards();
       renderAvail();
-      renderRecords();
       renderLimit(); /* [FIX BM-035] 展示当日已提现次数 */
     } else {
       if (form) form.style.display = 'none';
@@ -326,7 +250,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           if (UI.haptic) UI.haptic('mid');
           if (amountEl) amountEl.value = '';
           renderAvail();
-          renderRecords();
           var sh = UI.sheet();
           sh.html(
             '<div style="text-align:center;padding:14px 0;">' +
@@ -335,7 +258,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
               '<div class="cel-fadeup" style="font-size:17px;font-weight:700;">提现申请已提交</div>' +
               '<div class="cel-fadeup delay-1" style="font-size:12px;color:var(--text-2);margin-top:6px;">单号 <span class="mono">' + (r.id || '') + '</span></div>' +
               '<div class="cel-fadeup delay-1" style="font-size:12px;color:var(--text-2);margin-top:4px;">审批通过后预计 <b style="color:var(--primary-dim);">2 小时内</b> 到账</div>' +
-              '<button class="btn btn-primary btn-block btn-lg cel-fadeup delay-2" style="margin-top:20px;" onclick="UI.closeSheet()">完成</button>' +
+              '<div class="cel-fadeup delay-1" style="font-size:11px;color:var(--text-3);margin-top:8px;line-height:1.6;">进度与记录已并入「钱包 · 收支明细」，可按单号查看审批流程</div>' +
+              '<a class="btn btn-primary btn-block btn-lg cel-fadeup delay-2" style="margin-top:18px;" href="index.html?tx=wd:' + encodeURIComponent(r.id || '') + '">查看提现进度</a>' +
+              '<button class="btn btn-ghost btn-block cel-fadeup delay-2" style="margin-top:8px;" onclick="UI.closeSheet()">继续提现</button>' +
             '</div>'
           ).show();
         } catch (err) {
@@ -391,10 +316,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     });
   });
   window.addEventListener('engchain:balance', function(){ renderAvail(); renderLimit(); });
-  window.addEventListener('engchain:withdrawals', function(){ renderRecords(); renderLimit(); });
+  window.addEventListener('engchain:withdrawals', function(){ renderAvail(); renderLimit(); });
   window.addEventListener('engchain:auth', gate);
   window.addEventListener('engchain:entry', gate);
-  window.addEventListener('engchain:store-change', function () { renderCards(); renderAvail(); renderRecords(); renderLimit(); gate(); });
+  window.addEventListener('engchain:store-change', function () { renderCards(); renderAvail(); renderLimit(); gate(); });
 })();
 </script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>

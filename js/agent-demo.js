@@ -72,11 +72,14 @@
     /* ---- u11 四川总代（active，n/21） ---- */
     var pa = {
       id: 'pa-u11', uid: 'u11', province: '四川省', provinceCode: '510000',
-      branchCompany: { name: '四川华建工程管理有限公司', uscc: '91510000DEMO11X', license: '营业执照(示例)', legalRep: '林振华', contact: '林振华', phone: '139****0011' },
+      branchCompany: { name: '四川华建工程管理有限公司', uscc: '91510000MA6K9L8M7N', license: '营业执照', legalRep: '林振华', contact: '林振华', phone: '13900000011',
+        shortName: '华建管理', address: '成都市锦江区东大街下东大街段216号喜年广场A座22楼', founded: '2011-05-26',
+        capital: '800万元', staffSize: '51-100人', industry: '工程管理服务业', website: 'https://www.huajian-gc.example.com',
+        scope: '工程管理服务 · 工程造价咨询 · 招标代理 · 房屋建筑工程施工 · 市政公用工程施工' },
       status: 'active', appointedAt: now - 30 * DAY, appointedBy: 'admin', source: 'seed',
       rejects: [], statusLog: [{ operator: 'admin', at: now - 30 * DAY, reason: '播种开通', fromStatus: '', toStatus: 'active' }],
       provinceHistory: [], sealedAt: 0, orgId: 'org-a11', legalRep: '林振华',
-      admins: ['u11'], materials: ['示例资质材料'], fee: 0,
+      admins: ['u11'], materials: ['建筑工程施工总承包贰级证书'], fee: 0,
       /* 叠加个人合伙人示例（并集，独立布尔，不合并身份） */
       union: { individualPartner: true }
     };
@@ -85,7 +88,10 @@
     /* ---- u12 成都二级（approved，约定20%，已签） ---- */
     var sub = {
       id: 'sb-u12', parentUid: 'u11', uid: 'u12',
-      company: { name: '成都成达建设工程有限公司', uscc: '91510100DEMO12Y', license: '营业执照(示例)', legalRep: '陈志远', contact: '陈志远' },
+      company: { name: '成都成达建设工程有限公司', uscc: '91510100MA6L9K8J7H', license: '营业执照', legalRep: '陈志远', contact: '陈志远', phone: '13900000012',
+        shortName: '成达建设', address: '成都市金牛区一环路北三段1号万达广场B座18楼', founded: '2014-08-12',
+        capital: '600万元', staffSize: '11-50人', industry: '房屋建筑业', website: 'https://www.chengda-js.example.com',
+        scope: '房屋建筑工程施工 · 市政公用工程施工 · 建筑装修装饰工程 · 钢结构工程' },
       province: '四川省', ratioToSub: 0.20, status: 'approved',
       statusLog: [{ operator: 'admin', at: now - 20 * DAY, reason: '播种通过', fromStatus: 'pending', toStatus: 'approved' }],
       rejects: [], ratioLog: [{ ratio: 0.20, at: now - 20 * DAY, operator: 'admin', reason: '初始约定20%' }],

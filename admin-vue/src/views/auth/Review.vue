@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted } from 'vue'
 import ProTable from '@/components/ProTable/index.vue'
 import api from '@/api'
@@ -169,6 +169,10 @@ function collectMaterials(detail) {
       ;(d && d.files || []).forEach(f => { if (f && f.name) out.push(f.name) })
     })
   }
+  ;(detail.attachments || []).forEach(x => {
+    const n = typeof x === 'string' ? x : (x && x.name)
+    if (n) out.push(n)
+  })
   ;(detail.list || []).forEach(x => {
     const n = typeof x === 'string' ? x : (x && x.name)
     if (n) out.push(n)
@@ -393,6 +397,24 @@ onMounted(loadData)
           </el-descriptions-item>
           <el-descriptions-item v-if="currentRow.detail.address" label="办公地址">
             {{ currentRow.detail.address }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.founded" label="成立时间">
+            {{ currentRow.detail.founded }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.capital" label="注册资本">
+            {{ currentRow.detail.capital }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.staffSize" label="人员规模">
+            {{ currentRow.detail.staffSize }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.industry" label="所属行业">
+            {{ currentRow.detail.industry }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.scope" label="经营范围">
+            {{ currentRow.detail.scope }}
+          </el-descriptions-item>
+          <el-descriptions-item v-if="currentRow.detail.website" label="企业官网">
+            {{ currentRow.detail.website }}
           </el-descriptions-item>
         </el-descriptions>
 

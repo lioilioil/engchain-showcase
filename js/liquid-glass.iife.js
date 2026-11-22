@@ -5127,34 +5127,36 @@ global.webgl2Supported = __m['./dom.js'].webgl2Supported;
 
 /* ---- glass-tabbar loader（原 js/glass-tabbar.js，去 ESM import） ---- */
 /* ============================================================================
-   glass-tabbar.js — 主 Tabbar 液态玻璃（apple-liquid-glass-webgl 版）
+   liquid-glass.iife.js — LiquidGlass 引擎装载层（apple-liquid-glass-webgl 版）
    ----------------------------------------------------------------------------
-   用途：替换 js/liquid-dock.js 的自研玻璃层。布局几何仍由 liquid-dock.css
-         （56px 胶囊 / 220px 定宽 / 居右成簇 / AI 球锚点）承担，本脚本只负责
-         用 LiquidGlass 库渲染 Dock 玻璃（WebGL2 折射 + tint + frost）。
+   用途：为声明 data-lg-glass 的容器（信息工作台发布栏、底部 CTA 条等）与
+         .engchain-backtop（返回顶部按钮）提供 WebGL2 玻璃。
+   【20261122 变更】主 tabbar（.app-tabbar）已不再由本引擎绘制：Dock 的材质
+         改为 css/liquid-dock.css 里的纯 CSS 单一来源。原因是 WebGL 层把页面自身
+         内容当纹理会做折射/色散采样（refraction 110 / dispersion 3.0），采样源
+         随页面内容与出图时机变化 → 同一个 Dock 在不同页面、不同时刻观感都不同。
+         因此 .app-tabbar 已从下方 TARGETS 中剔除，Dock 专用的玻璃自愈逻辑
+         （glassReady / ensureGlass）也一并删除。
    特性：
-     - 等 common.js 注入 .app-tabbar 后挂载（MutationObserver + readyState 兜底）
+     - 等目标元素就绪后挂载（MutationObserver + readyState 兜底）
      - 明暗联动：MutationObserver 监听 <html data-theme> → update tint/tintTone/frost
      - 参数可调：localStorage 'engchain-glass-cfg' + postMessage 'engchain:glass-cfg'
        + storage 事件（preview.html 左侧边栏控制台联动）
      - 暴露 window.LG_TABBAR = { getCfg, setCfg } 供外部调用
-   红线：不触碰 .app-nav-shell / .ai-orb-entry / .tab-glass 位置逻辑
-         （透镜位置由 common.js initTabbarGlass 控制，与本脚本无关）。
    ========================================================================== */
 
 (function () {
   var CFG_KEY = 'engchain-glass-cfg';
-  var CFG_VERSION = 7;   // 配置版本：版本不符的 localStorage 残留一律忽略，防止旧调参覆盖本版
+  var CFG_VERSION = 8;   // 配置版本：版本不符的 localStorage 残留一律忽略，防止旧调参覆盖本版（v8：亮 tint 0.9 / 亮 frost 1）
 
   var DEFAULTS = {
-    /* 库原生"清晰光学玻璃"语义（V2 材质默认值：frost 0 / tint 0 / backdropBlur 0）：
-       液态玻璃的质感不来自磨砂模糊，而来自 折射变形（refraction 84）+ 色散（dispersion 2.0）
-       + 边缘高光（rim/highlight/hairline）→ 玻璃下的功能图标【清晰透视】且带折射光效。
-       实测 frost/tint 任何正值都会把图标抹糊（0.3 磨砂态用户仍不可辨图标），故归零。 */
-    tintLight: 0,   /* 明亮模式乳白层：0 = 无乳白，图标清晰透视 */
-    tintDark: 0,    /* 暗色模式乳白层 */
-    frostLight: 0,  /* 明亮模式预模糊：0 = 不磨砂，折射区内容锐利 */
-    frostDark: 0    /* 暗色模式预模糊 */
+    /* 亮色：乳白 tint 0.9 + 预模糊 frost 1.0（厚乳白磨砂，导航栏沉底、图标柔化）；
+       暗色：保持清晰光学语义（0），质感来自 折射变形（refraction 110）+ 色散（dispersion 3.0）
+       + 边缘高光（rim/highlight/hairline）。 */
+    tintLight: 0.9,   /* 明亮模式乳白层：0.9 = 强乳白 */
+    tintDark: 0,      /* 暗色模式乳白层：0 = 清晰透视 */
+    frostLight: 1,    /* 明亮模式预模糊：1.0 = 满强度磨砂 */
+    frostDark: 0      /* 暗色模式预模糊：0 = 不磨砂 */
   };
 
   function clamp(v, lo, hi) { v = Number(v); if (isNaN(v)) return lo; return Math.min(hi, Math.max(lo, v)); }
@@ -5214,13 +5216,14 @@ global.webgl2Supported = __m['./dom.js'].webgl2Supported;
     return { mat: mat, frost: frost };
   }
 
-  /* 挂载目标：主 tabbar（.app-tabbar）+ 其他声明 data-lg-glass 的容器（如信息工作台发布栏、
-     返回顶部按钮 .engchain-backtop）。
-     全部共用同一份 cfg 与 <html data-theme> 联动 → 各实例参数完全同源一致，
-     任一处调参（preview 面板 / LG_TABBAR.setCfg / localStorage）全部同步。
-     返回顶部按钮（js/back-to-top.js 动态创建，带 data-lg-glass）因此与主 tabbar
-     共享同一套 tint/frost 与 tabbar 折射材质参数，效果完全一致。 */
-  var TARGETS = ['.app-tabbar', '[data-lg-glass]', '.engchain-backtop'];
+  /* 挂载目标：其他声明 data-lg-glass 的容器（如信息工作台发布栏、返回顶部按钮
+     .engchain-backtop）。
+     【20261122 变更】主 tabbar（.app-tabbar）已从挂载目标中剔除：
+     它的材质改为纯 CSS 单一来源（css/liquid-dock.css 末段），因为 WebGL 层画的是
+     "把页面自身内容做折射/色散采样"的结果，采样源随页面内容变化 → 首页出现大面积
+     彩虹涂抹、供需页近乎透明、消息页出现横向糊带、我的页变成深灰实心块，跨页不可能
+     一致。剔除后 Dock 在任何页面、任何 GPU 状态下都是同一套磨砂材质。 */
+  var TARGETS = ['[data-lg-glass]', '.engchain-backtop'];
 
   function isDark() {
     return document.documentElement.getAttribute('data-theme') === 'dark';
@@ -5325,10 +5328,17 @@ global.webgl2Supported = __m['./dom.js'].webgl2Supported;
     mo.observe(document.body, { childList: true, subtree: true });
     setTimeout(function () { mo.disconnect(); }, 9000);
     /* 返回顶部按钮（js/back-to-top.js）为异步加载创建，可能晚于 9s observer 断开：
-       它追加按钮后派发 engchain:backtop-ready，这里兜底重挂载（幂等），
-       保证 .engchain-backtop 与主 tabbar 共享同参数玻璃。 */
+       它追加按钮后派发 engchain:backtop-ready，这里兜底重挂载（幂等）。 */
     try {
       window.addEventListener('engchain:backtop-ready', function () { mount(); apply(); });
+    } catch (e) {}
+    /* 兜底补画：主文档资源加载完 / 从后台恢复 / 前进后退恢复页面 */
+    try {
+      window.addEventListener('load', function () { mount(); apply(); });
+      window.addEventListener('pageshow', function () { mount(); apply(); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { mount(); apply(); }
+      });
     } catch (e) {}
   }
 

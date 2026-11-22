@@ -36,6 +36,19 @@
   var store = window.V3.store, ui = window.V3.ui, Uni = window.Uni;
 
   var METHOD = { bank: "对公转账", wechat: "微信/支付宝", cash: "现金", other: "其他" };
+
+  /* 演示凭证缩略图：SVG dataURL，无外链依赖（与全站演示图片同一口径） */
+  function demoVoucherThumb(label) {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200">' +
+      '<rect width="300" height="200" fill="#EDEAE3"/>' +
+      '<rect x="14" y="14" width="272" height="172" rx="12" fill="none" stroke="rgba(122,92,31,.35)" stroke-width="2"/>' +
+      '<text x="150" y="100" text-anchor="middle" font-size="20" font-weight="700" fill="#7A6A4F" font-family="system-ui,sans-serif">' + (label || "付款凭证") + '</text>' +
+      '<text x="150" y="132" text-anchor="middle" font-size="13" fill="#A89877" font-family="system-ui,sans-serif">工程链 · 原型演示</text></svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+  function demoVoucher() {
+    return { name: "付款凭证.jpg", kind: "image", thumb: demoVoucherThumb("付款凭证") };
+  }
   var REG_CLS = { pending_confirm: "wait", confirmed: "ok", disputed: "bad", void: "mute" };
   var LAYER = {
     "1": { no: "卷宗01", dir: "平台 → 省代", short: "我与平台", who: "平台" },
@@ -820,17 +833,28 @@
         }
       }]
     });
-    var up = sh.querySelector("#ur-voucher"), file = sh.querySelector("#ur-file");
-    up.addEventListener("click", function () { file.click(); });
-    file.addEventListener("change", function () {
-      var f = file.files && file.files[0];
-      if (!f) return;
-      ui.fileToVoucher(f).then(function (v) {
-        vouchers.push(v);
-        up.innerHTML = ui.icon("image", 20) + "<div>" + ui.esc(v.name) + "</div>";
-        up.style.color = "var(--text-2)";
-      });
+    var up = sh.querySelector("#ur-voucher");
+    var attachVoucher = function () {
+      var v = demoVoucher();
+      vouchers.push(v);
+      up.innerHTML = ui.icon("image", 20) + "<div>" + ui.esc(v.name) + "</div>";
+      up.style.color = "var(--text-2)";
+    };
+    up.addEventListener("click", function () {
+      if (window.ImageSourceSheet) {
+        ImageSourceSheet.open({
+          title: "上传付款凭证",
+          note: "支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；回单需能看清付款金额、收款方与转账时间。",
+          namePrefix: "付款凭证", source: "对账登记", sourceKey: "ur-voucher",
+          onLocal: attachVoucher
+        });
+      } else {
+        var fallback = sh.querySelector("#ur-file");
+        if (fallback) fallback.click();
+      }
     });
+    var fb = sh.querySelector("#ur-file");
+    if (fb) fb.addEventListener("change", function () { if (fb.files && fb.files.length) attachVoucher(); });
     sh.querySelectorAll("[data-pick] .seg-item").forEach(function (b) {
       b.addEventListener("click", function () {
         sh.querySelectorAll("[data-pick] .seg-item").forEach(function (x) { x.classList.remove("active"); });

@@ -1,4 +1,4 @@
-/* ============================================================================
+﻿/* ============================================================================
    工程链 ENGCHAIN — 企业组织与成员中心 OrgsStore（v1.0）
    ----------------------------------------------------------------------------
    解决：一家企业（已认证/已入驻）如何被多个个人用户绑定叠加企业身份。
@@ -33,16 +33,16 @@ window.OrgsStore = (function () {
   var MEMBER_LIMIT = 10;
 
   /* ---- seed：预置三家演示企业实体 ----
-     org1 川×建设（建筑入驻 resident）：owner=u1 陈建国；预置一条给 u5 的待接受邀请(admin)
-     org2 成×工程咨询（建筑入驻 resident）：owner=u3 王强；u5 已是 member
-     org3 ×诚劳务（建筑入驻 resident）：企业主空缺（ownerUid:''），成员 u4 张敏
+     org1 蜀建九建（建筑入驻 resident）：owner=u1 陈建国；预置一条给 u5 的待接受邀请(admin)
+     org2 鼎信建设（企业认证 verified，建筑企业/未入驻）：owner=u3 王强；u5 已是 member
+     org3 锦诚劳务（建筑入驻 resident）：企业主空缺（ownerUid:''），成员 u4 张敏
      → 登录 u4 可演示「企业主为空」：空态邀请按钮 → 邀请企业主（默认身份=企业主）→ 短信 → 邀请入驻标签
      → 登录 u5 可完整演示：待接受邀请 + 多企业身份切换 + 员工代表企业发招聘 */
   function seedOrgs() {
     return [
       {
-        orgId: 'org1', co: '四川省××建设有限公司', shortName: '川×建设',
-        code: '91510100MA6×××12X', legal: '陈建国',
+        orgId: 'org1', co: '四川省蜀建第九建筑工程有限公司', shortName: '蜀建九建',
+        code: '91510107MA6C9LKD1X', legal: '陈建国',
         entryTypes: ['construction'], entStatus: 'resident',
         enterpriseQual: ['建筑业企业资质 · 建筑工程施工总承包贰级'],
         expireAt: now + YEAR, ownerUid: 'u1', memberLimit: MEMBER_LIMIT,
@@ -50,7 +50,7 @@ window.OrgsStore = (function () {
           { uid: 'u1', role: 'owner', status: 'active', joinedAt: now - DAY * 180 }
         ],
         invites: [
-          { inviteId: 'inv-o1-u5', targetUid: 'u5', mobile: '139****8866', role: 'admin', status: 'pending', inviterUid: 'u1', createdAt: now - DAY * 2 }
+          { inviteId: 'inv-o1-u5', targetUid: 'u5', mobile: '135****4567', role: 'admin', status: 'pending', inviterUid: 'u1', createdAt: now - DAY * 2 }
         ],
         joins: [
           { joinId: 'join-org1-u4', uid: 'u4', name: '张敏', note: '申请加入贵司市场部企业号，协助发布招聘', status: 'pending', createdAt: now - DAY * 1 }
@@ -65,9 +65,9 @@ window.OrgsStore = (function () {
         ]
       },
       {
-        orgId: 'org2', co: '成都成×工程咨询有限公司', shortName: '成×咨询',
-        code: '91510100MA7×××88Y', legal: '王强',
-        entryTypes: ['construction'], entStatus: 'resident',
+        orgId: 'org2', co: '成都鼎信建设工程有限公司', shortName: '鼎信建设',
+        code: '91510100MA5A1B2C3D', legal: '王强',
+        entryTypes: ['construction'], entStatus: 'verified',
         enterpriseQual: [],
         expireAt: now + YEAR, ownerUid: 'u3', memberLimit: MEMBER_LIMIT,
         members: [
@@ -77,8 +77,8 @@ window.OrgsStore = (function () {
         invites: [], joins: []
       },
       {
-        orgId: 'org3', co: '成都×诚劳务有限公司', shortName: '×诚劳务',
-        code: '91510100MA9×××33K', legal: '罗×军',
+        orgId: 'org3', co: '成都锦诚建筑劳务有限公司', shortName: '锦诚劳务',
+        code: '91510107MA9XL6330K', legal: '罗建军',
         entryTypes: ['construction'], entStatus: 'resident',
         enterpriseQual: ['建筑业企业资质 · 施工劳务不分等级'],
         expireAt: now + YEAR, ownerUid: '', memberLimit: MEMBER_LIMIT,
@@ -89,7 +89,7 @@ window.OrgsStore = (function () {
         /* 演示：u4 张敏已提交企业主认领（实际控制人声明通道），等待后台审核。
            登录 u4 可在企业成员管理页看到「认领审核中」卡片；后台通过后 u4 自动成为 owner。 */
         ownerClaims: [
-          { id: 'cl-org3-demo', uid: 'u4', name: '张敏', idNo: '510***********0022',
+          { id: 'cl-org3-demo', uid: 'u4', name: '张敏', idNo: '5101**********2023',
             mode: 'controller', declaration: true, materials: [],
             contactPhoneMatched: false,
             status: 'pending', createdAt: now - DAY * 0.5,
@@ -110,8 +110,31 @@ window.OrgsStore = (function () {
      老用户升级时不应凭空多出一条待审核单。 */
   function migrate(a) {
     var changed = false;
+    var seedMap = {};
+    try { seedOrgs().forEach(function (s) { seedMap[s.orgId] = s; }); } catch (e) { seedMap = {}; }
     a.forEach(function (org) {
       if (!Array.isArray(org.ownerClaims)) { org.ownerClaims = []; changed = true; }
+      var sd = seedMap[org.orgId];
+      /* 旧缓存里残留的打码简称（如“川×建设”“×诚劳务”），直接按种子校准为企业全称/新简称 */
+      if (sd && sd.co && org.shortName && /[×*]/.test(org.shortName)) {
+        if (org.co !== sd.co) { org.co = sd.co; changed = true; }
+        if (org.shortName !== sd.shortName) { org.shortName = sd.shortName; changed = true; }
+        if (sd.code && org.code !== sd.code) { org.code = sd.code; changed = true; }
+        if (sd.legal && org.legal !== sd.legal) { org.legal = sd.legal; changed = true; }
+      }
+      /* 企业主体以企业主账号的企业认证信息为准（改了认证主体后，企业号自动同步） */
+      var ownerUid = org.ownerUid || ((org.members || []).filter(function (m) { return m.role === 'owner'; })[0] || {}).uid;
+      var ent = {};
+      try {
+        var ou = ownerUid && window.DataBus && DataBus.byId ? DataBus.byId(ownerUid) : null;
+        ent = (ou && ou.auth && ou.auth.enterprise) || {};
+      } catch (e) { ent = {}; }
+      if (ent && ent.co && ent.ok !== false) {
+        if (org.co !== ent.co) { org.co = ent.co; changed = true; }
+        if (ent.shortName && org.shortName !== ent.shortName) { org.shortName = ent.shortName; changed = true; }
+        if (ent.code && org.code !== ent.code) { org.code = ent.code; changed = true; }
+        if (ent.legal && org.legal !== ent.legal) { org.legal = ent.legal; changed = true; }
+      }
     });
     if (changed) save(a);
   }

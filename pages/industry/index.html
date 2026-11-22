@@ -11,1915 +11,558 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 })();
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>行业总览 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<title>行业资讯 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <style>
 /* ═══════════════════════════════════════════════════════════
-   行业总览 V3.0 — Editorial × Industrial（去模板化视觉优化）
-   液态玻璃 Hero + 墨水主操作 + 品牌金签名（对齐 app.css V3.4）
+   行业资讯：平台发布新闻 / 咨询信息流（纯展示，无订阅、无行情图表）
+   字段：名称 · 发布人 · 发布日期 · 浏览量 · 正文（富文本）· 转载来源（非必填）
    ═══════════════════════════════════════════════════════════ */
 body { background: var(--bg); }
 
-/* ─── Hero 液态玻璃容器 ───
-   玻璃本体（.industry-hero）由 apple-liquid-glass-webgl 绘制，
-   .industry-hero-scene 提供玻璃真实折射的内容层。 */
-.industry-hero-wrap{
-  position: relative;
-  margin: 12px 0 0;
-  border-radius: var(--r-xl);
+.news-head { padding: 4px 0 12px; }
+.news-head-sub { font-size: 11.5px; color: var(--text-3); letter-spacing: .02em; }
+
+.news-list { display: flex; flex-direction: column; gap: 12px; padding: 0 0 34px; }
+
+/* 分类子栏：横向滚动 pill，最左侧为「全部」 */
+.news-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 16px 12px; }
+.news-cats::-webkit-scrollbar { display: none; }
+.cat-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; height: 30px; min-height: 30px; padding: 0 13px;
+  font-size: 11.5px; font-weight: 500; line-height: 1; color: var(--text-2);
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-full);
+  cursor: pointer; transition: all .15s; white-space: nowrap; font-family: inherit;
 }
-.industry-hero-scene{
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 130% 95% at 90% -12%, rgba(176, 138, 60, .22) 0%, transparent 55%),
-    radial-gradient(ellipse 65% 55% at -6% 110%, rgba(176, 138, 60, .12) 0%, transparent 62%),
-    linear-gradient(rgba(22, 22, 22, .038) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22, 22, 22, .038) 1px, transparent 1px),
-    linear-gradient(160deg, #FBFAF7 0%, #F1EEE6 55%, #EAE6DC 100%);
-  background-size: auto, auto, 24px 24px, 24px 24px, auto;
+.cat-chip.on { color: var(--text-inv); background: linear-gradient(135deg, var(--primary), var(--primary-dim)); border-color: transparent; font-weight: 600; }
+
+.news-card {
+  text-align: left; width: 100%; cursor: pointer; font-family: inherit;
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-l);
+  padding: 14px 15px; box-shadow: var(--shadow-card);
+  transition: transform var(--d-fast) var(--e-standard), box-shadow var(--d-fast) var(--e-standard);
 }
-/* 环线（市场轨道意象）：为玻璃边缘折射提供素材 */
-.industry-hero-scene .ihs-ring{
-  position: absolute; border-radius: 50%; border: 1px solid rgba(176, 138, 60, .30);
+.news-card:active { transform: scale(.985); }
+.news-card:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
+
+.nc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.nc-tags { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.nc-cat {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 9px; border-radius: var(--r-full);
+  background: var(--primary-soft); color: var(--primary-dim);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
 }
-.industry-hero-scene .ihs-ring.r1{ width: 96px; height: 96px; right: 6px; top: -36px; }
-.industry-hero-scene .ihs-ring.r2{ width: 160px; height: 160px; right: 26px; top: -70px; border-color: rgba(176, 138, 60, .16); }
-.industry-hero-scene .ihs-ring.r3{ width: 220px; height: 220px; left: -72px; bottom: -112px; border-color: rgba(22, 22, 22, .055); }
-/* 底部微型行情柱（价格条带意象） */
-.industry-hero-scene .ihs-bars{
-  position: absolute; left: 16px; right: 16px; bottom: 12px; height: 22px;
-  display: flex; align-items: flex-end; gap: 4px; opacity: .55;
+.nc-status {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 9px; border-radius: var(--r-full);
+  font-size: 10.5px; font-weight: 600; letter-spacing: .02em; white-space: nowrap;
 }
-.industry-hero-scene .ihs-bars i{
-  flex: 1; border-radius: 2px 2px 0 0;
-  background: linear-gradient(to top, rgba(176, 138, 60, .45), rgba(176, 138, 60, .12));
+.nc-status.is-pin { background: linear-gradient(135deg, var(--primary), var(--primary-dim)); color: var(--text-inv); }
+.nc-status.is-rec { background: rgba(124, 91, 189, .12); color: var(--purple); }
+.nc-views {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--font-num); font-size: 11px; color: var(--text-3); white-space: nowrap;
 }
-/* 玻璃本体：透明底，画布由 LiquidGlass 注入（z-index:-1） */
-.industry-hero{
-  position: relative;
-  margin: 0;
-  padding: 18px 18px 14px;
-  border-radius: var(--r-xl);
-  background: transparent;
-  color: var(--text-1);
-  overflow: hidden;
-  z-index: 1;
-  box-shadow: 0 1px 0 rgba(255,255,255,.65) inset, 0 10px 28px -14px rgba(22,22,22,.22);
+.nc-views svg { width: 13px; height: 13px; stroke-width: 1.8; }
+
+.nc-title {
+  font-size: 15px; font-weight: 700; color: var(--text-1); line-height: 1.45;
+  margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
-/* WebGL 不可用时的 CSS 降级玻璃 */
-.industry-hero[data-liquid-glass="fallback"]{
-  background: rgba(255, 255, 255, .55);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
+.nc-summary {
+  font-size: 12.5px; color: var(--text-2); line-height: 1.6; margin-bottom: 10px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.nc-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); min-width: 0; }
+.nc-pub { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.nc-pub::before {
+  content: ""; flex: none; width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+}
+.nc-pub span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nc-date { font-family: var(--font-num); white-space: nowrap; }
+.nc-meta .nc-sep { opacity: .5; }
+
+/* 已读 / 未读状态：已读卡片整体灰度；未读在卡片右下角显示「未读」标记 */
+.news-card.is-read { opacity: .62; }
+.news-card.is-read .nc-title { color: var(--text-3); }
+.news-card.is-read .nc-summary { color: var(--text-3); }
+.news-card.is-read .nc-cover img { filter: grayscale(.5); }
+.nc-unread {
+  margin-left: auto; display: inline-flex; align-items: center; height: 18px; padding: 0 8px;
+  border-radius: var(--r-full); background: var(--primary-soft); color: var(--primary-dim);
+  font-size: 10px; font-weight: 600; white-space: nowrap;
 }
 
-/* ─── Hero 数据看板（升级：深色质感面板 + 古铜金点缀） ─── */
-.industry-hero{
-  margin: 12px 0 0;
-  padding: 20px 18px 16px;
-  border-radius: var(--r-xl);
-  background:
-    radial-gradient(ellipse at top right, rgba(176, 138, 60, .15) 0%, transparent 50%),
-    radial-gradient(ellipse at bottom left, rgba(176, 138, 60, .08) 0%, transparent 40%),
-    linear-gradient(145deg, #1a1f2e 0%, #242b3d 50%, #2d3548 100%);
-  color: #fff;
-  position: relative;
-  overflow: hidden;
-  box-shadow:
-    0 8px 32px -8px rgba(26,31,46,.35),
-    0 2px 8px rgba(26,31,46,.15),
-    inset 0 1px 0 rgba(255,255,255,.06);
-}
-/* ─── Hero 标题行 ─── */
-.industry-hero-title{
-  display:flex;align-items:center;gap:8px;
-  font-size:13px;font-weight:700;
-  color:var(--text-1);
-  letter-spacing:.01em;
-  position:relative;z-index:2;
-}
-.industry-hero-title .ih-dot{
-  width:7px;height:7px;border-radius:50%;
-  background:var(--primary);
-}
-.ih-date{
-  margin-left:auto;
-  font-size:11px;font-weight:500;
-  color:var(--text-3);
-  font-family: var(--font-num);
-  letter-spacing: .02em;
-}
+/* 卡片封面缩略图（图文条目） */
+.nc-cover { margin-bottom: 10px; border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9; background: var(--bg-elev); border: 1px solid var(--line); }
+.nc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-/* ─── 头条要闻（编辑式引言） ─── */
-.ih-headline{
-  display:flex;align-items:flex-start;gap:8px;
-  margin-top:12px;position:relative;z-index:2;
-  padding:11px 12px;
-  background: rgba(176, 138, 60, .08);
-  border-radius: var(--r-s);
-  border-left: 2px solid var(--primary);
-}
-.ih-headline-tag{
-  flex:none;
-  font-size:10px;font-weight:700;
-  padding:2px 7px;border-radius:var(--r-full);
-  background: var(--primary);
-  color: var(--text-inv);
-  letter-spacing:.04em;
-  margin-top:1px;
-}
-.ih-headline-text{
-  font-size:12.5px;color:var(--text-1);
-  line-height:1.6;
-  font-weight:500;
-}
+/* 详情内嵌配图 + 图注 */
+.np-figure { margin: 14px 0; }
+.np-figure img { width: 100%; border-radius: 12px; display: block; border: 1px solid var(--line); object-fit: cover; }
+.np-figcap { margin-top: 6px; font-size: 11px; color: var(--text-3); text-align: center; line-height: 1.6; }
 
-/* ─── 数据速览（玻璃内层卡） ─── */
-.ih-stats{
-  display:flex;margin-top:14px;
-  position:relative;z-index:2;
-  background: rgba(255,255,255,.38);
-  border-radius: var(--r-m);
-  padding: 14px 0;
-  border: 1px solid rgba(22,22,22,.06);
+/* ─── 详情底部弹层：复用全站 .sheet / .sheet-overlay 体系（app.css 第 13 节），
+       本页只定义弹层内部正文排版；遮罩、面板、拖拽、开合由框架统一规则承担 ─── */
+.np-tags { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.np-cat {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: var(--r-full);
+  background: var(--primary-soft); color: var(--primary-dim);
+  font-size: 11px; font-weight: 600; letter-spacing: .02em;
 }
-.ih-stat{
-  flex:1;text-align:center;
-  position:relative;
+.np-tags .np-cat { margin-bottom: 0; }
+.np-title { font-family: var(--font-display); font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; color: var(--text-1); }
+.np-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  margin-top: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line);
+  font-size: 11.5px; color: var(--text-3);
 }
-.ih-stat + .ih-stat::before{
-  content:'';position:absolute;left:0;top:22%;bottom:22%;
-  width:1px;background:rgba(22,22,22,.08);
-}
-.ih-stat-num{
-  font-family:var(--font-num);font-size:30px;font-weight:800;
-  line-height:1;letter-spacing:-.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-1);
-}
-.ih-stat-num.gold{color:var(--primary-deep);}
-.ih-stat-num.up{color:var(--error);}
-.ih-stat-num.down{color:var(--success);}
-.ih-stat-label{
-  font-size:10.5px;color:var(--text-2);
-  margin-top:7px;letter-spacing:.02em;
-}
-.ih-stat-change{
-  font-size:10px;margin-top:4px;
-  font-weight:600;
-  display:inline-flex;align-items:center;gap:2px;
-  padding: 1px 6px;
-  border-radius: 999px;
-}
-.ih-stat-change.up{color:var(--error);background:var(--error-soft);}
-.ih-stat-change.down{color:var(--success);background:var(--success-soft);}
+.np-meta .np-pub { display: inline-flex; align-items: center; gap: 5px; }
+.np-meta .np-pub::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); }
+.np-meta .np-dot { opacity: .5; }
+.np-meta .np-views { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-num); }
+.np-meta .np-views svg { width: 13px; height: 13px; stroke-width: 1.8; }
 
-/* ─── 市场情绪概览 ─── */
-.ih-sentiment{
-  display:flex;align-items:center;gap:12px;
-  margin-top:14px;padding-top:12px;
-  border-top:1px solid rgba(22,22,22,.06);
-  position:relative;z-index:2;
-}
-.ih-sent-item{
-  display:flex;align-items:center;gap:5px;
-  font-size:11px;color:var(--text-2);
-  font-family: var(--font-num);
-}
-.ih-sent-dot{
-  width:6px;height:6px;border-radius:50%;
-}
-.ih-sent-dot.up{background:var(--error);}
-.ih-sent-dot.down{background:var(--success);}
-.ih-sent-dot.flat{background:#94a3b8;}
-.ih-sent-divider{
-  width:1px;height:12px;background:rgba(22,22,22,.12);
-}
-.ih-sent-summary{
-  margin-left:auto;
-  display:flex;align-items:center;gap:6px;
-}
-.ih-sent-label{
-  font-size:10.5px;color:var(--text-3);
-}
-.ih-sent-val{
-  font-size:11.5px;font-weight:700;
-  color:var(--error);
-}
+.np-source { margin-top: 12px; font-size: 11.5px; color: var(--text-3); }
+.np-source[hidden] { display: none; }
 
-/* ─── Tab 切换（墨水选中 + 品牌金角标） ─── */
-.industry-tabs{
-  display:flex;
-  flex-wrap: wrap;
-  margin:16px 0 0;
-  gap:8px;
-}
-.itab{
-  position: relative;
-  display:flex;align-items:center;gap:5px;
-  padding:8px 13px;
-  font-size:12.5px;font-weight:600;
-  color:var(--text-2);
-  background:transparent;
-  border:1px solid var(--line-strong);
-  border-radius:var(--r-full);
-  cursor:pointer;white-space:nowrap;
-  transition: all .22s cubic-bezier(.16, 1, .3, 1);
-}
-.itab-icon{
-  width:14px;height:14px;
-  opacity: .55;
-  transition: opacity .2s ease;
-}
-/* 右上角角标（柔和红，选中态反白） */
-.itab-badge{
-  position: absolute;
-  top: -5px;
-  right: -5px;
-  font-size:9.5px;font-weight:700;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: var(--r-full);
-  background: var(--error-soft);
-  color: var(--error);
-  font-family: var(--font-num);
-  line-height: 17px;
-  text-align: center;
-}
-.itab.active{
-  background: var(--action);
-  border-color: var(--action);
-  color: #fff;
-  box-shadow: var(--btn-lift);
-}
-.itab.active .itab-icon{
-  opacity: 1;
-}
-.itab.active .itab-badge{
-  background: #fff;
-  color: var(--action);
-}
+/* ─── 详情弹窗：全屏模式（与半屏弹窗共用同一套正文 / 底部操作栏） ─── */
+.sheet.sheet-fullscreen { height: 100vh !important; max-height: 100vh !important; border-radius: 0; width: 100%; top: 0; }
+.sheet-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.sheet-expand { flex: none; }
 
-/* ─── 快讯时间线（升级：更精致的时间轴与卡片） ─── */
-.quick-feed{padding:14px 0 0;}
-.quick-item{
-  display:flex;gap:12px;position:relative;
-  padding-bottom:14px;
+/* 底部操作栏：分享 / 复制链接 / 收藏（弹窗与全屏下方均展示） */
+.np-actions { display: flex; gap: 8px; padding: 12px var(--sp-5) 0; }
+.np-act {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  border: 0; background: transparent; cursor: pointer; font-family: inherit; padding: 4px 0;
+  color: var(--text-2); border-radius: var(--r-m);
 }
-.quick-rail{
-  flex:none;display:flex;flex-direction:column;align-items:center;
-  width:24px;
-}
-.quick-dot{
-  width:11px;height:11px;border-radius:50%;flex:none;
-  margin-top:5px;z-index:1;
-  border: 2px solid var(--bg);
-}
-.quick-dot.red{background:var(--error);box-shadow:0 0 0 3px rgba(179,38,30,.12);}
-.quick-dot.orange{background:var(--warning);box-shadow:0 0 0 3px rgba(192, 68, 42, .12);}
-.quick-dot.blue{background:var(--info);box-shadow:0 0 0 3px rgba(37,99,235,.12);}
-.quick-dot.green{background:var(--success);box-shadow:0 0 0 3px rgba(43,107,79,.12);}
-.quick-line{
-  flex:1;width:1.5px;
-  background: linear-gradient(to bottom, var(--line) 0%, var(--line-hairline) 100%);
-  margin-top:4px;
-}
-.quick-item:last-child .quick-line{display:none;}
-.quick-body{flex:1;min-width:0;}
-.quick-time{
-  font-size:11px;color:var(--text-4);
-  margin-bottom:6px;
-  font-family: var(--font-num);
-  font-weight: 500;
-  letter-spacing: .02em;
-}
-.quick-card{
-  background:var(--bg-card);
-  border:1px solid var(--line);
-  border-radius:var(--r-m);
-  padding:12px 14px;
-  transition: all .2s ease;
-}
-.quick-tag{
-  display:inline-flex;align-items:center;
-  font-size:10px;font-weight:700;
-  padding:2px 8px;border-radius:var(--r-full);margin-bottom:7px;
-  letter-spacing: .02em;
-}
-.quick-tag.red{background:var(--error-soft);color:var(--error);}
-.quick-tag.orange{background:var(--warning-soft);color:var(--warning);}
-.quick-tag.blue{background:var(--info-soft);color:var(--info);}
-.quick-tag.green{background:var(--success-soft);color:var(--success);}
-.quick-text{
-  font-size:12.5px;color:var(--text-1);
-  line-height:1.6;
-  font-weight: 450;
-}
+.np-act:active { background: var(--bg-elev); }
+.np-act svg { width: 20px; height: 20px; stroke-width: 1.8; }
+.np-act .np-act-label { font-size: 11px; }
+.np-act.is-active { color: var(--primary-dim); }
+.np-act.is-active svg { color: var(--primary); }
 
-/* ─── 特色快讯（最新/重要） ─── */
-.quick-card-featured{
-  border: 1px solid var(--line-strong);
-  background: linear-gradient(135deg, var(--bg-card) 0%, var(--bg-elev) 100%);
-  box-shadow: var(--shadow-sm);
+/* ─── 分享二级弹层：微信好友 / 朋友圈 / 复制链接（层级在详情弹窗之上） ─── */
+.share-mask { z-index: 170; }
+.share-mask.show { opacity: 1; visibility: visible; }
+.share-sheet { z-index: 171; padding: 10px var(--page-pad) 22px; }
+.share-grab { width: 40px; height: 5px; border-radius: var(--r-full); background: var(--line-strong); margin: 6px auto 12px; }
+.share-head { display: flex; align-items: center; gap: 10px; padding: 0 4px 18px; }
+.share-head-text { flex: 1; min-width: 0; }
+.share-title { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--text-1); letter-spacing: -.01em; }
+.share-sub { font-size: 11.5px; color: var(--text-2); margin-top: 3px; }
+.share-close {
+  width: 30px; height: 30px; border: 0; border-radius: 50%; cursor: pointer;
+  background: var(--bg-card-2); color: var(--text-3);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
 }
-.quick-text-featured{
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--text-1);
+.share-close svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.share-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.share-opt {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  border: 0; background: transparent; cursor: pointer; padding: 6px 0; font-family: inherit;
 }
+.share-opt:active .share-ic { transform: scale(.94); }
+.share-ic {
+  width: 54px; height: 54px; border-radius: var(--r-l);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--d-fast) var(--e-standard);
+}
+.share-ic svg { width: 25px; height: 25px; stroke-width: 1.8; }
+.share-ic-wechat { background: var(--success-soft); color: var(--success); }
+.share-ic-moments { background: rgba(37, 99, 235, .10); color: var(--blue); }
+.share-ic-copy { background: var(--primary-soft); color: var(--primary-dim); }
+.share-label { font-size: 12px; color: var(--text-1); }
+.share-cancel { margin-top: 20px; }
 
-/* ─── 报告卡片（升级：杂志式排版 + 更强层次） ─── */
-.report-feed{padding:14px 0 0;}
-.report-card{
-  background:var(--bg-card);
-  border:1px solid var(--line);
-  border-radius:var(--r-l);
-  padding:16px 18px;
-  margin-bottom:12px;
-  box-shadow: var(--shadow-sm);
-  cursor:pointer;
-  transition: all .25s cubic-bezier(.16, 1, .3, 1);
-  position: relative;
-  overflow: hidden;
-}
-.report-card::before{
-  content:'';position:absolute;left:0;top:0;bottom:0;
-  width:3px;background: linear-gradient(to bottom, var(--primary), var(--primary-dim));
-  opacity: 0;
-  transition: opacity .25s ease;
-}
-.report-card:active{
-  transform:scale(.985);
-  box-shadow: var(--shadow-xs);
-}
-.report-head{
-  display:flex;align-items:center;gap:8px;margin-bottom:10px;
-}
-.report-cat{
-  font-size:10px;font-weight:700;
-  padding:3px 10px;border-radius:var(--r-full);
-  background:var(--primary-soft);color:var(--primary-dim);
-  letter-spacing: .03em;
-  text-transform: uppercase;
-}
-.report-badge{
-  font-size:9.5px;font-weight:700;
-  padding:2px 8px;border-radius:var(--r-full);
-  letter-spacing: .02em;
-}
-.report-badge.free{background:var(--success-soft);color:var(--success);}
-.report-badge.locked{background:var(--warning-soft);color:var(--warning);}
-.report-badge.subscribed{background:var(--primary-soft);color:var(--primary-dim);}
-.report-title{
-  font-size:15px;font-weight:700;color:var(--text-1);
-  line-height:1.45;margin-bottom:8px;
-  letter-spacing: -.01em;
-}
-.report-summary{
-  font-size:12px;color:var(--text-2);
-  line-height:1.65;margin-bottom:12px;
-}
-.report-foot{
-  display:flex;align-items:center;justify-content:space-between;
-  padding-top:12px;border-top:1px solid var(--line);
-  font-size:11px;color:var(--text-3);
-}
-.report-foot .rf-action{
-  color:var(--primary-dim);font-weight:600;
-  display:flex;align-items:center;gap:4px;
-  font-size: 11.5px;
-}
-.report-foot .rf-action svg{width:12px;height:12px;}
+/* 富文本正文：段落 / 小标题 / 加粗 / 列表 */
+.np-body { margin-top: 14px; font-size: 14px; line-height: 1.85; color: var(--text-2); }
+.np-body p { margin: 0 0 13px; }
+.np-body p:last-child { margin-bottom: 0; }
+.np-body strong { color: var(--text-1); font-weight: 700; }
+.np-body h3 { font-size: 15px; font-weight: 700; color: var(--text-1); margin: 18px 0 8px; }
+.np-body ul { margin: 0 0 13px; padding-left: 18px; }
+.np-body li { margin-bottom: 6px; }
 
-/* ─── 价格行情卡片（升级：金融级数据展示） ─── */
-.price-feed{padding:14px 0 0;}
-.price-card{
-  background:var(--bg-card);
-  border:1px solid var(--line);
-  border-radius:var(--r-l);
-  padding:16px 18px;
-  margin-bottom:12px;
-  box-shadow: var(--shadow-sm);
-  transition: all .25s cubic-bezier(.16, 1, .3, 1);
-}
-.price-card:active{
-  transform:scale(.985);
-  box-shadow: var(--shadow-xs);
-}
-.price-head{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:12px;
-}
-.price-name{
-  font-size:13.5px;font-weight:700;color:var(--text-1);
-  letter-spacing: -.01em;
-}
-.price-trend{
-  font-size:11px;font-weight:700;
-  padding:4px 10px;border-radius:var(--r-s);
-  font-family: var(--font-num);
-  letter-spacing: .02em;
-}
-.price-trend.up{background:var(--error-soft);color:var(--error);}
-.price-trend.down{background:var(--success-soft);color:var(--success);}
-.price-trend.flat{background:var(--bg-card-2);color:var(--text-3);}
-.price-main{
-  display:flex;align-items:baseline;gap:6px;
-}
-.price-value{
-  font-family:var(--font-num);font-size:28px;font-weight:800;
-  color:var(--text-1);line-height:1;
-  letter-spacing:-.02em;
-  font-variant-numeric: tabular-nums;
-}
-.price-unit{font-size:11px;color:var(--text-4);}
-.price-change{
-  font-size:12px;font-weight:700;margin-left:auto;
-  font-family: var(--font-num);
-}
-.price-change.up{color:var(--error);}
-.price-change.down{color:var(--success);}
-.price-bar{
-  display:flex;align-items:flex-end;gap:3px;
-  height:40px;margin-top:14px;
-}
-.price-bar-col{
-  flex:1;border-radius:3px 3px 0 0;
-  background:linear-gradient(to top,var(--primary-soft),var(--primary-dim));
-  opacity:.6;
-  transition: opacity .2s ease;
-}
-.price-bar-col.today{opacity:1;}
-.price-foot{
-  display:flex;justify-content:space-between;
-  margin-top:10px;font-size:10px;color:var(--text-4);
-  font-family: var(--font-num);
-}
-
-/* ─── 价格卡片CTA ─── */
-.price-cta{
-  display:flex;align-items:center;justify-content:center;gap:4px;
-  margin-top:12px;padding:9px;
-  border-radius:var(--r-s);
-  background:transparent;
-  border:1px solid rgba(176, 138, 60, .32);
-  color:var(--primary-deep);
-  font-size:11.5px;font-weight:600;
-  text-decoration:none;
-  transition: all .2s ease;
-}
-.price-cta:active{
-  background:var(--primary-soft);
-}
-
-/* ─── 政策卡片（升级：政策影响可视化） ─── */
-.policy-feed{padding:14px 0 0;}
-.policy-card{
-  background:var(--bg-card);
-  border:1px solid var(--line);
-  border-radius:var(--r-m);
-  padding:14px 16px;
-  margin-bottom:12px;
-  box-shadow: var(--shadow-xs);
-  cursor:pointer;
-  transition: all .25s cubic-bezier(.16, 1, .3, 1);
-  position: relative;
-}
-.policy-card:active{
-  transform:scale(.985);
-  box-shadow: var(--shadow-xs);
-}
-.policy-tag{
-  display:inline-flex;align-items:center;
-  font-size:9.5px;font-weight:700;
-  padding:3px 9px;border-radius:var(--r-full);margin-bottom:8px;
-  letter-spacing: .02em;
-}
-.policy-tag.impact-good{background:var(--success-soft);color:var(--success);}
-.policy-tag.impact-neutral{background:var(--warning-soft);color:var(--warning);}
-.policy-tag.impact-bad{background:var(--error-soft);color:var(--error);}
-.policy-title{
-  font-size:14px;font-weight:700;color:var(--text-1);
-  line-height:1.45;margin-bottom:6px;
-  letter-spacing: -.01em;
-}
-.policy-summary{
-  font-size:12px;color:var(--text-2);
-  line-height:1.65;
-}
-.policy-date{
-  font-size:10.5px;color:var(--text-4);
-  margin-top:10px;
-  font-family: var(--font-num);
-}
-
-/* ─── 服务商价格卡片（升级：服务市场质感） ─── */
-.service-feed{padding:14px 0 0;}
-.service-card{
-  background:var(--bg-card);
-  border:1px solid var(--line);
-  border-radius:var(--r-l);
-  padding:16px 18px;
-  margin-bottom:12px;
-  box-shadow: var(--shadow-sm);
-  transition: all .25s cubic-bezier(.16, 1, .3, 1);
-}
-.service-card:active{
-  transform:scale(.985);
-  box-shadow: var(--shadow-xs);
-}
-.service-head{
-  display:flex;align-items:center;justify-content:space-between;
-  margin-bottom:12px;
-}
-.service-name{
-  font-size:14px;font-weight:700;color:var(--text-1);
-  letter-spacing: -.01em;
-}
-.service-badge{
-  font-size:10px;font-weight:600;
-  padding:4px 10px;border-radius:var(--r-s);
-  background:var(--primary-soft);color:var(--primary-dim);
-  letter-spacing: .02em;
-}
-.service-price-row{
-  display:flex;align-items:baseline;gap:6px;
-  margin-bottom:10px;
-}
-.service-price{
-  font-family:var(--font-num);font-size:24px;font-weight:800;
-  color:var(--text-1);line-height:1;
-  letter-spacing:-.02em;
-}
-.service-price-unit{font-size:11px;color:var(--text-4);}
-.service-price-range{
-  font-size:11px;color:var(--text-3);margin-left:auto;
-  font-family: var(--font-num);
-}
-.service-desc{
-  font-size:12px;color:var(--text-2);
-  line-height:1.65;margin-bottom:12px;
-}
-.service-tags{
-  display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;
-}
-.service-tag{
-  font-size:10.5px;color:var(--text-3);
-  background:var(--bg-card-2);
-  padding:4px 10px;border-radius:var(--r-s);
-  font-weight: 500;
-}
-.service-cta{
-  display:flex;align-items:center;justify-content:center;gap:5px;
-  padding:11px;border-radius:var(--r-m);
-  background:var(--text-1);color:var(--bg);
-  font-size:12.5px;font-weight:600;text-decoration:none;
-  transition: all .2s ease;
-}
-
-/* ─── 订阅转化卡片（品牌金签名，墨色主操作） ─── */
-.subscribe-card{
-  margin:16px 0 0;
-  padding:18px;
-  border-radius:var(--r-xl);
-  background: var(--bg-card);
-  border:1px solid rgba(176, 138, 60, .28);
-  box-shadow: var(--shadow-sm);
-}
-.sub-head{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
-.sub-icon{
-  flex:none;width:42px;height:42px;border-radius:var(--r-m);
-  background: var(--primary-soft);
-  color:var(--primary-deep);
-  display:flex;align-items:center;justify-content:center;
-}
-.sub-icon svg{width:20px;height:20px;}
-.sub-title{
-  font-size:14.5px;font-weight:700;color:var(--text-1);
-  letter-spacing: -.01em;
-}
-.sub-desc{
-  font-size:12px;color:var(--text-2);
-  line-height:1.6;margin-bottom:14px;
-}
-.sub-benefits{
-  display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;
-}
-.sub-benefit{
-  font-size:10.5px;color:var(--primary-dim);
-  background:var(--primary-soft);
-  padding:5px 12px;border-radius:var(--r-full);
-  font-weight: 600;
-}
-.sub-btns{display:flex;gap:10px;}
-.sub-btn{
-  flex:1;padding:12px;border-radius:var(--r-m);
-  font-size:13px;font-weight:600;
-  border:none;cursor:pointer;text-align:center;
-  transition: all .2s ease;
-}
-.sub-btn-solid{
-  background: var(--action);
-  color:#fff;
-  box-shadow: var(--btn-lift);
-}
-.sub-btn-outline{
-  background:transparent;
-  border:1.5px solid rgba(176, 138, 60, .35);
-  color:var(--primary-dim);
-}
-
-/* ─── 订阅卡片悬浮条（浏览超5秒后自动移动至浏览窗口底部） ─── */
-.subscribe-float{
-  position:absolute;left:0;right:0;bottom:0;
-  z-index:100;
-  display:flex;align-items:stretch;
-  padding:0 var(--page-pad,16px) calc(10px + env(safe-area-inset-bottom,0px));
-  box-sizing:border-box;
-  transform:translateY(112%);
-  transition:transform .45s cubic-bezier(.16,1,.3,1);
-  pointer-events:none;
-}
-.subscribe-float.show{
-  transform:translateY(0);
-  pointer-events:auto;
-}
-.subscribe-float .subscribe-float-card{
-  flex:1;min-width:0;
-  margin:0 !important;
-  border:1px solid var(--line);
-  box-shadow:var(--shadow-card) !important;
-}
-
-/* ─── 空状态（升级：更精致） ─── */
-.empty-state{
-  display:flex;flex-direction:column;align-items:center;
-  padding:48px 20px;text-align:center;
-}
-.empty-icon{
-  width:64px;height:64px;border-radius:50%;
-  background:var(--bg-card);border:1.5px dashed var(--line-strong);
-  display:flex;align-items:center;justify-content:center;
-  color:var(--text-4);margin-bottom:14px;
-}
-.empty-icon svg{width:28px;height:28px;}
-.empty-title{
-  font-size:14px;font-weight:600;color:var(--text-1);
-  margin-bottom:6px;
-}
-.empty-desc{
-  font-size:12px;color:var(--text-3);
-  line-height:1.6;max-width:240px;
-}
-
-/* ─── 报告详情弹窗 ─── */
-/* ─── 订阅引导弹窗 ─── */
-/* ─── 底部弹窗（升级：更精致的 Sheet 设计） ─── */
-.subscribe-sheet{
-  position:fixed;left:0;right:0;bottom:0;
-  background:transparent; /* 玻璃材质由 LiquidGlass 注入 */
-  border-radius:var(--r-2xl) var(--r-2xl) 0 0;
-  padding:12px 20px 34px;
-  z-index:1000;
-  transform:translateY(100%);
-  transition:transform .4s cubic-bezier(.16, 1, .3, 1);
-  box-shadow: 0 -12px 48px rgba(0,0,0,.12), 0 -2px 8px rgba(0,0,0,.06);
-  overflow-y:auto;
-  overscroll-behavior:contain;
-}
-.subscribe-sheet[data-liquid-glass="fallback"]{ background: var(--bg-card); }
-.subscribe-sheet.show{transform:translateY(0);}
-.subscribe-sheet.dragging{transition:none;}
-.ss-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.45);
-  z-index:999;opacity:0;
-  transition:opacity .35s ease;
-  pointer-events:none;
-  backdrop-filter: blur(2px);
-}
-.ss-overlay.show{opacity:1;pointer-events:auto;}
-.ss-handle{
-  width:40px;height:5px;border-radius:var(--r-full);
-  background:var(--line-strong);
-  margin: 0 auto;
-}
-.ss-title{
-  font-size:18px;font-weight:800;color:var(--text-1);
-  text-align:center;margin-bottom:8px;
-  letter-spacing: -.01em;
-}
-.ss-desc{
-  font-size:12.5px;color:var(--text-2);text-align:center;
-  line-height:1.65;margin-bottom:24px;
-}
-.ss-benefits{
-  display:flex;flex-direction:column;gap:10px;margin-bottom:28px;
-}
-.ss-benefit{
-  display:flex;align-items:center;gap:12px;
-  padding:14px 16px;border-radius:var(--r-m);
-  background:var(--bg);
-  border: 1px solid var(--line-hairline);
-}
-.ss-benefit-icon{
-  width:36px;height:36px;border-radius:var(--r-s);
-  background:var(--primary-soft);
-  display:flex;align-items:center;justify-content:center;
-  flex:none;
-}
-.ss-benefit-name{
-  font-size:13.5px;font-weight:700;color:var(--text-1);
-}
-.ss-benefit-desc{
-  font-size:11px;color:var(--text-3);margin-top:2px;
-}
-.ss-price-row{
-  display:flex;gap:10px;margin-bottom:18px;
-}
-.ss-price-btn{
-  flex:1;padding:16px;border-radius:var(--r-m);
-  text-align:center;cursor:pointer;
-  border:1.5px solid var(--line);
-  background:var(--bg-card);
-  transition: all .25s ease;
-  position: relative;
-}
-.ss-price-btn.selected{
-  border-color:var(--primary);
-  background:var(--primary-soft);
-  box-shadow: 0 0 0 3px var(--primary-soft);
-}
-.ss-price-label{font-size:11px;color:var(--text-3);}
-.ss-price-num{
-  font-family:var(--font-num);font-size:22px;font-weight:800;
-  color:var(--text-1);margin-top:4px;
-  letter-spacing:-.02em;
-}
-.ss-price-sub{font-size:10px;color:var(--text-3);margin-top:4px;}
-.ss-cta{
-  width:100%;padding:15px;border:none;border-radius:var(--r-m);
-  background: var(--action);
-  color:#fff;
-  font-size:14.5px;font-weight:700;cursor:pointer;
-  margin-bottom:10px;
-  box-shadow: var(--btn-lift);
-  transition: all .2s ease;
-}
-.ss-dismiss{
-  width:100%;padding:13px;border:none;border-radius:var(--r-m);
-  background:transparent;color:var(--text-3);
-  font-size:13px;font-weight:500;cursor:pointer;
-  transition: color .2s ease;
-}
-
-/* ─── 报告详情弹窗 ─── */
-.report-modal{
-  display:none;position:fixed;top:0;left:0;right:0;bottom:0;
-  background:rgba(0,0,0,.5);z-index:999;
-  backdrop-filter: blur(2px);
-}
-.report-modal.show{display:block;}
-.report-modal-sheet{
-  position:absolute;bottom:0;left:0;right:0;
-  max-height:85vh;background:var(--bg-card);
-  border-radius:var(--r-2xl) var(--r-2xl) 0 0;
-  padding:12px 20px 34px;
-  overflow-y:auto;
-}
-.report-modal-title{
-  font-size:19px;font-weight:700;color:var(--text-1);
-  line-height:1.45;margin-bottom:10px;
-  letter-spacing:-.01em;
-}
-.report-modal-meta{
-  font-size:11px;color:var(--text-3);margin-bottom:18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-.report-modal-content{
-  font-size:14px;line-height:1.85;color:var(--text-1);
-}
-.report-modal-close{
-  margin-top:24px;
-  width:100%;padding:14px;
-  border-radius:var(--r-m);border:none;
-  background: var(--action);
-  color:#fff;font-size:14px;font-weight:600;
-  cursor:pointer;
-  box-shadow: var(--btn-lift);
-}
-
-/* ─── 暗色主题适配（液态玻璃场景与文字） ─── */
-[data-theme="dark"] .industry-hero-scene{
-  background:
-    radial-gradient(ellipse 130% 95% at 90% -12%, rgba(201, 164, 92, .18) 0%, transparent 55%),
-    radial-gradient(ellipse 65% 55% at -6% 110%, rgba(201, 164, 92, .08) 0%, transparent 62%),
-    linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px),
-    linear-gradient(160deg, #1E1C20 0%, #181619 55%, #141214 100%);
-  background-size: auto, auto, 24px 24px, 24px 24px, auto;
-}
-[data-theme="dark"] .industry-hero-scene .ihs-ring{ border-color: rgba(201, 164, 92, .32); }
-[data-theme="dark"] .industry-hero-scene .ihs-ring.r2{ border-color: rgba(201, 164, 92, .16); }
-[data-theme="dark"] .industry-hero-scene .ihs-ring.r3{ border-color: rgba(255, 255, 255, .07); }
-[data-theme="dark"] .industry-hero-scene .ihs-bars i{
-  background: linear-gradient(to top, rgba(201, 164, 92, .5), rgba(201, 164, 92, .14));
-}
-[data-theme="dark"] .industry-hero{
-  box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 10px 28px -14px rgba(0,0,0,.6);
-}
-[data-theme="dark"] .industry-hero[data-liquid-glass="fallback"]{
-  background: rgba(24, 22, 25, .55);
-}
-[data-theme="dark"] .industry-hero-title,
-[data-theme="dark"] .ih-headline-text,
-[data-theme="dark"] .ih-stat-num{ color:#F4F2EE; }
-[data-theme="dark"] .ih-date{ color: rgba(244, 242, 238, .5); }
-[data-theme="dark"] .ih-headline{ background: rgba(255, 255, 255, .06); border-left-color: var(--primary-strong); }
-[data-theme="dark"] .ih-headline-tag{ background: var(--primary-strong); color:#241A05; }
-[data-theme="dark"] .ih-stats{ background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .08); }
-[data-theme="dark"] .ih-stat-label{ color: rgba(244, 242, 238, .62); }
-[data-theme="dark"] .ih-stat-change{ color: rgba(244, 242, 238, .8); }
-[data-theme="dark"] .ih-sentiment{ border-top-color: rgba(255, 255, 255, .08); }
-[data-theme="dark"] .ih-sent-item{ color: rgba(244, 242, 238, .75); }
-[data-theme="dark"] .ih-stat-num.gold{ color: var(--primary-strong); }
-
-/* ─── 宽屏视口（桌面 demo 演示）：弹窗收窄至手机宽度，居中贴合 .phone ─── */
-@media (min-width: 520px){
-  .ss-overlay{
-    left:50%; right:auto;
-    width: var(--phone-w);
-    margin-left: calc(var(--phone-w) / -2);
-  }
-  .subscribe-sheet,
-  .report-modal{
-    left:50%; right:auto;
-    width: var(--phone-w);
-    margin-left: calc(var(--phone-w) / -2);
-  }
+/* 空态 */
+.news-empty {
+  margin: 24px 0; padding: 34px 18px; text-align: center;
+  background: var(--bg-card); border: 1px dashed var(--line); border-radius: var(--r-l);
+  color: var(--text-3); font-size: 12.5px; line-height: 1.7;
 }
 </style>
 </head>
 <body>
 <div class="phone">
   <div class="navbar">
-    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">行业总览</div>
-    <div class="nav-right">
-      <button class="icon-btn" onclick="openIndustrySettings()" aria-label="行业总览设置">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-    </div>
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">行业资讯</div>
+    <div class="nav-right"></div>
   </div>
 
-  <div class="scroll" style="padding-bottom:30px;">
-
-    <!-- Hero 数据看板 + 头条要闻（液态玻璃折射场景） -->
-    <div class="industry-hero-wrap">
-      <div class="industry-hero-scene" aria-hidden="true">
-        <span class="ihs-ring r1"></span>
-        <span class="ihs-ring r2"></span>
-        <span class="ihs-ring r3"></span>
-        <span class="ihs-bars"><i style="height:38%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:82%"></i><i style="height:70%"></i><i style="height:95%"></i><i style="height:60%"></i><i style="height:86%"></i></span>
-      </div>
-      <div class="industry-hero">
-      <div class="industry-hero-title">
-        <span class="ih-dot"></span>
-        今日行业概览
-        <span class="ih-date" id="ih-date"></span>
-      </div>
-      
-      <!-- 头条要闻 -->
-      <div class="ih-headline">
-        <span class="ih-headline-tag">头条</span>
-        <span class="ih-headline-text">螺纹钢突破3850元/吨，本周累计上涨3.2%，钢厂减产预期持续发酵</span>
-      </div>
-
-      <div class="ih-stats">
-        <div class="ih-stat">
-          <div class="ih-stat-num gold">3850</div>
-          <div class="ih-stat-label">螺纹钢 元/吨</div>
-          <div class="ih-stat-change up">↑ 3.2%</div>
-        </div>
-        <div class="ih-stat">
-          <div class="ih-stat-num">5</div>
-          <div class="ih-stat-label">本周政策</div>
-          <div class="ih-stat-change">条新规</div>
-        </div>
-        <div class="ih-stat">
-          <div class="ih-stat-num down">485</div>
-          <div class="ih-stat-label">混凝土 元/方</div>
-          <div class="ih-stat-change up">↑ 1.2%</div>
-        </div>
-      </div>
-
-      <!-- 市场情绪概览 -->
-      <div class="ih-sentiment">
-        <div class="ih-sent-item up">
-          <span class="ih-sent-dot up"></span>
-          <span>上涨 6</span>
-        </div>
-        <div class="ih-sent-item down">
-          <span class="ih-sent-dot down"></span>
-          <span>下跌 2</span>
-        </div>
-        <div class="ih-sent-item flat">
-          <span class="ih-sent-dot flat"></span>
-          <span>持平 1</span>
-        </div>
-        <div class="ih-sent-divider"></div>
-        <div class="ih-sent-summary">
-          <span class="ih-sent-label">市场情绪</span>
-          <span class="ih-sent-val">偏强 ↑</span>
-        </div>
-      </div>
-      </div>
+  <div class="scroll" id="news-scroll" style="padding-bottom:30px;">
+    <div class="news-head">
+      <div class="news-head-sub" id="news-head-sub">平台发布 · 工程行业动态与咨询</div>
     </div>
-
-    <!-- Tab 切换 -->
-    <div class="industry-tabs" id="industry-tabs">
-      <div class="itab active" data-tab="quick">
-        <svg class="itab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
-        </svg>
-        快讯
-        <span class="itab-badge">16</span>
-      </div>
-      <div class="itab" data-tab="reports">
-        <svg class="itab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-        </svg>
-        深度报告
-        <span class="itab-badge">8</span>
-      </div>
-      <div class="itab" data-tab="price">
-        <svg class="itab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-        </svg>
-        价格行情
-        <span class="itab-badge">9</span>
-      </div>
-      <div class="itab" data-tab="service">
-        <svg class="itab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M12 1v6m0 10v6m11-11h-6m-10 0H1m15.5-6.5l-4.24 4.24m-6.52 6.52l-4.24 4.24m0-15l4.24 4.24m6.52 6.52l4.24 4.24"/>
-        </svg>
-        服务商
-        <span class="itab-badge">8</span>
-      </div>
-      <div class="itab" data-tab="policy">
-        <svg class="itab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-        </svg>
-        政策法规
-        <span class="itab-badge">3</span>
-      </div>
-    </div>
-
-    <!-- 快讯 Tab -->
-    <div id="pane-quick">
-      <div class="quick-feed" id="quick-feed"></div>
-    </div>
-
-    <!-- 深度报告 Tab -->
-    <div id="pane-reports" style="display:none;">
-      <div class="report-feed" id="report-feed"></div>
-    </div>
-
-    <!-- 价格行情 Tab -->
-    <div id="pane-price" style="display:none;">
-      <div class="price-feed" id="price-feed"></div>
-    </div>
-
-    <!-- 服务商 Tab -->
-    <div id="pane-service" style="display:none;">
-      <div class="service-feed" id="service-feed"></div>
-    </div>
-
-    <!-- 政策法规 Tab -->
-    <div id="pane-policy" style="display:none;">
-      <div class="policy-feed" id="policy-feed"></div>
-    </div>
-
-    <!-- 订阅转化卡片（在深度报告Tab底部显示） -->
-    <div id="subscribe-slot"></div>
-
+    <div class="news-cats" id="news-cats"></div>
+    <div class="news-list" id="news-list"></div>
   </div>
 </div>
 
-<!-- 订阅引导弹窗 -->
-<div class="ss-overlay" id="ss-overlay"></div>
-<div class="subscribe-sheet" id="subscribe-sheet" data-sheet-box data-sheet-mask="#ss-overlay">
-  <div style="height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;margin-bottom:14px;" data-sheet-drag>
-    <div class="ss-handle"></div>
-  </div>
-  <div class="ss-title">解锁全部行业数据</div>
-  <div class="ss-desc">订阅后查看全部深度报告、价格走势、政策解读，每周持续更新</div>
-  <div class="ss-benefits">
-    <div class="ss-benefit">
-      <div class="ss-benefit-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dim)" stroke-width="2" style="width:16px;height:16px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-      </div>
-      <div>
-        <div class="ss-benefit-name">深度行业报告</div>
-        <div class="ss-benefit-desc">每周更新，覆盖建材/机械/劳务/政策</div>
-      </div>
-    </div>
-    <div class="ss-benefit">
-      <div class="ss-benefit-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dim)" stroke-width="2" style="width:16px;height:16px;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      </div>
-      <div>
-        <div class="ss-benefit-name">实时价格行情</div>
-        <div class="ss-benefit-desc">9大品类每日更新，走势可追溯</div>
-      </div>
-    </div>
-    <div class="ss-benefit">
-      <div class="ss-benefit-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dim)" stroke-width="2" style="width:16px;height:16px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      </div>
-      <div>
-        <div class="ss-benefit-name">政策影响评估</div>
-        <div class="ss-benefit-desc">每条新规标注利好/中性/利空</div>
-      </div>
-    </div>
-  </div>
-  <div class="ss-price-row">
-    <div class="ss-price-btn" data-cycle="monthly" onclick="selectPrice(this)">
-      <div class="ss-price-label">月付</div>
-      <div class="ss-price-num">¥29</div>
-      <div class="ss-price-sub">随时取消</div>
-    </div>
-    <div class="ss-price-btn selected" data-cycle="yearly" onclick="selectPrice(this)">
-      <div class="ss-price-label">年付</div>
-      <div class="ss-price-num">¥299</div>
-      <div class="ss-price-sub">省15% · 每天不到1元</div>
-    </div>
-  </div>
-  <button class="ss-cta" onclick="confirmSubscribe()">立即订阅</button>
-  <button class="ss-dismiss" onclick="closeSubscribeSheet()">稍后再说</button>
-</div>
-
-<!-- 行业总览设置弹窗 -->
-<div class="report-modal" id="settings-modal">
-  <div class="report-modal-sheet" style="max-height:80vh;" data-sheet-box data-sheet-mask="#settings-modal">
-  <div style="height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;" data-sheet-drag><div style="width:40px;height:4px;border-radius:2px;background:var(--line);"></div></div>
-    <div style="font-size:17px;font-weight:700;color:var(--text-1);margin-bottom:20px;">行业总览设置</div>
-
-    <!-- 关注品类 -->
-    <div style="margin-bottom:20px;">
-      <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px;">关注品类（内容将按此过滤）</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;" id="settings-focus-chips">
-        <span class="settings-chip" data-cat="all" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--primary-soft);color:var(--primary-dim);border:none;">全部</span>
-        <span class="settings-chip" data-cat="建筑材料" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text-2);border:1px solid var(--line);">建筑材料</span>
-        <span class="settings-chip" data-cat="工程机械" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text-2);border:1px solid var(--line);">工程机械</span>
-        <span class="settings-chip" data-cat="劳务用工" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text-2);border:1px solid var(--line);">劳务用工</span>
-        <span class="settings-chip" data-cat="政策法规" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text-2);border:1px solid var(--line);">政策法规</span>
-        <span class="settings-chip" data-cat="市场分析" style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer;background:var(--bg);color:var(--text-2);border:1px solid var(--line);">市场分析</span>
-      </div>
-    </div>
-
-    <!-- 推送设置 -->
-    <div style="margin-bottom:16px;">
-      <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px;">推送通知</div>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);">
-        <span style="font-size:13.5px;color:var(--text-1);">价格预警</span>
-        <input type="checkbox" id="push-price" checked style="width:18px;height:18px;accent-color:var(--primary-dim);">
-      </label>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);">
-        <span style="font-size:13.5px;color:var(--text-1);">政策更新</span>
-        <input type="checkbox" id="push-policy" checked style="width:18px;height:18px;accent-color:var(--primary-dim);">
-      </label>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);">
-        <span style="font-size:13.5px;color:var(--text-1);">行业快讯</span>
-        <input type="checkbox" id="push-quick" checked style="width:18px;height:18px;accent-color:var(--primary-dim);">
-      </label>
-      <label style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;">
-        <span style="font-size:13.5px;color:var(--text-1);">周报摘要</span>
-        <input type="checkbox" id="push-weekly" style="width:18px;height:18px;accent-color:var(--primary-dim);">
-      </label>
-    </div>
-
-    <!-- 推送频率 -->
-    <div style="margin-bottom:20px;">
-      <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px">推送频率</div>
-      <select id="push-freq" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg-card);color:var(--text-1);font-size:13.5px;">
-        <option value="realtime">实时推送</option>
-        <option value="daily">每日汇总</option>
-        <option value="weekly">每周汇总</option>
-      </select>
-    </div>
-
-    <button onclick="saveIndustrySettings()" style="width:100%;padding:14px;border:none;border-radius:12px;background:var(--action);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">保存设置</button>
-  </div>
-</div>
-
-<!-- 报告详情弹窗 -->
-<div class="report-modal" id="report-modal">
-  <div class="report-modal-sheet" id="report-modal-sheet" data-sheet-box data-sheet-mask="#report-modal">
-  <div style="height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;" data-sheet-drag><div style="width:40px;height:4px;border-radius:2px;background:var(--line);"></div></div>
-    <div class="report-modal-title" id="rm-title"></div>
-    <div class="report-modal-meta" id="rm-meta"></div>
-    <div class="report-modal-content" id="rm-content"></div>
-    <div style="display:flex;gap:8px;margin-top:16px;">
-      <button class="report-modal-close" style="flex:1;background:var(--bg-card-2);color:var(--text-1);" onclick="closeReportModal()">关闭</button>
-      <a href="../publish/index.html" style="flex:1.5;padding:12px;border-radius:12px;background:var(--action);color:#fff;font-size:14px;font-weight:600;text-align:center;text-decoration:none;display:flex;align-items:center;justify-content:center;">
-        发布采购需求
-      </a>
-    </div>
-  </div>
-</div>
-
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
 <script>
-(function(){
-  window.__ROOT__='../../';
+(function () {
+  window.__ROOT__ = '../../';
 
-  var cfg = (MOCK.business.industryReport) || { categories: [], subscription: {monthly:29, yearly:299} };
-  var curTab = 'quick';
-
-  /* ═══ 快讯数据（模拟每日更新） ═══ */
-  var QUICK_NEWS = [
-    { time:'14:20', tag:'设备', tagType:'green', text:'12米高空作业车月租报价7500-9000元，国庆前赶工需求上涨，预计价格上浮5-8%' },
-    { time:'11:45', tag:'价格', tagType:'red', text:'成都C30商品混凝土均价485元/方，周环比上涨1.2%，砂石成本传导明显' },
-    { time:'10:30', tag:'价格', tagType:'red', text:'成都螺纹钢价格突破3850元/吨，本周累计上涨3.2%，钢厂减产预期持续发酵' },
-    { time:'09:15', tag:'政策', tagType:'orange', text:'住建部发布工程总承包新规，明确设计施工一体化要求，2027年1月1日起施行' },
-    { time:'昨天', tag:'市场', tagType:'blue', text:'西南基建投资同比增长9.8%，交通水利项目占比超60%，带动建材需求增长' },
-    { time:'昨天', tag:'劳务', tagType:'orange', text:'四川木工日薪同比上涨8%至350-400元，招工难现象持续' },
-    { time:'昨天', tag:'建材', tagType:'red', text:'SBS防水卷材出货量环比增长6%，房地产竣工端回暖带动需求' },
-    { time:'周三', tag:'设备', tagType:'green', text:'挖机租赁需求环比增长12%，成都20吨级月租2.8-3.5万元' },
-    { time:'周三', tag:'市场', tagType:'blue', text:'BIM算量可降低造价误差率至3%以下，成都23%甲级咨询企业已全面应用' },
-    { time:'周二', tag:'建材', tagType:'red', text:'水泥价格结束5周下跌，西南P.O42.5散装环比上涨2.1%' },
-    { time:'周二', tag:'劳务', tagType:'orange', text:'盘扣式架子工日薪400-450元，比传统钢管架子工高出15%' },
-    { time:'周一', tag:'政策', tagType:'blue', text:'农民工工资支付保障新规发布，总包须开设工资专用账户，10月1日起施行' },
-    { time:'周一', tag:'设备', tagType:'green', text:'塔机租赁行业集中度提升，头部企业市场份额从15%升至28%' },
-    { time:'上周五', tag:'市场', tagType:'blue', text:'银行保函占比首次超过60%，工程担保电子化保函渗透率达45%' },
-    { time:'上周四', tag:'政策', tagType:'orange', text:'住建部要求2027年新建建筑建筑垃圾减排30%，成都获批资源化利用试点' },
-    { time:'上周三', tag:'建材', tagType:'red', text:'机制砂均价115元/吨，碎石95元/吨，砂石价格持续高位运行' }
-  ];
-
-  /* ═══ 价格行情数据 ═══ */
-  var PRICE_DATA = [
-    { name:'螺纹钢 HRB400E', value:3850, unit:'元/吨', change:3.2, up:true,
-      bars:[3650,3680,3700,3720,3750,3780,3820,3850],
-      week:'本周走势' },
-    { name:'高线 HPB300', value:3980, unit:'元/吨', change:2.8, up:true,
-      bars:[3820,3850,3880,3900,3920,3940,3960,3980],
-      week:'本周走势' },
-    { name:'商品混凝土 C30', value:485, unit:'元/方', change:1.2, up:true,
-      bars:[472,475,478,478,480,482,483,485],
-      week:'本周走势' },
-    { name:'水泥 P.O42.5', value:385, unit:'元/吨', change:2.1, up:true,
-      bars:[368,370,372,373,375,378,382,385],
-      week:'本周走势' },
-    { name:'SBS防水卷材', value:30, unit:'元/㎡', change:0.8, up:true,
-      bars:[28,28.5,29,29,29.2,29.5,29.8,30],
-      week:'本周走势' },
-    { name:'机制砂', value:115, unit:'元/吨', change:-1.2, up:false,
-      bars:[118,117,117,116,116,115,115,115],
-      week:'本周走势' },
-    { name:'挖掘机租赁 20t', value:31500, unit:'元/月', change:0.5, up:false,
-      bars:[32000,31800,31600,31550,31500,31500,31500,31500],
-      week:'本周走势' },
-    { name:'高空作业车 12m', value:8200, unit:'元/月', change:5.2, up:true,
-      bars:[7800,7850,7900,7950,8000,8050,8120,8200],
-      week:'本周走势' },
-    { name:'盘扣脚手架', value:9.8, unit:'元/㎡/月', change:0, up:false,
-      bars:[9.8,9.8,9.8,9.8,9.8,9.8,9.8,9.8],
-      week:'本周走势' }
-  ];
-
-  /* ═══ 服务商价格数据 ═══ */
-  var SERVICE_DATA = [
-    { name:'资质代办·建筑总承包三级', price:18000, unit:'元/项', range:'1.5-3.5万',
-      desc:'含人员配置、材料整理、申报跟进，含安许代办另加5000元',
-      tags:['建筑资质','代办','约30-45天'] },
-    { name:'代理记账·小规模', price:300, unit:'元/月', range:'200-500元/月',
-      desc:'含税务申报、工商年报、凭证装订，年付9折',
-      tags:['财税','代理记账','按月付费'] },
-    { name:'造价咨询·施工图预算', price:2500, unit:'元/份', range:'2000-8000元',
-      desc:'按工程造价0.1-0.3‰计取，含工程量清单、报价分析',
-      tags:['造价','预算','约7-15天'] },
-    { name:'招标代理·服务类', price:8000, unit:'元/项目', range:'5000-2万',
-      desc:'含招标文件编制、开评标组织、中标通知书发放',
-      tags:['招投标','代理','全流程'] },
-    { name:'工商注册·公司注册', price:0, unit:'元', range:'0-800元',
-      desc:'免费注册（需代账），含营业执照、刻章、银行开户预约',
-      tags:['工商','注册','3-5个工作日'] },
-    { name:'安许代办·安全生产许可证', price:12000, unit:'元/项', range:'8000-1.5万',
-      desc:'含人员考证安排、材料申报、现场核查配合',
-      tags:['安全许可','代办','约20-30天'] },
-    { name:'标书制作·技术标', price:3500, unit:'元/份', range:'2000-6000元',
-      desc:'含技术方案、施工组织设计、进度计划编制',
-      tags:['招投标','标书','按项目复杂度'] },
-    { name:'建筑资质升级·二级升一级', price:60000, unit:'元/项', range:'5-12万',
-      desc:'含业绩整理、人员配置、材料申报全流程服务',
-      tags:['资质升级','代办','约3-6个月'] }
-  ];
-
-  /* ═══ 快讯分类映射 ═══ */
-  var QUICK_CAT_MAP = {
-    '价格': '建筑材料', '建材': '建筑材料',
-    '设备': '工程机械',
-    '劳务': '劳务用工',
-    '政策': '政策法规',
-    '市场': '市场分析'
+  /* ── 资讯数据：复用 MOCK.reports 种子内容，补全发布人 / 浏览量 / 转载来源 ── */
+  var PUBLISHER = '工程链平台编辑部';
+  /* 转载来源（非必填）：仅政策类条目标注来源，其余留空不展示 */
+  var SOURCE_MAP = {
+    r004: '住建部官网',
+    r008: '人社部官网',
+    r014: '住建部官网'
   };
+  /* 运营标签（演示口径）：置顶 = 政策要闻；推荐 = 行情热点；同一篇不叠加 */
+  var PINNED = { r004: 1, r008: 1 };
+  var RECOMMENDED = { r001: 1, r012: 1, r015: 1 };
 
-  /* ═══ 渲染快讯 ═══ */
-  function renderQuick(){
-    var news = QUICK_NEWS;
-    if (focusCat !== 'all') {
-      news = news.filter(function(n){
-        return QUICK_CAT_MAP[n.tag] === focusCat;
-      });
-    }
-    if (!news.length) {
-      document.getElementById('quick-feed').innerHTML = emptyHTML('该分类暂无快讯');
-      return;
-    }
-    var html = news.map(function(n, idx){
-      // 第一条（最新）用大卡片突出
-      if (idx === 0 && focusCat === 'all') {
-        return '<div class="quick-item quick-item-featured">'+
-          '<div class="quick-rail">'+
-            '<span class="quick-dot '+n.tagType+'"></span>'+
-            '<div class="quick-line"></div>'+
-          '</div>'+
-          '<div class="quick-body">'+
-            '<div class="quick-time">'+n.time+' · 最新</div>'+
-            '<div class="quick-card quick-card-featured">'+
-              '<span class="quick-tag '+n.tagType+'">'+n.tag+'</span>'+
-              '<div class="quick-text quick-text-featured">'+n.text+'</div>'+
-            '</div>'+
-          '</div>'+
-        '</div>';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  /* 确定性浏览量：320–2900，同一篇文章多次打开保持稳定（演示口径，非真实计数） */
+  function viewsOf(id) {
+    var h = 0;
+    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+    return 320 + (h % 2580);
+  }
+
+  /* 已读状态：复用 ReportStore（engchain-reports.readIds）；Store 未接入时全部视为未读 */
+  function isRead(id) { return window.ReportStore ? ReportStore.isRead(id) : false; }
+  function markRead(id) { if (window.ReportStore && ReportStore.read) ReportStore.read(id); }
+
+  /* 纯文本正文 → 富文本 HTML：首句加粗，其余按句拆段；只做受控标签，不引入外部 HTML */
+  function richBody(content) {
+    var sentences = String(content || '').split(/(?<=。)/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (!sentences.length) return '';
+    var first = '<p><strong>' + esc(sentences[0]) + '</strong></p>';
+    var rest = sentences.slice(1).map(function (s) { return '<p>' + esc(s) + '</p>'; }).join('');
+    return first + rest;
+  }
+
+  /* 结构化图文 blocks → HTML：段落 / 小节标题 / 内嵌配图 + 图注；字段受控，不引入外部 HTML */
+  function renderBlocks(blocks) {
+    if (!Array.isArray(blocks) || !blocks.length) return '';
+    return blocks.map(function (b) {
+      if (!b || !b.t) return '';
+      if (b.t === 'h3') return '<h3>' + esc(b.x) + '</h3>';
+      if (b.t === 'img') {
+        if (!b.src) return '';
+        return '<figure class="np-figure">' +
+          '<img src="' + esc(b.src) + '" alt="' + esc(b.cap || '') + '" loading="lazy">' +
+          (b.cap ? '<figcaption class="np-figcap">' + esc(b.cap) + '</figcaption>' : '') +
+        '</figure>';
       }
-      return '<div class="quick-item">'+
-        '<div class="quick-rail">'+
-          '<span class="quick-dot '+n.tagType+'"></span>'+
-          '<div class="quick-line"></div>'+
-        '</div>'+
-        '<div class="quick-body">'+
-          '<div class="quick-time">'+n.time+'</div>'+
-          '<div class="quick-card">'+
-            '<span class="quick-tag '+n.tagType+'">'+n.tag+'</span>'+
-            '<div class="quick-text">'+n.text+'</div>'+
-          '</div>'+
-        '</div>'+
-      '</div>';
+      return '<p>' + esc(b.x) + '</p>';
     }).join('');
-    var subbed = ReportStore.isSubscribed();
-    if (!subbed) {
-      html += '<div style="margin:16px 0 0;text-align:center;padding:8px 0;">' +
-        '<span style="font-size:11px;color:var(--text-3);">订阅解锁深度报告 · </span>' +
-        '<span onclick="openSubscribeSheet()" style="font-size:11px;color:var(--primary-dim);font-weight:600;cursor:pointer;">了解详情 ›</span>' +
-      '</div>';
-    }
-    document.getElementById('quick-feed').innerHTML = html;
   }
 
-  /* ═══ 收藏功能 ═══ */
-  function getFavs(){
-    try { return JSON.parse(localStorage.getItem('industry_favs') || '[]'); } catch(e) { return []; }
+  function buildArticles() {
+    var reports = (window.MOCK && MOCK.reports) ? MOCK.reports : [];
+    return reports.map(function (r) {
+      var cover = (Array.isArray(r.images) && r.images[0]) ? r.images[0] : null;
+      var body = Array.isArray(r.blocks) && r.blocks.length ? renderBlocks(r.blocks) : richBody(r.content);
+      return {
+        id: r.id,
+        title: r.title || '',
+        category: r.category || '行业资讯',
+        date: r.date || '',
+        publisher: PUBLISHER,
+        views: viewsOf(r.id),
+        source: SOURCE_MAP[r.id] || '',
+        summary: r.summary || '',
+        cover: cover,
+        body: body,
+        pin: !!PINNED[r.id],
+        rec: !PINNED[r.id] && !!RECOMMENDED[r.id]
+      };
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   }
-  function isFav(id){ return getFavs().indexOf(id) > -1; }
-  window.toggleFav = function(id){
-    var favs = getFavs();
-    var i = favs.indexOf(id);
-    if (i > -1) { favs.splice(i,1); UI.toast('已取消收藏'); }
-    else { favs.push(id); UI.toast('已收藏','ok'); }
-    localStorage.setItem('industry_favs', JSON.stringify(favs));
-    renderReports();
-  };
 
-  /* ═══ 关注品类过滤 ═══ */
-  var focusCat = localStorage.getItem('industry_focus_cat') || 'all';
-  window.setFocusCat = function(cat){
-    focusCat = cat;
-    localStorage.setItem('industry_focus_cat', cat);
-    document.querySelectorAll('.focus-chip').forEach(function(ch){
-      var active = ch.dataset.cat === cat;
-      ch.classList.toggle('active', active);
-      ch.style.background = active ? 'var(--primary-soft)' : 'var(--bg-card)';
-      ch.style.color = active ? 'var(--primary-dim)' : 'var(--text-2)';
-      ch.style.border = active ? 'none' : '1px solid var(--line)';
-    });
-    // 切换关注品类时重新渲染所有Tab
-    renderQuick();
-    renderReports();
-    renderPrice();
-    renderPolicy();
-  };
+  var ARTICLES = buildArticles();
+  var listEl = document.getElementById('news-list');
+  var headSub = document.getElementById('news-head-sub');
+  var catsEl = document.getElementById('news-cats');
 
+  /* 分类子栏：全部居左，其余按资讯出现顺序去重 */
+  var currentCat = '全部';
+  var CATEGORIES = ['全部'];
+  ARTICLES.forEach(function (a) { if (CATEGORIES.indexOf(a.category) < 0) CATEGORIES.push(a.category); });
 
-  /* ═══ 渲染报告 ═══ */
-  function renderReports(){
-    var reports = MOCK.reports || [];
-    if (focusCat !== 'all') reports = reports.filter(function(r){ return r.category === focusCat; });
-    var subbed = ReportStore.isSubscribed();
-    var html = reports.map(function(r){
-      var canRead = r.isFree || subbed;
-      var badge = r.isFree
-        ? '<span class="report-badge free">免费</span>'
-        : (subbed ? '<span class="report-badge subscribed">已订阅</span>' : '<span class="report-badge locked">付费</span>');
-      var action = canRead ? '查看详情 ›' : '订阅后查看 ›';
-      return '<div class="report-card" onclick="openReport(\''+r.id+'\')">'+
-        '<div class="report-head">'+
-          '<span class="report-cat">'+r.category+'</span>'+
-          badge+
-        '</div>'+
-        '<div class="report-title">'+r.title+'</div>'+
-        '<div class="report-summary">'+r.summary+'</div>'+
-        '<div class="report-foot">'+
-          '<span>'+r.date+'</span>'+
-          '<span style="display:flex;align-items:center;gap:12px;">'+
-            '<button onclick="event.stopPropagation();toggleFav(\''+r.id+'\')" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:3px;color:'+
-              (isFav(r.id) ? 'var(--primary-dim)' : 'var(--text-3)')+
-              ';font-size:11px;">'+
-              '<svg viewBox="0 0 24 24" fill="'+(isFav(r.id)?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>'+
-              (isFav(r.id)?'已收藏':'收藏')+
-            '</button>'+
-            '<span class="rf-action">'+action+
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>'+
-            '</span>'+
-          '</span>'+
-        '</div>'+
-      '</div>';
+  function formatViews(n) { return Number(n).toLocaleString('zh-CN'); }
+
+  function renderCats() {
+    catsEl.innerHTML = CATEGORIES.map(function (c) {
+      return '<button type="button" class="cat-chip' + (c === currentCat ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
-    document.getElementById('report-feed').innerHTML = html || emptyHTML('暂无报告');
   }
 
-  /* ═══ 生成SVG折线图 ═══ */
-  function genSparkline(values, color){
-    var w = 300, h = 80, pad = 6;
-    var min = Math.min.apply(null, values);
-    var max = Math.max.apply(null, values);
-    var range = max - min || 1;
-    var stepX = (w - pad*2) / (values.length - 1);
-    var points = values.map(function(v,i){
-      var x = pad + i * stepX;
-      var y = h - pad - ((v - min) / range) * (h - pad*2);
-      return [x,y];
-    });
-    // 折线 path
-    var linePath = points.map(function(p,i){
-      return (i===0?'M':'L') + p[0].toFixed(1) + ',' + p[1].toFixed(1);
-    }).join(' ');
-    // 面积 path
-    var areaPath = linePath + ' L' + points[points.length-1][0].toFixed(1) + ',' + (h-pad) + ' L' + points[0][0].toFixed(1) + ',' + (h-pad) + ' Z';
-    // 最新点
-    var last = points[points.length-1];
-    var gid = 'sg' + Math.random().toString(36).substr(2,6);
-    return '<svg viewBox="0 0 '+w+' '+h+'" style="width:100%;height:80px;margin-top:12px;">' +
-      '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">' +
-      '<stop offset="0%" stop-color="'+color+'" stop-opacity=".25"/>' +
-      '<stop offset="100%" stop-color="'+color+'" stop-opacity="0"/>' +
-      '</linearGradient></defs>' +
-      '<path d="'+areaPath+'" fill="url(#'+gid+')"/>' +
-      '<path d="'+linePath+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.5" fill="'+color+'" stroke="#fff" stroke-width="1.5"/>' +
-      '</svg>';
+  function visibleArticles() {
+    return currentCat === '全部' ? ARTICLES : ARTICLES.filter(function (a) { return a.category === currentCat; });
   }
 
-  /* ═══ 价格分类映射 ═══ */
-  var PRICE_CAT_MAP = {
-    '螺纹钢 HRB400E': '建筑材料',
-    '高线 HPB300': '建筑材料',
-    '商品混凝土 C30': '建筑材料',
-    '水泥 P.O42.5': '建筑材料',
-    'SBS防水卷材': '建筑材料',
-    '机制砂': '建筑材料',
-    '挖掘机租赁 20t': '工程机械',
-    '高空作业车 12m': '工程机械',
-    '盘扣脚手架': '劳务用工'
-  };
-
-  /* ═══ 渲染价格行情 ═══ */
-  function renderPrice(){
-    var prices = PRICE_DATA;
-    if (focusCat !== 'all') {
-      prices = prices.filter(function(p){
-        return PRICE_CAT_MAP[p.name] === focusCat;
-      });
-    }
-    if (!prices.length) {
-      document.getElementById('price-feed').innerHTML = emptyHTML('该分类暂无价格行情');
+  function renderList() {
+    if (!ARTICLES.length) {
+      listEl.innerHTML = '<div class="news-empty">暂无平台发布的资讯内容<br>敬请期待后续更新</div>';
       return;
     }
-    var html = prices.map(function(p){
-      var trendCls = p.change === 0 ? '' : (p.up ? 'up' : 'down');
-      var trendText = p.change === 0 ? '持平' : (p.up ? '↑' : '↓') + Math.abs(p.change) + '%';
-      var chartColor = p.change === 0 ? '#94a3b8' : (p.up ? '#B3261E' : '#2B6B4F');
-      var chart = genSparkline(p.bars, chartColor);
-      return '<div class="price-card">'+
-        '<div class="price-head">'+
-          '<span class="price-name">'+p.name+'</span>'+
-          '<span class="price-trend '+trendCls+'">'+trendText+'</span>'+
-        '</div>'+
-        '<div class="price-main">'+
-          '<span class="price-value">'+p.value+'</span>'+
-          '<span class="price-unit">'+p.unit+'</span>'+
-        '</div>'+
-        chart +
-        '<div class="price-foot">'+
-          '<span>'+p.week+'</span>'+
-          '<span>8个交易日</span>'+
-        '</div>'+
-        '<a href="../publish/index.html?cat='+encodeURIComponent(p.name)+'" class="price-cta">'+
-          '去采购 · 发布需求'+
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><path d="m9 18 6-6-6-6"/></svg>'+
-        '</a>'+
-      '</div>';
-    }).join('');
-    var subbed = ReportStore.isSubscribed();
-    if (!subbed) {
-      html += '<div style="margin:16px 0 0;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(176, 138, 60, .1),rgba(176, 138, 60, .03));border:1px solid rgba(176, 138, 60, .25);">' +
-        '<div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:4px;">解锁完整价格历史数据</div>' +
-        '<div style="font-size:11.5px;color:var(--text-2);line-height:1.6;margin-bottom:10px;">订阅后可查看90天价格走势、多品类对比、价格预警推送</div>' +
-        '<button onclick="doSub(\'monthly\')" style="width:100%;padding:9px;border:none;border-radius:9px;background:var(--action);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;">立即订阅</button>' +
-      '</div>';
+    var items = visibleArticles();
+    if (!items.length) {
+      listEl.innerHTML = '<div class="news-empty">该分类下暂无资讯内容</div>';
+      return;
     }
-    document.getElementById('price-feed').innerHTML = html;
-  }
-
-  /* ═══ 渲染服务商价格 ═══ */
-  function renderService(){
-    var html = SERVICE_DATA.map(function(s){
-      return '<div class="service-card">'+
-        '<div class="service-head">'+
-          '<span class="service-name">'+s.name+'</span>'+
-          '<span class="service-badge">参考价</span>'+
-        '</div>'+
-        '<div class="service-price-row">'+
-          '<span class="service-price">'+(s.price === 0 ? '免费起' : '¥'+s.price)+'</span>'+
-          '<span class="service-price-unit">'+s.unit+'</span>'+
-          '<span class="service-price-range">区间：'+s.range+'</span>'+
-        '</div>'+
-        '<div class="service-desc">'+s.desc+'</div>'+
-        '<div class="service-tags">'+
-          s.tags.map(function(t){ return '<span class="service-tag">'+t+'</span>'; }).join('')+
-        '</div>'+
-        '<a href="../agency/index.html" class="service-cta">'+
-          '找服务商 · 立即咨询'+
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:11px;height:11px;"><path d="m9 18 6-6-6-6"/></svg>'+
-        '</a>'+
-      '</div>';
+    headSub.textContent = '平台发布 · 共 ' + items.length + ' 条 · 按发布日期最新排序';
+    listEl.innerHTML = items.map(function (a) {
+      var read = isRead(a.id);
+      return '<button type="button" class="news-card' + (read ? ' is-read' : '') + '" data-id="' + esc(a.id) + '">' +
+        '<div class="nc-top">' +
+          '<span class="nc-tags">' +
+            '<span class="nc-cat">' + esc(a.category) + '</span>' +
+            (a.pin ? '<span class="nc-status is-pin">置顶</span>' : '') +
+            (a.rec ? '<span class="nc-status is-rec">推荐</span>' : '') +
+          '</span>' +
+          '<span class="nc-views">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>' +
+            formatViews(a.views) +
+          '</span>' +
+        '</div>' +
+        (a.cover ? '<div class="nc-cover"><img src="' + esc(a.cover.src) + '" alt="' + esc(a.cover.cap || '') + '" loading="lazy"></div>' : '') +
+        '<div class="nc-title">' + esc(a.title) + '</div>' +
+        '<div class="nc-summary">' + esc(a.summary) + '</div>' +
+        '<div class="nc-meta">' +
+          '<span class="nc-pub"><span>' + esc(a.publisher) + '</span></span>' +
+          '<span class="nc-sep">·</span>' +
+          '<span class="nc-date">' + esc(a.date) + '</span>' +
+          (read ? '' : '<span class="nc-unread">未读</span>') +
+        '</div>' +
+      '</button>';
     }).join('');
-    document.getElementById('service-feed').innerHTML = html;
   }
 
-  /* ═══ 渲染政策法规 ═══ */
-  function renderPolicy(){
-    var policies = (MOCK.reports || []).filter(function(r){ return r.category === '政策法规'; });
-    var impactMap = {
-      '住建部发布工程总承包新规解读': 'impact-neutral',
-      '建筑业农民工工资支付保障新规要点': 'impact-good',
-      '建筑废料资源化利用政策解读': 'impact-good'
+  /* ── 详情弹层：统一走框架 UI.sheet()（遮罩 / 面板 / 拖拽开合 / 滚动锁定均为全站规则） ── */
+  var currentSheet = null;
+
+  function statusTags(a) {
+    return (a.pin ? '<span class="nc-status is-pin">置顶</span>' : '') +
+           (a.rec ? '<span class="nc-status is-rec">推荐</span>' : '');
+  }
+
+  function detailHtml(a) {
+    return '<div class="np-tags">' +
+        '<span class="np-cat">' + esc(a.category) + '</span>' + statusTags(a) +
+      '</div>' +
+      '<h2 class="np-title">' + esc(a.title) + '</h2>' +
+      '<div class="np-meta">' +
+        '<span class="np-pub">' + esc(a.publisher) + '</span>' +
+        '<span class="np-dot">·</span>' +
+        '<span>' + esc(a.date) + '</span>' +
+        '<span class="np-dot">·</span>' +
+        '<span class="np-views">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>' +
+          formatViews(a.views) +
+        '</span>' +
+      '</div>' +
+      (a.source ? '<div class="np-source">转载来源：' + esc(a.source) + '</div>' : '') +
+      '<div class="np-body">' + a.body + '</div>';
+  }
+
+  /* ── 收藏 / 分享：复用全站 FavoriteStore 与剪贴板约定 ── */
+  function favItem(a) {
+    return { id: a.id, bizKey: 'report', title: a.title, type: a.category, dir: '', location: a.date, amount: '' };
+  }
+  function isFav(id) { return window.FavoriteStore ? FavoriteStore.has(id) : false; }
+  function shareLink(a) {
+    return location.origin + location.pathname + '?id=' + encodeURIComponent(a.id);
+  }
+  function copyText(txt, okMsg) {
+    var fallback = function () {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        UI.toast(ok ? (okMsg || '链接已复制') : '复制失败，请手动复制地址', ok ? 'ok' : 'warn');
+      } catch (e) { UI.toast('复制失败，请手动复制地址', 'warn'); }
     };
-    var impactLabel = {
-      'impact-good': '利好行业',
-      'impact-neutral': '中性影响',
-      'impact-bad': '利空'
-    };
-    var html = policies.map(function(r){
-      var impact = impactMap[r.title] || 'impact-neutral';
-      return '<div class="policy-card '+impact+'" onclick="openReport(\''+r.id+'\')">'+
-        '<span class="policy-tag '+impact+'">'+impactLabel[impact]+'</span>'+
-        '<div class="policy-title">'+r.title+'</div>'+
-        '<div class="policy-summary">'+r.summary+'</div>'+
-        '<div class="policy-date">'+r.date+'</div>'+
-      '</div>';
-    }).join('');
-    var subbed = ReportStore.isSubscribed();
-    if (!subbed && html) {
-      html += '<div style="margin:16px 0 0;padding:14px;border-radius:12px;background:linear-gradient(135deg,rgba(176, 138, 60, .1),rgba(176, 138, 60, .03));border:1px solid rgba(176, 138, 60, .25);">' +
-        '<div style="font-size:13px;font-weight:700;color:var(--text-1);margin-bottom:4px;">获取政策深度解读</div>' +
-        '<div style="font-size:11.5px;color:var(--text-2);line-height:1.6;margin-bottom:10px;">订阅专家政策解读报告，帮你预判政策对业务的影响</div>' +
-        '<button onclick="doSub(\'monthly\')" style="width:100%;padding:9px;border:none;border-radius:9px;background:var(--action);color:#fff;font-size:12.5px;font-weight:600;cursor:pointer;">立即订阅</button>' +
-      '</div>';
-    }
-    document.getElementById('policy-feed').innerHTML = html || emptyHTML('暂无政策');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { UI.toast(okMsg || '链接已复制', 'ok'); }, fallback);
+    } else { fallback(); }
   }
 
-  /* ═══ 空状态 ═══ */
-  function emptyHTML(msg){
-    return '<div class="empty-state">'+
-      '<div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></div>'+
-      '<div class="empty-title">暂无内容</div>'+
-      '<div class="empty-desc">'+msg+'</div>'+
-    '</div>';
+  /* ── 分享二级弹层：微信好友 / 朋友圈 / 复制链接（层级在详情弹窗之上） ── */
+  var shareMask = null, shareSheetEl = null;
+  function closeShare() {
+    if (shareMask) { shareMask.remove(); shareMask = null; }
+    if (shareSheetEl) { shareSheetEl.remove(); shareSheetEl = null; }
   }
-
-  /* ═══ 订阅卡片 ═══ */
-  function renderSubscribe(){
-    var subbed = ReportStore.isSubscribed();
-    var slot = document.getElementById('subscribe-slot');
-    if (subbed) {
-      // 已订阅：若卡片已悬浮至窗口底部，立即回收（槽位随后渲染已订阅卡）
-      if (subscribeFloated) unfloatSubscribeCard(true);
-      var s = ReportStore.read();
-      var d = new Date(s.expireAt);
-      slot.innerHTML = '<div class="subscribe-card">'+
-        '<div class="sub-head">'+
-          '<div class="sub-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>'+
-          '<div class="sub-title">已订阅 · 有效期至 '+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()+'</div>'+
-        '</div>'+
-        '<div class="sub-desc">全部行业报告已解锁，新报告自动更新</div>'+
-      '</div>';
-      return;
-    }
-    // 卡片已悬浮至窗口底部时，槽位仅保留等高校位，避免切换Tab后重复渲染
-    if (subscribeFloated) {
-      slot.innerHTML = '<div style="height:'+subscribeFloatHolderH+'px;"></div>';
-      return;
-    }
-    slot.innerHTML = '<div onclick="openSubscribeSheet()" style="margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg-card);box-shadow:var(--shadow-xs);cursor:pointer;display:flex;align-items:center;gap:12px;">'+
-      '<div style="width:36px;height:36px;border-radius:10px;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;flex:none;">'+
-        '<svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dim)" stroke-width="2" style="width:18px;height:18px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>'+
-      '</div>'+
-      '<div style="flex:1;min-width:0;">'+
-        '<div style="font-size:12.5px;font-weight:700;color:var(--text-1);">行业数据订阅</div>'+
-        '<div style="font-size:10.5px;color:var(--text-3);margin-top:2px;">深度报告 · 价格行情 · 政策解读</div>'+
-      '</div>'+
-      '<div style="font-size:11px;color:var(--primary-dim);font-weight:600;flex:none;">了解 ›</div>'+
-    '</div>';
-  }
-
-  /* ═══ 订阅卡片悬浮：浏览超过5秒后自动移动至浏览窗口底部 ═══ */
-  var SUBSCRIBE_FLOAT_DELAY = 5000;
-  var subscribeFloated = false;
-  var subscribeFloatHolderH = 0;
-  var subscribeFloatHost = null;
-  var subscribeFloatLeft = SUBSCRIBE_FLOAT_DELAY;
-  var subscribeFloatTimer = null;
-
-  function ensureSubscribeFloatHost(){
-    if (subscribeFloatHost) return subscribeFloatHost;
-    subscribeFloatHost = document.createElement('div');
-    subscribeFloatHost.id = 'subscribe-float-host';
-    subscribeFloatHost.className = 'subscribe-float';
-    /* [FIX] 移除悬浮条左侧多余的 × 关闭按钮：卡片全宽展示并与页面内容网格对齐；
-       关闭路径保留——点击卡片外区域/上下滑动后 5 秒自动收回，点击卡片打开订阅弹窗 */
-    var phone = document.querySelector('.phone');
-    if (phone) phone.appendChild(subscribeFloatHost);
-    else document.body.appendChild(subscribeFloatHost);
-    return subscribeFloatHost;
-  }
-
-  function floatSubscribeCard(){
-    if (subscribeFloated) return;
-    if (ReportStore.isSubscribed()) return;
-    var slot = document.getElementById('subscribe-slot');
-    var card = slot && slot.firstElementChild;
-    // 仅悬浮真正的“行业数据订阅”卡片（带打开订阅弹窗的事件）
-    if (!card || !card.getAttribute('onclick')) return;
-    // 原位置保留等高校位，避免页面布局跳动
-    subscribeFloatHolderH = card.offsetHeight;
-    slot.innerHTML = '<div style="height:'+subscribeFloatHolderH+'px;"></div>';
-    card.classList.add('subscribe-float-card');
-    ensureSubscribeFloatHost().appendChild(card);
-    subscribeFloated = true;
-    subscribeLastOuterInteract = 0;
-    requestAnimationFrame(function(){
-      subscribeFloatHost.classList.add('show');
+  function openShare(a) {
+    closeShare();
+    shareMask = document.createElement('div');
+    shareMask.className = 'sheet-overlay share-mask';
+    shareSheetEl = document.createElement('div');
+    shareSheetEl.className = 'sheet share-sheet';
+    shareSheetEl.innerHTML =
+      '<div class="share-grab"></div>' +
+      '<div class="share-head">' +
+        '<div class="share-head-text"><div class="share-title">分享资讯</div><div class="share-sub">' + esc(a.title) + '</div></div>' +
+        '<button class="share-close" type="button" aria-label="关闭分享"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+      '</div>' +
+      '<div class="share-options">' +
+        '<button type="button" class="share-opt" data-channel="wechat">' +
+          '<span class="share-ic share-ic-wechat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-chat"/></svg></span>' +
+          '<span class="share-label">微信好友</span>' +
+        '</button>' +
+        '<button type="button" class="share-opt" data-channel="moments">' +
+          '<span class="share-ic share-ic-moments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-sparkle"/></svg></span>' +
+          '<span class="share-label">朋友圈</span>' +
+        '</button>' +
+        '<button type="button" class="share-opt" data-channel="copy">' +
+          '<span class="share-ic share-ic-copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clip"/></svg></span>' +
+          '<span class="share-label">复制链接</span>' +
+        '</button>' +
+      '</div>' +
+      '<button type="button" class="btn btn-ghost share-cancel" id="shareCancel">取消</button>';
+    document.body.appendChild(shareMask);
+    document.body.appendChild(shareSheetEl);
+    requestAnimationFrame(function () {
+      shareMask.classList.add('show');
+      shareSheetEl.classList.add('show');
+    });
+    shareMask.addEventListener('click', closeShare);
+    shareSheetEl.querySelector('.share-close').addEventListener('click', closeShare);
+    shareSheetEl.querySelector('#shareCancel').addEventListener('click', closeShare);
+    shareSheetEl.querySelector('.share-options').addEventListener('click', function (e) {
+      var opt = e.target.closest('.share-opt');
+      if (!opt) return;
+      var ch = opt.dataset.channel;
+      if (ch === 'wechat') { copyText(a.title + '\n' + shareLink(a), '分享卡片已复制，去微信粘贴发给好友（演示）'); closeShare(); }
+      else if (ch === 'moments') { closeShare(); UI.toast('已生成朋友圈分享图，可直接发布（演示）', 'ok'); }
+      else { copyText(shareLink(a), '链接已复制'); closeShare(); }
     });
   }
 
-  function unfloatSubscribeCard(immediate){
-    if (!subscribeFloated) return;
-    cancelSubscribeFloatDismiss();
-    var host = subscribeFloatHost;
-    var slot = document.getElementById('subscribe-slot');
-    var card = host ? host.querySelector('.subscribe-float-card') : null;
-    if (host) host.classList.remove('show');
-    subscribeFloated = false;
-    if (!card || !slot) return;
-    if (immediate) {
-      // 订阅成功等场景：立即回收，槽位随后由 renderSubscribe 重新渲染
-      host.removeChild(card);
-      card.classList.remove('subscribe-float-card');
-      return;
+  function openDetail(id) {
+    var a = ARTICLES.find(function (x) { return x.id === id; });
+    if (!a) return;
+    markRead(id);
+    if (currentSheet) { currentSheet.close(); currentSheet = null; }
+    var sh = UI.sheet();
+    /* 默认展开到最大弹窗高度（80vh）；顶部横线拖拽收起 / 回弹的既有逻辑不受影响 */
+    sh.classList.add('sheet-expanded');
+    sh.setText('资讯详情');
+    sh.html(detailHtml(a));
+
+    /* 头部动作组：全屏切换 + 关闭（与全站预览弹窗同一排布） */
+    var head = sh.querySelector('.sheet-head');
+    var closeBtn = head.querySelector('.sheet-close');
+    var grp = document.createElement('div');
+    grp.className = 'sheet-head-actions';
+    var expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'icon-btn sheet-expand';
+    var expandIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+    var compressIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/></svg>';
+    expandBtn.innerHTML = expandIcon;
+    expandBtn.setAttribute('aria-label', '全屏');
+    expandBtn.addEventListener('click', function () {
+      var fs = sh.classList.toggle('sheet-fullscreen');
+      expandBtn.innerHTML = fs ? compressIcon : expandIcon;
+      expandBtn.setAttribute('aria-label', fs ? '退出全屏' : '全屏');
+    });
+    if (closeBtn) {
+      head.insertBefore(grp, closeBtn);
+      grp.appendChild(expandBtn);
+      grp.appendChild(closeBtn);
+    } else {
+      head.appendChild(grp);
     }
-    // 常规收回：先播放下滑动画，动画结束后将卡片移回槽位原位
-    setTimeout(function(){
-      if (card.parentNode === host) host.removeChild(card);
-      card.classList.remove('subscribe-float-card');
-      slot.innerHTML = '';
-      slot.appendChild(card);
-    }, 460);
+
+    /* 底部操作栏：分享 / 复制链接 / 收藏（半屏弹窗与全屏下方共用） */
+    var foot = sh.querySelector('.sheet-foot');
+    foot.setAttribute('data-static', '');
+    var favActive = isFav(a.id);
+    foot.innerHTML =
+      '<div class="np-actions">' +
+        '<button type="button" class="np-act" data-act="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-share"/></svg><span class="np-act-label">分享</span></button>' +
+        '<button type="button" class="np-act" data-act="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-clip"/></svg><span class="np-act-label">复制链接</span></button>' +
+        '<button type="button" class="np-act' + (favActive ? ' is-active' : '') + '" data-act="fav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-fav"/></svg><span class="np-act-label">' + (favActive ? '已收藏' : '收藏') + '</span></button>' +
+      '</div>';
+    foot.style.display = 'block';
+    var body = sh.body();
+    body.style.paddingBottom = 'calc(var(--sp-5) + 68px)';
+
+    foot.addEventListener('click', function (e) {
+      var btn = e.target.closest('.np-act');
+      if (!btn) return;
+      var act = btn.dataset.act;
+      if (act === 'share') { openShare(a); }
+      else if (act === 'copy') { copyText(shareLink(a), '链接已复制'); }
+      else if (act === 'fav') {
+        var next = window.FavoriteStore ? FavoriteStore.toggle(favItem(a)) : false;
+        btn.classList.toggle('is-active', next);
+        btn.querySelector('.np-act-label').textContent = next ? '已收藏' : '收藏';
+        if (window.UI && UI.haptic) UI.haptic(next ? 'light' : 'mid');
+        UI.toast(next ? '已收藏' : '已取消收藏', 'ok');
+      }
+    });
+
+    sh.show();
+    currentSheet = sh;
   }
 
-  function startSubscribeFloatCountdown(){
-    if (subscribeFloated || subscribeFloatTimer) return;
-    if (ReportStore.isSubscribed()) return;
-    var last = Date.now();
-    subscribeFloatTimer = setInterval(function(){
-      var now = Date.now();
-      // 页面隐藏（切走/最小化）期间不计入浏览时长
-      if (!document.hidden) subscribeFloatLeft -= (now - last);
-      last = now;
-      if (subscribeFloatLeft <= 0) {
-        clearInterval(subscribeFloatTimer);
-        subscribeFloatTimer = null;
-        floatSubscribeCard();
-      }
-    }, 200);
-  }
-
-  /* ═══ 悬浮卡片自动收回：未点击卡片、点击卡片外区域或上下滑动后5秒自动移回 ═══ */
-  var SUBSCRIBE_FLOAT_DISMISS_DELAY = 5000;
-  var subscribeDismissTimer = null;
-  var subscribeLastOuterInteract = 0;
-
-  function armSubscribeFloatDismiss(){
-    if (!subscribeFloated) return;
-    subscribeLastOuterInteract = Date.now();
-    if (subscribeDismissTimer) return;
-    subscribeDismissTimer = setInterval(function(){
-      if (!subscribeFloated) {
-        clearInterval(subscribeDismissTimer);
-        subscribeDismissTimer = null;
-        return;
-      }
-      // 距最后一次外部交互（点击卡片外区域 / 上下滑动）满5秒后自动移回原位
-      if (Date.now() - subscribeLastOuterInteract >= SUBSCRIBE_FLOAT_DISMISS_DELAY) {
-        unfloatSubscribeCard();
-      }
-    }, 250);
-  }
-
-  function cancelSubscribeFloatDismiss(){
-    if (subscribeDismissTimer) {
-      clearInterval(subscribeDismissTimer);
-      subscribeDismissTimer = null;
+  /* 弹窗被任意路径关闭（遮罩 / X / 下拉收起 / Esc）后同步列表已读状态 */
+  var sheetObserver = new MutationObserver(function () {
+    if (currentSheet && !document.body.contains(currentSheet)) {
+      currentSheet = null;
+      closeShare();
+      renderList();
     }
-  }
-
-  // 点击卡片外区域（订阅弹窗内除外）：视为暂无订阅意向，5秒后自动收回悬浮卡
-  document.addEventListener('click', function(e){
-    if (!subscribeFloated) return;
-    var t = e.target;
-    if (t && t.closest) {
-      // 点击卡片本身：有订阅意向，取消收回倒计时（卡片随后打开订阅弹窗）
-      if (t.closest('#subscribe-float-host')) { cancelSubscribeFloatDismiss(); return; }
-      // 订阅弹窗（含遮罩）内的点击不算卡片外交互
-      if (t.closest('#subscribe-sheet') || t.closest('#ss-overlay')) return;
-    }
-    armSubscribeFloatDismiss();
   });
+  sheetObserver.observe(document.body, { childList: true });
 
-  // 上下滑动页面：视为暂无订阅意向，5秒后自动收回悬浮卡
-  var subscribeScrollEl = document.querySelector('.scroll');
-  if (subscribeScrollEl) {
-    subscribeScrollEl.addEventListener('scroll', function(){
-      armSubscribeFloatDismiss();
-    }, { passive: true });
+  function closeDetail() {
+    if (currentSheet) { currentSheet.close(); currentSheet = null; }
   }
 
-  /* ═══ Tab 切换 ═══ */
-  document.getElementById('industry-tabs').addEventListener('click', function(e){
-    var tab = e.target.closest('.itab');
-    if (!tab) return;
-    document.querySelectorAll('.itab').forEach(function(t){ t.classList.remove('active'); });
-    tab.classList.add('active');
-    curTab = tab.dataset.tab;
-    ['quick','reports','price','service','policy'].forEach(function(p){
-      document.getElementById('pane-'+p).style.display = (p === curTab) ? '' : 'none';
-    });
-    // 切换Tab时重新渲染对应内容
-    if (curTab === 'quick') renderQuick();
-    if (curTab === 'reports') renderReports();
-    if (curTab === 'price') renderPrice();
-    if (curTab === 'service') renderService();
-    if (curTab === 'policy') renderPolicy();
-    renderSubscribe();
-  });
-
-  /* ═══ 推送设置 ═══ */
-  /* ═══ 行业总览设置弹窗 ═══ */
-  window.openIndustrySettings = function(){
-    // 恢复关注品类选中状态
-    document.querySelectorAll('.settings-chip').forEach(function(ch){
-      var active = ch.dataset.cat === focusCat;
-      ch.style.background = active ? 'var(--primary-soft)' : 'var(--bg)';
-      ch.style.color = active ? 'var(--primary-dim)' : 'var(--text-2)';
-      ch.style.border = active ? 'none' : '1px solid var(--line)';
-    });
-    // 恢复推送设置
-    var saved = {};
-    try { saved = JSON.parse(localStorage.getItem('industry_push') || '{}'); } catch(e){}
-    document.getElementById('push-price').checked = saved.price !== false;
-    document.getElementById('push-policy').checked = saved.policy !== false;
-    document.getElementById('push-quick').checked = saved.quick !== false;
-    document.getElementById('push-weekly').checked = saved.weekly === true;
-    document.getElementById('push-freq').value = saved.freq || 'realtime';
-    document.getElementById('settings-modal').classList.add('show');
-  };
-  window.closeIndustrySettings = function(){
-    document.getElementById('settings-modal').classList.remove('show');
-  };
-  window.saveIndustrySettings = function(){
-    // 保存关注品类
-    var selected = document.querySelector('.settings-chip[style*="primary-soft"]');
-    if (selected) {
-      var cat = selected.dataset.cat;
-      focusCat = cat;
-      localStorage.setItem('industry_focus_cat', cat);
-      renderQuick();
-      renderReports();
-      renderPrice();
-      renderPolicy();
-    }
-    // 保存推送设置
-    var settings = {
-      price: document.getElementById('push-price').checked,
-      policy: document.getElementById('push-policy').checked,
-      quick: document.getElementById('push-quick').checked,
-      weekly: document.getElementById('push-weekly').checked,
-      freq: document.getElementById('push-freq').value
-    };
-    localStorage.setItem('industry_push', JSON.stringify(settings));
-    document.getElementById('settings-modal').classList.remove('show');
-    UI.toast('设置已保存','ok');
-  };
-  // 设置弹窗chip点击
-  document.getElementById('settings-focus-chips').addEventListener('click', function(e){
-    var chip = e.target.closest('.settings-chip');
+  catsEl.addEventListener('click', function (e) {
+    var chip = e.target.closest('.cat-chip');
     if (!chip) return;
-    document.querySelectorAll('.settings-chip').forEach(function(ch){
-      ch.style.background = 'var(--bg)';
-      ch.style.color = 'var(--text-2)';
-      ch.style.border = '1px solid var(--line)';
-    });
-    chip.style.background = 'var(--primary-soft)';
-    chip.style.color = 'var(--primary-dim)';
-    chip.style.border = 'none';
-  });
-  document.getElementById('settings-modal').addEventListener('click', function(e){
-    if (e.target === this && !window.__sheetDragGuard) this.classList.remove('show');
+    currentCat = chip.dataset.cat;
+    renderCats();
+    renderList();
   });
 
-  /* ═══ 发布采购需求跳转 ═══ */
-  window.goPublishDemand = function(){
-    closeReportModal();
-    location.href = '../publish/index.html';
-  };
-
-  /* ═══ 报告详情弹窗 ═══ */
-  window.openReport = function(id){
-    var r = (MOCK.reports||[]).filter(function(x){ return x.id===id; })[0];
-    if (!r) return;
-    var subbed = ReportStore.isSubscribed();
-    if (!r.isFree && !subbed) { UI.toast('该报告需订阅后查看','warn'); return; }
-    ReportStore.read(id);
-    document.getElementById('rm-title').textContent = r.title;
-    document.getElementById('rm-meta').textContent = r.category + ' · ' + r.date;
-    document.getElementById('rm-content').textContent = r.content;
-    document.getElementById('report-modal').classList.add('show');
-  };
-  window.closeReportModal = function(){
-    document.getElementById('report-modal').classList.remove('show');
-  };
-  document.getElementById('report-modal').addEventListener('click', function(e){
-    if (e.target === this && !window.__sheetDragGuard) closeReportModal();
+  listEl.addEventListener('click', function (e) {
+    var card = e.target.closest('.news-card');
+    if (card) openDetail(card.dataset.id);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && currentSheet) closeDetail();
   });
 
-  /* ═══ 订阅 ═══ */
-  window.doSub = function(cycle){
-    var r = ReportStore.subscribe(cycle);
-    if (r && r.error) { UI.toast(r.error,'warn'); return; }
-    UI.toast('订阅成功，可查看全部报告','ok');
-    closeSubscribeSheet();
-    renderSubscribe();
-  };
-
-  /* ═══ 订阅引导弹窗 ═══ */
-  window.openSubscribeSheet = function(){
-    document.getElementById('subscribe-sheet').classList.add('show');
-    document.getElementById('ss-overlay').classList.add('show');
-  };
-  window.closeSubscribeSheet = function(){
-    var sheet = document.getElementById('subscribe-sheet');
-    sheet.classList.remove('show', 'sheet-expanded');
-    sheet.style.height = ''; sheet.style.transform = '';
-    document.getElementById('ss-overlay').classList.remove('show');
-    localStorage.setItem('industry_sub_sheet_dismissed', '1');
-  };
-  window.selectPrice = function(el){
-    document.querySelectorAll('.ss-price-btn').forEach(function(b){ b.classList.remove('selected'); });
-    el.classList.add('selected');
-  };
-  window.confirmSubscribe = function(){
-    var selected = document.querySelector('.ss-price-btn.selected');
-    var cycle = selected ? selected.dataset.cycle : 'monthly';
-    doSub(cycle);
-  };
-  document.getElementById('ss-overlay').addEventListener('click', function(e){
-    if (window.__sheetDragGuard) return;
-    closeSubscribeSheet();
-  });
-
-  /* ═══ 弹窗顶部拖拽后，屏蔽松手瞬间落在遮罩上的误触发 click（防止拖拽展开/收起后弹窗被误关） ═══ */
-  window.__sheetDragGuard = false;
-  document.addEventListener('pointerdown', function(e){
-    if (e.target && e.target.closest && e.target.closest('[data-sheet-drag]')) window.__sheetDragGuard = true;
-  }, true);
-  document.addEventListener('pointerup', function(){
-    if (window.__sheetDragGuard) setTimeout(function(){ window.__sheetDragGuard = false; }, 150);
-  }, true);
-
-  // 自动弹出：浏览15秒后，如果未订阅且未关闭过，则弹出
-  setTimeout(function(){
-    var subbed = ReportStore.isSubscribed();
-    var dismissed = localStorage.getItem('industry_sub_sheet_dismissed');
-    if (!subbed && !dismissed) {
-      openSubscribeSheet();
-    }
-  }, 15000);
-
-  /* ═══ 日期显示 ═══ */
-  (function(){
-    var d = new Date();
-    var weekDays = ['日','一','二','三','四','五','六'];
-    var str = (d.getMonth()+1) + '月' + d.getDate() + '日 周' + weekDays[d.getDay()];
-    var el = document.getElementById('ih-date');
-    if (el) el.textContent = str;
-  })();
-
-  /* ═══ 初始渲染 ═══ */
-  renderQuick();
-  renderReports();
-  renderPrice();
-  renderService();
-  renderPolicy();
-  renderSubscribe();
-  // 浏览超过5秒后，自动将“行业数据订阅”卡片移动至浏览窗口底部（未订阅时生效）
-  startSubscribeFloatCountdown();
-})();
-</script>
-<script>window.__SWIPE_ZONES__=window.__SWIPE_ZONES__||[];window.__SWIPE_ZONES__.push({trigger:'.scroll',consumers:[{type:'scroll',el:'.industry-tabs'}]});</script>
-<script type="module">
-import { LiquidGlass } from '../../vendor/apple-liquid-glass/src/index.js';
-(function(){
-  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-  /* Hero 液态玻璃：真实折射下方场景层 */
-  var hero = document.querySelector('.industry-hero');
-  if (hero && LiquidGlass.isSupported()) {
-    window.__industryHeroGlass = new LiquidGlass(hero, {
-      frost: 0.42,
-      tint: dark ? 0.68 : 0.5,
-      tintTone: dark ? 'dark' : 'light',
-      material: { refraction: 88, edgeReach: 0.12, dispersion: 1.8, highlight: 0.3 }
-    });
-  }
-  /* 订阅弹窗：系统级浮层玻璃 */
-  var sheet = document.getElementById('subscribe-sheet');
-  if (sheet && LiquidGlass.isSupported()) {
-    window.__industrySheetGlass = new LiquidGlass(sheet, {
-      frost: 0.28,
-      tint: 0.82,
-      tintTone: 'light',
-      material: { refraction: 70, edgeReach: 0.1 }
-    });
-  }
+  renderCats();
+  renderList();
+  /* 深链直达：复制 / 收藏回填进入时按 ?id= 自动打开对应资讯 */
+  var qid = new URLSearchParams(location.search).get('id');
+  if (qid) openDetail(qid);
 })();
 </script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

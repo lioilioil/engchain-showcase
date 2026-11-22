@@ -216,7 +216,7 @@
     /* 空态容器（动态） */
     var footer = makeEl('div', 'pickx-footer');
     if (optsHas(this, 'requestLink')) {
-      var a = makeEl('a', '', '没有合适的子类？申请新增');
+      var a = makeEl('a', '', '没有合适的类型？申请新增');
       a.href = 'javascript:void(0)';
       /* FORM-FIX 问题1：footer 动作迁 mousedown（防移动端吞 click），关面板后 rAF 再开 sheet（时序解耦） */
       a.addEventListener('mousedown', function (e) {
@@ -339,7 +339,7 @@
     if (!this.filtered.length && !pending.length) {
       this.listEl.innerHTML = '<div class="pickx-empty">' + esc(this.query
         ? '未找到「' + this.query + '」，可在底部申请新增'
-        : '当前品类暂无可选子类，可在底部申请新增') + '</div>';
+        : '当前品类暂无可选类型，可在底部申请新增') + '</div>';
       return;
     }
     this.filtered.forEach(function (v) {
@@ -615,23 +615,23 @@
       var showGuide = typeof this.opts.guideSubcat === 'function'
         ? !!this.opts.guideSubcat() : (this.opts.guideSubcat !== false);
       if (!q && showGuide) {
-        /* 未选子类 · 无输入：分步引导（先选子类看推荐，或直接自定义） */
+        /* 未选类型 · 无输入：分步引导（先选类型看推荐，或直接自定义） */
         var guide = makeEl('div', 'pickx-guide');
         guide.innerHTML =
-          '<div class="pickx-guide-title">填写品名</div>'
-          + '<div class="pickx-guide-step"><span class="pickx-guide-num">1</span><span>先在上方选择「子类」，系统推荐该子类的常用标准品名</span></div>'
-          + '<div class="pickx-guide-step"><span class="pickx-guide-num">2</span><span>也可以不选子类，直接输入你的自定义品名</span></div>'
-          + '<button type="button" class="pickx-guide-btn" data-act="subcat">去选择子类</button>';
+          '<div class="pickx-guide-title">填写子类</div>'
+          + '<div class="pickx-guide-step"><span class="pickx-guide-num">1</span><span>先在上方选择「类型」，系统推荐该类型的常用标准子类</span></div>'
+          + '<div class="pickx-guide-step"><span class="pickx-guide-num">2</span><span>也可以直接输入你的自定义子类</span></div>'
+          + '<button type="button" class="pickx-guide-btn" data-act="subcat">去选择类型</button>';
         this.listEl.appendChild(guide);
         this.footerEl.innerHTML = '';
       } else {
         this.listEl.appendChild(makeEl('div', 'pickx-empty',
-          q ? '词库暂无匹配，可直接使用自定义品名' : '暂无品名联想，可直接输入'));
+          q ? '词库暂无匹配，可直接使用自定义子类' : '暂无子类联想，可直接输入'));
         var qt = q && q.trim();
         this.footerEl.innerHTML = qt
-          ? '<a class="pickx-use-custom" href="javascript:void(0)">使用「' + esc(qt) + '」作为品名（自定义）</a>'
+          ? '<a class="pickx-use-custom" href="javascript:void(0)">使用「' + esc(qt) + '」作为子类（自定义）</a>'
             + (typeof this.opts.onRequestName === 'function'
-              ? '<a class="pickx-request-name" href="javascript:void(0)">申请收录「' + esc(qt) + '」为标准品名</a>' : '')
+              ? '<a class="pickx-request-name" href="javascript:void(0)">申请收录「' + esc(qt) + '」为标准子类</a>' : '')
           : '';
       }
       this.highlight = 0;

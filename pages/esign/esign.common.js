@@ -337,7 +337,7 @@
   /* 已知演示主体的工商信息（其余主体仅展示企业名/联系人，不编造证照号） */
   var COMPANY_REG = {
     '成都恒信建材有限公司': { code: '91510100MA62QX8X3K', legal: '王强', addr: '成都市金牛区金府路 668 号', contact: '王强' },
-    '四川省××建设有限公司': { code: '91510700MA67Y2C4P9', legal: '陈建国', addr: '成都市锦江区东大街 99 号', contact: '陈建国' }
+    '四川省蜀建第九建筑工程有限公司': { code: '91510107MA6C9LKD1X', legal: '陈建国', addr: '成都市锦江区东大街 99 号', contact: '陈建国' }
   };
   function partyInfoLines(p) {
     var reg = COMPANY_REG[p.company] || null;

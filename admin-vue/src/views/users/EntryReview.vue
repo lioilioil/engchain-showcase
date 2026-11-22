@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import ProTable from '@/components/ProTable/index.vue'
@@ -30,21 +30,33 @@ const currentRow = ref(null)
 const auditForm = ref({ note: '' })
 const auditLoading = ref(false)
 
+const ENTRY_TYPE_LABEL = { construction: '建筑企业', agency: '服务商企业', province_agent: '省级总代', sub_agent: '二级合作' }
+
 async function loadData() {
   loading.value = true
   try {
     const users = await api.user.list()
     const entries = users
       .filter(u => u.entry && (u.entry.status === 'pending' || u.entry.status === 'first_ok'))
-      .map(u => ({
-        id: u.id,
-        name: u.name,
-        company: u.entry.co || u.company || '-',
-        entryType: u.entry.type || '企业入驻',
-        mobile: u.mobile,
-        status: u.entry.status === 'first_ok' ? 'pending' : u.entry.status,
-        submittedAt: u.entry.submittedAt || u.auth?.enterprise?.submittedAt
-      }))
+      .map(u => {
+        const ent = u.auth?.enterprise || {}
+        return {
+          id: u.id,
+          name: u.name,
+          company: u.entry.co || u.company || '-',
+          entryType: ENTRY_TYPE_LABEL[u.entry.type] || u.entry.type || '企业入驻',
+          mobile: u.mobile,
+          status: u.entry.status === 'first_ok' ? 'pending' : u.entry.status,
+          submittedAt: u.entry.submittedAt || u.auth?.enterprise?.submittedAt,
+          creditCode: u.entry.creditCode || ent.code || '',
+          legal: ent.legal || '',
+          address: u.entry.address ? [u.entry.address.province, u.entry.address.city, u.entry.address.district, u.entry.address.detail].filter(Boolean).join('') : (ent.registeredAddress || ''),
+          founded: ent.founded || (u.entry.intro && u.entry.intro.founded) || '',
+          capital: ent.capital || ((u.entry.intro && u.entry.intro.capital) ? u.entry.intro.capital + '万元' : ''),
+          staffSize: ent.staffSize || (u.entry.intro && u.entry.intro.staffSize) || '',
+          scope: u.entry.scope || ent.scope || ''
+        }
+      })
 
     allData.value = entries
     applyFilter()
@@ -117,7 +129,7 @@ onMounted(loadData)
       v-model:page-size="pageSize"
       row-key="id"
       @page-change="onPageChange"
-      @action-click="({ action, row }) => action === 'audit' && openAudit(row)"
+      @action-click="({ action, row }) => ((action && action.action) || action) === 'audit' && openAudit(row)"
     >
       <template #entryType="{ row }">
         <el-tag size="small" effect="plain">{{ row.entryType }}</el-tag>
@@ -135,6 +147,12 @@ onMounted(loadData)
           <el-descriptions-item label="申请人">{{ currentRow.name }}</el-descriptions-item>
           <el-descriptions-item label="入驻类型">{{ currentRow.entryType }}</el-descriptions-item>
           <el-descriptions-item label="企业名称">{{ currentRow.company }}</el-descriptions-item>
+          <el-descriptions-item label="信用代码">{{ currentRow.creditCode || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="法定代表人">{{ currentRow.legal || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="注册地址">{{ currentRow.address || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="成立时间 / 注册资本">{{ (currentRow.founded || '—') + ' / ' + (currentRow.capital || '—') }}</el-descriptions-item>
+          <el-descriptions-item label="人员规模">{{ currentRow.staffSize || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="经营范围">{{ currentRow.scope || '—' }}</el-descriptions-item>
           <el-descriptions-item label="联系电话">{{ currentRow.mobile }}</el-descriptions-item>
         </el-descriptions>
 

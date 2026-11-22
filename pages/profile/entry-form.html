@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>入驻资料 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/agent.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
@@ -60,10 +60,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -154,7 +155,7 @@ function feeNote(){
 /* ============ 类型头卡 ============ */
 function renderHead(){
   document.getElementById('nav-title').textContent=(t?t.label:'企业')+' · 入驻资料';
-  document.getElementById('type-label').textContent=t?t.label:'企业入驻';
+  document.getElementById('type-label').textContent=t?t.label:'企业专业入驻';
   document.getElementById('type-badge').textContent=(t&&t.badge)||'';
   document.getElementById('type-sub').textContent='初审 + 终审两级审核 · 审核通过后入驻生效';
 }
@@ -397,6 +398,18 @@ window.__delQual=function(i){
   renderStep();
 };
 window.__upQualImg=function(i){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传证书影像',
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；资质证书需编号、印章清晰，四角完整无遮挡。',
+      namePrefix:'证书影像', source:'入驻资料', sourceKey:'entry-qual-img',
+      onLocal:function(){ runUpQualImg(i); }
+    });
+  } else {
+    runUpQualImg(i);
+  }
+};
+function runUpQualImg(i){
   var box=document.getElementById('q-up-'+i);
   if(!box||box.classList.contains('up-loading'))return;
   box.classList.add('up-loading');
@@ -406,7 +419,7 @@ window.__upQualImg=function(i){
     saveDraft();
     renderStep();
   },800);
-};
+}
 
 /* ============ Step3: 企业介绍 ============ */
 function renderStep3(){
@@ -478,7 +491,7 @@ function renderStep4(){
       +'<button class="ef-card-del" onclick="window.__delCase('+i+')">×</button>'
       +'<div class="ef-card-title">案例 '+ (i+1) +'</div>'
       +'<div class="ef-field"><label>项目名称 <span class="ef-req">*</span></label>'
-        +'<input id="c-name-'+i+'" class="ap-input ef-input" placeholder="如：××大厦建设项目" value="'+esc(c.name)+'">'
+        +'<input id="c-name-'+i+'" class="ap-input ef-input" placeholder="如：成都锦澜商业中心项目" value="'+esc(c.name)+'">'
         +'<div class="ef-err"></div></div>'
       +'<div class="ef-field"><label>项目类型</label>'
         +'<select id="c-type-'+i+'" class="ap-input ef-input ef-select">'
@@ -557,6 +570,18 @@ window.__delCase=function(i){
   renderStep();
 };
 window.__upCaseImg=function(i,el){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传案例图片',
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；现场照片需真实清晰，每个案例最多 3 张。',
+      namePrefix:'案例图片', source:'入驻资料', sourceKey:'entry-case-img',
+      onLocal:function(){ runUpCaseImg(i,el); }
+    });
+  } else {
+    runUpCaseImg(i,el);
+  }
+};
+function runUpCaseImg(i,el){
   if(el&&el.classList.contains('up-loading'))return;
   if(el){el.classList.add('up-loading');el.innerHTML='<svg class="up-spinner-sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';}
   setTimeout(function(){
@@ -566,7 +591,7 @@ window.__upCaseImg=function(i,el){
     saveDraft();
     renderStep();
   },800);
-};
+}
 window.__delCaseImg=function(i,ji){
   form.cases[i].images.splice(ji,1);
   saveDraft();
@@ -717,7 +742,7 @@ function mutualLock(){
 /* ============ 提交 ============ */
 function pad2(n){return ('0'+n).slice(-2);}
 function showResult(e){
-  var name=(t&&t.label)||'企业入驻';
+  var name=(t&&t.label)||'企业专业入驻';
   var feeVal=(e&&(e.fee||e.fee===0))?e.fee:fee;
   var submitted=(e&&e.submittedAt)?new Date(e.submittedAt):new Date();
   var sTime=submitted.getFullYear()+'-'+pad2(submitted.getMonth()+1)+'-'+pad2(submitted.getDate())+' '+pad2(submitted.getHours())+':'+pad2(submitted.getMinutes());
@@ -788,16 +813,21 @@ function handleSubmit(){
   renderAll();
   if(fee===0){doApply();return;}
   var avail=window.BalanceStore?BalanceStore.available():0;
+  var canPay=avail>=fee;
   UI.sheet().html(
     '<div style="padding:6px 2px 14px;">'+
     '<div class="fw-700 fs-16" style="margin-bottom:12px;">'+(t?t.label:'')+' · 入驻支付</div>'+
     '<div class="fb-between" style="font-size:13px;padding:7px 0;"><span class="text-2">入驻费（按次）</span><b>¥'+Number(fee).toLocaleString()+'</b></div>'+
-    '<div class="fb-between" style="font-size:13px;padding:7px 0;"><span class="text-2">账户余额</span><b style="color:'+(avail>=fee?'var(--success)':'var(--danger)')+';">¥'+avail.toLocaleString()+'</b></div>'+
+    '<div class="fb-between" style="font-size:13px;padding:7px 0;"><span class="text-2">账户余额</span><b style="color:'+(canPay?'var(--success)':'var(--danger)')+';">¥'+avail.toLocaleString()+'</b></div>'+
     '<div class="fb-between" style="font-size:13px;padding:7px 0 12px;"><span class="text-2">生效方式</span><b>两级审核通过后生效</b></div>'+
+    (canPay?'':'<div style="font-size:11.5px;color:var(--warning);background:rgba(176,138,60,.1);border:1px solid rgba(176,138,60,.22);border-radius:9px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">可用余额不足，还差 <b>¥'+Number(fee-avail).toLocaleString()+'</b>。充值后即可提交入驻申请。</div>')+
     '<label class="pay-agree" id="ef-agree" style="margin:2px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="auth.html">《入驻服务协议》</a></span></label>'+
-    '<button class="btn btn-primary btn-block" id="ef-cfm">确认支付并提交</button>'+
+    (canPay
+      ? '<button class="btn btn-primary btn-block" id="ef-cfm">确认支付并提交</button>'
+      : '<button class="btn btn-primary btn-block" id="ef-cfm" disabled style="opacity:.55;cursor:not-allowed;">余额不足 · 暂不可支付</button>'+
+        '<button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="location.href=\'../wallet/recharge.html\'">去充值</button>')+
     '<button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="UI.closeSheet()">取消</button></div>').show();
-  setTimeout(function(){var ag=document.getElementById('ef-agree');if(ag)ag.addEventListener('click',function(e){if(e.target.tagName==='A')return;this.classList.toggle('on');});var b=document.getElementById('ef-cfm');if(b)b.onclick=function(){var ag=document.getElementById('ef-agree');if(ag&&!ag.classList.contains('on')){UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="auth.html">《入驻服务协议》</a>',ok:'确认并继续支付',cancel:'取消',onOk:function(){ag.classList.add('on');UI.closeSheet();doApply();}});return;}UI.closeSheet();doApply();};},60);
+  setTimeout(function(){var ag=document.getElementById('ef-agree');if(ag)ag.addEventListener('click',function(e){if(e.target.tagName==='A')return;this.classList.toggle('on');});var b=document.getElementById('ef-cfm');if(b)b.onclick=function(){if(!canPay){UI.toast('可用余额不足，请先充值','warn');return;}var ag=document.getElementById('ef-agree');if(ag&&!ag.classList.contains('on')){UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="auth.html">《入驻服务协议》</a>',ok:'确认并继续支付',cancel:'取消',onOk:function(){ag.classList.add('on');UI.closeSheet();doApply();}});return;}UI.closeSheet();doApply();};},60);
 }
 
 /* ============ 事件绑定 ============ */

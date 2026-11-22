@@ -12,8 +12,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>账户充值 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/guest-gate.css">
+<link rel="stylesheet" href="../../css/corp-sheet.css?v=2026112115">
 <style>
   /* —— 充值流程内联视图切换 —— */
   .pay-view { display: none; }
@@ -66,8 +67,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .corp-note { display: flex; gap: 8px; padding: 11px 13px; border-radius: var(--r-m); background: var(--bg-subtle); font-size: 11.5px; color: var(--text-2); line-height: 1.6; margin-bottom: 14px; }
   .corp-note svg { width: 14px; height: 14px; flex: none; margin-top: 1px; color: var(--primary); }
 
-  /* —— 弹窗吸底按钮 —— */
-  .corp-sheet-foot { position: sticky; bottom: -1px; background: var(--bg-elev); padding: 10px 0 14px; z-index: 2; }
+  /* —— 弹窗吸底按钮统一由 UI.sheet 的 .sheet-foot 承载（正文内不再自建 sticky 容器） —— */
 
   /* —— 充值金额快捷按钮 —— */
   .amt { text-align: center; padding: 12px 0; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--line); font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color var(--d-fast), background var(--d-fast), color var(--d-fast); }
@@ -123,8 +123,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="pm-row" data-pm="corp">
         <span class="pm-icon" style="background:rgba(124,91,189,.14);color:#7C5BBD;"><svg class="ic"><use href="#i-bank"/></svg></span>
-        <span class="pm-body"><div class="pm-name">对公转账</div><div class="pm-desc">公对公打款，大额更便捷</div></span>
-        <span class="pm-tag">大额推荐</span>
+        <span class="pm-body"><div class="pm-name">对公转账</div><div class="pm-desc">公对公打款，单笔 ¥50,000 内</div></span>
+        <span class="pm-tag">按编号核销</span>
         <span class="pm-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6 9 17l-5-5"/></svg></span>
       </div>
 
@@ -143,10 +143,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js?v=20260916"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
+<script src="../../js/corp-sheet.js?v=2026112121"></script>
 <script src="../../js/domain.js"></script>
 <script src="../../js/guest-gate.js"></script>
 <script>
@@ -212,7 +214,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   BalanceStore.seedLogs();
   function renderBalance() {
     var b = BalanceStore.read();
-    document.getElementById('cur-bal').textContent = UI.money(b.balance);
+    var el = document.getElementById('cur-bal');
+    el.textContent = UI.money(b.balance);
+    el.classList.toggle('val-neg', Number(b.balance) < 0);
   }
   renderBalance();
 
@@ -245,9 +249,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (v < minRecharge) { UI.toast('最低充值金额为 ¥' + minRecharge, 'warn'); return; }
     var maxRecharge = (MOCK.business.recharge && MOCK.business.recharge.max) || 500000;
     if (v > maxRecharge) { UI.toast('单笔充值上限为 ' + UI.money(maxRecharge), 'warn'); return; }
+    /* 对公转账走独立上限：单笔 5 万，与「对公转账付款」页口径一致 */
+    var corpMax = (window.CorpPay && CorpPay.MAX_AMOUNT) || 50000;
+    if (pm === 'corp' && v > corpMax) { UI.toast('对公转账单笔上限为 ' + UI.money(corpMax) + '，请分笔转账', 'warn'); return; }
     if (pm === 'corp') {
       // 生成对公转账记录（待上传凭证），并打开对公弹窗
-      currentRecord = CorpPay.create({ amount: v, account: CorpPay.BANK, remark: '工程链充值・尾号 4638' });
+      var pno = (window.CorpPay && CorpPay.nextPayNo) ? CorpPay.nextPayNo() : '';
+      var prefix = (window.CorpPay && CorpPay.REMARK_PREFIX) || '工程链对公付款';
+      currentRecord = CorpPay.create({ amount: v, account: CorpPay.BANK, payNo: pno, remark: prefix + ' ' + pno });
       openCorpSheet();
     } else {
       // 余额入账（微信/支付宝即时到账）—— v1.1-M1-① 按钮状态机：处理中 → 到账
@@ -299,8 +308,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   };
 
   /* ---- 复制对公付款信息（全部 4 条 + 金额） ---- */
+  function corpRemark() { return (currentRecord && currentRecord.remark) || ((window.CorpPay && CorpPay.REMARK_PREFIX) || '工程链对公付款'); }
+  function corpNo() { return (currentRecord && currentRecord.payNo) || ''; }
   window.copyCorpInfo = function () {
-    var info = '收款户名：' + CorpPay.BANK.name + '\n开户银行：' + CorpPay.BANK.bank + '\n收款账号：' + CorpPay.BANK.acct + '\n备注：工程链充值・尾号 4638' + '\n转账金额：' + UI.money(v);
+    var info = (corpNo() ? '付款编号：' + corpNo() + '\n' : '') +
+      '收款户名：' + CorpPay.BANK.name + '\n开户银行：' + CorpPay.BANK.bank + '\n收款账号：' + CorpPay.BANK.acct +
+      '\n备注：' + corpRemark() + '\n转账金额：' + UI.money(v);
     function done() { UI.toast('已复制对公付款信息', 'ok'); }
     function fallback() {
       var ta = document.createElement('textarea');
@@ -323,6 +336,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     corpSheet.setText('对公转账');
     corpSheet.html(sheetHtml());
     corpSheet.show();
+    settleSheet();
   }
   function sheetHtml() {
     return '<div class="pay-amount" style="padding:2px 0 14px;"><div class="pa-label">转账金额</div><div class="pa-value">' + UI.money(v) + '</div></div>' +
@@ -330,23 +344,42 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   function sheetFoot() {
     if (corpStep === 1) {
-      return '<div class="corp-sheet-foot"><button class="btn btn-primary btn-block btn-lg" onclick="corpCopyNext()">复制信息，下一步</button></div>';
+      return '<button class="btn btn-primary btn-block btn-lg" onclick="corpCopyNext()">复制信息，下一步</button>';
     }
     if (corpStep === 2) {
-      return '<div class="corp-sheet-foot"><button class="btn btn-primary btn-block btn-lg" onclick="corpConfirmNext()">确认已安排支付</button></div>';
+      return '<button class="btn btn-primary btn-block btn-lg" onclick="corpConfirmNext()">确认已安排支付</button>';
     }
     return '';
+  }
+  /* 每次换步骤重绘后，把正文里的按钮提升到 sheet-foot，并清掉 boostStickyFoot 追加的
+     正文底部留白——否则内容本来放得下，也会被 78px 内边距撑出可滚动区。 */
+  function settleSheet() {
+    var body = corpSheet.body();
+    body.style.paddingBottom = '0';
+    var foot = corpSheet.querySelector('.sheet-foot');
+    if (!foot) return;
+    var btn = body.querySelector('.btn-block');
+    if (btn) {
+      /* 换步骤：正文里的新按钮接替旧的置底按钮 */
+      foot.innerHTML = '';
+      var grp = document.createElement('div');
+      grp.className = 'sheet-foot-inner';
+      grp.appendChild(btn);
+      foot.appendChild(grp);
+    }
+    foot.style.display = foot.querySelector('.btn') ? 'block' : 'none';
   }
   window.corpCopyNext = function () {
     copyCorpInfo();
     corpStep = 2;
     corpSheet.html(sheetHtml());
+    settleSheet();
   };
   window.corpConfirmNext = function () {
     if (corpSheet) corpSheet.close();
     corpSheet = null;
-    // 进入统一的全页「对公转账确认支付」（上传凭证 / 查看审批状态）
-    location.href = 'corp-pay.html?id=' + currentRecord.id;
+    /* 上传凭证 / 审批状态在同层底部弹层内完成，不再跳到独立页 */
+    CorpSheet.open(currentRecord.id, { onDone: function () { try { renderBalance(); } catch (e) {} } });
   };
 
   /* ---- 4 步进度条 ---- */
@@ -373,16 +406,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   function corpStepHtml(step) {
     if (step === 1) {
-      return '<div class="corp-note"><svg class="ic"><use href="#i-info"/></svg><div>请将款项转至平台对公账户，转账时按"备注"填写，便于财务识别入账。点击任一行右侧图标即可复制全部付款信息。</div></div>' +
+      return '<div class="corp-note"><svg class="ic"><use href="#i-info"/></svg><div>请将款项转至平台对公账户，<b>附言填写付款编号</b>（财务按编号核销到账，漏填会导致这笔钱查不到）。点击任一行右侧图标即可复制全部付款信息。</div></div>' +
         '<div class="corp-card">' +
+          copyRow('付款编号', corpNo(), true) +
           copyRow('收款户名', CorpPay.BANK.name) +
           copyRow('开户银行', CorpPay.BANK.bank) +
           copyRow('收款账号', CorpPay.BANK.acct, true) +
-          copyRow('备注', '工程链充值・尾号 4638') +
+          copyRow('备注', corpRemark()) +
         '</div>';
     }
     if (step === 2) {
       return '<div class="corp-card">' +
+          plainRow('付款编号', corpNo(), true, true) +
           plainRow('收款户名', CorpPay.BANK.name) +
           plainRow('转账金额', UI.money(v), false, true) +
           plainRow('收款账号', CorpPay.BANK.acct, true) +

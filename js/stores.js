@@ -291,9 +291,8 @@
 
   /* ---- 解锁积分账户（R3+R4） ---- */
   var CreditStore = makeStore('engchain-credits',
-    { balance: 0, logs: [], quota: { month: '', used: 0 } },
+    { balance: 0, logs: [] },
     'engchain:credits');
-  CreditStore.monthKey = function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1); };
   /* [FEAT 9.2-2] 积分 TTL：入账流水记录 expireAt = ts + ttlDays*86400000；旧历史流水无 expireAt，不参与过期清理（平滑迁移）。 */
   CreditStore._ttlMs = function () {
     var days = (MOCK.business.credits && MOCK.business.credits.ttlDays) || 365;
@@ -351,17 +350,6 @@
   /* [FEAT 9.2-2] 包裹 read()：每次读取前惰性过期清理；_rawLoad 为 makeStore 原始 load */
   CreditStore._rawLoad = CreditStore.read;
   CreditStore.read = function () { this.expireDue(); return this._rawLoad(); };
-  CreditStore.freeUsed = function () {
-    var s = this.read(); var mk = this.monthKey();
-    if (s.quota.month !== mk) { s.quota = { month: mk, used: 0 }; this.write(s); }
-    return s.quota.used;
-  };
-  CreditStore.freeSpend = function (n) {
-    var s = this.read(); var mk = this.monthKey();
-    if (s.quota.month !== mk) s.quota = { month: mk, used: 0 };
-    s.quota.used += (n || 1);
-    return this.write(s);
-  };
   /* 任务奖励领取（v1.3）：注册/实名/入驻等一次性奖励，防重发放 */
   var REWARDS_KEY = 'engchain-credits-rewards';
   CreditStore.rewards = function () {
@@ -444,6 +432,15 @@
      [FIX BM-045] 注释：当前原型为单用户单钱包，frozen 种子 ¥200 为演示占位数据；
      多用户切换时余额会随用户表快照同步（见 databus.js login / syncSnapshotIfCurrent）。
      [FIX BM-038] 新增 totalRebate 字段：分销返佣累计（与 totalIn 累计充值口径分离，不污染充值统计）。 */
+  /* [v1.4 收支明细统一] 每条余额流水都要有可追溯单号，供「收支明细」点击弹层展示与复制。
+     规则：TX + 年月日时分秒 + 2 位序号（同一秒内多笔递增），如 TX20261121153601。 */
+  var _txSeq = 0;
+  function txId(ts) {
+    var d = new Date(ts || Date.now());
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    _txSeq = (_txSeq + 1) % 100;
+    return 'TX' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) + p(_txSeq);
+  }
   var BalanceStore = makeStore('engchain-balance',
     {
       balance: (MOCK.wallet && typeof MOCK.wallet.balance === 'number') ? MOCK.wallet.balance : 1286.50,
@@ -457,10 +454,38 @@
     var s = this.read();
     if (s.logs && s.logs.length) return s;
     var arr = ((MOCK.transactions) || []).map(function (t) {
-      return { type: t.type, amount: t.amount, method: t.type, reason: t.t, ts: new Date(String(t.date).replace(/-/g, '/')).getTime() || Date.now() };
+      return { id: txId(new Date(String(t.date).replace(/-/g, '/')).getTime() || Date.now()), type: t.type, amount: t.amount, method: t.type, reason: t.t, ts: new Date(String(t.date).replace(/-/g, '/')).getTime() || Date.now() };
     });
     s.logs = arr;
     return this.write(s);
+  };
+  /* [v1.4 收支明细统一] 种子补全：① 给早期没有单号的流水回填 id（供弹层显示/复制）；
+     ② 补齐几笔典型流水（微信充值 / 运营包消费 / 退款入账 / 分销返佣），让「收支明细」每种类型都有可点开的完整记录。
+     幂等：按固定 id 判断，重复调用不会重复写入。 */
+  BalanceStore.ensureDemoLogs = function () {
+    var s = this.read();
+    if (!Array.isArray(s.logs)) s.logs = [];
+    var changed = false;
+    s.logs.forEach(function (l, i) {
+      if (!l.id) { l.id = txId(l.ts) + (i < 10 ? '0' + i : '' + i); changed = true; }
+    });
+    var T = function (str) { return new Date(String(str).replace(/-/g, '/')).getTime(); };
+    var demo = [
+      { id: 'TX20261120203204', type: 'recharge', amount: 1000, method: 'wechat', channel: '微信支付', orderNo: 'WX2026112020320004',
+        reason: '余额充值', note: '零钱支付 · 实时到账', ts: T('2026-11-20 20:32') },
+      { id: 'TX20261119101505', type: 'consume', amount: -299, method: 'balance', channel: '余额支付', orderNo: 'OP2026111910150005',
+        reason: '运营包 · 标准版月费', note: '余额支付 · 已扣款', ts: T('2026-11-19 10:15') },
+      { id: 'TX20261119160206', type: 'refund', amount: 299, method: 'balance', channel: '余额退回', orderNo: 'RF2026111916020006',
+        reason: '运营包退款 · 未使用道具', note: '原路退回余额', ts: T('2026-11-19 16:02') },
+      { id: 'TX20261118091707', type: 'rebate', amount: 86.4, method: 'rebate', channel: '分销佣金',
+        reason: '分销返佣 · 一级成交', note: '已计入余额，可提现', ts: T('2026-11-18 09:17') }
+    ];
+    demo.forEach(function (d) {
+      var hit = s.logs.some(function (x) { return x.id === d.id; });
+      if (!hit) { s.logs.push(d); changed = true; }
+    });
+    if (changed) this.write(s);
+    return s;
   };
   BalanceStore.available = function () {
     var s = this.read();
@@ -472,7 +497,7 @@
     var s = this.read(); var amt = Math.round(amount * 100) / 100;
     s.balance += amt; s.totalIn += amt;
     s.logs.unshift({
-      type: 'recharge', amount: amt, method: method || 'wechat',
+      id: txId(), type: 'recharge', amount: amt, method: method || 'wechat',
       reason: (extra && extra.remark) || (method === 'corp' ? '对公转账' : '充值到账'),
       ts: Date.now()
     });
@@ -487,7 +512,7 @@
     if (this.available() < amt) return null;
     s.balance = Math.round((s.balance - amt) * 100) / 100;
     s.logs.unshift({
-      type: type || 'consume', amount: -amt, method: meta.method || 'balance',
+      id: txId(), type: type || 'consume', amount: -amt, method: meta.method || 'balance',
       reason: meta.remark || '消费支出', ts: Date.now()
     });
     return this.write(s);
@@ -498,7 +523,7 @@
     var s = this.read(); var amt = Math.round(amount * 100) / 100;
     s.balance = Math.round((s.balance + amt) * 100) / 100;
     s.logs.unshift({
-      type: 'refund', amount: amt, method: meta.method || 'balance',
+      id: txId(), type: 'refund', amount: amt, method: meta.method || 'balance',
       reason: reason || '退款', ts: Date.now()
     });
     return this.write(s);
@@ -511,21 +536,21 @@
     s.balance = Math.round((s.balance + amt) * 100) / 100;
     s.totalRebate = Math.round(((s.totalRebate || 0) + amt) * 100) / 100;
     s.logs.unshift({
-      type: 'rebate', amount: amt, method: 'rebate',
+      id: txId(), type: 'rebate', amount: amt, method: 'rebate',
       reason: reason || '分销返佣', ts: Date.now()
     });
     return this.write(s);
   };
-  /* 入驻不收保证金：原先的冻结/解冻/转正三个资金方法已随规则取消移除，
+  /* 入驻不产生冻结：原先的冻结/解冻/转正三个资金方法已随规则取消移除，
      钱包 frozen 仅由提现审核、封禁等真实冻结场景产生。 */
   BalanceStore.withdraw = function (amount, method, extra) {
     var s = this.read(); var amt = Math.round(amount * 100) / 100;
     if (s.balance - s.frozen < amt) return null;
     s.balance -= amt;
     s.logs.unshift({
-      type: 'withdraw', amount: -amt, method: method || 'bank',
+      id: txId(), type: 'withdraw', amount: -amt, method: method || 'bank',
       reason: (extra && extra.remark) || '余额提现',
-      ts: Date.now()
+      wdId: (extra && extra.wdId) || '', ts: Date.now()
     });
     return this.write(s);
   };
@@ -534,7 +559,7 @@
     var s = this.read(); var amt = Math.round(amount * 100) / 100;
     s.balance += amt; s.totalIn += amt;
     s.logs.unshift({
-      type: 'recharge', amount: amt, method: 'corp', reason: '对公转账 · 审批通过', corpId: corpId,
+      id: txId(), type: 'recharge', amount: amt, method: 'corp', reason: '对公转账 · 审批通过', corpId: corpId,
       ts: Date.now()
     });
     return this.write(s);
@@ -2578,30 +2603,6 @@
   };
   MemberStore.renew = function () { return this.subscribe(this.read().type || 'annual'); };
 
-  /* ---- [FEAT 9.2-4] 每日免费浏览摘要额度（P1）：游客3 / 注册未实名5 / 实名及以上10，跨天 0 点重置 ----
-     remaining() 惰性跨天重置 used；use(n) 原子扣减并返回是否成功。 */
-  var FreeQuotaStore = makeStore('engchain-free-quota', { date: '', used: 0 }, 'engchain:free-quota');
-  FreeQuotaStore._today = function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  FreeQuotaStore._limit = function () {
-    var q = (MOCK.business.freeDailyQuota) || { guest: 2, registered: 3, realname: 5 };
-    var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    if (idy.isGuest) return q.guest || 2;
-    var realnameOk = (idy.personal === 'verified' || idy.personal === 'professional' || idy.personal === 'full' || idy.personal === 'partner' ||
-                      idy.enterprise === 'verified' || idy.enterprise === 'resident' || idy.partner === true);
-    return realnameOk ? (q.realname || 5) : (q.registered || 3);
-  };
-  FreeQuotaStore.remaining = function () {
-    var s = this.read(); var today = this._today();
-    if (s.date !== today) { s.date = today; s.used = 0; this.write(s); }
-    return Math.max(this._limit() - (s.used || 0), 0);
-  };
-  FreeQuotaStore.use = function (n) {
-    n = n || 1;
-    if (this.remaining() < n) return false;
-    var s = this.read(); s.used = (s.used || 0) + n; this.write(s);
-    return true;
-  };
-
   /* ---- [FEAT 9.2-4] 经营数据看板 Store（P2） ----
      键 engchain-dashboard，结构 { stats, trends, topCategories }
      generate()：从 SupplyStore/LeadStore 等聚合数据生成统计；trend(period) 返回趋势 */
@@ -3069,7 +3070,7 @@
   window.CreditStore = CreditStore;
   window.CheckinStore = CheckinStore;
   /* [健壮性修复] 余额/积分 Store 可能被缺少 logs 的快照整体覆盖（如登录同步种子余额），
-     保证 read()/get() 永远返回带 logs 数组（积分另带 quota）的对象，杜绝 logs.unshift 崩溃。 */
+     保证 read()/get() 永远返回带 logs 数组的对象，杜绝 logs.unshift 崩溃。 */
   (function () {
     var _br = BalanceStore.read.bind(BalanceStore);
     BalanceStore.read = function () { var s = _br(); if (!Array.isArray(s.logs)) s.logs = []; return s; };
@@ -3078,7 +3079,6 @@
     CreditStore.read = function () {
       var s = _cr();
       if (!Array.isArray(s.logs)) s.logs = [];
-      if (!s.quota) s.quota = { month: '', used: 0 };
       return s;
     };
     CreditStore.get = CreditStore.read;
@@ -3097,7 +3097,6 @@
   window.SvcRatingStore = SvcRatingStore;
   window.ModeStore = ModeStore;
   window.MemberStore = MemberStore;
-  window.FreeQuotaStore = FreeQuotaStore;
   window.UpgradeStore = UpgradeStore;
   window.OpsStore = OpsStore;
   window.MatchStore = MatchStore;
@@ -3163,10 +3162,10 @@
     var u1 = 'u1', u8 = 'u8', u9 = 'u9';
     var c = [];
 
-    /* u1 陈建国（四川省××建设有限公司，乙方/甲方随合同） */
+    /* u1 陈建国（四川省蜀建第九建筑工程有限公司，乙方/甲方随合同） */
     c.push(esContract({
       id: 'c001', code: 'C001-2026', title: '材料采购合同（钢筋）', templateId: 't-material', amount: 86500,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'sequential', status: 'pending_mine',
       deadline: T + 2 * ES_DAY + 4 * 36e5, createdAt: T - ES_DAY, sentAt: T - ES_DAY,
       detail: {
@@ -3179,59 +3178,59 @@
       },
       parties: [
         { key: 'pA', name: '王总', company: '成都恒信建材有限公司', mobileMask: '138****2233', role: '甲方', order: 1, status: 'signed', signedAt: T - 36e5 },
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'pending' }
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'pending' }
       ]
     }));
     c.push(esContract({
       id: 'c002', code: 'C002-2026', title: '设备租赁合同（塔吊）', templateId: 't-equipment', amount: 120000,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'unordered', status: 'signing',
       deadline: T + 3 * ES_DAY, createdAt: T - 20 * 36e5, sentAt: T - 20 * 36e5,
       parties: [
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 18 * 36e5, signMethod: '企业公章' },
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 18 * 36e5, signMethod: '企业公章' },
         { key: 'pB', name: '李经理', company: '重庆渝工机械设备租赁站', mobileMask: '139****7712', role: '乙方', order: 1, status: 'pending' }
       ]
     }));
     c.push(esContract({
       id: 'c005', code: 'C005-2026', title: '保密协议（NDA）', amount: 0,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'unordered', status: 'completed',
       deadline: T - 6 * ES_DAY, createdAt: T - 8 * ES_DAY, sentAt: T - 8 * ES_DAY, completedAt: T - 6 * ES_DAY,
       parties: [
         { key: 'pA', name: '赵工', company: '北京京诚建设集团有限公司', mobileMask: '137****0045', role: '甲方', order: 1, status: 'signed', signedAt: T - 6 * ES_DAY - 2 * 36e5, signMethod: '企业公章' },
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 6 * ES_DAY, signMethod: '企业公章' }
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 6 * ES_DAY, signMethod: '企业公章' }
       ],
       evidence: { provider: 'e签宝', certNo: 'EC-20260920-7741', hash: '0x8f3ac9e2b41d6f08a7c5e3b9d214f608a1c7e5b3d9', timestamp: T - 6 * ES_DAY }
     }));
     c.push(esContract({
       id: 'c006', code: 'C006-2026', title: '水泥采购合同', templateId: 't-material', amount: 38200,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'unordered', status: 'rejected',
       deadline: T - 2 * ES_DAY, createdAt: T - 4 * ES_DAY, sentAt: T - 4 * ES_DAY,
       rejectReason: '对方认为本批报价偏高，价格未达成一致，暂不签署。',
       parties: [
         { key: 'pA', name: '孙销售', company: '北京冀东水泥股份有限公司', mobileMask: '135****6620', role: '甲方', order: 1, status: 'rejected', rejectedAt: T - 2 * ES_DAY, rejectReason: '价格未达成一致，暂不签署' },
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'pending' }
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'pending' }
       ]
     }));
     c.push(esContract({
       id: 'c007', code: 'C007-2026', title: '劳务分包合同', templateId: 't-labor', amount: 216000,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'unordered', status: 'expired',
       deadline: T - ES_DAY, createdAt: T - 9 * ES_DAY, sentAt: T - 9 * ES_DAY,
       parties: [
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'pending' },
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'pending' },
         { key: 'pB', name: '周班长', company: '四川恒信建筑劳务有限公司', mobileMask: '136****3088', role: '乙方', order: 1, status: 'pending' }
       ]
     }));
     c.push(esContract({
       id: 'c008', code: 'C008-2026', title: '战略合作框架协议', amount: 0,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省××建设有限公司',
+      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
       signOrder: 'sequential', status: 'signing',
       deadline: T + 5 * ES_DAY, createdAt: T - 2 * ES_DAY, sentAt: T - 2 * ES_DAY,
       parties: [
         { key: 'pA', name: '吴总', company: '成都天府商砼有限公司', mobileMask: '139****1207', role: '甲方', order: 1, status: 'signed', signedAt: T - 2 * ES_DAY + 3 * 36e5, signMethod: '企业公章' },
-        { key: 'me', name: '陈建国', company: '四川省××建设有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'signed', signedAt: T - ES_DAY, signMethod: '企业公章' },
+        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'signed', signedAt: T - ES_DAY, signMethod: '企业公章' },
         { key: 'pC', name: '郑总', company: '成都蓉城工程监理有限公司', mobileMask: '138****5566', role: '丙方', order: 3, status: 'pending' }
       ]
     }));
@@ -3245,19 +3244,19 @@
     var c8 = [
       esContract({
         id: 'c801', code: 'C801-2026', title: '设备采购合同（搅拌站）', templateId: 't-equipment', amount: 458000,
-        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '××合伙企业管理中心',
+        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '成都合壹企业管理合伙企业（有限合伙）',
         signOrder: 'unordered', status: 'signing', deadline: T + 4 * ES_DAY, createdAt: T - 12 * 36e5, sentAt: T - 12 * 36e5,
         parties: [
-          { key: 'me', name: '周航', company: '××合伙企业管理中心', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 10 * 36e5, signMethod: '企业公章' },
+          { key: 'me', name: '周航', company: '成都合壹企业管理合伙企业（有限合伙）', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 10 * 36e5, signMethod: '企业公章' },
           { key: 'pB', name: '何经理', company: '成都重工装备有限公司', mobileMask: '133****8821', role: '乙方', order: 1, status: 'pending' }
         ]
       }),
       esContract({
         id: 'c802', code: 'C802-2026', title: '联合投标合作协议', amount: 0,
-        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '××合伙企业管理中心',
+        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '成都合壹企业管理合伙企业（有限合伙）',
         signOrder: 'unordered', status: 'completed', deadline: T - 15 * ES_DAY, createdAt: T - 17 * ES_DAY, sentAt: T - 17 * ES_DAY, completedAt: T - 15 * ES_DAY,
         parties: [
-          { key: 'me', name: '周航', company: '××合伙企业管理中心', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 15 * ES_DAY, signMethod: '企业公章' },
+          { key: 'me', name: '周航', company: '成都合壹企业管理合伙企业（有限合伙）', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 15 * ES_DAY, signMethod: '企业公章' },
           { key: 'pB', name: '罗总', company: '四川宏图建设有限公司', mobileMask: '137****0923', role: '乙方', order: 1, status: 'signed', signedAt: T - 15 * ES_DAY + 2 * 36e5, signMethod: '企业公章' }
         ],
         evidence: { provider: 'e签宝', certNo: 'EC-20260911-3320', hash: '0x51bf74e9c02a8d63f4b1e7c09a5d2f846b1e93ac70', timestamp: T - 15 * ES_DAY }

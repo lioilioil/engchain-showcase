@@ -11,18 +11,18 @@ const th = (d, h) => new Date(Date.now() - d * 864e5).toISOString().slice(0, 10)
 
 // ========== 分销团队 ==========
 const seedDistTeam = [
-  { id: 'T1', uid: 'u2', name: '李明', company: '××建材有限公司', level: 1, active: true, joinedAt: t(42), orders: 6, credit: 12000, note: '' },
-  { id: 'T2', uid: 'u5', name: '张涛', company: '××劳务有限公司', level: 1, active: true, joinedAt: t(30), orders: 4, credit: 8600, note: '' },
-  { id: 'T3', uid: 'u3', name: '王芳', company: '××建设有限公司', level: 1, active: true, joinedAt: t(21), orders: 3, credit: 5200, note: '' },
-  { id: 'T4', uid: 'u6', name: '刘洋', company: '××装饰工程有限公司', level: 1, active: false, joinedAt: t(15), orders: 1, credit: 1200, note: '30 天未活跃' },
-  { id: 'T5', uid: 'u4', name: '张敏', company: '××工程咨询有限公司', level: 2, uplineId: 'T1', active: true, joinedAt: t(12), orders: 2, credit: 3400, note: '' }
+  { id: 'T1', uid: 'u2', name: '李雅', company: '四川蓉信工程服务有限公司', level: 1, active: true, joinedAt: t(42), orders: 6, credit: 12000, note: '' },
+  { id: 'T2', uid: 'u5', name: '赵磊', company: '', level: 1, active: true, joinedAt: t(30), orders: 4, credit: 8600, note: '' },
+  { id: 'T3', uid: 'u3', name: '王强', company: '成都鼎信建设工程有限公司', level: 1, active: true, joinedAt: t(21), orders: 3, credit: 5200, note: '' },
+  { id: 'T4', uid: 'u6', name: '刘洋', company: '', level: 1, active: false, joinedAt: t(15), orders: 1, credit: 1200, note: '30 天未活跃' },
+  { id: 'T5', uid: 'u4', name: '张敏', company: '成都锦澜置业有限公司', level: 2, uplineId: 'T1', active: true, joinedAt: t(12), orders: 2, credit: 3400, note: '' }
   /* [M4-7] T6 原误挂 uid=u7(游客)，已移除；游客不计分销团队 */
 ]
 
 // ========== 返佣流水（[M4-6] 充值不计入返佣基数，移除 recharge 来源流水） ==========
 const seedDistFlows = [
-  { id: 'DF002', tier: 't2', source: 'order', member: '张涛', uid: 'u5', amount: 1533, fee: 46, rate: 0.03, status: 'settled', ts: th(6, '08:41'), note: '二级分销 | 订单返佣' },
-  { id: 'DF003', tier: 't1', source: 'entry', member: '王芳', uid: 'u3', amount: 4167, fee: 500, rate: 0.12, status: 'pending', ts: th(7, '16:05'), note: '一级分销 | 入驻返佣' },
+  { id: 'DF002', tier: 't2', source: 'order', member: '赵磊', uid: 'u5', amount: 1533, fee: 46, rate: 0.03, status: 'settled', ts: th(6, '08:41'), note: '二级分销 | 订单返佣' },
+  { id: 'DF003', tier: 't1', source: 'entry', member: '王强', uid: 'u3', amount: 4167, fee: 500, rate: 0.12, status: 'pending', ts: th(7, '16:05'), note: '一级分销 | 入驻返佣' },
   { id: 'DF005', tier: 't2', source: 'order', member: '张敏', uid: 'u4', amount: 2200, fee: 66, rate: 0.03, status: 'pending', ts: th(11, '09:15'), note: '二级分销 | 订单返佣' }
 ]
 

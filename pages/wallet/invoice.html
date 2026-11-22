@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>开票记录 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css"><link rel="stylesheet" href="../../css/guest-gate.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525"><link rel="stylesheet" href="../../css/guest-gate.css"><link rel="stylesheet" href="../../css/invoice-resend.css"><link rel="stylesheet" href="../../css/invoice-download.css">
 <style>
   /* ===== 底部固定悬浮按钮组（样式同「资质招商·首页」.app-float-cta：白毛玻璃多层渐变 + backdrop-filter + 发丝边 + 内分隔竖线；data-lg-glass 容器挂载 WebGL 玻璃） ===== */
   .app-float-cta {
@@ -90,6 +90,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     transition: opacity .15s;
   }
   .urge-btn:active { opacity: .7; }
+  /* 当日已催过：灰度、不可再点 */
+  .urge-btn.is-done,
+  .urge-btn.is-done:active {
+    border-color: var(--line); color: var(--text-3); background: var(--fill-2, rgba(0,0,0,.04));
+    cursor: default; opacity: .78;
+  }
   /* ===== 开票记录页对齐样式（V3.4 墨金双轨） ===== */
   .inv-scroll{padding-top:10px;padding-bottom:104px;}
   /* 概览条（对齐钱包首页 ov-grid 语言） */
@@ -217,10 +223,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/invoice-resend.js"></script>
+<script src="../../js/invoice-download.js"></script>
 <script src="../../js/domain.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script>
@@ -259,6 +267,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var d = new Date(ts);
     function p(x) { return ('0' + x).slice(-2); }
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  /* 重发时间：卡片上一行里只留「月日 时:分」，省掉年份 */
+  function resendTs(t) {
+    if (!t) return '';
+    var d = new Date(t);
+    function p(x) { return ('0' + x).slice(-2); }
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
 
   var ST_MAP = {
@@ -593,6 +608,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 关联订单为必选：选中后实付金额自动带入开票金额（只读结果值，不可手工修改） */
 
   var currentFilter = 'all';
+  /* ===== 催开票：每张待审核发票每日限一次，按发票号落地到 localStorage，刷新/隔页仍生效 ===== */
+  var URGE_KEY = 'engchain-inv-urge';
+  function invKey(x) { return String(x.id || x.invoiceNo || (String(x.ts || '') + '|' + String(x.amount || ''))).replace(/['"\\]/g, ''); }
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function urgedMap() { try { return JSON.parse(localStorage.getItem(URGE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function isUrgedToday(k) { return urgedMap()[k] === todayStr(); }
+  function markUrged(k) { var m = urgedMap(); m[k] = todayStr(); try { localStorage.setItem(URGE_KEY, JSON.stringify(m)); } catch (e) {} }
+  /* 已催过则直接渲染成灰度不可点状态，无需点击后才变 */
+  function urgeHtml(x) {
+    var k = invKey(x);
+    if (isUrgedToday(k)) {
+      return '<button type="button" class="urge-btn is-done" disabled aria-disabled="true">已催促开票</button>';
+    }
+    return '<button type="button" class="urge-btn" onclick="urgeInvoice(\'' + k + '\', this)">催开票</button>';
+  }
+
   function renderList() {
     var list = [];
     try { list = (window.DataBus && DataBus.invoiceList) ? DataBus.invoiceList() : ((window.DataBus && DataBus.invoices) ? DataBus.invoices() : []); } catch (e) {}
@@ -620,29 +651,47 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var st = ST_MAP[normStatus(x)] || ST_MAP.pending;
       var date = x.ts ? fmtDate(x.ts) : (x.applyAt || '');
       var issuedDate = x.issuedAt ? fmtDate(x.issuedAt) : '';
-      var html = '<div class="card inv-card">' +
+      var html = '<div class="card inv-card" data-inv="' + esc(x.id) + '">' +
         '<div class="fb-between" style="margin-bottom:8px;"><span class="text-3 fs-11">' + date + '</span><span class="tag ' + st.cls + '">' + st.label + '</span></div>' +
         '<div class="fw-600 fs-14">' + esc(x.title || '') + ' · ' + esc(x.type || '增值税普通发票') + '</div>' +
         '<div class="inv-amt mt-1">' + money(x.amount) + (x.orderId ? ' · 订单 ' + x.orderId : '') + '</div>' +
         (x.email ? '<div class="text-3 fs-11 mt-1">接收邮箱：' + esc(x.email) + '</div>' : '');
       if (normStatus(x) === 'issued') {
         html += '<div class="text-3 fs-11 mt-1">发票号 ' + esc(x.invoiceNo || '') + (issuedDate ? ' · 开票日期 ' + issuedDate : '') + '</div>';
-        html += '<div class="mt-2 fb-between"><button type="button" class="btn btn-ghost btn-sm" onclick="UI.toast(\'发票已下载\',\'ok\')">下载发票</button>' +
-          '<button type="button" class="btn btn-ghost btn-sm" onclick="UI.toast(\'已重新发送至邮箱\',\'ok\')">重新发送</button></div>';
+        /* 重发状态：成功记「已重发至 X · 时间」，失败记原因并可点开改邮箱 */
+        var rs = x.resend || null;
+        var rsMax = (window.InvResend && InvResend.max) || 2;
+        if (rs && rs.status === 'sent') {
+          html += '<div class="inv-resend inv-resend--ok"><svg class="ic"><use href="#i-check"/></svg>' +
+            '<span>已重发至 ' + esc(rs.to || x.email || '') + ' · ' + esc(resendTs(rs.at)) +
+            (Number(rs.count) >= rsMax ? ' · 已达 ' + rsMax + ' 次上限' : '') + '</span></div>';
+        } else if (rs && rs.status === 'failed') {
+          html += '<div class="inv-resend inv-resend--fail" data-rsid="' + esc(x.id) + '">' +
+            '<svg class="ic"><use href="#i-x"/></svg><span>重发失败 · ' + esc(resendTs(rs.at)) + '，点击更换邮箱</span></div>';
+        }
+        html += '<div class="mt-2 fb-between"><button type="button" class="btn btn-ghost btn-sm" onclick="InvDl.start(\'' + esc(x.id) + '\', this)">下载发票</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" onclick="InvResend.request(\'' + esc(x.id) + '\')">重新发送</button></div>' +
+          '<div class="inv-dl-host"></div>';
       } else if (normStatus(x) === 'rejected') {
         html += '<div class="text-3 fs-11 mt-1" style="color:var(--danger);">驳回原因：' + esc(x.rejectNote || x.note || '资料不完整') + '</div>';
       } else if (normStatus(x) === 'pending') {
         html += '<div class="mt-2 fb-between"><span class="text-2 fs-11 inv-note">财务审核中，预计 1-2 个工作日</span>' +
-          '<button type="button" class="urge-btn" onclick="urgeInvoice()">催开票</button></div>';
+          urgeHtml(x) + '</div>';
       }
       html += '</div>';
       return html;
     }).join('');
   }
 
+  /* 重发失败的状态行整行可点：直接进弹层换邮箱（事件委托，列表重渲染后仍有效） */
+  var invListEl = document.getElementById('inv-list');
+  if (invListEl) invListEl.addEventListener('click', function (e) {
+    var row = e.target.closest ? e.target.closest('.inv-resend--fail') : null;
+    if (row && window.InvResend) InvResend.open(row.getAttribute('data-rsid'));
+  });
+
   /* 记录筛选 */
-  var filterEl = document.getElementById('inv-filter');
-  if (filterEl) filterEl.querySelectorAll('.seg-item').forEach(function (el) {
+  var filterEl = document.getElementById('inv-filter');  if (filterEl) filterEl.querySelectorAll('.seg-item').forEach(function (el) {
     el.onclick = function () {
       filterEl.querySelectorAll('.seg-item').forEach(function (x) { x.classList.remove('is-on'); });
       el.classList.add('is-on');
@@ -752,17 +801,28 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   window.addEventListener('engchain:invoice', render);
   window.addEventListener('engchain:store-change', render);
-  /* P3-19 催开票：关联当前待处理发票号，无待处理单时标注演示 */
-  window.urgeInvoice = function () {
-    var id = '';
+  /* P3-19 催开票：同一张待审核发票每天只能催一次，催过即灰度且再次点击无效 */
+  window.urgeInvoice = function (key, btn) {
+    var k = String(key || '').replace(/['"\\]/g, '');
+    if (!k) return;
+    if (isUrgedToday(k)) { /* 当日已催：静默忽略，不弹提示、不发请求 */
+      if (btn) { btn.classList.add('is-done'); btn.disabled = true; btn.textContent = '已催促开票'; }
+      return;
+    }
+    markUrged(k);
+    if (btn) {
+      btn.classList.add('is-done');
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = '已催促开票';
+    }
+    var label = '';
     try {
       var list = (window.DataBus && DataBus.invoiceList) ? DataBus.invoiceList() : ((window.DataBus && DataBus.invoices) ? DataBus.invoices() : []);
-      var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
-      var uid = me ? me.id : '';
-      var mine = (list || []).filter(function (x) { var s = normStatus(x); return (!x.uid || x.uid === uid) && s !== 'rejected' && s !== 'issued'; });
-      if (mine.length) id = mine[0].invoiceNo || mine[0].id || '';
+      var hit = (list || []).filter(function (x) { return invKey(x) === k; })[0];
+      label = hit ? (hit.invoiceNo || hit.id || '') : '';
     } catch (e) {}
-    UI.toast(id ? ('已催开票（发票号：' + id + '），财务将加急处理') : '已催开票，财务将加急处理（演示）', 'ok');
+    UI.toast(label ? ('已催开票（发票号：' + label + '），财务将加急处理') : '已催开票，财务将加急处理', 'ok');
   };
 
   if (ensureGuestGate()) { /* P2-7 游客：遮罩登录引导，不渲染、不允许操作 */ } else { render(); }

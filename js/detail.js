@@ -137,11 +137,11 @@ window.DETAIL = (function () {
       try { window.dispatchEvent(new CustomEvent('engchain-unlock-changed', { detail: o })); } catch (e) { }
     },
     _key: function (rec) { return (rec.bizKey || 'unknown') + '_' + rec.id; },
-    /* 有效期（天）：普通供需/合作永久；人才单条 7 天；建企转让保证金 30 天；简要类（含收购意向）7 天；-1 表示永久 */
+    /* 有效期（天）：普通供需/合作永久；人才单条 7 天；简要类（含收购意向）7 天；-1 表示永久
+       [FEAT 取消冻结机制] 建企买卖改为积分解锁，与普通供需一致永久有效 */
     _ttlDays: function (rec) {
       var bk = rec && rec.bizKey;
       if (bk === 'talent') return 7;
-      if (bk === 'trade' && !(rec && rec.detailLevel === 'brief')) return 30;
       if (rec && rec.detailLevel === 'brief') return 7;
       return -1;
     },
@@ -208,50 +208,12 @@ window.DETAIL = (function () {
         (priceText ? '<div class="pw-inline-price">' + cfgText(priceText) + '</div>' : '') + '</div>';
     }
   };
-  /* [FIX BM-010] trade 保证金台账（localStorage）：记录冻结/释放状态，30 天 TTL 到期自动解冻退还 */
-  var TRADE_DEP_KEY = 'engchain-trade-deposits';
-  function _tradeDepositRead() { try { return JSON.parse(localStorage.getItem(TRADE_DEP_KEY) || '[]'); } catch (e) { return []; } }
-  function _tradeDepositWrite(arr) { try { localStorage.setItem(TRADE_DEP_KEY, JSON.stringify(arr)); } catch (e) { } }
-  function sweepTradeDeposits() {
-    if (!window.BalanceStore) return;
-    var arr = _tradeDepositRead(); var now = Date.now(); var changed = false;
-    arr.forEach(function (d) {
-      if (d.status !== 'frozen' || !d.releaseAt || d.releaseAt > now) return;
-      var s = BalanceStore.read();
-      s.frozen = Math.max(0, Math.round((s.frozen - d.amount) * 100) / 100);
-      s.logs.unshift({ type: 'trade_deposit_released', amount: d.amount, method: 'refund', reason: '保证金 30 天到期解冻退还', ts: now, ref: d.ref });
-      BalanceStore.write(s);
-      d.status = 'released'; d.releasedAt = now; changed = true;
-    });
-    if (changed) _tradeDepositWrite(arr);
-  }
-  /* [FIX AUDIT-04] trade 建企买卖成交后保证金扣除：成交确认时调用，将冻结保证金转为平台收入，台账状态更新为 committed。
-     调用时机：买卖双方确认成交/签署合同后；参数 ref 为信息ID，amount 为保证金金额，buyerId/sellerId 可选。 */
-  function commitTradeDeposit(ref, amount, buyerId, sellerId) {
-    if (!window.BalanceStore) return { ok: false, reason: 'balance_store_unavailable' };
-    var arr = _tradeDepositRead(); var now = Date.now(); var found = null;
-    for (var i = 0; i < arr.length; i++) {
-      if (arr[i].ref === String(ref) && arr[i].status === 'frozen') { found = arr[i]; break; }
-    }
-    if (!found) return { ok: false, reason: 'deposit_not_found' };
-    var depAmount = amount || found.amount;
-    var s = BalanceStore.read();
-    /* 冻结金额转为平台收入：frozen -= amount，同时 balance -= amount（成交没收，钱归平台不再退回用户）；
-       30 天未成交退款路径仍只解 frozen。注：入驻保证金已取消，此处仅服务建企买卖的诚意保证金。 */
-    s.frozen = Math.max(0, Math.round((s.frozen - depAmount) * 100) / 100);
-    s.balance = Math.max(0, Math.round((s.balance - depAmount) * 100) / 100);
-    s.logs.unshift({ type: 'trade_deposit_committed', amount: -depAmount, method: 'deposit', reason: '建企买卖成交保证金扣除', ts: now, ref: ref, buyerId: buyerId || '', sellerId: sellerId || '' });
-    s.logs.unshift({ type: 'platform_income', amount: depAmount, method: 'deposit', reason: '建企买卖成交平台收入', ts: now, ref: ref });
-    BalanceStore.write(s);
-    found.status = 'committed'; found.committedAt = now; found.buyerId = buyerId || ''; found.sellerId = sellerId || '';
-    _tradeDepositWrite(arr);
-    return { ok: true, amount: depAmount, status: 'committed' };
-  }
-  /* [FIX BM-012] 锁区价签统一从 MOCK.business.credits.consume 读取，文案为「N 积分 / 次」；trade 保证金保留人民币；免费类显示「免费咨询」 */
+  /* [FEAT 取消冻结机制] 建企买卖旧冻结机制（冻结台账 / 30 天解冻 / 成交转为平台收入）已整体下线，
+     该业务线与本平台其他供需一致：积分解锁（支持时积分优先，其次余额 / 微信 / 支付宝）。 */
+  /* 锁区价签统一从 MOCK.business.credits.consume 读取，文案为「N 积分 / 次」；免费类显示「免费咨询」 */
   function unlockCreditText(rec) {
     try {
       var up = unlockPriceOf(rec);
-      if (up.mode === 'deposit') return '¥' + Number(up.price).toLocaleString() + ' 可退保证金';
       if (up.mode === 'free') return '免费咨询';
       return up.price + ' 积分 / 次';
     } catch (e) { return '98 积分 / 次'; }
@@ -268,6 +230,85 @@ window.DETAIL = (function () {
     }).join('') + '</div>';
   }
   function sec(label, inner) { return '<div class="detail-section"><div class="ds-label">' + label + '</div>' + inner + '</div>'; }
+  /* ---- 图文内容（内容标题 + 内容正文 / 图片素材）----
+     编辑器产出的 contentBlocks 统一在这里渲染：每组标题 + 纯文本正文 + 图片；
+     图片纵向排列、图与图之间零间距、左右全宽出血；正文不做 Markdown 解析。 */
+  function contentBlocksOf(r) {
+    var raw = (r && r.contentBlocks) || [];
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    raw.forEach(function (b) {
+      if (!b || typeof b !== 'object') return;
+      var title = String(b.title || '').trim();
+      var body = String(b.body || '');
+      var imgs = (Array.isArray(b.images) ? b.images : []).map(function (im) {
+        if (typeof im === 'string') return { url: im, name: '' };
+        return im && im.url ? { url: String(im.url), name: String(im.name || '') } : null;
+      }).filter(Boolean);
+      if (title || body.trim() || imgs.length) out.push({ title: title, body: body, images: imgs });
+    });
+    /* 兼容已下线的「图片展示」旧数据：并入图文详情，避免历史记录图片在详情页消失 */
+    var legacy = (Array.isArray(r && r.images) ? r.images : []).map(function (src) {
+      var url = typeof src === 'string' ? src : (src && src.url);
+      return url ? { url: String(url), name: String((src && src.name) || '') } : null;
+    }).filter(Boolean);
+    if (legacy.length) {
+      var known = {};
+      out.forEach(function (b) { b.images.forEach(function (im) { known[im.url] = 1; }); });
+      var remain = legacy.filter(function (im) { return !known[im.url]; });
+      if (remain.length) {
+        if (out.length < 5) {
+          var t = '图片展示', n = 2;
+          while (out.some(function (b) { return b.title === t; })) t = '图片展示 ' + (n++);
+          out.push({ title: t, body: '', images: remain.slice(0, 6) });
+        } else {
+          var last = out[out.length - 1];
+          last.images = last.images.slice(0, 6);
+          remain.slice(0, Math.max(0, 6 - last.images.length)).forEach(function (im) { last.images.push(im); });
+        }
+      }
+    }
+    return out;
+  }
+  function contentBlocksSec(r, typeKey) {
+    var list = contentBlocksOf(r);
+    if (!list.length) return '';
+    var kick = '实拍 · 细节 · 交付';
+    if (/personnel|talent/.test(typeKey || '')) kick = '实拍 · 细节 · 岗位';
+    else if (/^trade/.test(typeKey || '')) kick = '实拍 · 细节 · 交易';
+    else if (/^agency/.test(typeKey || '')) kick = '实拍 · 细节 · 服务';
+    else if (/^franchise/.test(typeKey || '')) kick = '实拍 · 细节 · 合作';
+    var h = '<div class="detail-section cb-detail-section cb-detail-top"><div class="ds-label">图文详情<span class="cb-detail-kicker">' + kick + '</span></div><div class="cb-detail-list">';
+    function imgBox(images) {
+      if (!images.length) return '';
+      return '<div class="cb-detail-imgs">' + images.map(function (im) {
+        return '<img src="' + escHtml(im.url) + '" alt="' + escHtml(im.name || '图片素材') + '" loading="lazy" decoding="async">';
+      }).join('') + '</div>';
+    }
+    list.forEach(function (b, i) {
+      var no = i + 1 < 10 ? '0' + (i + 1) : String(i + 1);
+      var title = escHtml(b.title || '内容详情');
+      var text = b.body.trim() ? '<div class="cb-detail-text">' + escHtml(b.body).replace(/\n/g, '<br>') + '</div>' : '';
+      if (i === 0 && b.images.length) {
+        var lead = b.images[0];
+        var rest = b.images.slice(1);
+        h += '<article class="cb-detail-block cb-detail-block--lead">' +
+          '<figure class="cb-detail-lead">' +
+            '<img src="' + escHtml(lead.url) + '" alt="' + title + '" loading="eager" fetchpriority="high" decoding="async">' +
+            '<figcaption class="cb-detail-lead-cap"><span class="cb-detail-lead-no">' + no + '</span>' +
+            '<h3 class="cb-detail-lead-title">' + title + '</h3></figcaption>' +
+          '</figure>' + text + imgBox(rest) +
+          '</article>';
+        return;
+      }
+      h += '<article class="cb-detail-block">' +
+        '<header class="cb-detail-head"><span class="cb-detail-no">' + no + '</span>' +
+        '<h3 class="cb-detail-title">' + title + '</h3></header>' +
+        text + imgBox(b.images) +
+        '</article>';
+    });
+    return h + '</div></div>';
+  }
   /* ---- 供需匹配 4 类：共用结构，仅字段标签/文案不同 ---- */  var MATCH = {
     material:    { label: '材料采购',          contactLabel: '采购方', addrLabel: '交货地址',   fileLabel: '招标采购文件', fileDefault: '招标清单（联系获取）', cta: '联系采购方', secTitle: '采购说明', supplyTitle: '供应说明', fieldsTitle: '关键参数', qualTitle: '供应商要求', supplyQualTitle: '我方资质' },
     labor:       { label: '劳务用工',          contactLabel: '用工方', addrLabel: '项目地址',   fileLabel: '上岗材料',    fileDefault: '上岗清单（联系获取）', cta: '联系用工方', secTitle: '用工说明', supplyTitle: '班组介绍', fieldsTitle: '用工需求', qualTitle: '用工要求', supplyQualTitle: '班组资质与合规' },
@@ -731,7 +772,7 @@ window.DETAIL = (function () {
     }).join('');
     return '<div class="qual-pack-card">' + rows + '</div>';
   }
-  /* ② 费用结构卡：加盟费 / 管理费 / 保证金 三段式（招商透明展示，全部免费可见） */
+  /* ② 费用结构卡：加盟费 / 管理费 两段式（招商透明展示，全部免费可见；平台不代收） */
   function franchFee(fc) {
     var f = fc && fc.fee;
     if (!f) return '';
@@ -741,9 +782,7 @@ window.DETAIL = (function () {
     var html = '<div class="fee-structure-card">' +
       col('加盟费 / 开办费', f.join, f.cycle || '') +
       col('管理费 / 分成', f.mgmt, f.bill || '') +
-      col('保证金 / 履约金', f.deposit, '') +
       '</div>';
-    if (f.depositTerm) html += '<div class="fsc-term"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>退还约定：' + cfgText(f.depositTerm) + '</span></div>';
     return html;
   }
   /* ③ 注册人员配置数量网格（数量免费可见，具体人员名册留资后由顾问提供） */
@@ -754,7 +793,7 @@ window.DETAIL = (function () {
       return '<div class="fs-cell"><div class="fs-n">' + cfgText(s.v) + '</div><div class="fs-k">' + cfgText(s.k) + '</div></div>';
     }).join('') + '<div class="fs-note">注册人员满足资质维护与投标需要，具体人员名册与证书编号留资后由招商顾问提供</div></div>';
   }
-  /* ④ 招商联系卡：经营信息全免费，仅联系方式在「免费提交加盟意向」后原地开放 */
+  /* ④ 招商联系卡：经营信息全免费公开，仅联系方式在「解锁与对方沟通权限」付费解锁后原地开放 */
   function franchContact(r, c, locked) {
     var fc = r.fc || {};
     var lc = fc.contact || {};
@@ -773,7 +812,7 @@ window.DETAIL = (function () {
         (wx ? row('微信号', Lock.full(wx, locked), ccAction('copy', wx, locked)) : '') +
         row('总部 / 对接地址', Lock.partial(addr, locked, cfgText(r.location) + ' · 详细地址留资可见'), ccAction('nav', addr, locked)) +
       '</div>' +
-      Lock.inline(locked, '免费提交加盟意向后查看联系方式', '招商顾问 1 对 1 · 电话 / 微信 / 详细地址', '免费咨询') +
+      Lock.inline(locked, '解锁与对方沟通权限', '招商顾问 1 对 1 · 电话 / 微信 / 详细地址', unlockCreditText(r)) +
       '</div>';
   }
   /* ---- 招商加盟 ---- */
@@ -847,7 +886,7 @@ window.DETAIL = (function () {
     if (fc.account) coreRows.push({ k: '独立银行账户', v: fc.account });
     if (fc.share) coreRows.push({ k: '业绩共享', v: fc.share });
     if (coreRows.length) h += sec('合作模式与核心条件', dList(coreRows));
-    /* 费用结构：加盟费 / 管理费 / 保证金 三段式（招商透明公开） */
+    /* 费用结构：加盟费 / 管理费 两段式（招商透明公开，两段式费用） */
     var feeBlock = franchFee(fc);
     if (feeBlock) h += sec('费用结构（透明公开）', feeBlock);
     /* 注册人员配置数量 */
@@ -1251,7 +1290,7 @@ window.DETAIL = (function () {
     return sec('转让流程（线上）', html);
   }
 
-  /* ================= 第5类 建企买卖：风险雷达 / 尽调摘要卡 / 涉诉时间线 / 资质包 / 付款 / 保证金 ================= */
+  /* ================= 第5类 建企买卖：风险雷达 / 尽调摘要卡 / 涉诉时间线 / 资质包 / 付款条款 ================= */
   /* 六维风险雷达（SVG，0-100 分，分数越低风险越小；叠加行业安全基线虚线）；[付费墙 H14] 未解锁整卡模糊，保留雷达卡结构 */
   function riskRadarChart(radar, locked) {
     if (!radar || !radar.scores) return '';
@@ -1326,7 +1365,7 @@ window.DETAIL = (function () {
     h += '<div class="rr-dims">' + dims.map(function (d) {
       return '<div class="rrd-item"><div class="rrd-k">' + d.k + '</div><div class="rrd-v">' + (counts[d.key] || '—') + '</div></div>';
     }).join('') + '</div>';
-    h += '<div class="rr-note">评分 0-100，分数越低风险越小；虚线为行业安全基线（30 分）。缴纳保证金后可查看完整风险明细。</div>';
+    h += '<div class="rr-note">评分 0-100，分数越低风险越小；虚线为行业安全基线（30 分）。解锁后可查看完整风险明细。</div>';
     h += '</div>';
     return locked ? Lock.full(h, true) : h;
   }
@@ -1355,7 +1394,7 @@ window.DETAIL = (function () {
         }).join('') + '</div></div>';
     });
     h += '<div class="dds-foot" data-pw>' + icon('doc') + '<span>查看完整报告（尽调报告 · 审计报告 · 评估报告）</span>' +
-      '<span class="dds-lock">' + Lock.lockIc + '保证金解锁</span></div>';
+      '<span class="dds-lock">' + Lock.lockIc + '解锁后可查看</span></div>';
     h += '</div>';
     return h;
   }
@@ -1382,7 +1421,7 @@ window.DETAIL = (function () {
           (x.result ? '<div class="lt-result">' + Lock.full(x.result, locked) + '</div>' : '') +
         '</div></div>';
     });
-    h += '<div class="lt-note">数据来源：中国裁判文书网 / 中国执行信息公开网；缴纳保证金后解锁完整判决结果与案件文书。</div>';
+    h += '<div class="lt-note">数据来源：中国裁判文书网 / 中国执行信息公开网；解锁后可查看完整判决结果与案件文书。</div>';
     h += '</div>';
     return h;
   }
@@ -1418,23 +1457,6 @@ window.DETAIL = (function () {
       '</div>';
     }).join('') + '</div>';
   }
-  /* ¥5000 可退保证金机制卡片 */
-  function depositCard(rec) {
-    var amt = (rec && rec.deposit) ? '¥' + Number(rec.deposit).toLocaleString() : '¥5,000';
-    return '<div class="deposit-card">' +
-      '<div class="dc-head"><div class="dc-ic">' + icon('shield') + '</div>' +
-      '<div class="dc-t"><div class="dc-title">' + amt + ' 可退保证金 · 筛选真实买家</div>' +
-      '<div class="dc-sub">缴纳保证金后解锁完整信息与转让方联系方式</div></div></div>' +
-      '<div class="dc-steps">' +
-        '<div class="dc-step"><div class="dc-n">1</div><div class="dc-tx"><b>缴纳保证金</b><span>' + amt + ' 解锁全部信息</span></div></div>' +
-        '<div class="dc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>' +
-        '<div class="dc-step"><div class="dc-n">2</div><div class="dc-tx"><b>联系转让方</b><span>查看完整尽调与案件明细</span></div></div>' +
-        '<div class="dc-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div>' +
-        '<div class="dc-step"><div class="dc-n">3</div><div class="dc-tx"><b>成交或退还</b><span>30 天内未成交全额退还</span></div></div>' +
-      '</div>' +
-      '<div class="dc-note">' + icon('check') + '<span>达成交易可抵扣交易服务费；30 天内未达成交易全额无息退还。</span></div>' +
-    '</div>';
-  }
   /* 付款方式分期（分期比例免费可见，精确金额付费锁定） */
   function tradePayment(pt, locked) {
     if (!pt || !pt.length) return '';
@@ -1447,7 +1469,7 @@ window.DETAIL = (function () {
       return '<div class="pt-row"><div class="pt-stage"><span class="pts-n">' + x.stage + '</span><span class="pts-ratio">' + x.ratio + '</span></div>' +
         '<div class="pt-amt">' + amt + (x.note ? '<span class="pt-note">' + x.note + '</span>' : '') + '</div></div>';
     }).join('') + '</div>';
-    h += '<div class="pt-free">分期比例免费可见，精确金额缴纳保证金后解锁</div>';
+    h += '<div class="pt-free">分期比例免费可见，精确金额解锁后可见</div>';
     h += '</div>';
     return h;
   }
@@ -1543,7 +1565,7 @@ window.DETAIL = (function () {
     if (r.urgentReason) dealRows.push({ k: '转让原因', v: r.urgentReason });
     if (r.priceDrop) dealRows.push({ k: '降价幅度', v: r.priceDrop, lock: 'price', placeholder: '降价幅度待解锁' });
     if (r.originalPrice) dealRows.push({ k: '挂牌原价', v: r.originalPrice, lock: 'price', placeholder: '原价待解锁' });
-    if (dealRows.length) h += sec('交易 · 结算 · 交付', dList(dealRows, locked) + tradePayment(r.paymentTerms, locked) + depositCard(r));
+    if (dealRows.length) h += sec('交易 · 结算 · 交付', dList(dealRows, locked) + tradePayment(r.paymentTerms, locked));
     /* 股权 · 税务 · 社保 · 账户：税务/社保清缴状态公开；银行账户（开户行）/对外担保（金额）/在建工程（名称·金额·进度）未解锁 Lock.full（H8 虚假锁修正） */
     var finRows = [];
     if (r.taxStatus) finRows.push({ k: '税务清缴', v: r.taxStatus });
@@ -1589,9 +1611,9 @@ window.DETAIL = (function () {
     if (r.revenue && r.revenue.length) h += revenueSection(r.revenue, locked);
     /* 转让流程 */
     if (r.transferProcess && r.transferProcess.length) h += transferProcessSection(r.transferProcess);
-    /* 转让方联系方式：就近打码，缴纳保证金后原地明文（与其他业务线联系方式卡同构，不含重复认证信息） */
+    /* 转让方联系方式：就近打码，解锁后原地明文（与其他业务线联系方式卡同构，不含重复认证信息） */
     h += sec('转让方联系方式', tradeContact(r, c, locked));
-    h += Lock.inline(locked, '缴纳保证金查看完整信息', '完整尽调 · 风险明细 · 转让方联系方式', '¥5,000 可退保证金');
+    h += Lock.inline(locked, '解锁查看完整信息', '完整尽调 · 风险明细 · 转让方联系方式', unlockCreditText(r));
     return h;
   }
   /* 转让方联系卡：建企买卖缺联系方式模块（此前 inlineLock 且正文无联系卡），补齐并与 6 类联系卡同构；
@@ -1607,7 +1629,7 @@ window.DETAIL = (function () {
         row('联系人', cfgText(tc.name || contactName(r) || '转让方'), ccAction('contact', tc.name || contactName(r) || '', locked)) +
         row('联系电话', Lock.partial(phoneFull, locked), ccAction('phone', phoneFull, locked)) +
         (wechatFull ? row('微信号', Lock.full(wechatFull, locked), ccAction('copy', wechatFull, locked)) : '') +
-        row('详细地址', Lock.partial(addrFull, locked, cfgText(r.location || '') + ' · 详细地址保证金解锁'), ccAction('nav', addrFull, locked)) +
+        row('详细地址', Lock.partial(addrFull, locked, cfgText(r.location || '') + ' · 详细地址解锁后可见'), ccAction('nav', addrFull, locked)) +
       '</div>' +
     '</div>';
   }
@@ -1752,7 +1774,10 @@ window.DETAIL = (function () {
     unlockItems: function () { return ['完整联系电话 / 微信', '精确计价与运距费率', '调度/车场精确地址', '运力与保险证明']; }
   };
   byType.franchise = {
-    label: '招商加盟', inlineLock: true, verified: '企业已认证', consultMode: true, ctaLocked: '免费咨询',
+    /* [FIX FRANCHISE-PAYWALL] 「免费咨询 · 加盟意向登记」留资弹窗已整体下线：
+       资质招商与其他付费品类一致走「解锁与对方沟通权限」付费弹窗（积分解锁 49/39/29），
+       此前 consultMode 会在 CTA/就近胶囊点击时抢先弹出留资表单，阻断付费解锁链路 */
+    label: '招商加盟', inlineLock: true, verified: '企业已认证',
     hero: function (r, c) {
       var tag = r.type === 'qualification' ? ('资质招商 · ' + (r.qualLevel || '') + '·' + (r.qualType || '')) : ('机会 · ' + r.sub);
       var vh = r.type === 'qualification' ? (r.verified ? '企业已认证' : '') : (r.verified ? '品牌已认证' : '');
@@ -1779,21 +1804,20 @@ window.DETAIL = (function () {
       if (r.joinProcess && r.joinProcess.length) h += sec('加盟流程（' + r.joinProcess.length + '步）', stepTimeline(r.joinProcess));
       return h;
     },
-    ctaText: function (r, unlocked) { return unlocked ? '电话咨询招商顾问' : '免费咨询'; },
+    ctaText: function (r, unlocked) { return unlocked ? '电话咨询招商顾问' : '解锁与对方沟通权限'; },
     unlockItems: function () { return ['招商顾问完整电话与微信', '总部 / 对接详细地址', '一对一加盟方案与费用测算', '加盟手册与合同模板']; },
     lockRows: function () { return []; }
   };
   byType.trade = {
-    label: '企业买卖·资产', cta: '缴纳保证金查看详情', ctaLocked: '缴纳保证金查看详情', verified: '已认证',
+    label: '企业买卖·资产', cta: '解锁查看详情', ctaLocked: '解锁查看详情', verified: '已认证',
     inlineLock: true,
-    ctaText: function (r, unlocked) { return unlocked ? '联系转让方 · 信息已解锁' : '缴纳保证金查看详情'; },
+    ctaText: function (r, unlocked) { return unlocked ? '联系转让方 · 信息已解锁' : '解锁查看详情'; },
     hero: function (r, c) {
       var base = dHero({ tag: '机会 · ' + r.sub, verifiedHint: (r.verified ? '已认证' : ''), title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, locked: !UnlockStore.isUnlocked(r), meta: oppMeta(r) });
       var radar = r.riskRadar || {};
       var chips = [];
       if (radar.level) chips.push(radar.level + '风险');
       if (r.transferMethod) chips.push(r.transferMethod);
-      chips.push('¥' + (r.deposit ? Number(r.deposit).toLocaleString() : '5,000') + ' 保证金可退');
       return base + '<div class="hero-grade"><span class="hg-label">转让速览</span><div class="hg-list">' +
         chips.map(function (x) { return '<span class="tag tag-gold">' + x + '</span>'; }).join('') + '</div></div>';
     },
@@ -2243,7 +2267,7 @@ window.DETAIL = (function () {
     lockRows: function () { return []; }
   };
   /* ---- 联系方式锁定区 (统一 · 单次价格解锁) ---- */
-  /* M3：积分体系单条成本（R3/R4）。trade=保证金不走积分；[PHASE 0] agency=积分解锁；personnel=免费投递；
+  /* M3：积分体系单条成本（R3/R4）。trade 与普通供需一致走积分；[PHASE 0] agency=积分解锁；personnel=免费投递；
      franchise=资质招商分级积分（t1 49/t2 39/t3 29，按招商子类映射）；其余按 credits.consume 扣积分 */
   function franchiseTier(rec) {
     var sub = (rec && (rec.sub || rec.cat)) || '';
@@ -2255,11 +2279,10 @@ window.DETAIL = (function () {
     var cons = (MOCK.business.credits || {}).consume || {};
     var key = rec && rec.bizKey;
     if (key === 'talent') return { price: cons.talent || 29, original: null, tiered: false, mode: 'credit' };
-    /* [收购意向付费墙] 建企买卖-需求（收购意向·简要类）与其他信息一致走积分解锁（consume.trade）；
-       建企转让-需求（详细类）保留保证金解锁（tradeDeposit） */
+    /* [FEAT 取消冻结机制] 建企买卖（含收购意向简要类）全线与普通供需一致走积分解锁（consume.trade），
+       不再有 ¥5,000 冻结流程 */
     if (key === 'trade') {
-      if (rec && rec.detailLevel === 'brief') return { price: cons.trade || 198, original: null, tiered: false, mode: 'credit' };
-      return { price: (MOCK.business.credits || {}).tradeDeposit || 5000, original: null, tiered: false, mode: 'deposit' };
+      return { price: cons.trade || 198, original: null, tiered: false, mode: 'credit' };
     }
     /* [PHASE 0] agency 由免费留资改为积分解锁（98 积分，与主板块一致）；personnel 保持免费投递 */
     if (key === 'personnel') return { price: 0, original: null, tiered: false, mode: 'free' };
@@ -2274,41 +2297,192 @@ window.DETAIL = (function () {
     var cost = (cons[key] && typeof cons[key] === 'object') ? (cons[key].t1 && cons[key].t1.price) || 49 : (cons[key] || cons.material || 98);
     return { price: cost, original: null, tiered: false, mode: 'credit' };
   }
-  /* M3：本用户可用免费解锁额度（实名及以上每月 freeQuota.monthly 条；破冰期注册赠 registerBonus 计入当月） */
-  function freeQuotaInfo() {
-    var st = window.deriveStatus ? deriveStatus() : 'registered';
-    var allow = (st === 'realname' || st === 'pro' || st === 'enterprise' || st === 'resident' || st === 'partner');
-    var monthly = (MOCK.business.credits && MOCK.business.credits.freeQuota) ? MOCK.business.credits.freeQuota.monthly : 5;
-    if (window.ModeStore && ModeStore.isBreakIn()) monthly += ((MOCK.business.breakin || {}).registerBonus) || 0;
-    var used = window.CreditStore ? CreditStore.freeUsed() : 0;
-    return { allow: allow, remain: allow ? Math.max(monthly - used, 0) : 0, used: used, monthly: monthly };
-  }
-  /* G2：破冰期游客免费完整示例条数（guestSample），localStorage 持久化已用计数 */
-  function guestSampleInfo() {
-    var breakin = (window.ModeStore && ModeStore.isBreakIn());
-    var total = breakin ? (((MOCK.business.breakin || {}).guestSample) || 0) : 0;
-    if (!total) return { available: false, used: 0, total: 0, items: [] };
-    var KEY = 'engchain-guest-unlocks';
-    var rec = null;
-    try { rec = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (!rec || typeof rec !== 'object') rec = { count: 0, items: [] };
-    var used = rec.count || 0;
-    return { available: used < total, used: used, total: total, items: rec.items || [], key: KEY, rec: rec };
-  }
-  function guestSampleSpend(recId) {
-    var info = guestSampleInfo();
-    if (!info.available) return false;
-    var rec = info.rec || { count: 0, items: [] };
-    rec.count = (rec.count || 0) + 1;
-    if (recId && rec.items.indexOf(recId) < 0) rec.items.push(recId);
-    try { localStorage.setItem(info.key, JSON.stringify(rec)); } catch (e) {}
-    return true;
-  }
   function creditDiscountRate() { return window.creditDiscount ? creditDiscount() : 1; }
   /* [FIX BM-015] 积分↔人民币溢价系数，收敛到 MOCK.business.credits.cnyToCreditRate；data.js 未配置时默认 1.28 */
   function creditToCnyRate() {
     var r = (MOCK.business.credits || {}).cnyToCreditRate;
     return (typeof r === 'number' && r > 0) ? r : 1.28;
+  }
+  /* ===== 首单限时价（演示营销层 · 纯前端 mock） =====
+     起点：首次打开任一详情页的时间，存 localStorage；有效期 24 小时，过期不补、不随重开重置。
+     预览：?promo=1 强制展示并持久；?promo=critical / expired 查看临界与结束态；?promo=off 关闭。
+     真实活动接入：只需把 promoRemain() 的数据源换成后台下发的 expireAt，渲染与动效层不用改。 */
+  function promoConfig() {
+    var c = (MOCK.business && MOCK.business.limitedOffer) || {};
+    /* 兜底默认值：即使 data.js 被旧缓存命中，营销态也不会静默失效 */
+    return {
+      enabled: (c.enabled === undefined) ? true : !!c.enabled,
+      hours: c.hours || 24,
+      criticalMinutes: c.criticalMinutes || 60,
+      restoreUplift: c.restoreUplift || 1.5,
+      startKey: c.startKey || 'engchain:promo-start',
+      previewKey: c.previewKey || 'engchain:promo-preview'
+    };
+  }
+  function promoPad2(n) { return (n < 10 ? '0' : '') + n; }
+  function promoQuery() {
+    try { return new URLSearchParams(location.search).get('promo') || ''; } catch (e) { return ''; }
+  }
+  /* 返回 '' | '1' | 'critical' | 'expired'；critical/expired 只在当前页生效，随后回落为 '1' */
+  var _promoModeCache = null;
+  function promoMode() {
+    if (_promoModeCache !== null) return _promoModeCache;
+    var cfg = promoConfig();
+    var key = cfg.previewKey || 'engchain:promo-preview';
+    var q = promoQuery();
+    var m = '';
+    try {
+      if (q === 'off') { localStorage.removeItem(key); m = ''; }
+      else if (q === '1' || q === 'critical' || q === 'expired') { localStorage.setItem(key, '1'); m = q; }
+      else { m = localStorage.getItem(key) || ''; }
+    } catch (e) {
+      m = (q === '1' || q === 'critical' || q === 'expired') ? q : '';
+    }
+    _promoModeCache = m;
+    return m;
+  }
+  function promoIsForced() {
+    var m = promoMode();
+    return m === '1' || m === 'critical' || m === 'expired';
+  }
+  var _promoStartCache = 0;
+  function promoStartAt() {
+    if (_promoStartCache) return _promoStartCache;
+    var cfg = promoConfig();
+    var key = cfg.startKey || 'engchain:promo-start';
+    var hours = cfg.hours || 24;
+    var now = Date.now();
+    var v = 0;
+    try { v = parseInt(localStorage.getItem(key), 10) || 0; } catch (e) { v = 0; }
+    var valid = v > 0 && isFinite(v) && v <= now;
+    /* ?promo=1 时若已过期则重置起点，方便反复预览；正常浏览不重置（过期不补） */
+    if (valid && !(promoQuery() === '1' && v + hours * 3600000 <= now)) {
+      _promoStartCache = v;
+      return v;
+    }
+    try { localStorage.setItem(key, String(now)); } catch (e) {}
+    _promoStartCache = now;
+    return now;
+  }
+  var _promoCriticalBase = 0;
+  function promoRemain() {
+    var cfg = promoConfig();
+    var mode = promoMode();
+    if (mode === 'critical') {
+      if (!_promoCriticalBase) _promoCriticalBase = Date.now();
+      return Math.max(0, (cfg.criticalMinutes || 60) * 60000 - 5 * 60000 - (Date.now() - _promoCriticalBase));
+    }
+    if (mode === 'expired') return 0;
+    var hours = cfg.hours || 24;
+    return Math.max(0, promoStartAt() + hours * 3600000 - Date.now());
+  }
+  function promoHms(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return { h: promoPad2(h), m: promoPad2(m), s: promoPad2(s), text: promoPad2(h) + ':' + promoPad2(m) + ':' + promoPad2(s) };
+  }
+  /* 只有“确实要付费”的场景才展示：免费品类、会员免费时不催单 */
+  function promoEligible(up, cost) {
+    var cfg = promoConfig();
+    if (!cfg || cfg.enabled === false) return false;
+    if (!up || up.mode !== 'credit') return false;
+    if (window.MemberStore && MemberStore.isActive()) return false;
+    if (!cost || cost <= 0) return false;
+    if (promoQuery() === 'off') return false;
+    if (promoIsForced()) return true;
+    return promoRemain() > 0;
+  }
+  function promoRestoreOf(up, cost) {
+    var cfg = promoConfig();
+    var base = up.original || Math.round(up.price * (cfg.restoreUplift || 1.5));
+    if (!base || base <= cost) base = Math.round(cost * 1.5);
+    return base;
+  }
+  function promoPriceHtml(up, cost, statusText) {
+    var remain = promoRemain();
+    var cfg = promoConfig();
+    var critical = remain > 0 && remain <= (cfg.criticalMinutes || 60) * 60000;
+    var restore = promoRestoreOf(up, cost);
+    var save = Math.max(0, restore - cost);
+    var hms = promoHms(remain);
+    var clock = '<svg class="promo-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.2v4.8l3.2 2"/></svg>';
+    return '<div class="us-promo' + (critical ? ' is-critical' : '') + '" data-promo-root>' +
+      '<div class="promo-strip" role="button" tabindex="0" aria-label="首单限时价倒计时">' +
+        '<div class="promo-strip-l">' + clock + '<span class="promo-tag" data-promo-tag>' + (critical ? '即将恢复原价' : '首单限时价') + '</span></div>' +
+        '<div class="promo-strip-c"><span class="promo-lead">剩</span>' +
+          '<span class="promo-time" aria-hidden="true"><span data-promo-hm>' + hms.h + ':' + hms.m + ':</span><span class="promo-sec" data-promo-sec>' + hms.s + '</span></span>' +
+        '</div>' +
+        '<div class="promo-strip-r">过期不补</div>' +
+      '</div>' +
+      '<div class="promo-body">' +
+        '<div class="promo-price"><span class="promo-amt">' + cost + '</span><span class="promo-unit">积分</span>' +
+          (restore > cost ? '<span class="promo-orig">原价 ' + restore + '</span>' : '') +
+          (save > 0 ? '<span class="promo-save" data-promo-save>省 ' + save + '</span>' : '') +
+        '</div>' +
+        '<div class="promo-status">' + statusText + '</div>' +
+        '<div class="promo-note" data-promo-note>' + (critical ? '仅剩不到 1 小时 · 到期恢复 ' + restore + ' 积分' : '24 小时内有效 · 每品类 1 次 · 到期恢复 ' + restore + ' 积分') + '</div>' +
+        '<div class="promo-sr" data-promo-sr>首单限时价 ' + cost + ' 积分，优惠结束后恢复原价 ' + restore + ' 积分</div>' +
+      '</div>' +
+    '</div>';
+  }
+  function mountPromoCountdown(root, opts) {
+    if (!root) return null;
+    var hmEl = root.querySelector('[data-promo-hm]');
+    var secEl = root.querySelector('[data-promo-sec]');
+    var tagEl = root.querySelector('[data-promo-tag]');
+    var noteEl = root.querySelector('[data-promo-note]');
+    var strip = root.querySelector('.promo-strip');
+    var cfg = promoConfig();
+    var criticalMs = (cfg.criticalMinutes || 60) * 60000;
+    var lastSec = -1, ended = false, timer = null;
+    function finish() {
+      if (ended) return;
+      ended = true;
+      root.classList.remove('is-critical');
+      root.classList.add('is-ending');
+      if (tagEl) tagEl.textContent = '首单限时已结束';
+      if (noteEl) noteEl.textContent = '首单限时已结束 · 当前为常规价';
+      var srEl = root.querySelector('[data-promo-sr]');
+      if (srEl) srEl.textContent = '首单限时已结束，当前为常规价';
+      if (strip) { strip.setAttribute('tabindex', '-1'); strip.setAttribute('aria-hidden', 'true'); }
+      setTimeout(function () { if (root.isConnected) root.classList.add('is-expired'); }, 850);
+    }
+    function tick() {
+      if (!root.isConnected) { if (timer) clearInterval(timer); return; }
+      var remain = opts.remain();
+      if (remain <= 0) {
+        if (hmEl) hmEl.textContent = '00:00:';
+        if (secEl) secEl.textContent = '00';
+        finish();
+        return;
+      }
+      var hms = promoHms(remain);
+      if (hmEl) hmEl.textContent = hms.h + ':' + hms.m + ':';
+      var secNum = parseInt(hms.s, 10);
+      if (secEl && secNum !== lastSec) {
+        secEl.textContent = hms.s;
+        secEl.classList.remove('is-flip');
+        void secEl.offsetWidth;
+        secEl.classList.add('is-flip');
+        lastSec = secNum;
+      }
+      var critical = remain <= criticalMs;
+      root.classList.toggle('is-critical', critical);
+      if (tagEl) tagEl.textContent = critical ? '即将恢复原价' : '首单限时价';
+      if (noteEl) noteEl.textContent = critical ? ('仅剩不到 1 小时 · 到期恢复 ' + opts.restore + ' 积分') : ('24 小时内有效 · 每品类 1 次 · 到期恢复 ' + opts.restore + ' 积分');
+    }
+    function tap() {
+      root.classList.add('is-tapped');
+      setTimeout(function () { root.classList.remove('is-tapped'); }, 180);
+      if (UI.toast) UI.toast('首单限时价 ' + (cfg.hours || 24) + ' 小时内有效，结束后恢复 ' + opts.restore + ' 积分', 'warn');
+    }
+    if (strip) {
+      strip.addEventListener('click', tap);
+      strip.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tap(); } });
+    }
+    tick();
+    timer = setInterval(tick, 1000);
+    return function stop() { if (timer) clearInterval(timer); };
   }
   /* 转化漏斗前置门（手册§8.2）：游客→登录/注册；注册未实名→免费实名认证；实名及以上直接放行 */
   function identityGate() {
@@ -2318,22 +2492,21 @@ window.DETAIL = (function () {
     /* P1-1：统一以 deriveIdentity().isGuest 为权威来源，localStorage.status 仅作回退 */
     var isGuest = false;
     try { if (window.deriveIdentity) { isGuest = !!deriveIdentity().isGuest; } else { var _d = JSON.parse(localStorage.getItem('engchain-state') || '{}'); isGuest = _d.status === 'guest'; } } catch (e) { try { var _d2 = JSON.parse(localStorage.getItem('engchain-state') || '{}'); isGuest = _d2.status === 'guest'; } catch (e2) {} }
-    return { pass: false, isGuest: isGuest, label: isGuest ? '登录 / 注册后解锁完整信息' : '实名认证后免费解锁' };
+    return { pass: false, isGuest: isGuest, label: isGuest ? '登录 / 注册后解锁完整信息' : '实名认证后解锁完整信息' };
   }
   function gateAct(g) {
     if (g.pass) return true;
-    var freeN = ((MOCK.business.credits || {}).freeQuota || {}).monthly || 5;
     if (g.isGuest) {
       UI.dialog({
         title: '登录后查看完整信息',
-        text: '注册登录后可浏览公开详情、收藏与限量发布；完成<b>免费实名认证</b>后，每月还可享 ' + freeN + ' 条免费解锁额度。',
+        text: '注册登录后可浏览公开详情、收藏与限量发布；完成<b>实名认证</b>后可解锁完整信息。',
         ok: '去登录 / 注册', cancel: '再看看',
         onOk: function () { location.href = '../../pages/auth/login.html'; }
       });
     } else {
       UI.dialog({
         title: '完成实名认证后解锁',
-        text: '<b>实名认证免费</b>，完成后每月享 ' + freeN + ' 条免费解锁额度，也可使用积分解锁更多信息。',
+        text: '<b>实名认证免费</b>，完成后即可解锁完整信息；也可使用积分解锁。',
         ok: '去实名认证', cancel: '再看看',
         onOk: function () { location.href = '../../pages/profile/auth.html'; }
       });
@@ -2342,14 +2515,8 @@ window.DETAIL = (function () {
   }
   function payGoLabel(up) {
     if (up.mode === 'free') return '免费解锁';
-    if (up.mode === 'deposit') return '支付保证金 ¥' + Number(up.price).toLocaleString();
     /* [FEAT 9.2-1] 年度会员：详情免费解锁，不消耗积分 */
     if (window.MemberStore && MemberStore.isActive() && up.mode === 'credit') return '年度会员免费解锁';
-    /* [FEAT 9.2-4] 每日免费浏览摘要额度提示 */
-    var dqRemain = (window.FreeQuotaStore) ? FreeQuotaStore.remaining() : 0;
-    if (dqRemain > 0 && up.mode === 'credit') return '今日免费解锁（剩 ' + dqRemain + ' 条）';
-    var fq = freeQuotaInfo();
-    if (fq.allow && fq.remain > 0) return '免费解锁（本月剩 ' + fq.remain + ' 条）';
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
     var cost = Math.round(up.price * creditDiscountRate());
     if (bal >= cost) return '扣 ' + cost + ' 积分解锁（余额 ' + bal + '）';
@@ -2682,7 +2849,6 @@ window.DETAIL = (function () {
   }
 
   function attach(rec) {
-    sweepTradeDeposits(); /* [FIX BM-010] 每次进入详情页清扫已过 30 天 TTL 的保证金并解冻退还 */
 
     /* 隐私护栏：人才条目的可见性判定，早于状态门与渲染器分发，
        覆盖「列表点进来」与「详情直达 URL」两条路径。
@@ -2701,7 +2867,7 @@ window.DETAIL = (function () {
     }
 
     /* [S0 §2.3/2.4/2.5] 状态门：rejected / off / pending_review 只读预览，直接渲染 S0 状态区块，
-       不进入 16 类渲染器分发，不动解锁/保证金/actionbar 行为。 */
+       不进入 16 类渲染器分发，不动解锁/冻结/actionbar 行为。 */
     var _st = rec && rec.status;
     if (_st === 'rejected' || _st === 'off' || _st === 'pending_review') {
       var _me = null;
@@ -2728,6 +2894,13 @@ window.DETAIL = (function () {
         renderStatusBlock('st-off', ST_ICON.off, '该信息已下架', '内容已被发布者或平台下架，暂不可查看', BACK_ACTION);
       }
       return;
+    }
+
+    /* 图文内容：有内容组时，旧「企业介绍 / 供应说明 / 服务介绍 / 详细描述」等长文本位不再重复渲染
+       （正文已迁入图文详情），此处用浅拷贝清空文本字段，原记录不被改写。 */
+    var _cbList = contentBlocksOf(rec);
+    if (Array.isArray(rec.contentBlocks) && rec.contentBlocks.length && _cbList.length) {
+      rec = Object.assign({}, rec, { contentBlocks: _cbList, desc: '', detail: '', descMd: '', description: '' });
     }
 
     /* [分片X P0-02] 分发：优先 resolveType(rec).typeKey → 专业渲染器；回退旧 bizKey；
@@ -2763,7 +2936,8 @@ window.DETAIL = (function () {
     if (phoneEl) phoneEl.classList.toggle('is-unlocked', !!unlocked);
     if ($('nav-title')) $('nav-title').textContent = t.label;
     if ($('hero')) $('hero').innerHTML = t.hero(rec, c);
-    /* [分片X P1-06/P2-05/P1-05] Hero 后处理：subCate 副标题、有效期/可议价角标、图片画廊 */
+    /* [分片X P1-06/P2-05] Hero 后处理：subCate 副标题、有效期/可议价角标
+       图片统一走下方「图文详情」的内容组，不再保留独立的图片画廊 */
     try {
       var heroEl = $('hero');
       if (heroEl) {
@@ -2774,13 +2948,6 @@ window.DETAIL = (function () {
         if (heroBadges) {
           var dhTag = heroEl.querySelector('.dh-tag');
           if (dhTag) dhTag.insertAdjacentHTML('afterend', '<div class="dh-badges">' + heroBadges + '</div>');
-        }
-        /* P1-05 图片画廊：images[] 命中才渲染，onerror 占位，无图整块不渲染 */
-        if (rec.images && rec.images.length) {
-          var gallery = '<div class="detail-gallery">' + rec.images.slice(0, 6).map(function (src) {
-            return '<figure class="dg-item"><img src="' + cfgText(src) + ' alt="信息配图" onerror="this.parentNode.classList.add(\'dg-fallback\');this.remove();"><figcaption class="dg-cap"></figcaption></figure>';
-          }).join('') + '</div>';
-          heroEl.insertAdjacentHTML('afterend', gallery);
         }
       }
     } catch (eHero) {}
@@ -2795,7 +2962,7 @@ window.DETAIL = (function () {
       // V4.1: 认证卡位移至「用户提交信息（业务正文）」与「平台信息（平台保障）」之间
       $('cert').style.display = 'none';
     }
-    /* [分片X P0-03/P0-04] 需求态专属小节：trade-demand 挂 ¥5000 保证金锁说明 + openDelegate=1 出口；
+    /* [分片X P0-03/P0-04] 需求态专属小节：trade-demand 挂收购意向说明 + openDelegate=1 出口；
        franchise-demand 提供配对出口提示。纯展示与出口，不新增费用副作用。 */
     var __demandExtras = '';
     if (resolved && resolved.typeKey === 'trade-demand') {
@@ -2807,7 +2974,7 @@ window.DETAIL = (function () {
         '<div class="ds-text">本项为个人/项目方的项目合作意向，平台按区域与资质等级撮合匹配，对接前请核实对方主体资质与合同条款。</div>' +
         '<a class="demand-export-btn" href="../franchise/index.html">查看可合作招商方</a>');
     }
-    var __bodyHtml = __demandExtras + t.sections(rec, c) + certHtml + guaranteeSec(rec) + relatedSec(rec);
+    var __bodyHtml = contentBlocksSec(rec, (resolved && resolved.typeKey) || rec.bizKey) + __demandExtras + t.sections(rec, c) + certHtml + guaranteeSec(rec) + relatedSec(rec);
     if ($('body')) $('body').innerHTML = __bodyHtml;
     /* [需求确认] 同类推荐卡片滚动点亮：渲染完成后初始化默认半透明 + 视口中线点亮 */
     initRecommendDim();
@@ -2852,9 +3019,9 @@ window.DETAIL = (function () {
     var cur = (MOCK.business.credits && MOCK.business.credits.currency) || '积分'; /* [FIX BM-012] 不再读 unlock.currency(¥)，统一积分 */
     /* 底部主按钮文案：付费/积分类对游客与未实名用户先做登录/实名引导；就近打码类未解锁显示「立即解锁 ¥XX」，解锁后切换为对接动作；免费留资/投递类沿用原 CTA */
     var gate = identityGate();
-    var needGate = !unlocked && rec.bizKey !== 'personnel' && rec.bizKey !== 'agency' && rec.bizKey !== 'franchise';
-    /* P1-1：成熟期（非破冰期）游客主体全打码 —— 标题可见，主体参数/描述/联系方式全部遮罩 + 登录引导 CTA */
-    var isMatureGuest = !unlocked && gate.isGuest && !(window.ModeStore && ModeStore.isBreakIn());
+    var needGate = !unlocked && rec.bizKey !== 'personnel' && rec.bizKey !== 'agency';
+    /* P1-1：游客主体全打码 —— 标题可见，主体参数/描述/联系方式全部遮罩 + 登录引导 CTA（无游客免费样例通路） */
+    var isMatureGuest = !unlocked && gate.isGuest;
     if (isMatureGuest) {
       /* ① Hero 区：标题保留可见，预算/价格、位置/城市打码为"登录后查看" */
       if ($('hero')) {
@@ -2874,27 +3041,24 @@ window.DETAIL = (function () {
       if ($('body')) {
         var __mgBody = $('body');
         var __mgOrig = __mgBody.innerHTML;
-        var __mgRegBonus = (((MOCK.business.credits || {}).rewards) || {}).register || 50;
+        var __mgRegCredits = (((MOCK.business.credits || {}).rewards) || {}).register || 50;
         __mgBody.innerHTML =
           '<div style="position:relative;overflow:hidden;border-radius:12px;">' +
             '<div style="filter:blur(7px);-webkit-filter:blur(7px);pointer-events:none;user-select:none;-webkit-user-select:none;opacity:.5;transform:scale(1.02);">' + __mgOrig + '</div>' +
-            '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:36px 24px;text-align:center;background:linear-gradient(180deg,rgba(20,24,30,.35) 0%,rgba(20,24,30,.55) 100%);border-radius:12px;">' +
+            '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:14px;padding:40px 24px 36px;text-align:center;background:linear-gradient(180deg,rgba(20,24,30,.62) 0%,rgba(20,24,30,.46) 42%,rgba(20,24,30,.55) 100%);border-radius:12px;">' +
               '<div style="width:54px;height:54px;border-radius:15px;background:rgba(201,164,92,.15);border:1px solid rgba(201,164,92,.3);display:flex;align-items:center;justify-content:center;">' +
                 '<svg class="ic" style="width:24px;height:24px;color:var(--primary);"><use href="#i-lock"/></svg>' +
               '</div>' +
               '<div class="fw-700 fs-16" style="color:#F5F1E8;">登录后查看完整信息</div>' +
               '<div class="fs-12" style="color:rgba(245,241,232,.7);line-height:1.8;">预算 · 位置 · 联系方式 · 详细描述<br>等主体信息需登录后查看</div>' +
               '<button class="btn btn-primary" style="padding:10px 36px;font-size:14px;" onclick="location.href=\'../../pages/auth/login.html\'">登录 / 注册</button>' +
-              '<div class="fs-11" style="color:rgba(245,241,232,.5);">注册即送 ' + __mgRegBonus + ' 积分 · 实名认证每月享免费解锁</div>' +
+              '<div class="fs-11" style="color:rgba(245,241,232,.5);">注册即送 ' + __mgRegCredits + ' 积分</div>' +
             '</div>' +
           '</div>';
       }
       /* ③ Lock 区：隐藏底部解锁区（成熟期游客不可用任何解锁入口） */
       if ($('lock')) $('lock').style.display = 'none';
     }
-    /* G2：破冰期游客免费示例条数 */
-    var gs = guestSampleInfo();
-    var guestFreeAvail = needGate && gate.isGuest && gs.available;
     /* P1-3：personnel CTA 按身份状态前置提示，避免点击后才拦截 */
     function personnelCta() {
       try {
@@ -2916,11 +3080,9 @@ window.DETAIL = (function () {
           ? ('在线下单' + agencyOrderAmountText(rec))
           : (unlocked
           ? (t.ctaText ? t.ctaText(rec, true) : (t.cta || '联系TA'))
-          : (guestFreeAvail
-              ? '免费查看（游客福利 ' + (gs.used + 1) + '/' + gs.total + '）'
-              : ((needGate && !gate.pass)
-                  ? gate.label
-                  : (t.inlineLock ? (t.ctaLocked || payGoLabel(up)) : t.cta)))));
+          : (needGate && !gate.pass
+              ? gate.label
+              : (t.inlineLock ? (t.ctaLocked || payGoLabel(up)) : t.cta))));
     if ($('actionbar')) $('actionbar').innerHTML = actionbarHtml(ctaText);
     /* [FIX BM-043] 已解锁（含刷新恢复）时 CTA 立即变绿；并监听解锁事件实时切换底色
        [FIX] 只注册一次全局监听（读取 DETAIL._currentRec 当前记录）：
@@ -2975,7 +3137,7 @@ window.DETAIL = (function () {
         add(qualCount + '项资质明细', 'core', _IC.award);
         add('财务流水与审计', 'core', _IC.doc);
         add('隐性债务承诺', 'trust', _IC.shield);
-        add('保证金可退', 'trust', _IC.wallet);
+        add('资料真实承诺', 'trust', _IC.check);
       } else if (bk === 'franchise') {
         add('一对一加盟方案', 'core', _IC.briefcase);
         add('加盟手册与合同', 'core', _IC.fileText);
@@ -3013,13 +3175,8 @@ window.DETAIL = (function () {
     /* V2.0: 核心卖点条（SVG图标+保障承诺） */
     function valueBarHtml(rec, up) {
       var bk = rec.bizKey;
-      var isDeposit = up.mode === 'deposit';
       var items = [];
-      if (isDeposit) {
-        items.push({ icon: _IC.wallet, text: '可退保证金' });
-        items.push({ icon: _IC.shield, text: '冻结保障' });
-        items.push({ icon: _IC.clock, text: '30天未成交全额退还' });
-      } else if (up.mode === 'free') {
+      if (up.mode === 'free') {
         items.push({ icon: _IC.check, text: '免费咨询' });
         items.push({ icon: _IC.shield, text: '信息已核验' });
         items.push({ icon: _IC.phone, text: '留资即开放联系方式' });
@@ -3041,11 +3198,9 @@ window.DETAIL = (function () {
       var bk = rec.bizKey;
       var steps = [];
       var title = '';
-      if (bk === 'franchise') {
-        title = '加盟流程';
-        var p = (MOCK.business.unlock && MOCK.business.unlock.process) || [];
-        steps = p.map(function (s) { return { num: s.step, title: s.title, desc: s.desc || '' }; });
-      } else if (bk === 'trade' && rec.transferProcess && rec.transferProcess.length) {
+      /* [FIX FRANCHISE-SHEET] 资质招商付费弹窗删除「加盟流程（N步）」：流程已在详情页「加盟流程」小节完整展示，
+         弹窗内重复罗列 6 步会挤压价格与支付决策区，故此处不再渲染（trade/talent 的流程块保持不变） */
+      if (bk === 'trade' && rec.transferProcess && rec.transferProcess.length) {
         title = '转让流程';
         steps = rec.transferProcess.map(function (s) { return { num: s.step, title: s.title, desc: s.desc || '' }; });
       } else if (bk === 'talent') {
@@ -3083,18 +3238,55 @@ window.DETAIL = (function () {
           '<div class="trust-item">' + _IC.star + '<div class="trust-num">98.6%</div><div class="trust-label">用户好评率</div></div>' +
         '</div></div>';
     }
-    /* [需求确认] 解锁内容清单：直接展开显示（移除折叠/展开箭头与点击切换） */
+    /* V2.1 解锁内容清单：资质招商升级为「价值清单卡」——每项给出价值说明，点击展开该项包含的具体内容 */
+    var UNLOCK_ITEM_META = {
+      '招商顾问完整电话与微信': { desc: '直连招商经理 · 跳过转接', detail: '含招商经理手机号、微信号与职务，解锁后可直接拨打或一键复制。' },
+      '总部 / 对接详细地址': { desc: '总部与区域对接点', detail: '含总部办公地址、区域对接人地址与门牌号，解锁后可一键导航。' },
+      '一对一加盟方案与费用测算': { desc: '按区域与资质定制', detail: '结合所选区域剩余名额、资质等级与人员配置，给出加盟费 / 管理费测算与分成方案。' },
+      '加盟手册与合同模板': { desc: '授权书 · 协议模板', detail: '含分公司加盟手册、资质授权书与合作协议模板，解锁后可下载留档。' },
+      /* 简要类资质招商（B-FD-*）的 3 项通用清单，同样给出价值说明，避免重复的空话描述 */
+      '完整联系电话 / 微信': { desc: '直连发布方本人 · 跳过转接', detail: '含发布方手机号与微信号，解锁后可直接拨打、一键复制，无需再加好友验证。' },
+      '提交文件全文': { desc: '资质 / 业绩原件', detail: '含提交的资质证书、业绩合同与检测文件全文，可在线预览并下载留档。' },
+      '发布方账号信息': { desc: '主体与认证状态', detail: '含发布方账号名称、实名主体与认证状态，便于核对身份后再决定对接。' }
+    };
+    /* [需求确认] 解锁内容清单：直接展开显示（移除折叠/展开箭头与点击切换）；
+       [V2.1] 资质招商改为价值清单卡：行内“名称 + 价值说明”常显，点击行展开“包含什么”，不隐藏关键信息 */
     function unlockListHtml(rec, t, lockRows) {
       var itemNames = (t.inlineLock && t.unlockItems) ? t.unlockItems(rec) : lockRows.map(function (x) { return x.k; });
       if (!itemNames || !itemNames.length) return '';
-      var itemsHtml = itemNames.map(function (name) {
-        return '<span class="us-unlock-item">' + _IC.check + name + '</span>';
+      if (rec.bizKey !== 'franchise') {
+        /* 其他品类维持既有胶囊清单，视觉效果与交互零回归 */
+        var chipsHtml = itemNames.map(function (name) {
+          return '<span class="us-unlock-item">' + _IC.check + name + '</span>';
+        }).join('');
+        return '<div class="us-section us-unlock-section">' +
+          '<div class="section-title">' + _IC.fileText + '解锁内容清单（' + itemNames.length + '项）</div>' +
+          '<div class="us-unlock-list">' + chipsHtml + '</div>' +
+          '</div>';
+      }
+      var chev = '<svg class="ulp-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg>';
+      var rows = itemNames.map(function (name, i) {
+        var meta = UNLOCK_ITEM_META[name] || { desc: '解锁后立即可见', detail: '该项在支付完成后即时展示，7 天内可反复查看。' };
+        return '<div class="ulp-row" role="button" tabindex="0" aria-expanded="false" data-ulp="' + i + '">' +
+          '<div class="ulp-main">' +
+            '<span class="ulp-check">' + _IC.check + '</span>' +
+            '<span class="ulp-t"><span class="ulp-name">' + escHtml(name) + '</span><span class="ulp-desc">' + escHtml(meta.desc) + '</span></span>' +
+            chev +
+          '</div>' +
+          '<div class="ulp-detail"><div class="ulp-detail-t">' + escHtml(meta.detail) + '</div></div>' +
+          '</div>';
       }).join('');
-      return '<div class="us-section us-unlock-section">' +
-        '<div class="section-title">' +
-          _IC.fileText + '解锁内容清单（' + itemNames.length + '项）' +
+      return '<div class="us-unlock-pro">' +
+        '<div class="ulp-head">' +
+          '<span class="ulp-ic">' + _IC.fileText + '</span>' +
+          '<div class="ulp-head-t">' +
+            '<div class="ulp-title">解锁后立即可得</div>' +
+            '<div class="ulp-sub">支付完成即时展示，无需等待顾问回电</div>' +
+          '</div>' +
+          '<span class="ulp-count">' + itemNames.length + ' 项</span>' +
         '</div>' +
-        '<div class="us-unlock-list">' + itemsHtml + '</div>' +
+        '<div class="ulp-body">' + rows + '</div>' +
+        '<div class="ulp-foot">' + _IC.shield + '解锁后可随时查看 · 未对接可退</div>' +
         '</div>';
     }
     function openPay() {
@@ -3110,49 +3302,45 @@ window.DETAIL = (function () {
       /* V2.0: 解锁内容清单（分组展示） */
       var unlockList = unlockListHtml(rec, t, lockRows);
       var sheet = UI.sheet();
-      sheet.setText(rec.bizKey === 'trade' ? '支付保证金 · 查看完整信息' : '解锁与对方沟通权限'); /* [FIX BM-013] 付费 Sheet 标题统一为「沟通权限」 */
-      var fqM3 = freeQuotaInfo();
+      sheet.setText('解锁与对方沟通权限'); /* [FIX BM-013] 付费 Sheet 标题统一为「沟通权限」；[FEAT 取消冻结机制] 建企买卖不再有冻结标题 */
       var discM3 = creditDiscountRate();
       var costM3 = Math.round(up.price * (up.mode === 'credit' ? discM3 : 1));
       var balM3 = window.CreditStore ? CreditStore.read().balance : 0;
       var creditEnough = balM3 >= costM3;
-      var isDeposit = up.mode === 'deposit';
       var isFree = up.mode === 'free';
       /* 价格显示 */
       var priceHtml = '';
-      if (isDeposit) {
-        priceHtml = '<div class="unlock-price deposit"><span class="up-cur">¥</span><span class="up-amt">' + Number(up.price).toLocaleString() + '</span><div class="up-sub">可退保证金 · 30 天未成交全额退还</div></div>';
-      } else if (isFree) {
+      var promoOn = false, promoRestore = 0;
+      if (isFree) {
         priceHtml = '<div class="unlock-price free"><span class="up-amt">免费</span><div class="up-sub">免费咨询 · 留资即开放联系方式</div></div>';
       } else {
-        /* [FIX E1-16/E2-20] 解锁 Sheet 价格区：折扣价 + 计算过程 + 年度会员标识 + 免费额度期入驻折扣提示 */
+        /* [FIX E1-16/E2-20] 解锁 Sheet 价格区：折扣价 + 计算过程 + 年度会员标识 + 入驻折扣提示 */
         var _isAnnual = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
         var _discNum = Math.round(discM3 * 100) / 10; /* 0.8 -> 8 折 */
         var _origShow = up.original || (discM3 < 1 ? up.price : null);
         var _discBadge = _isAnnual ? '<span class="up-disc">会员免费解锁</span>' : (discM3 < 1 ? '<span class="up-disc">入驻' + _discNum + ' 折</span>' : '');
         var _calcLine = (discM3 < 1 && up.price) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">' + up.price + ' 积分 × ' + discM3 + ' = ' + costM3 + ' 积分</div>' : '';
-        var _todayRemain = (window.FreeQuotaStore) ? FreeQuotaStore.remaining() : 0;
-        var _freeHint = '';
-        if (_todayRemain > 0) {
-          _freeHint = '今日免费解锁剩 ' + _todayRemain + ' 条';
-          if (discM3 < 1) _freeHint += '（入驻后解锁享' + _discNum + ' 折）';
-        } else if (fqM3.allow && fqM3.remain > 0) {
-          _freeHint = '本月免费额度剩 ' + fqM3.remain + ' 条，可先免费解锁';
-          if (discM3 < 1) _freeHint += '（入驻后解锁享' + _discNum + ' 折）';
+        var _freeHint = '账户余额 ' + balM3 + ' 积分' + (creditEnough ? '' : '，积分不足');
+        /* [V4.0 首单限时价] 有新营销态时走“限时凭证”，否则保持原价格块（零回归） */
+        promoOn = promoEligible(up, costM3);
+        if (promoOn) {
+          promoRestore = promoRestoreOf(up, costM3);
+          var _promoHint = '账户余额 ' + balM3 + ' 积分';
+          if (!creditEnough) _promoHint += ' · 还差 ' + Math.max(0, costM3 - balM3) + ' 积分';
+          priceHtml = promoPriceHtml(up, costM3, _promoHint);
         } else {
-          _freeHint = '账户余额 ' + balM3 + ' 积分' + (creditEnough ? '' : '，积分不足');
+          /* [FIX E3-8] 破冰/限时价旁标注正式期恢复原价 */
+          var _breakNote = (window.ModeStore && ModeStore.isBreakIn() && _origShow) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ' + _origShow + ' 积分</div>' : '';
+          priceHtml = '<div class="unlock-price credit"><span class="up-amt">' + costM3 + '</span><span class="up-unit">积分</span>' +
+            (_origShow ? '<span class="up-orig">' + _origShow + '</span>' : '') +
+            _discBadge +
+            '<div class="up-sub">' + _freeHint + '</div>' + _calcLine + _breakNote + '</div>';
         }
-        /* [FIX E3-8] 破冰/限时价旁标注正式期恢复原价 */
-        var _breakNote = (window.ModeStore && ModeStore.isBreakIn() && _origShow) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ' + _origShow + ' 积分</div>' : '';
-        priceHtml = '<div class="unlock-price credit"><span class="up-amt">' + costM3 + '</span><span class="up-unit">积分</span>' +
-          (_origShow ? '<span class="up-orig">' + _origShow + '</span>' : '') +
-          _discBadge +
-          '<div class="up-sub">' + _freeHint + '</div>' + _calcLine + _breakNote + '</div>';
       }
       /* 积分套餐引导（积分不足时展示） */
       var pkgs = (MOCK.business.credits && MOCK.business.credits.packages) || [];
       var pkgHtml = '';
-      if (!isDeposit && !isFree && !creditEnough && pkgs.length) {
+      if (!isFree && !creditEnough && pkgs.length) {
         pkgHtml = '<div class="unlock-pkg"><div class="up-label">积分不足？选购套餐更优惠</div><div class="up-grid">' +
           pkgs.map(function (p, i) {
             var gain = p.price >= 580 ? '多送' + Math.round((p.credits - p.price) / p.price * 100) + '%' : '';
@@ -3164,22 +3352,49 @@ window.DETAIL = (function () {
             '</div>';
           }).join('') + '</div></div>';
       }
-      /* 支付方式选择 */
+      /* 支付方式选择：统一扣款顺序 —— 支持积分则积分恒为第一；其次为「支付方式」页设定的优先项；其余依次排下
+         【V2.2 余额/积分不足置灰】不足的方式灰度显示、不可选中，默认落到第一个可用方式 */
       var payMethodHtml = '';
+      var payDefault = 'free';
+      var _rmbM3 = 0;
+      var _labelOf = function (id) {
+        if (id === 'credit') return '确认解锁 · ' + costM3 + '积分';
+        if (id === 'balance') return '余额支付 ' + UI.money(_rmbM3);
+        if (id === 'wechat') return '微信支付 ¥' + _rmbM3;
+        if (id === 'alipay') return '支付宝 ¥' + _rmbM3;
+        return '确认解锁';
+      };
       if (!isFree) {
-        var methods = isDeposit
-          ? [{ id:'wechat', name:'微信支付', icon:'i-chat', color:'#07C160' }, { id:'alipay', name:'支付宝', icon:'i-box', color:'#1677FF' }]
-          : [{ id:'credit', name:'积分支付', icon:'i-star', color:'#D2B169', desc:'余额 ' + balM3 + ' 积分' }, { id:'wechat', name:'微信支付', icon:'i-chat', color:'#07C160', desc:'单次 ¥' + Math.round(costM3 * creditToCnyRate()) /* [FIX BM-015] 1.28 收敛到 creditToCnyRate() */ }, { id:'alipay', name:'支付宝', icon:'i-box', color:'#1677FF', desc:'单次 ¥' + Math.round(costM3 * creditToCnyRate()) /* [FIX BM-015] 1.28 收敛到 creditToCnyRate() */ }];
-        payMethodHtml = '<div class="unlock-paymethods"><div class="pm-label">选择支付方式</div>' +
-          methods.map(function (pm, i) {
-            return '<div class="pm-item' + (i === 0 ? ' selected' : '') + '" data-pay="' + pm.id + '">' +
+        _rmbM3 = Math.round(costM3 * creditToCnyRate()); /* [FIX BM-015] 1.28 收敛到 creditToCnyRate() */
+        var _balCash = (window.BalanceStore ? BalanceStore.available() : 0);
+        var _creditGap = Math.max(0, costM3 - balM3);
+        var _balanceGap = Math.max(0, _rmbM3 - _balCash);
+        var baseMethods = [
+          { id:'credit', name:'积分支付', icon:'i-star', color:'#D2B169', ok: creditEnough,
+            desc: creditEnough ? ('余额 ' + balM3 + ' 积分') : ('差 ' + _creditGap + ' 积分'), gap: '',
+            tip: '积分不足，还需 ' + _creditGap + ' 积分，可选购下方套餐或改用其他方式' },
+          { id:'balance', name:'余额支付', icon:'i-wallet', color:'#B08A3C', ok: _balCash >= _rmbM3,
+            desc: _balCash >= _rmbM3 ? ('可用 ' + UI.money(_balCash)) : ('差 ' + UI.money(_balanceGap)), gap: '',
+            tip: '可用余额不足，还需 ' + UI.money(_balanceGap) + '，请先充值或改用其他方式' },
+          { id:'wechat', name:'微信支付', icon:'i-chat', color:'#07C160', ok: true, desc:'单次 ¥' + _rmbM3 },
+          { id:'alipay', name:'支付宝', icon:'i-box', color:'#1677FF', ok: true, desc:'单次 ¥' + _rmbM3 }
+        ];
+        var methods = (window.PayOrder ? PayOrder.sort(baseMethods) : baseMethods);
+        var _usableM = methods.filter(function (m) { return m.ok; });
+        payDefault = (_usableM[0] || methods[0]).id;
+        payMethodHtml = '<div class="unlock-paymethods"><div class="pm-label">选择支付方式</div><div class="pm-grid">' +
+          methods.map(function (pm) {
+            var dis = pm.ok ? '' : ' is-disabled';
+            return '<div class="pm-item' + dis + (pm.id === payDefault ? ' selected' : '') + '" data-pay="' + pm.id + '"' +
+                (pm.ok ? '' : ' aria-disabled="true" data-tip="' + pm.tip + '"') + '>' +
               '<div class="pm-icon" style="background:' + pm.color + '15;color:' + pm.color + ';"><svg class="ic"><use href="#' + pm.icon + '"/></svg></div>' +
-              '<div class="pm-body"><div class="pm-name">' + pm.name + '</div>' + (pm.desc ? '<div class="pm-desc">' + pm.desc + '</div>' : '') + '</div>' +
+              '<div class="pm-body"><div class="pm-name">' + pm.name + (pm.ok ? '' : '<span class="pm-warn">不足</span>') + '</div>' +
+                '<div class="pm-desc">' + pm.desc + (pm.gap ? ' · ' + pm.gap : '') + '</div></div>' +
               '<div class="pm-radio"></div>' +
             '</div>';
-          }).join('') + '</div>';
+          }).join('') + '</div></div>';
       }
-      var payTitle = isDeposit ? '支付保证金后可获取以下完整信息，直接联系出售方' : '解锁后可获取以下核心信息，直接对接';
+      var payTitle = '解锁后可获取以下核心信息，直接对接';
       /* V3.2: chips 分组（core/trust），trust 为空时不渲染该行 */
       var chipsCoreHtml = chips.core ? '<div class="chips-row"><span class="chips-label">核心权益</span><div class="chips-list">' + chips.core + '</div></div>' : '';
       var chipsTrustHtml = chips.trust ? '<div class="chips-row"><span class="chips-label">安全保障</span><div class="chips-list">' + chips.trust + '</div></div>' : '';
@@ -3202,14 +3417,21 @@ window.DETAIL = (function () {
           /* ===== 底部固定支付区 ===== */
           '<div class="us-footer">' +
             '<label class="pay-agree" id="unlockAgree" style="margin:0 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a></span></label>' +
-            '<button class="btn btn-primary btn-block btn-lg" id="pay-go">' + (isFree ? '免费解锁' : (isDeposit ? '确认支付 ¥' + Number(up.price).toLocaleString() : '确认解锁')) + '</button>' +
+            '<button class="btn btn-primary btn-block btn-lg" id="pay-go">' + (isFree ? '免费解锁' : '确认解锁') + '</button>' +
             '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>信息已核验 · 未对接可退 · 即时解锁</div>' +
           '</div>' +
         '</div>';
-      /* 支付方式切换 */
-      var currentPay = isFree ? 'free' : (isDeposit ? 'wechat' : 'credit');
+      /* 支付方式切换（不足项为禁用态：点击只提示差额，不改变选中态） */
+      var currentPay = isFree ? 'free' : payDefault;
+      var _payBtnEl = document.getElementById('pay-go') || sheet.body().querySelector('#pay-go');
+      if (_payBtnEl && !isFree) _payBtnEl.textContent = _labelOf(currentPay);
       sheet.body().querySelectorAll('.pm-item').forEach(function (item) {
+        var isDis = item.classList.contains('is-disabled');
         item.addEventListener('click', function () {
+          if (isDis) {
+            UI.toast(item.getAttribute('data-tip') || '该支付方式余额不足，请选择其他方式', 'warn');
+            return;
+          }
           sheet.body().querySelectorAll('.pm-item').forEach(function (i) { i.classList.remove('selected'); });
           item.classList.add('selected');
           currentPay = item.dataset.pay;
@@ -3217,9 +3439,7 @@ window.DETAIL = (function () {
              导致切换支付方式时按钮文案不更新且抛错；改为全局查找兜底 */
           var btn = document.getElementById('pay-go') || sheet.body().querySelector('#pay-go');
           if (!btn) return;
-          if (currentPay === 'credit') btn.textContent = '确认解锁 · ' + costM3 + '积分';
-          else if (currentPay === 'wechat') btn.textContent = isDeposit ? '微信支付 ¥' + Number(up.price).toLocaleString() : '微信支付 ¥' + Math.round(costM3 * creditToCnyRate()) /* [FIX BM-015] 1.28 收敛到 creditToCnyRate() */;
-          else if (currentPay === 'alipay') btn.textContent = isDeposit ? '支付宝 ¥' + Number(up.price).toLocaleString() : '支付宝 ¥' + Math.round(costM3 * creditToCnyRate()) /* [FIX BM-015] 1.28 收敛到 creditToCnyRate() */;
+          btn.textContent = _labelOf(currentPay);
         });
       });
       /* 积分套餐选择 */
@@ -3227,6 +3447,18 @@ window.DETAIL = (function () {
         card.addEventListener('click', function () {
           sheet.body().querySelectorAll('.up-card').forEach(function (c) { c.classList.remove('selected'); });
           card.classList.add('selected');
+        });
+      });
+      /* V2.1 价值清单卡交互：点击行展开该项“包含什么”，再次点击收起；支持键盘回车/空格 */
+      sheet.body().querySelectorAll('.ulp-row').forEach(function (row) {
+        var toggle = function () {
+          var open = row.classList.toggle('is-open');
+          row.setAttribute('aria-expanded', open ? 'true' : 'false');
+          if (open && UI.haptic) UI.haptic('light');
+        };
+        row.addEventListener('click', toggle);
+        row.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
         });
       });
       /* [需求确认] 解锁内容清单已直接展开显示，移除原折叠/展开点击逻辑 */
@@ -3254,8 +3486,6 @@ window.DETAIL = (function () {
           sheet.close();
           if (method === 'credit' || method === 'free') {
             payGo(rec, up);
-          } else if (isDeposit) {
-            payGoDeposit(rec, up, method);
           } else {
             simulatePayUnlock(rec, up, method);
           }
@@ -3273,6 +3503,13 @@ window.DETAIL = (function () {
         doPay();
       });
       sheet.show();
+      /* [V4.0 首单限时价] 仅当价格块渲染为限时凭证时挂载；关闭 sheet 或节点移除后自动清理 */
+      if (promoOn) {
+        var promoRoot = sheet.body().querySelector('[data-promo-root]');
+        var stopPromo = promoRoot ? mountPromoCountdown(promoRoot, { remain: promoRemain, restore: promoRestore }) : null;
+        var _origSheetClose = sheet.close;
+        sheet.close = function () { if (stopPromo) stopPromo(); _origSheetClose(); };
+      }
       /* [FIX] 将协议行 + 安全提示移入底部 foot 区，与按钮在一起 */
       setTimeout(function(){
         var footInner=document.querySelector('.sheet-foot-inner');
@@ -3520,162 +3757,12 @@ window.DETAIL = (function () {
         if(uf) uf.style.display='none';
       },50);
     }
-    /* ---- 资质招商：免费加盟意向登记（留资转化，提交即原地开放联系方式，不收取信息费） ---- */
-    function openConsult(rec, c) {
-      var sheet = UI.sheet();
-      /* —— 服务商：免费咨询需求登记（提交即原地开放联系方式，不收信息费） —— */
-      if (rec.bizKey === 'agency') {
-        var agServeOpts = ['资质升级', '工商注册', '安许代办', '资质分立', '其他'];
-        var agUrgeOpts = ['常规办理', '加急通道', '仅先咨询'];
-        function agChips(id, opts) {
-          return '<div id="' + id + '" style="display:flex;flex-wrap:wrap;gap:6px;">' + opts.map(function (o) {
-            return '<span class="cs-tag" data-val="' + o + '" style="padding:5px 11px;border:1px solid var(--line);border-radius:var(--r-full);font-size:11px;color:var(--text-2);cursor:pointer;transition:all .15s;">' + o + '</span>';
-          }).join('') + '</div>';
-        }
-        sheet.setText('免费咨询 · 需求登记');
-        sheet.body().innerHTML =
-          '<div style="padding:4px 0 2px;">' +
-            '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.6;">提交咨询需求后即可查看服务顾问电话与微信，顾问将在 1 个工作日内联系您，<b style="color:var(--success);">全程不收取信息费</b></div>' +
-            '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">办理事项</label>' + agChips('ag-serve', agServeOpts) + '</div>' +
-            '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">紧急程度</label>' + agChips('ag-urge', agUrgeOpts) + '</div>' +
-            '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">您的姓名 <span style="color:var(--accent);">*</span></label><input type="text" id="ag-name" placeholder="请输入您的姓名" value="陈建国" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;"></div>' +
-            '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">联系电话 <span style="color:var(--accent);">*</span></label><input type="tel" id="ag-phone" placeholder="请输入您的手机号" value="13800008866" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;"></div>' +
-            '<div style="padding:8px 10px;background:var(--success-soft);border-radius:8px;margin-bottom:12px;"><div style="font-size:10.5px;color:var(--text-2);line-height:1.5;"><b style="color:var(--success);">免费咨询保障：</b>报价、材料与案例已全部公开，留资仅用于顾问对接；服务不过按约退款，平台不代收代办费，款项均对公签约。</div></div>' +
-          '</div>' +
-          '<button class="btn btn-primary btn-block btn-lg" id="ag-submit">免费提交咨询需求</button>'; /* [FIX BM-013] 清除「查看联系方式」表述；[FIX AGENCY-GUEST-LOCK] 游客提交后不直接解锁，需登录 */
-        function agBind(gid) {
-          sheet.body().querySelectorAll('#' + gid + ' .cs-tag').forEach(function (tag) {
-            tag.addEventListener('click', function () {
-              sheet.body().querySelectorAll('#' + gid + ' .cs-tag').forEach(function (t) { t.style.background = ''; t.style.borderColor = 'var(--line)'; t.style.color = 'var(--text-2)'; t.style.fontWeight = ''; });
-              tag.style.background = 'var(--primary-soft)'; tag.style.borderColor = 'var(--primary)'; tag.style.color = 'var(--primary-dim)'; tag.style.fontWeight = '600';
-            });
-          });
-        }
-        agBind('ag-serve'); agBind('ag-urge');
-        /* 读取选中 chips（选中项以 primary-soft 背景标记） */
-        function agSel(gid) {
-          var out = [];
-          var nodes = sheet.body().querySelectorAll('#' + gid + ' .cs-tag');
-          for (var i = 0; i < nodes.length; i++) if (nodes[i].style.background) out.push(nodes[i].getAttribute('data-val'));
-          return out.join(' / ');
-        }
-        sheet.body().querySelector('#ag-submit').addEventListener('click', function () {
-          var name = sheet.body().querySelector('#ag-name').value.trim();
-          var phone = sheet.body().querySelector('#ag-phone').value.trim();
-          if (!name) { UI.toast('请输入您的姓名', 'warn'); return; }
-          if (!phone || !/^1\d{10}$/.test(phone)) { UI.toast('请输入正确的手机号', 'warn'); return; }
-          /* v4.0 留资频控：同一手机号 10 分钟内限 1 次，防垃圾线索 */
-          try {
-            var _lcKey='engchain-lead-clock',_lcNow=Date.now(),_lcMap=JSON.parse(localStorage.getItem(_lcKey)||'{}');
-            if(_lcNow-(Number(_lcMap[phone])||0)<600000){UI.toast('提交过于频繁，请 10 分钟后再试','warn');return;}
-          }catch(e){}
-          /* 生成询盘线索：服务商工作台可见（v3.2） */
-          try {
-            if (window.LeadStore) {
-              var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
-              LeadStore.create({
-                svcId: String(rec.id || ''),
-                svcName: String(rec.title || rec.name || '服务商'),
-                sellerId: rec.sellerId || rec.publisher || (rec.companyId ? 'u2' : 'u2'),
-                buyerId: me ? me.id : '',
-                name: name, phone: phone,
-                serve: agSel('ag-serve'), urge: agSel('ag-urge')
-              });
-            }
-          } catch (e) {}
-          try { var _lcMap2=JSON.parse(localStorage.getItem('engchain-lead-clock')||'{}'); _lcMap2[phone]=Date.now(); localStorage.setItem('engchain-lead-clock',JSON.stringify(_lcMap2)); }catch(e){}
-          sheet.close();
-          /* [FIX AGENCY-GUEST-LOCK] agency留资后游客不再直接解锁：改为登录引导提示，保持阻止解锁。
-             已登录用户留资后直接解锁；游客留资后仅保存线索，引导登录后再解锁联系方式。 */
-          var _isGuestAgency = false;
-          try { if (window.DataBus && DataBus.current) { var _cur = DataBus.current(); _isGuestAgency = !_cur || _cur.status === 'guest'; } } catch (e) {}
-          if (_isGuestAgency) {
-            UI.toast('咨询需求已提交，登录后可查看顾问联系方式并保存咨询记录', 'warn');
-            setTimeout(function () {
-              try {
-                if (window.location && window.location.href) {
-                  var _loginUrl = '../auth/login.html?redirect=' + encodeURIComponent(window.location.href);
-                  if (confirm('登录后可查看服务顾问联系方式并保存咨询记录，是否立即登录？')) {
-                    location.href = _loginUrl;
-                  }
-                }
-              } catch (e) {}
-            }, 800);
-            return; /* 阻止解锁，保持内容锁定 */
-          }
-          unlock('咨询需求已提交，联系方式已开放');
-        });
-        sheet.show();
-        return;
-      }
-      sheet.setText('免费咨询 · 加盟意向登记');
-      var areaOpts = ['本市', '本省', '西南地区', '全国其他'];
-      var typeOpts = ['房建总包', '市政公用', '机电/电力', '工程设计', '监理造价', '专业承包', '其他'];
-      var budgetOpts = ['5万以内', '5-20万', '20-50万', '50万以上'];
-      function chipGroup(id, opts) {
-        return '<div id="' + id + '" style="display:flex;flex-wrap:wrap;gap:6px;">' + opts.map(function (o) {
-          return '<span class="cs-tag" data-val="' + o + '" style="padding:5px 11px;border:1px solid var(--line);border-radius:var(--r-full);font-size:11px;color:var(--text-2);cursor:pointer;transition:all .15s;">' + o + '</span>';
-        }).join('') + '</div>';
-      }
-      function field(label, req, inner) {
-        return '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">' + label + (req ? ' <span style="color:var(--accent);">*</span>' : '') + '</label>' + inner + '</div>';
-      }
-      sheet.body().innerHTML =
-        '<div style="padding:4px 0 2px;">' +
-          '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.6;">提交加盟意向后，需付费查看招商顾问电话与微信；顾问将在 1 个工作日内与您联系，<b style="color:var(--primary-dim);">付费解锁后 7 天内可查看</b></div>' +
-          field('意向区域', false, chipGroup('cs-area', areaOpts)) +
-          field('拟经营 / 投标类型', false, chipGroup('cs-type', typeOpts)) +
-          field('预计投入', false, chipGroup('cs-budget', budgetOpts)) +
-          field('您的姓名', true, '<input type="text" id="cs-name" placeholder="请输入您的姓名" value="陈建国" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;">') +
-          field('联系电话', true, '<input type="tel" id="cs-phone" placeholder="请输入您的手机号" value="13800008866" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;">') +
-          '<div style="padding:8px 10px;background:var(--success-soft);border-radius:8px;margin-bottom:12px;"><div style="font-size:10.5px;color:var(--text-2);line-height:1.5;"><b style="color:var(--success);">免费咨询保障：</b>资质与费用信息已全部公开，留资仅用于招商顾问对接，平台不代收加盟费，款项均对公签约。</div></div>' +
-        '</div>' +
-        '<button class="btn btn-primary btn-block btn-lg" id="cs-submit">提交咨询意向</button>';
-      function bindGroup(gid, single) {
-        sheet.body().querySelectorAll('#' + gid + ' .cs-tag').forEach(function (tag) {
-          tag.addEventListener('click', function () {
-            if (single) sheet.body().querySelectorAll('#' + gid + ' .cs-tag').forEach(function (t) { t.style.background = ''; t.style.borderColor = 'var(--line)'; t.style.color = 'var(--text-2)'; t.style.fontWeight = ''; });
-            var on = tag.style.background === 'var(--primary-soft)';
-            if (on) { tag.style.background = ''; tag.style.borderColor = 'var(--line)'; tag.style.color = 'var(--text-2)'; tag.style.fontWeight = ''; }
-            else { tag.style.background = 'var(--primary-soft)'; tag.style.borderColor = 'var(--primary)'; tag.style.color = 'var(--primary-dim)'; tag.style.fontWeight = '600'; }
-          });
-        });
-      }
-      bindGroup('cs-area', true); bindGroup('cs-type', false); bindGroup('cs-budget', true);
-      sheet.body().querySelector('#cs-submit').addEventListener('click', function () {
-        var name = sheet.body().querySelector('#cs-name').value.trim();
-        var phone = sheet.body().querySelector('#cs-phone').value.trim();
-        if (!name) { UI.toast('请输入您的姓名', 'warn'); return; }
-        if (!phone || !/^1\d{10}$/.test(phone)) { UI.toast('请输入正确的手机号', 'warn'); return; }
-        sheet.close();
-        UI.toast('咨询意向已提交，请付费解锁沟通权限', 'ok'); /* [FIX BM-013] 清除「查看联系方式」表述 */
-        setTimeout(function () {
-          /* [FIX] franchise 付费分支身份门控：留资后、openPay 前补 gateAct，与普通类一致（游客→登录，未实名→实名） */
-          var _g2 = identityGate();
-          if (!gateAct(_g2)) return;
-          openPay();
-        }, 300);
-      });
-      sheet.show();
-      /* [FIX] 将协议行 + 安全提示移入底部 foot 区，与按钮在一起 */
-      setTimeout(function(){
-        var footInner=document.querySelector('.sheet-foot-inner');
-        var agree=document.getElementById('unlockAgree');
-        var secure=document.querySelector('.us-secure');
-        if(footInner){
-          if(agree) footInner.insertBefore(agree, footInner.firstChild);
-          if(secure) footInner.appendChild(secure);
-        }
-        var uf=document.querySelector('.us-footer');
-        if(uf) uf.style.display='none';
-      },50);
-    }
     /* [FEAT 购买记录] 解锁成功 → 写一条 type='unlock' 购买订单，使「我的订单」可查。
-       口径：只记支付面板内确认完成的解锁（免费额度/会员/积分/微信/支付宝/保证金）；
+       口径：只记支付面板内确认完成的解锁（会员/积分/余额/微信/支付宝）；
        本省免解锁、personnel 免费类、游客破冰示例不产生记录（非购买行为）。 */
     var UNLOCK_PAY_LABEL = {
       wechat: '微信支付', alipay: '支付宝', credit: '积分解锁', balance: '余额支付',
-      deposit: '保证金冻结', member: '会员免费', quota_daily: '每日免费额度', quota_monthly: '月度免费额度'
+      member: '会员免费'
     };
     function recordUnlockOrder(rec, pay) {
       try {
@@ -3683,17 +3770,23 @@ window.DETAIL = (function () {
         var me = (DataBus.current && DataBus.current()) || {};
         if (!me.id) return null;
         var m = pay || {};
+        var isCreditPay = (m.method === 'credit');
         var p = String(location.pathname || ''), i = p.indexOf('/pages/');
         return DataBus.addOrder({
           type: 'unlock',
           title: '解锁 · ' + String(rec.title || rec.name || '供需信息'),
           srcTitle: String(rec.title || rec.name || '供需信息'),
-          amount: Number(m.amount) || 0,
+          /* 金额与积分必须分开：积分单不产生人民币金额，只记消耗积分；
+             现金单（微信 / 支付宝 / 余额）才写 amount。避免积分单被当成 ¥ 退款。 */
+          amount: isCreditPay ? 0 : (Number(m.amount) || 0),
           credits: Number(m.credits) || 0,
           owner: me.id,
+          payer: me.id,
           counterparty: String(rec.company || rec.publisherName || '平台'),
           counterpartyId: String(rec.sellerId || rec.publisher || ''),
           supplyId: String(rec.id || ''),
+          /* [FEAT 退款回收权益] 记录业务线，退款结算时据此精确回收解锁权益（bizKey + supplyId 拼解锁 key） */
+          bizKey: String(rec.bizKey || ''),
           srcPath: i >= 0 ? p.slice(i + 1) : '',
           location: String(rec.location || rec.city || ''),
           payMethod: String(m.method || ''),
@@ -3701,24 +3794,16 @@ window.DETAIL = (function () {
         });
       } catch (e) { return null; }
     }
-    /* M3：积分/免费额度/保证金 三种解锁执行（免费额度优先 → 扣积分 → 不足去充值） */
+    /* M3：积分解锁执行（会员免费 → 扣积分 → 不足去充值）；[FEAT 取消冻结机制] 建企买卖同走此通路 */
     function payGo(rec, up) {
       if (up.mode === 'free') { unlock('已开放沟通权限'); return; } /* [FIX BM-013] 文案统一沟通权限 */
-      /* [FIX BM-010] trade 保证金不再在此空壳 toast+mark，统一走 payGoDeposit 真实冻结/解冻 */
-      /* [FEAT 9.2-1] 年度会员：积分类详情免费解锁，不消耗月度免费额度与积分；保证金类仍走保证金流程 */
+      /* [FEAT 9.2-1] 年度会员：积分类详情免费解锁，不消耗积分 */
       if (window.MemberStore && MemberStore.isActive() && up.mode === 'credit') {
         recordUnlockOrder(rec, { method: 'member', amount: 0 });
         UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok'); unlock(); return;
       }
-      /* [FEAT 9.2-4] 每日免费浏览摘要额度（游客3/注册5/实名10，跨天重置），优先于月度免费额度 */
-      if (window.FreeQuotaStore && up.mode === 'credit' && FreeQuotaStore.use(1)) {
-        recordUnlockOrder(rec, { method: 'quota_daily', amount: 0 });
-        UI.toast('已使用今日免费浏览额度 1 条 · 今日剩 ' + FreeQuotaStore.remaining() + ' 条', 'ok'); unlock(); return;
-      }
-      var fqG = freeQuotaInfo();
-      if (fqG.allow && fqG.remain > 0) { CreditStore.freeSpend(1); recordUnlockOrder(rec, { method: 'quota_monthly', amount: 0 }); UI.toast('已使用免费解锁额度 1 条 · 本月剩 ' + (fqG.remain - 1), 'ok'); unlock(); return; }
       var costG = Math.round(up.price * creditDiscountRate());
-      if (window.CreditStore && CreditStore.read().balance >= costG) { CreditStore.consume(costG, '解锁' + ((rec.title || rec.name || '') + '').slice(0, 12)); recordUnlockOrder(rec, { method: 'credit', credits: costG, amount: Math.round(costG * creditToCnyRate() * 100) / 100 }); UI.toast('已扣 ' + costG + ' 积分解锁', 'ok'); unlock(); return; }
+      if (window.CreditStore && CreditStore.read().balance >= costG) { CreditStore.consume(costG, '解锁' + ((rec.title || rec.name || '') + '').slice(0, 12)); recordUnlockOrder(rec, { method: 'credit', credits: costG }); UI.toast('已扣 ' + costG + ' 积分解锁', 'ok'); unlock(); return; }
       /* P2-6：积分不足时先展示积分包选项，再引导充值 */
       var pkgs = (MOCK.business.credits && MOCK.business.credits.packages) || [];
       var pkgHtml = pkgs.map(function(p) {
@@ -3731,37 +3816,35 @@ window.DETAIL = (function () {
         onOk: function () { location.href = '../../pages/wallet/credits.html'; }
       });
     }
-    /* [FIX BM-010] trade 保证金：校验可用余额 → 真实冻结 BalanceStore.frozen → 30 天 TTL 台账到期解冻退还（写 trade_deposit_frozen / trade_deposit_released 流水） */
-    function payGoDeposit(rec, up, method) {
-      var deposit = Math.round(((MOCK.business.credits || {}).tradeDeposit || 5000) * 100) / 100;
-      if (!window.BalanceStore) { UI.toast('余额账本不可用', 'err'); return; }
-      if (BalanceStore.available() < deposit) {
-        UI.dialog({
-          title: '保证金余额不足',
-          text: '支付保证金需 <b>¥' + deposit.toLocaleString() + '</b>，当前可用余额 <b>¥' + BalanceStore.available().toLocaleString() + '</b>。充值后可继续支付。',
-          ok: '去充值', cancel: '再看看',
-          onOk: function () { location.href = '../../pages/wallet/credits.html'; }
-        });
-        return;
-      }
-      var s = BalanceStore.read();
-      s.frozen = Math.round((s.frozen + deposit) * 100) / 100;
-      s.logs.unshift({ type: 'trade_deposit_frozen', amount: -deposit, method: method || 'wechat', reason: '建企买卖保证金冻结 · ' + ((rec.title || rec.name || '') + '').slice(0, 16), ts: Date.now(), ref: rec.id });
-      BalanceStore.write(s);
-      /* 解锁台账：30 天 TTL 到期自动解冻退还（见模块级 sweepTradeDeposits） */
-      var arr = _tradeDepositRead();
-      arr.push({ ref: rec.id, amount: deposit, status: 'frozen', ts: Date.now(), releaseAt: Date.now() + 30 * 864e5 });
-      _tradeDepositWrite(arr);
-      UnlockStore.mark(rec);
-      recordUnlockOrder(rec, { method: 'deposit', amount: deposit });
-      unlock('保证金 ¥' + deposit.toLocaleString() + ' 已冻结 · 信息已解锁（30 天未成交可全额退还）');
-    }
+    /* [FEAT 取消冻结机制] 原 payGoDeposit（冻结 + 30 天台账解冻）已整体下线：
+       建企买卖走与普通供需一致的 payGo / simulatePayUnlock 通路。 */
     /* [FIX BM-011 / E1-09] 单次解锁：微信/支付宝只走人民币流水(unlock_sim_pay/unlock_cny_pay)→平台收入台账，不再双扣积分；积分支付走上面 credit 分支只扣积分 */
     function simulatePayUnlock(rec, up, method) {
       var rate = creditToCnyRate();
       var costCredit = Math.round(up.price * (up.mode === 'credit' ? creditDiscountRate() : 1));
       var rmb = Math.round(costCredit * rate);
-      var payName = method === 'alipay' ? '支付宝' : (method === 'credit' ? '积分支付' : '微信支付');
+      var payName = method === 'alipay' ? '支付宝' : (method === 'balance' ? '余额支付' : (method === 'credit' ? '积分支付' : '微信支付'));
+      /* [FEAT 余额支付进解锁] 余额支付：走平台内账户结算（BalanceStore.consume 单笔记一笔支出流水），
+         不写微信/支付宝的两笔模拟流水、不计平台收入，保证钱包余额与流水净额一致；
+         余额不足时前置拦截并引导充值（不扣款、不解锁、不写入任何记录）。 */
+      if (method === 'balance') {
+        if (!window.BalanceStore) { UI.toast('余额账户暂不可用', 'err'); return; }
+        var _payBalOk = BalanceStore.consume(rmb, 'unlock', { method: 'balance', remark: '余额支付 · 信息解锁 · ' + ((rec.title || rec.name || '') + '').slice(0, 16) });
+        if (!_payBalOk) {
+          UI.dialog({
+            title: '余额不足',
+            text: '本次解锁需 <b>¥' + rmb.toFixed(2) + '</b>，当前可用余额 <b>¥' + BalanceStore.available().toFixed(2) + '</b>（可用余额 = 账户余额 − 冻结金额）。充值后可继续支付。',
+            ok: '去充值', cancel: '再看看',
+            onOk: function () { location.href = '../../pages/wallet/recharge.html'; }
+          });
+          return;
+        }
+        UnlockStore.mark(rec);
+        recordUnlockOrder(rec, { method: 'balance', amount: rmb });
+        UI.toast('余额支付成功，已扣 ¥' + rmb.toFixed(2), 'ok');
+        unlock();
+        return;
+      }
       /* [FIX E1-09] 支付方式二选一，严禁双扣费：微信/支付宝只扣人民币余额，绝不调 CreditStore.consume；积分支付只扣积分，绝不碰 BalanceStore */
       if (method === 'credit') {
         if (window.CreditStore) {
@@ -3769,7 +3852,7 @@ window.DETAIL = (function () {
           if (consumeResult === null) { UI.toast('积分不足，请先充值积分', 'warn'); return; }
         }
         UnlockStore.mark(rec);
-        recordUnlockOrder(rec, { method: 'credit', credits: costCredit, amount: Math.round(costCredit * creditToCnyRate() * 100) / 100 });
+        recordUnlockOrder(rec, { method: 'credit', credits: costCredit });
         UI.toast('已扣 ' + costCredit + ' 积分', 'ok');
         unlock();
         return;
@@ -3797,15 +3880,8 @@ window.DETAIL = (function () {
         location.href = '../agency/order.html?svcId=' + encodeURIComponent(rec.id) + '&amount=' + (agencyOrderAmount(rec) || 0);
         return;
       }
-      if (unlocked) { UI.toast(t.consultMode ? '已提交意向，可直接联系招商顾问' : '信息已解锁，可直接对接', 'ok'); return; }
-      if (t.consultMode) { openConsult(rec, c); return; }
-      /* G2：破冰期游客免费示例 —— 直接解锁当前条，计数 +1，不进入登录引导 */
-      if (gate.isGuest && guestSampleInfo().available) {
-        if (guestSampleSpend(rec && rec.id)) {
-          unlock('破冰期游客福利：已免费查看完整信息');
-          return;
-        }
-      }
+      if (unlocked) { UI.toast('信息已解锁，可直接对接', 'ok'); return; }
+      /* [FIX FRANCHISE-PAYWALL] 资质招商不再插入留资表单，与其他付费品类同走付费解锁弹窗 */
       if (!gateAct(gate)) return; /* 游客/未实名：引导登录或实名，不进入支付 */
       openPay();
     }
@@ -3889,7 +3965,6 @@ window.DETAIL = (function () {
       else if (window.__AGENCY_MARKET__ && rec.bizKey === 'agency') {
         location.href = '../agency/order.html?svcId=' + encodeURIComponent(rec.id) + '&amount=' + (agencyOrderAmount(rec) || 0);
       }
-      else if (t.consultMode) { if (!unlocked) openConsult(rec, c); else UI.toast('联系方式已开放，可直接拨打招商顾问电话', 'ok'); }
       else if (!unlocked) { tryUnlock(); }
     });
     if ($('actionbar')) $('actionbar').addEventListener('click', function (e) {
@@ -4106,7 +4181,7 @@ window.DETAIL = (function () {
     'workforce':'工种需求明细','wage':'工资与计价','compliance':'合规保障','foremanName':'班组长/对接人',
     'fleet':'运力速览','capacity':'运力说明','dispatch':'调度响应','vehicles':'车辆配置','pricing':'计价方式','settle':'结算与开票','guarantee':'服务保障',
     'companyInfo':'企业基本信息','qualPack':'资质与证照','coopTerms':'合作模式与核心条件','feeStructure':'费用结构','staffConfig':'注册人员配置','benefits':'扶持权益','cases':'已有案例','pdfFiles':'可提供宣传资料','joinProcess':'加盟流程',
-    'companyProfile':'企业概况','dealTerms':'交易条款','paymentTerms':'付款条款','deposit':'诚意保证金','finInfo':'财务税务信息','litigation':'司法涉诉','radar':'风险雷达·六维体检','ddHtml':'尽调摘要','hiddenDebtCommitment':'风险与承诺',
+    'companyProfile':'企业概况','dealTerms':'交易条款','paymentTerms':'付款条款','finInfo':'财务税务信息','litigation':'司法涉诉','radar':'风险雷达·六维体检','ddHtml':'尽调摘要','hiddenDebtCommitment':'风险与承诺',
     'intent':'求职意向','basicInfo':'基本信息','certPack':'持有证书','expectedSalary':'期望薪资','regStatus':'注册状态','socialSecurity':'社保情况','workHistory':'工作履历','projectExp':'项目经验','education':'教育背景',
     'jobDesc':'岗位说明','salaryStructure':'薪资结构','requirements':'任职要求','projectInfo':'项目信息','regContinuing':'注册与培训','applyHtml':'投递说明','hireProcess':'招聘流程',
     'serveType':'服务类型','quote':'报价明细','serveProcess':'办理流程','requiredMaterials':'所需材料清单','staffPolicy':'人员与政策','refundPolicy':'退款保障','overdueClause':'超期赔付','serviceCats':'服务类目'
@@ -4186,12 +4261,18 @@ window.DETAIL = (function () {
       var _subRows = '';
       if (_subCate) {
         var _bizKey = ENGCHAIN_BIZ[r.category] || r.bizKey || '';
-        /* 搜索页 business 视图仅覆盖 franchise/trade/personnel 三业务；其余品类走全局搜索按子类关键词命中 */
+        /* 搜索已下沉到各频道：子类链接直达对应频道页并带入关键词（原「搜索中心」页已下线） */
         var _searchHref;
-        if (['franchise', 'trade', 'personnel'].indexOf(_bizKey) >= 0) {
-          _searchHref = '../search/index.html?v=business&b=' + encodeURIComponent(_bizKey) + '&sub=' + encodeURIComponent(_subCate);
+        if (_bizKey === 'franchise') {
+          _searchHref = '../franchise/index.html?q=' + encodeURIComponent(_subCate);
+        } else if (_bizKey === 'trade') {
+          _searchHref = '../trade/index.html?q=' + encodeURIComponent(_subCate);
+        } else if (_bizKey === 'personnel' || _bizKey === 'talent') {
+          _searchHref = '../personnel/index.html?q=' + encodeURIComponent(_subCate);
+        } else if (_bizKey === 'agency') {
+          _searchHref = '../agency/index.html?q=' + encodeURIComponent(_subCate);
         } else {
-          _searchHref = '../search/index.html?v=global&q=' + encodeURIComponent(_subCate);
+          _searchHref = '../supply/list.html?q=' + encodeURIComponent(_subCate);
         }
         _subRows += '<div class="spt-row"><span class="spt-k">子类</span><span class="spt-v"><a class="sub-cate-link" href="' + _searchHref + '">' + escHtml(_subCate) + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" class="sub-cate-arrow"><path d="M7 17L17 7M8 7h9v9"/></svg></a></span></div>';
       } else {
@@ -4253,7 +4334,7 @@ window.DETAIL = (function () {
       '<div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--primary-dim);font-family:var(--font-num);font-weight:700;">2</span>线上沟通留痕，确认需求 / 报价与交付细节</div>' +
       '<div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--primary-dim);font-family:var(--font-num);font-weight:700;">3</span>签订标准合同，节点资金第三方监管</div>' +
       '<div style="display:flex;align-items:center;gap:6px;"><span style="color:var(--primary-dim);font-family:var(--font-num);font-weight:700;">4</span>验收结算，纠纷平台介入调解</div></div></div>');
-    h += Lock.inline(locked, '解锁联系方式，直接对接发布方', '完整电话 · 微信 · 成交确认', '¥0 · 免费解锁');
+    h += Lock.inline(locked, '解锁联系方式，直接对接发布方', '完整电话 · 微信 · 成交确认', unlockCreditText(r));
     return h;
   }
   byType.publish = {
@@ -4288,5 +4369,30 @@ window.DETAIL = (function () {
   window.addEventListener('storage', function (e) { if (e.key === 'engchain-favorites') _detailRefresh(); });
   window.addEventListener('engchain:favorite', _detailRefresh);
   window.addEventListener('engchain:store-change', function (e) { if (e && e.detail && e.detail.key === 'engchain-favorites') _detailRefresh(); });
+  /* [FEAT 退款回收权益] 退款结算在其他页面/标签回收了解锁记录后，本页若仍展示着已解锁内容，
+     立刻回退为锁定态（避免「钱已退、页面还开着联系方式」的错觉） */
+  window.addEventListener('engchain-unlock-changed', function () {
+    try {
+      var rec = DETAIL._currentRec;
+      if (!rec) return;
+      if (UnlockStore.isUnlocked(rec)) return;
+      var cta = document.getElementById('cta');
+      var la = document.getElementById('lock-area');
+      var showingUnlocked = (cta && /已解锁|已开通/.test(cta.textContent || '')) || (la && la.classList.contains('unlocked'));
+      if (showingUnlocked) location.reload();
+    } catch (e) { }
+  });
+  /* 设计验收预览专用：?openpay=1 自动点开解锁弹窗，方便截图比对，不参与业务判断 */
+  try {
+    if (/(^|[?&])openpay=1(&|$)/.test(location.search)) {
+      setTimeout(function () {
+        try {
+          var cta = document.getElementById('cta');
+          if (cta) cta.click();
+        } catch (e) { console.warn('preview openPay failed:', e); }
+      }, 450);
+    }
+  } catch (e) { }
   return { byType: byType, attach: attach, viewCert: viewCert, viewPdf: viewPdf, downloadPdf: downloadPdf, openRegionMap: openRegionMap, closeRegionMap: closeRegionMap, _currentRec: null, syncFavBtn: syncFavBtn, UnlockStore: UnlockStore }; /* [FIX BM-014/BM-016] 对外暴露 UnlockStore 供跨页/跨脚本访问 */
 })();
+

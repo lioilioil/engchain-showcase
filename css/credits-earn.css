@@ -1,0 +1,305 @@
+/* ══════════════════════════════════════════════════════════
+   赚积分页 · 乙方向「编辑排版 + 徽章墙」专属样式
+   pages/wallet/credits-earn.html
+   本页 token 只挂在 body[data-page="credits-earn"]，不污染 app.css
+   数字口径一律来自 js/credits-core.js，本文件不含业务数字
+   ══════════════════════════════════════════════════════════ */
+
+/* ── 1. 色板 token（页面作用域，含暗色） ── */
+body[data-page="credits-earn"] {
+  --pe-paper: #F4F2EE;
+  --pe-paper-2: #EDEAE2;
+  --pe-ink: #131313;
+  --pe-ink-2: #4A4A4A;
+  --pe-ink-3: #6C6C66;
+  --pe-rule: rgba(19,19,19,.16);
+  --pe-rule-soft: rgba(19,19,19,.07);
+  --pe-accent: #FF5A1F;
+  --pe-accent-ink: #C33A0C;
+  --pe-accent-soft: rgba(255,90,31,.12);
+}
+[data-theme="dark"] body[data-page="credits-earn"] {
+  --pe-paper: #0C0D0E;
+  --pe-paper-2: #131416;
+  --pe-ink: #F2EFE8;
+  --pe-ink-2: #A9A7A0;
+  --pe-ink-3: #8E8B84;
+  --pe-rule: rgba(242,239,232,.20);
+  --pe-rule-soft: rgba(242,239,232,.10);
+  --pe-accent: #FF6A33;
+  --pe-accent-ink: #FF8B5E;
+  --pe-accent-soft: rgba(255,106,51,.16);
+}
+
+.pe-pane {
+  background: transparent;
+  padding-top: 14px;
+}
+
+/* ── 3. 节骨架：1px 墨线分节，进场横向拉开 ── */
+.pe-sec {
+  position: relative;
+  padding: 30px 0;
+}
+.pe-sec:first-of-type { padding-top: 4px; }
+.pe-sec::before {
+  content: '';
+  position: absolute; left: 0; right: 0; top: 0; height: 1px;
+  background: var(--pe-rule);
+  transform: scaleX(0); transform-origin: left center;
+  transition: transform 280ms var(--e-out);
+}
+.pe-sec:first-of-type::before { display: none; }
+.pe-sec.in::before { transform: scaleX(1); }
+
+/* 标题行：章节号 + 中文标题 + 右侧数值 */
+.pe-head { display: flex; align-items: baseline; gap: 10px; }
+.pe-head-no {
+  flex: none; font-family: var(--font-num); font-size: 10px; font-weight: 700;
+  letter-spacing: .16em; color: var(--pe-accent);
+}
+.pe-head-t {
+  margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -.01em; color: var(--pe-ink);
+}
+.pe-head-val {
+  margin-left: auto; font-family: var(--font-num); font-size: 13px; font-weight: 700;
+  color: var(--pe-ink-2); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pe-head-val-lg {
+  display: inline-flex; align-items: baseline; gap: 6px;
+}
+.pe-val-num {
+  font-family: var(--font-num); font-size: 33px; font-weight: 800;
+  letter-spacing: -.02em; color: var(--pe-ink);
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.pe-val-tag {
+  font-size: 10px; font-weight: 700; letter-spacing: .12em; color: var(--pe-ink-3);
+}
+.pe-sub { margin: 7px 0 0; font-size: 11px; letter-spacing: .04em; color: var(--pe-ink-3); }
+.pe-center { text-align: center; }
+
+/* ═══════════════ ① hero ═══════════════ */
+.pe-hero-top { display: flex; align-items: center; gap: 10px; }
+.pe-eyebrow {
+  font-size: 10px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--pe-ink-3);
+}
+.pe-rank {
+  margin-left: auto; font-size: 10.5px; font-weight: 700; color: var(--pe-ink-2);
+  border: none; border-top: 1px solid var(--pe-rule); border-bottom: 1px solid var(--pe-rule);
+  border-radius: 0; padding: 3px 9px;
+  transform: rotate(-1.5deg); white-space: nowrap;
+}
+.pe-toplink { font-size: 11px; font-weight: 600; color: var(--pe-ink-2); text-decoration: none; }
+
+.pe-bal-row { display: flex; align-items: baseline; gap: 6px; margin-top: 20px; }
+.pe-bal {
+  font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, var(--font-num);
+  font-size: clamp(64px, 22vw, 86px); font-weight: 800; line-height: .84;
+  letter-spacing: -.05em; color: var(--pe-ink);
+  font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1;
+}
+.pe-bal.dash { letter-spacing: 0; font-size: 42px; font-weight: 600; color: var(--pe-ink-3); }
+.pe-bal.dash + .pe-bal-unit { display: none; }
+.pe-bal-hint { margin: 10px 0 0; font-size: 11px; letter-spacing: .04em; color: var(--pe-ink-3); }
+.pe-bal-unit { font-size: 13px; font-weight: 600; color: var(--pe-ink-2); }
+
+.pe-rule {
+  height: 1px; background: var(--pe-rule); margin: 18px 0;
+  transform: scaleX(0); transform-origin: left center;
+}
+.pe-sec.in .pe-rule { animation: peRule 280ms var(--e-out) 40ms both; }
+@keyframes peRule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.pe-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pe-meta-label { display: block; font-size: 10px; letter-spacing: .04em; color: var(--pe-ink-3); }
+.pe-meta-val {
+  display: block; margin-top: 3px; font-family: var(--font-num); font-size: 13px; font-weight: 700;
+  color: var(--pe-ink); font-variant-numeric: tabular-nums;
+}
+
+.pe-next {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--pe-rule-soft);
+}
+.pe-next-txt { font-size: 13px; color: var(--pe-ink-2); min-width: 0; }
+.pe-next-btn {
+  flex: none; background: none; border: none; padding: 8px 2px; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: var(--pe-accent-ink);
+  text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--pe-accent);
+}
+
+/* ═══════════════ ② 新人三件事 · 纸面清单 ═══════════════ */
+.pe-list { margin-top: 14px; }
+.pe-row {
+  display: grid; grid-template-columns: 28px 1fr auto auto; align-items: center;
+  gap: 10px; min-height: 56px; padding: 10px 0;
+  border-bottom: 1px solid var(--pe-rule-soft); cursor: pointer;
+}
+.pe-row:last-child { border-bottom: none; }
+.pe-row-no {
+  font-family: var(--font-num); font-size: 10px; font-weight: 700;
+  letter-spacing: .08em; color: var(--pe-ink-3);
+}
+.pe-row-name { font-size: 15px; font-weight: 700; color: var(--pe-ink); }
+.pe-row-amt {
+  font-family: var(--font-num); font-size: 13px; font-weight: 700; color: var(--pe-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pe-row-act { display: flex; justify-content: flex-end; }
+
+.pe-act {
+  min-height: 28px; padding: 0 14px; border-radius: var(--r-full);
+  font-size: 12px; font-weight: 700; border: 1px solid transparent;
+  white-space: nowrap; cursor: pointer;
+}
+.pe-act-claim { background: var(--pe-ink); color: var(--pe-paper); border-color: var(--pe-ink); }
+.pe-act-go, .pe-act-login {
+  border-color: var(--pe-rule); background: transparent; color: var(--pe-ink-2);
+}
+.pe-seal {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11px; font-weight: 700; color: var(--pe-accent-ink); letter-spacing: .12em;
+}
+.pe-seal::before { content: ''; width: 3px; height: 3px; border-radius: var(--r-full); background: var(--pe-accent-ink); }
+
+.pe-row.st-done { cursor: default; }
+.pe-row.st-done .pe-row-no,
+.pe-row.st-done .pe-row-name,
+.pe-row.st-done .pe-row-amt { opacity: .6; }
+
+.pe-row-amt.flash { animation: peFlash 240ms ease-out; }
+@keyframes peFlash {
+  0% { color: var(--pe-accent); }
+  100% { color: var(--pe-ink); }
+}
+
+/* ═══════════════ ③ 连续签到 ═══════════════ */
+.pe-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 16px 0 14px; }
+.pe-day {
+  position: relative; min-height: 56px; border: 1px solid var(--pe-rule);
+  background: var(--pe-paper); display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 3px;
+}
+.pe-day-n { font-size: 9.5px; letter-spacing: .06em; color: var(--pe-ink-3); }
+.pe-day-v {
+  font-family: var(--font-num); font-size: 12px; font-weight: 700; color: var(--pe-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pe-day.filled { background: var(--pe-ink); border-color: var(--pe-ink); }
+.pe-day.filled .pe-day-n, .pe-day.filled .pe-day-v { color: var(--pe-paper); }
+.pe-day.filled::after {
+  content: '✓'; position: absolute; top: 6px; right: 7px;
+  font-size: 10px; font-weight: 800; color: var(--pe-accent); transform: rotate(-8deg);
+}
+.pe-day.next { border-color: var(--pe-accent); background: var(--pe-accent-soft); }
+.pe-day.next .pe-day-v { color: var(--pe-accent-ink); }
+.pe-day-tag {
+  font-size: 8px; letter-spacing: .06em; color: var(--pe-ink-3);
+  transform: rotate(-1.5deg); white-space: nowrap;
+}
+
+.pe-checkin {
+  width: 100%; height: 44px; border-radius: var(--r-full); cursor: pointer;
+  border: 1px solid var(--pe-accent); background: var(--pe-accent);
+  color: var(--pe-paper); font-size: 14px; font-weight: 700;
+}
+.pe-checkin.off { background: transparent; border-color: var(--pe-rule); color: var(--pe-ink-2); cursor: default; }
+
+/* ═══════════════ ④ 邀请同行 · 票根 ═══════════════ */
+.pe-ticket { margin-top: 14px; border: 1px solid var(--pe-rule); background: var(--pe-paper-2); }
+.pe-ticket-top { padding: 16px 16px 12px; }
+.pe-ticket-t { margin: 0; font-size: 13px; line-height: 1.55; color: var(--pe-ink-2); }
+.pe-perf {
+  height: 1px; margin: 0 16px;
+  background-image: linear-gradient(90deg, var(--pe-rule) 50%, transparent 50%);
+  background-size: 8px 1px; background-repeat: repeat-x;
+}
+.pe-ticket-stub { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 16px; }
+.pe-code {
+  font-family: var(--font-mono); font-size: 15px; font-weight: 600; letter-spacing: .06em;
+  color: var(--pe-ink); font-variant-numeric: tabular-nums; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.pe-copy {
+  flex: none; background: none; border: none; cursor: pointer;
+  font-size: 13px; font-weight: 700; color: var(--pe-accent-ink);
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.pe-copy.flash { animation: peCopy 240ms ease-out; }
+@keyframes peCopy { 0% { background: var(--pe-accent-soft); } 100% { background: transparent; } }
+
+/* ═══════════════ ⑤ 徽章墙 · 商品位陈列 ═══════════════ */
+.pe-bd-strip {
+  display: flex; gap: 12px; margin: 16px 0 2px;
+}
+.pe-bd-mini-cell { flex: none; display: flex; align-items: center; justify-content: center; }
+.pe-bd-mini { width: 56px; height: 56px; display: block; }
+
+.pe-bd-list { display: flex; flex-direction: column; margin-top: 10px; }
+.pe-bd-row {
+  display: grid; grid-template-columns: 84px 1fr auto; align-items: center; gap: 14px;
+  min-height: 108px; padding: 12px 0; border-bottom: 1px solid var(--pe-rule-soft);
+}
+.pe-bd-row:last-child { border-bottom: none; }
+.pe-bd-media { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+.pe-bd-img { width: 84px; height: 84px; display: block; }
+.pe-bd-info { min-width: 0; }
+.pe-bd-name { margin: 0; font-size: 15px; font-weight: 700; color: var(--pe-ink); }
+.pe-bd-desc { margin: 4px 0 0; font-size: 13px; color: var(--pe-ink-2); }
+.pe-bd-state { margin: 0; font-size: 10px; letter-spacing: .04em; color: var(--pe-ink-3); white-space: nowrap; }
+.pe-bd-row.is-on .pe-bd-state {
+  color: var(--pe-accent-ink); font-size: 11px; font-weight: 700; letter-spacing: .08em;
+}
+
+/* 未获得：1px 圆环空槽，无图、无发光，中央极小编号 / — */
+.pe-bd-slot {
+  width: 84px; height: 84px; border: 1px solid var(--pe-rule); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--pe-ink-3);
+}
+.pe-bd-slot--mini { width: 56px; height: 56px; font-size: 10px; }
+
+/* 已获得：入场 scale .92 + fade + 上移 4px，300ms ease-out；落定后轻压印 */
+@media (prefers-reduced-motion: no-preference) {
+  .pe-bd-row.is-on .pe-bd-img { animation: peBadgeIn 300ms var(--e-out) both; }
+}
+@keyframes peBadgeIn {
+  0%   { opacity: 0; transform: scale(.92) translateY(4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.pe-bd-row.is-on .pe-bd-img,
+.pe-bd-mini-cell.is-on .pe-bd-mini {
+  filter: drop-shadow(0 2px 3px rgba(19, 19, 19, .20));
+}
+[data-theme="dark"] body[data-page="credits-earn"] .pe-bd-row.is-on .pe-bd-img,
+[data-theme="dark"] body[data-page="credits-earn"] .pe-bd-mini-cell.is-on .pe-bd-mini {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45));
+}
+
+/* ── 页脚链接 ── */
+.pe-foot-link a { color: var(--pe-ink-2); }
+
+/* ═══════════════ 第 7 天开箱弹层（实底纸色，按钮无 svg） ═══════════════ */
+.pe-sheet { background: var(--pe-paper); color: var(--pe-ink); }
+.pe-sheet .sheet-head .fs-17 { color: var(--pe-ink); }
+.pe-okw { text-align: center; padding: 8px 4px 4px; }
+.pe-ok-amt {
+  font-family: var(--font-num); font-size: 30px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--pe-accent-ink); margin-top: 10px;
+}
+.pe-ok-amt small { font-size: 11px; font-weight: 500; color: var(--pe-ink-3); margin-left: 3px; }
+.pe-ok-d { font-size: 12px; color: var(--pe-ink-2); margin-top: 8px; line-height: 1.6; }
+.pe-ok-btn { margin-top: 18px; }
+.pe-sheet .btn-primary {
+  background: var(--pe-accent); color: var(--pe-paper); border: 1px solid var(--pe-accent);
+}
+.pe-sheet .btn-primary:active { filter: none; transform: translateY(1px); }
+
+/* ── 降级：减弱动效偏好 ── */
+@media (prefers-reduced-motion: reduce) {
+  .pe-sec::before, .pe-rule { transition: none; transform: scaleX(1); animation: none; }
+  .pe-bd-img { animation: none !important; }
+  .pe-row-amt.flash, .pe-copy.flash { animation: none; }
+}

@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>企业工商认证 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -261,10 +261,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function(){window.__ROOT__='../../';
 /* 认证费按平台阶段取价（单一来源 ModeStore.certFee）：破冰期读 breakin.certification（¥0），
@@ -331,6 +332,19 @@ function _showPreview(box,img,alt,resetFn){
   box.innerHTML='<img src="'+img+'" class="up-preview" alt="'+alt+'"><button class="up-reupload" onclick="event.stopPropagation();'+resetFn+'">重新上传</button>';
 }
 window.mockProof=function(type){
+  var label=type==='trademark'?'商标注册 / 授权材料':'品牌名称证明材料';
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传'+label,
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；请保证证书或截图完整、文字清晰，无反光遮挡。',
+      namePrefix:label, source:'企业认证', sourceKey:'auth-proof',
+      onLocal:function(){ runProofUpload(type); }
+    });
+  } else {
+    runProofUpload(type);
+  }
+};
+function runProofUpload(type){
   var up=document.getElementById(type==='trademark'?'up-trademark':'up-brand');
   if(!_startUpload(up))return;
   setTimeout(function(){
@@ -339,7 +353,7 @@ window.mockProof=function(type){
     var alt=type==='trademark'?'商标注册证':'名称证明';
     _showPreview(up,img,alt,'resetProof(\''+type+'\')');
   },800);
-};
+}
 window.resetProof=function(type){
   proofUploaded[type]=false;
   var up=document.getElementById(type==='trademark'?'up-trademark':'up-brand');
@@ -348,13 +362,25 @@ window.resetProof=function(type){
   up.innerHTML='<div class="ap-up-ic" id="'+(type==='trademark'?'tm-ic':'br-ic')+'">'+init.ic+'</div><div id="'+(type==='trademark'?'tm-txt':'br-txt')+'">'+init.txt+'</div>';
 };
 window.mockLicense=function(){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传营业执照',
+      note:'支持 <b>JPG / PNG</b> 格式，单张不超过 <b>10MB</b>；需为彩色扫描件或原件照片，加盖公章、四角完整、文字清晰。',
+      namePrefix:'营业执照', source:'企业认证', sourceKey:'auth-license',
+      onLocal:function(){ runLicenseUpload(); }
+    });
+  } else {
+    runLicenseUpload();
+  }
+};
+function runLicenseUpload(){
   var up=document.getElementById('up-license');
   if(!_startUpload(up))return;
   setTimeout(function(){
     licenseUploaded=true;
     _showPreview(up,'../../assets/mock-certs/business-license.jpg','营业执照','resetLicense()');
   },800);
-};
+}
 window.resetLicense=function(){
   licenseUploaded=false;
   var up=document.getElementById('up-license');
@@ -718,15 +744,23 @@ window.payEnterprise=function(){
   }
   if(resubmit){doSubmit();return;}
   var avail=window.BalanceStore?BalanceStore.available():0;
-  var payMethod='balance';
-  function paySheetHtml(){
+  var payMethod='';   /* 首次渲染按「扣款顺序」定默认项，之后跟随用户选择 */
+  function payBaseMethods(){
     var balanceOk=avail>=fee;
-    var methods=[
+    return [
       {key:'balance',name:'余额支付',desc:'账户余额 ¥'+avail.toLocaleString()+(balanceOk?'':'（余额不足）'),icon:'💳',disabled:!balanceOk},
       {key:'wechat',name:'微信支付',desc:'推荐使用微信扫码支付',icon:'💚',disabled:false},
       {key:'alipay',name:'支付宝',desc:'支持支付宝快捷支付',icon:'💙',disabled:false},
       {key:'corp',name:'对公转账',desc:'企业对公账户转账，1-3工作日到账',icon:'🏦',disabled:false}
     ];
+  }
+  function paySheetHtml(){
+    var methods=(window.PayOrder?PayOrder.sort(payBaseMethods()):payBaseMethods());
+    if(!payMethod){
+      var pref=window.PayOrder?PayOrder.defaultId(payBaseMethods(),{creditOk:false}):'balance';
+      var usable=methods.filter(function(m){return !m.disabled;});
+      payMethod=(usable.filter(function(m){return m.key===pref;})[0]||usable[0]||methods[0]).key;
+    }
     var html='<div style="padding:6px 2px 14px;">';
     html+='<div class="fw-700 fs-16" style="margin-bottom:14px;">企业认证 · 支付确认</div>';
     /* 订单信息 */
@@ -739,9 +773,9 @@ window.payEnterprise=function(){
     html+='<div style="font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:10px;">选择支付方式</div>';
     methods.forEach(function(m){
       var active=payMethod===m.key;
-      html+='<div class="pay-method-item'+(active?' active':'')+(m.disabled?' disabled':'')+'" data-method="'+m.key+'" style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid '+(active?'var(--primary)':'var(--line)')+';border-radius:10px;margin-bottom:8px;cursor:'+(m.disabled?'not-allowed':'pointer')+';opacity:'+(m.disabled?'.5':'1')+';background:'+(active?'var(--primary-soft)':'var(--bg-card)')+';transition:all .15s;">';
+      html+='<div class="pay-method-item'+(active?' active':'')+(m.disabled?' disabled':'')+'" data-method="'+m.key+'" style="display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid '+(active?'var(--primary)':'var(--line)')+';border-radius:10px;margin-bottom:8px;cursor:'+(m.disabled?'not-allowed':'pointer')+';opacity:'+(m.disabled?'.55':'1')+';filter:'+(m.disabled?'grayscale(.5)':'none')+';background:'+(active?'var(--primary-soft)':'var(--bg-card)')+';transition:all .15s;">';
       html+='<span style="font-size:18px;flex:none;">'+m.icon+'</span>';
-      html+='<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text-1);">'+m.name+'</div><div style="font-size:10.5px;color:var(--text-3);margin-top:1px;">'+m.desc+'</div></div>';
+      html+='<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;color:var(--text-1);">'+m.name+(m.disabled?'<span class="pm-warn" style="margin-left:6px;">不足</span>':'')+'</div><div style="font-size:10.5px;color:var(--text-3);margin-top:1px;">'+m.desc+'</div></div>';
       html+='<span style="width:18px;height:18px;border-radius:50%;border:2px solid '+(active?'var(--primary)':'var(--line)')+';display:flex;align-items:center;justify-content:center;flex:none;">'+(active?'<span style="width:8px;height:8px;border-radius:50%;background:var(--primary);"></span>':'')+'</span>';
       html+='</div>';
     });
@@ -767,8 +801,8 @@ window.payEnterprise=function(){
   }
   function bindPayEvents(){
     document.querySelectorAll('.pay-method-item').forEach(function(el){
-      if(el.classList.contains('disabled'))return;
       el.addEventListener('click',function(){
+        if(el.classList.contains('disabled')){ UI.toast('可用余额不足，请先充值或改用其他支付方式','warn'); return; }
         payMethod=el.dataset.method;
         refreshPaySheet();
       });
@@ -811,8 +845,26 @@ window.renew=function(){
     UI.toast('年审成功，有效期已延长','ok');render();
   }});
 };
-  /* [FEAT 9.2-3] 提交某一维核验材料 */
+  /* [FEAT 9.2-3] 提交某一维核验材料：统一来源选择弹窗，「本机图片」演示上传后提交 */
+  var DIM_META = {
+    qualification: { label: '企业资质证书', note: '施工总承包 / 专业承包资质证书等，需盖章清晰、在有效期内。' },
+    bank: { label: '对公账户开户许可证', note: '开户许可证或银行账户证明，户名与账号清晰可辨。' },
+    office: { label: '办公场地证明', note: '场地照片或租赁合同，需能看清场地门牌、办公环境或租赁双方信息。' }
+  };
   window.submitDim = function(type) {
+    var meta = DIM_META[type] || { label: '核验材料', note: '支持 JPG / PNG / WebP 格式，材料清晰完整。' };
+    if (window.ImageSourceSheet) {
+      ImageSourceSheet.open({
+        title: '上传' + meta.label,
+        note: '支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；' + meta.note,
+        namePrefix: meta.label, source: '企业认证', sourceKey: 'auth-dim',
+        onLocal: function(){ doSubmitDim(type); }
+      });
+    } else {
+      doSubmitDim(type);
+    }
+  };
+  function doSubmitDim(type) {
     AuthStore.submitDimension(type, { files: ['mock_' + type + '.jpg'] });
     var labels = { qualification: '企业资质', bank: '对公账户', office: '办公场地' };
     UI.toast(labels[type] + '已提交，等待审核', 'ok');
@@ -830,7 +882,7 @@ window.renew=function(){
         renderDimProgress();
       } catch(e) {}
     }, 1600);
-  };
+  }
   function renderDimProgress() {
     try {
       var ds = AuthStore.dimensionStatus();

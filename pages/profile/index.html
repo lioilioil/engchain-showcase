@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css">
+<link rel="stylesheet" href="../../css/app.css?v=202611221525">
 <link rel="stylesheet" href="../../css/agent.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
@@ -265,18 +265,37 @@ html, body { margin:0; padding:0; background:var(--bg); }
 .pf-step.review .st-clock svg { width:8px; height:8px; color:#4A3410; }
 .pf-step.reject .st-reject { display:flex; background:linear-gradient(135deg,#FF8A7A,#D43A2F); }
 .pf-step.reject .st-reject svg { width:8px; height:8px; color:#fff; }
-/* 关键信息行（实名主体 / 企业主体 · 日期，仅已核验展示） */
+/* 关键信息行（个人=实名姓名 + 实名日期；企业=企业全称 + 认证有效期，仅已核验展示）
+   单行两段：名称居左（可滚动），日期居右（固定不压缩） */
 .pf-track-meta {
   margin-top:6px; padding-top:5px; border-top:1px dashed rgba(255,255,255,.14);
-  display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+  display:flex; align-items:baseline; gap:8px; flex-wrap:nowrap; min-width:0;
   font-size:8.5px; line-height:1.4; color:rgba(242,238,228,.6);
 }
-.pf-track-meta b { font-weight:700; color:#F4E7C6; }
-.pf-track-meta .sep { opacity:.5; }
+/* 名称区：吃满日期之外的剩余宽度；溢出裁切，右端渐隐作为“还有内容”的提示 */
+.pf-meta-name {
+  flex:1 1 auto; min-width:0; overflow:hidden; position:relative;
+  -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 9px),transparent 100%);
+          mask-image:linear-gradient(90deg,#000 calc(100% - 9px),transparent 100%);
+}
+.pf-meta-name-t {
+  display:inline-block; white-space:nowrap; font-weight:700; color:#F4E7C6;
+  will-change:transform;
+}
+.pf-meta-name-t .pf-n { display:inline-block; white-space:nowrap; }
+/* 循环间隙：4em（中文全角字宽≈1em），即尾字与下一次首字之间空 4 个中文字 */
+.pf-meta-name-t .pf-gap { display:inline-block; width:4em; font-style:normal; }
+/* 日期：flex:none + margin-left:auto，始终贴右，不被名称挤压换行 */
+.pf-meta-date {
+  flex:none; margin-left:auto; white-space:nowrap;
+  font-variant-numeric:tabular-nums; letter-spacing:.01em; color:rgba(242,238,228,.74);
+}
+.pf-meta-date .k { margin-right:2px; font-size:7.5px; font-weight:500; color:rgba(242,238,228,.42); }
 /* 窄屏（<370px）：步骤与说明文字微缩（查看详情已随标题在左，无需再隐藏文字） */
 @media (max-width:369px) {
   .pf-step-label { font-size:8px; }
   .pf-track-meta { font-size:8px; }
+  .pf-meta-date .k { font-size:7.5px; }
 }
 
 /* ---------- 代理工作台入口卡（深金锚点卡 · 继承认证成长卡视觉签名，破框徽章 + 数据概览 + 快捷胶囊） ---------- */
@@ -393,6 +412,13 @@ html, body { margin:0; padding:0; background:var(--bg); }
 .wb-stat-num { font-size:20px; font-weight:800; color:var(--wb-text-1); font-variant-numeric:tabular-nums; letter-spacing:-.5px; }
 .wb-stat:active { opacity:.65; }
 
+/* ---------- 我的权益（会员状态 / 入驻折扣：身份权益，不属于钱包积分资产，故独立成卡） ---------- */
+.wb-rights-grid { display:flex; background:var(--bg-inset); border-radius:12px; padding:13px 4px 11px; }
+.wb-rights-cell { flex:1; min-width:0; text-align:center; position:relative; }
+.wb-rights-num { font-family:var(--font-num); font-size:19px; font-weight:800; line-height:1; color:var(--wb-accent); font-variant-numeric:tabular-nums; }
+.wb-rights-num small { font-size:10px; font-weight:600; color:var(--wb-text-3); margin-left:2px; }
+.wb-rights-label { font-size:10.5px; color:var(--wb-text-3); margin-top:6px; white-space:nowrap; }
+
 /* ---------- 常用服务 4×2（微博功能网格） ---------- */
 .v12-tool-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px 4px; }
 .v12-tool-grid .tool-item { display:flex; flex-direction:column; align-items:center; gap:6px; cursor:pointer; padding:4px 0; border-radius:12px; }
@@ -485,12 +511,26 @@ html, body { margin:0; padding:0; background:var(--bg); }
 
 /* ---------- 我的钱包 ---------- */
 .wb-wallet-row { display:flex; align-items:center; justify-content:space-between; gap:10px; cursor:pointer; }
-.wb-bal-line { display:flex; align-items:baseline; gap:8px; min-width:0; }
+.wb-bal-line { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; row-gap:6px; min-width:0; }
 .wb-bal-label { font-size:13px; color:var(--wb-text-2); font-weight:600; flex:none; }
 .wb-balance { display:flex; align-items:baseline; gap:2px; min-width:0; }
 .wb-balance .cur { font-size:15px; font-weight:700; color:var(--wb-accent); }
 .wb-balance .num { font-size:30px; font-weight:800; color:var(--wb-text-1); letter-spacing:-1px; font-variant-numeric:tabular-nums; }
 .wb-balance .num .dec { font-size:15px; font-weight:800; }
+/* 积分：金额后方的「积分」金色小字 + 积分余额（字号略小于余额数字）；新增一次时数字右上角挂 new 标 */
+.wb-points { display:inline-flex; align-items:baseline; gap:5px; flex:none; margin-left:2px; }
+.wb-pts-label { font-size:10.5px; font-weight:700; color:var(--gold); letter-spacing:.03em; }
+.wb-pts-wrap { position:relative; display:inline-flex; align-items:baseline; }
+.wb-pts-num { font-size:21px; font-weight:800; color:var(--wb-text-1); letter-spacing:-.5px; font-variant-numeric:tabular-nums; line-height:1.1; }
+.wb-pts-new {
+  position:absolute; top:-9px; right:-19px; height:13px; padding:0 5px;
+  display:none; align-items:center; border-radius:999px;
+  font-size:8px; font-weight:800; letter-spacing:.06em; line-height:1; text-transform:lowercase;
+  color:#FFF8E8; background:linear-gradient(180deg,#D9BC7C 0%,#B08A3C 100%);
+  box-shadow:0 2px 5px rgba(176,138,60,.38);
+  pointer-events:none; white-space:nowrap;
+}
+[data-theme="dark"] .wb-pts-new { color:#FFFBF0; background:linear-gradient(180deg,#E2C686 0%,#C9A45C 100%); }
 .wb-wallet-actions { display:flex; gap:8px; flex:none; }
 .wb-btn { padding:8px 18px; border-radius:999px; font-size:12.5px; font-weight:700; cursor:pointer; border:none; display:inline-flex; align-items:center; min-height:44px; }
 .wb-btn-primary { background:linear-gradient(180deg,var(--action),var(--action-deep)); color:var(--on-action); box-shadow:var(--btn-lift); }
@@ -587,10 +627,16 @@ html, body { margin:0; padding:0; background:var(--bg); }
         <div class="wb-bal-line">
           <div class="wb-bal-label">余额</div>
           <div class="wb-balance"><span class="cur">¥</span><span class="num" id="pf-wallet-balance"><span class="int">0</span><span class="dec">.00</span></span></div>
+          <div class="wb-points" id="pf-wallet-points">
+            <span class="wb-pts-label">积分</span>
+            <span class="wb-pts-wrap">
+              <span class="wb-pts-num" id="pf-wallet-credits">0</span>
+              <span class="wb-pts-new" id="pf-credits-new">new</span>
+            </span>
+          </div>
         </div>
         <div class="wb-wallet-actions">
           <div class="wb-btn wb-btn-primary" onclick="event.stopPropagation();pfWalletAction('recharge')">充值</div>
-          <div class="wb-btn wb-btn-ghost" onclick="event.stopPropagation();pfWalletAction('withdraw')">提现</div>
         </div>
       </div>
       <div class="wb-stats" id="pf-kpi-stats" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--wb-line);"></div>
@@ -620,6 +666,19 @@ html, body { margin:0; padding:0; background:var(--bg); }
       <div class="agent-stats" id="pf-agent-stats"></div>
       <div class="agent-quick" id="pf-agent-quick"></div>
     </div>
+    <!-- ═══ 我的权益（会员状态 / 入驻折扣）═══ -->
+    <div class="wb-card" id="wb-rights-card">
+      <div class="wb-card-head">
+        <span class="wb-card-title"><span class="wb-t-ic"><svg class="ic" style="width:18px;height:18px;color:var(--wb-accent);"><use href="#i-award"/></svg></span>我的权益</span>
+      </div>
+      <div class="wb-rights-grid">
+        <div class="wb-rights-cell">
+          <div class="wb-rights-num" id="pf-rt-disc">—</div>
+          <div class="wb-rights-label">解锁折扣</div>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══ 业务通知（白卡列表式：与「我的钱包 / 最近浏览」同构，计数=微博式红点） ═══ -->
     <div class="wb-card" id="wb-task-card">
       <div class="wb-card-head">
@@ -653,11 +712,11 @@ html, body { margin:0; padding:0; background:var(--bg); }
 </div>
 </div>
 
-<script src="../../js/data.js"></script>
-<script src="../../js/common.js?v=20261102wb1"></script>
+<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/common.js?v=2026112126"></script>
 <script src="../../js/stores.js"></script>
 <script src="../../js/avatar-pool.js"></script>
-<script src="../../js/databus.js"></script>
+<script src="../../js/databus.js?v=2026112128"></script>
 <!-- 演示场景弹窗：代理体系模块，供 DEMO_SCENARIOS build() 走真实接口播种 -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -669,7 +728,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
 <script src="../../js/agent-apply.js"></script>
 <script src="../../js/agent-demo.js"></script>
 <script src="../../js/orgs.js"></script>
-<script src="../../js/delegates.js"></script>
+<script src="../../js/delegates.js?v=2026112230"></script>
 <script src="../../js/quick-config.js?v=20261002"></script>
 <script src="../../js/preview-sheet.js?v=20261101ntd1"></script>
 <script>
@@ -695,15 +754,15 @@ html, body { margin:0; padding:0; background:var(--bg); }
   var ID_CFG = {
     guest: { label:'游客', titleIcon:'i-user', nextText:'登录后解锁全部功能',
       benefits:[{name:'浏览供需列表',icon:'i-eye',owned:true},{name:'收藏与关注',icon:'i-star',owned:false},{name:'发布供需信息',icon:'i-form',owned:false}] },
-    registered: { label:'注册会员', titleIcon:'i-user', nextText:'完成个人认证，解锁发布供需与联系洽谈权益',
+    registered: { label:'注册会员', titleIcon:'i-user', nextText:'完成实名认证，解锁发布供需与联系洽谈权益',
       benefits:[{name:'浏览供需列表',icon:'i-eye',owned:true},{name:'收藏与关注',icon:'i-star',owned:true},{name:'发布供需信息',icon:'i-form',owned:false}] },
-    realname: { label:'个人认证', titleIcon:'i-shield', nextText:'您已完成实名认证，下一步开通个人入驻，解锁人才展示与简历投递',
+    realname: { label:'实名认证', titleIcon:'i-shield', nextText:'您已完成实名认证，下一步开通个人专业入驻，解锁人才展示与简历投递',
       benefits:[{name:'发布供需信息',icon:'i-form',owned:true},{name:'联系洽谈解锁',icon:'i-chat',owned:true},{name:'投递简历应聘',icon:'i-file',owned:false}] },
-    pro: { label:'专业工程师', titleIcon:'i-award', nextText:'已解锁全部个人权益，可申请企业入驻拓展业务',
+    pro: { label:'专业工程师', titleIcon:'i-award', nextText:'已解锁全部个人权益，可申请企业专业入驻拓展业务',
       benefits:[{name:'发布供需信息',icon:'i-form',owned:true},{name:'联系洽谈解锁',icon:'i-chat',owned:true},{name:'投递简历应聘',icon:'i-file',owned:true}] },
     partner: { label:'合作伙伴', titleIcon:'i-briefcase', nextText:'合作伙伴权益已全部开通',
       benefits:[{name:'发布供需信息',icon:'i-form',owned:true},{name:'联系洽谈解锁',icon:'i-chat',owned:true},{name:'投递简历应聘',icon:'i-file',owned:true}] },
-    enterprise: { label:'企业认证', titleIcon:'i-company', nextText:'企业权益已全部开通',
+    enterprise: { label:'企业工商认证', titleIcon:'i-company', nextText:'企业权益已全部开通',
       benefits:[{name:'发布供需信息',icon:'i-form',owned:true},{name:'联系洽谈解锁',icon:'i-chat',owned:true},{name:'投递简历应聘',icon:'i-file',owned:true}] },
     resident: { label:'入驻企业', titleIcon:'i-buil', nextText:'入驻企业全部权益已开通',
       benefits:[{name:'发布供需信息',icon:'i-form',owned:true},{name:'联系洽谈解锁',icon:'i-chat',owned:true},{name:'投递简历应聘',icon:'i-file',owned:true}] }
@@ -845,8 +904,8 @@ html, body { margin:0; padding:0; background:var(--bg); }
 
   /* ---------- 认证成长：双线分步进度（单源承载原 chips/面板/行动卡，去重展示） ---------- */
   var TRACK_LINES = [
-    { key:'p', name:'个人线', icon:'person', steps:[ {k:'realname',label:'实名认证'}, {k:'personal-entry',label:'个人入驻'}, {k:'partner',label:'合伙人'} ] },
-    { key:'e', name:'企业线', icon:'company', steps:[ {k:'enterprise',label:'工商认证'}, {k:'entry',label:'企业入驻'} ] }
+    { key:'p', name:'个人线', icon:'person', steps:[ {k:'realname',label:'实名认证'}, {k:'personal-entry',label:'个人专业入驻'}, {k:'partner',label:'合伙人'} ] },
+    { key:'e', name:'企业线', icon:'company', steps:[ {k:'enterprise',label:'企业工商认证'}, {k:'entry',label:'企业专业入驻'} ] }
   ];
   var STEP_LINK = {
     realname:'auth-prep.html?type=realname', 'personal-entry':'auth-prep.html?type=qualification',
@@ -885,13 +944,20 @@ html, body { margin:0; padding:0; background:var(--bg); }
         var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
         if (me && me.auth) { rn = me.auth.realname || {}; ent = me.auth.enterprise || {}; }
       } catch (e) {}
-      function maskName(n){ if(!n) return ''; return n.length<=1 ? n+'**' : n.charAt(0)+'**'+n.slice(-1); }
-      function maskCo(c){ if(!c) return ''; return c.length<=4 ? c : c.slice(0,4)+'…'; }
       function fmtDate(ts){ if(!ts) return ''; var d=new Date(ts); var m=d.getMonth()+1; return d.getFullYear()+'.'+(m<10?'0'+m:m); }
+      function escTxt(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      /* 信息行：完整名称（本机本人/本企业信息，不遮蔽、不截断）+ 居右日期；名称超宽时由 .pf-meta-name 滚动承载 */
+      function metaRow(name, date){
+        if (!name && !date) return '';
+        var h = '<div class="pf-track-meta">';
+        if (name) h += '<span class="pf-meta-name"><span class="pf-meta-name-t" title="' + escTxt(name) + '"><span class="pf-n">' + escTxt(name) + '</span></span></span>';
+        if (date) h += '<span class="pf-meta-date">' + date + '</span>';
+        return h + '</div>';
+      }
       var pMeta = (states.realname === 'done')
-        ? (maskName(rn.name) || '已实名') + (rn.ts ? '<span class="sep">·</span>' + fmtDate(rn.ts) : '') : '';
+        ? metaRow(rn.name || '已实名', rn.ts ? fmtDate(rn.ts) : '') : '';
       var eMeta = (states.enterprise === 'done')
-        ? (maskCo(ent.co || ent.shortName) || '已认证企业') + (ent.expireAt ? '<span class="sep">·</span>有效期至 ' + fmtDate(ent.expireAt) : '') : '';
+        ? metaRow(ent.co || ent.shortName || '已认证企业', ent.expireAt ? '<span class="k">有效期至</span>' + fmtDate(ent.expireAt) : '') : '';
 
       var html = TRACK_LINES.map(function (line) {
         var steps = line.steps;
@@ -940,13 +1006,74 @@ html, body { margin:0; padding:0; background:var(--bg); }
             '<span class="pf-tr-cta' + ctaCls + '" onclick="location.href=\'' + ctaHref + '\'">' + ctaTxt + '</span>' +
           '</div>' +
           '<div class="pf-track-steps">' + stepsHtml + '</div>' +
-          (meta ? '<div class="pf-track-meta">' + meta + '</div>' : '') +
+          (meta || '') +
         '</div>';
       }).join('');
 
-      if (dual) dual.innerHTML = html;
+      if (dual) { dual.innerHTML = html; applyMetaScroll(dual); }
     } catch (e) {}
   }
+
+  /* 信息行名称：放不下时自右向左「连续匀速循环」；循环用「名称 + 4 字间隙 + 同一名称」两份文本，
+     位移正好是一个「名称+间隙」的距离，回到起点时第二份已落在第一份的原始位置，衔接无跳帧。
+     日期始终固定不动；能完整显示时保持静止。 */
+  function applyMetaScroll(root) {
+    if (!root || !root.querySelectorAll) return;
+    var reduce = false;
+    try { reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) {}
+    var items = root.querySelectorAll('.pf-meta-name');
+    for (var i = 0; i < items.length; i++) {
+      var box = items[i], t = box.querySelector('.pf-meta-name-t');
+      var n1 = t ? t.querySelector('.pf-n') : null;
+      if (!t || !n1) continue;
+      if (t._pfAnim) { try { t._pfAnim.cancel(); } catch (e) {} t._pfAnim = null; }
+      t.style.transform = '';
+      setMetaLoop(t, false);                /* 先退回单份，量的才是真实名称宽度 */
+      if (reduce) continue;                 /* 减弱动效：保持静止，完整名称由 title 承载 */
+      var avail = box.clientWidth;
+      if (!avail) continue;
+      var over = n1.getBoundingClientRect().width - avail;
+      if (over <= 2) continue;              /* 能完整显示：完全不滚动 */
+      setMetaLoop(t, true);
+      var gap = t.querySelector('.pf-gap');
+      var dist = n1.getBoundingClientRect().width + (gap ? gap.getBoundingClientRect().width : 0);
+      var dur = Math.max(3000, Math.round(dist / 18 * 1000));   /* 约 18px/s 匀速，无停顿 */
+      try {
+        t._pfAnim = t.animate(
+          [{ transform: 'translateX(0)' }, { transform: 'translateX(-' + dist + 'px)' }],
+          { duration: dur, iterations: Infinity, easing: 'linear' }
+        );
+      } catch (e) {}
+    }
+  }
+
+  /* 循环副本：开启时在名称后补「4 字间隙 + 同名（读屏隐藏）」，关闭时移除 */
+  function setMetaLoop(t, on) {
+    var gap = t.querySelector('.pf-gap'), n2 = t.querySelector('.pf-n2');
+    if (on) {
+      if (n2) return;
+      var src = t.querySelector('.pf-n');
+      var g = document.createElement('i');
+      g.className = 'pf-gap'; g.setAttribute('aria-hidden', 'true');
+      var c = document.createElement('span');
+      c.className = 'pf-n pf-n2'; c.setAttribute('aria-hidden', 'true');
+      c.textContent = src ? src.textContent : '';
+      t.appendChild(g); t.appendChild(c);
+    } else {
+      if (n2 && n2.parentNode) n2.parentNode.removeChild(n2);
+      if (gap && gap.parentNode) gap.parentNode.removeChild(gap);
+    }
+  }
+
+  /* 尺寸/字体变化后重新量宽（防抖，避免每帧重排） */
+  var _pfMetaTimer = 0;
+  function queueMetaScroll() {
+    clearTimeout(_pfMetaTimer);
+    _pfMetaTimer = setTimeout(function () { applyMetaScroll(document.getElementById('pf-dual')); }, 140);
+  }
+  window.addEventListener('resize', queueMetaScroll);
+  window.addEventListener('orientationchange', queueMetaScroll);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueMetaScroll); } catch (e) {}
 
   /* ---------- 代理工作台入口卡（省级总代 / 二级合作企业专属，替代认证成长卡位） ---------- */
   /* 工作台入口 URL：显式带场景与身份，避免沿用上一个演示者在 localStorage 里留下的域
@@ -1184,6 +1311,36 @@ html, body { margin:0; padding:0; background:var(--bg); }
   }
 
   /* ---------- 渲染：钱包 ---------- */
+  var PF_CREDITS_SEEN_KEY = 'engchain-pf-credits-seen';
+  var pfPointsUserKey = null;        /* 上次判定的身份键（uid / 游客），切换身份时回到该身份的持久基线 */
+  var pfPointsLastRendered = null;   /* 本次进入页面、当前身份最近一次渲染的积分值 */
+  function pfPointsUid() {
+    /* 以登录态为身份键：游客统一记 '_guest'（游客态 DataBus.current() 仍可能指向默认用户，不能只取 id） */
+    try {
+      var st = UI.state.get();
+      if (!st || st.loggedIn !== true) return '_guest';
+    } catch (e) { return '_guest'; }
+    try {
+      var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      if (me && me.id) return String(me.id);
+    } catch (e) {}
+    return '_user';
+  }
+  function pfCreditsSeenRead(uid) {
+    try {
+      var map = JSON.parse(localStorage.getItem(PF_CREDITS_SEEN_KEY) || '{}');
+      var v = map ? map[uid] : null;
+      return (v === null || v === undefined || v === '') ? null : Number(v);
+    } catch (e) { return null; }
+  }
+  function pfCreditsSeenWrite(uid, v) {
+    try {
+      var map = {};
+      try { map = JSON.parse(localStorage.getItem(PF_CREDITS_SEEN_KEY) || '{}') || {}; } catch (e) { map = {}; }
+      map[uid] = v;
+      localStorage.setItem(PF_CREDITS_SEEN_KEY, JSON.stringify(map));
+    } catch (e) {}
+  }
   function renderWallet() {
     var bal = 0;
     try {
@@ -1204,6 +1361,49 @@ html, body { margin:0; padding:0; background:var(--bg); }
         if (decEl) decEl.textContent = '';
       }
     }
+    /* 积分余额（与解锁共用 CreditStore；游客态一律显示 0，避免登录瞬间读到他人积分） */
+    var uid = pfPointsUid();
+    var credits = 0;
+    if (uid !== '_guest') {
+      try { if (window.CreditStore && CreditStore.read) credits = Math.max(0, Math.floor(Number(CreditStore.read().balance) || 0)); } catch (e) { credits = 0; }
+    }
+    var ptsEl = document.getElementById('pf-wallet-credits');
+    if (ptsEl) ptsEl.textContent = credits.toLocaleString('zh-CN');
+    var newEl = document.getElementById('pf-credits-new');
+    if (newEl) {
+      /* 新增提醒：数字右上角显示 new，每次新增只显示一次。
+         基线取「上次进入本页时该身份的积分」（持久化），页内同一身份继续变动则取本次已渲染值；
+         切换身份（登录/退出/换账号）回到该身份自己的基线，避免登录/切场景误报。积分减少不提示。 */
+      var sameUser = (uid === pfPointsUserKey && pfPointsLastRendered !== null);
+      var base = sameUser ? pfPointsLastRendered : pfCreditsSeenRead(uid);
+      var increased = (base !== null && credits > base);
+      if (!sameUser || increased) pfCreditsSeenWrite(uid, credits);
+      pfPointsUserKey = uid;
+      pfPointsLastRendered = credits;
+      if (increased) newEl.style.display = 'inline-flex';
+    }
+  }
+
+  /* ---------- 渲染：我的权益（会员状态 / 入驻折扣） ----------
+     折扣取 creditDiscount()；年度会员按免费解锁展示；无折扣数据时整卡隐藏。 */
+  function renderRights() {
+    var card = document.getElementById('wb-rights-card');
+    var dcEl = document.getElementById('pf-rt-disc');
+    var hasRight = false, txt = '—';
+    try {
+      if (window.MemberStore && MemberStore.isActive()) {
+        hasRight = true; txt = '会员免费';
+      } else if (typeof creditDiscount === 'function') {
+        var d = Number(creditDiscount()) || 1;
+        if (d > 0 && d < 1) {
+          hasRight = true;
+          var v = Math.round(d * 100) / 10;
+          txt = (v % 1 === 0 ? v.toFixed(0) : String(v)) + '折';
+        }
+      }
+    } catch (e) {}
+    if (dcEl) dcEl.textContent = txt;
+    if (card) card.style.display = hasRight ? '' : 'none';
   }
 
   /* ---------- 渲染：页脚 UID（动态读取当前用户，不再硬编码） ---------- */
@@ -1294,7 +1494,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
     qIds.forEach(function (id) {
       var c = (window.QuickConfig && QuickConfig.CATALOG) ? QuickConfig.CATALOG[id] : null;
       if (!c) return;
-      var it = { href: c.href, n: c.n, title: c.label, id: id };
+      var it = { href: c.href, act: c.act, n: c.n, title: c.label, id: id };
       if (id === 'delegate') it.badge = delegateCount > 0 ? String(delegateCount) : '';
       else if (id === 'hist-files') it.badge = fileCount > 0 ? String(fileCount) : '';
       else if (id === 'my-jobs') {
@@ -1323,7 +1523,8 @@ html, body { margin:0; padding:0; background:var(--bg); }
       /* E1-02 游客点击任意受限功能 → 登录引导 sheet（原无反应） */
       var click = guest && !it.nav
         ? 'onclick="requireLoginSheet(\'登录后解锁「' + it.title + '」\')"'
-        : (isLocked ? 'onclick="quickLocked(\'' + it.unlockKey + '\')"' : 'onclick="location.href=\'' + it.href + '\'"');
+        : (isLocked ? 'onclick="quickLocked(\'' + it.unlockKey + '\')"'
+          : 'onclick="location.href=\'' + it.href + '\'"');
       var lockStyle = isLocked ? 'opacity:.5;filter:grayscale(.5);' : '';
       var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
       var cornerMark = isLocked
@@ -1349,6 +1550,13 @@ html, body { margin:0; padding:0; background:var(--bg); }
 
   /* ---------- 渲染：待接受邀请横幅 + 头部身份名（个人/企业）与「身份更换」按钮 ---------- */
   var ROLE_LABEL = { owner: '企业主', admin: '管理员', member: '成员' };
+  /* 企业对外显示名：简称里若残留打码字符（旧缓存“川×建设”一类）一律回退企业全称，避免露出占位名 */
+  function orgName(org) {
+    if (!org) return "";
+    var sn = String(org.shortName || "").trim();
+    if (!sn || /[×*]/.test(sn)) return String(org.co || "").trim() || sn;
+    return sn;
+  }
   var ROLE_CLS = { owner: '#B08A3C', admin: '#2563EB', member: '#6B7280' };
   function renderOrgIdentity() {
     var bar = document.getElementById('org-identity-bar');
@@ -1371,7 +1579,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
         html +=
           '<div class="pf-banner review" style="margin-bottom:8px;">' +
             '<span style="flex:none;width:34px;height:34px;border-radius:50%;background:rgba(212,148,90,.18);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;color:var(--primary);"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span>' +
-            '<div class="pb-body"><div class="pb-title">' + UI.esc(org.shortName || org.co) + ' 邀请你加入企业号</div>' +
+            '<div class="pb-body"><div class="pb-title">' + UI.esc(orgName(org)) + ' 邀请你加入企业号</div>' +
             '<div class="pb-sub">在该企业担任' + (ROLE_LABEL[iv.role] || '成员') + '（仅组织角色，不改变你的个人资质与权益）</div></div>' +
             '<span class="pb-cta" style="margin-right:6px;cursor:pointer;" onclick="pfAcceptInvite(\'' + iv.inviteId + '\')">接受</span>' +
             '<span class="pb-cta" style="cursor:pointer;background:var(--wb-bg)!important;color:var(--wb-text-2)!important;border:1px solid var(--wb-line);" onclick="pfRejectInvite(\'' + iv.inviteId + '\')">拒绝</span>' +
@@ -1385,7 +1593,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
     if (list.length) {
       var cur = OrgsStore.currentMembership();
       var isEnt = !!cur;
-      var orgLabel = cur ? (cur.org.shortName || cur.org.co) : '本人';
+      var orgLabel = cur ? orgName(cur.org) : '本人';
       if (cluster && tag && tagTxt) {
         tagTxt.textContent = isEnt ? '企业' : '个人';
         tag.className = 'wb-ident-tag ' + (isEnt ? 'ent' : 'per');
@@ -1421,7 +1629,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
     /* 个人身份选项 */
     rows += orgRowHtml('personal', '个人身份', '仅代表你本人，不代表任何企业', curId === 'personal');
     list.forEach(function (m) {
-      rows += orgRowHtml(m.org.orgId, m.org.shortName || m.org.co, ROLE_LABEL[m.role] || '成员', curId === m.org.orgId);
+      rows += orgRowHtml(m.org.orgId, orgName(m.org), (ROLE_LABEL[m.role] || '成员') + ' · ' + m.org.co, curId === m.org.orgId);
     });
     sh.html(
       '<div style="padding:4px 2px 8px;">' +
@@ -1591,9 +1799,9 @@ html, body { margin:0; padding:0; background:var(--bg); }
   /* ---------- 锁定入口点击引导（分销/服务经营/简历投递） ---------- */
   window.quickLocked = function (key) {
     var cfg = {
-      dist: { title: '分销中心 · 未开通', text: '完成<b>企业入驻</b>（建筑/服务商）或申请<b>个人合伙人</b>后开通分销返佣；省级总代走代理台账线。', href: 'auth-prep.html?type=center' },
+      dist: { title: '分销中心 · 未开通', text: '完成<b>企业专业入驻</b>（建筑/服务商）或申请<b>个人合伙人</b>后开通分销返佣；省级总代走代理台账线。', href: 'auth-prep.html?type=center' },
       agency: { title: '服务经营 · 未开通', text: '完成「<b>服务商企业</b>」入驻后开通服务经营工作台：<br>服务橱窗、在线接单、报价与线索管理。', href: 'entry.html' },
-      resume: { title: '简历投递 · 未开通', text: '完成<b>个人入驻</b>（专业资质认证）后开通简历投递与人才展示。', href: 'auth-prep.html?type=center' }
+      resume: { title: '简历投递 · 未开通', text: '完成<b>个人专业入驻</b>（专业资质认证）后开通简历投递与人才展示。', href: 'auth-prep.html?type=center' }
     };
     var c = cfg[key] || { title: '功能未开通', text: '前往认证中心查看开通条件', href: 'auth-prep.html?type=center' };
     if (window.UI && UI.dialog) UI.dialog({ title: c.title, text: c.text, ok: '去开通', cancel: '取消', onOk: function () { location.href = c.href; } });
@@ -1828,6 +2036,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
     renderCreditGuide();     /* E2 登录/诚信分引导（游客） */
     renderKPI();
     renderWallet();
+    renderRights();      /* 我的权益：会员状态 / 入驻折扣 */
     renderOrderStates();
     renderQuick();
     renderOrgIdentity();
@@ -1896,6 +2105,8 @@ html, body { margin:0; padding:0; background:var(--bg); }
   window.addEventListener('engchain:apply', init);
   window.addEventListener('engchain:org', init);
   window.addEventListener('engchain:display', init);
+  /* 积分/会员状态变动后刷新权益卡折扣，不动整页 */
+  window.addEventListener('engchain:credits', renderRights);
   window.addEventListener('storage', function (e) {
     if (e.key && e.key.indexOf('engchain-') === 0) init();
   });

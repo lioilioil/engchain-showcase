@@ -318,7 +318,7 @@
       case 'near-paywall':
         return {
           ctaText: '用刚到账的积分解锁这条线索',
-          ctaHref: ctx.lastDetailHref || (r + 'pages/search/index.html'),
+          ctaHref: ctx.lastDetailHref || (r + 'pages/supply/list.html'),
           altText: '先收下，去充值', altHref: r + 'pages/wallet/recharge.html',
           postTitle: '你刚才在看的线索，现在可以直接联系对方'
         };
@@ -327,20 +327,20 @@
         return {
           ctaText: '注册领取预留的' + ctx.valueHint + '积分',
           ctaHref: r + 'pages/auth/login.html?from=wonder',
-          altText: '先逛逛热门商机', altHref: r + 'pages/search/index.html',
+          altText: '先逛逛热门商机', altHref: r + 'pages/supply/list.html',
           postTitle: persona === 'guest-intent' ? '你看的这批商机，登录后可持续追踪' : '注册后奖励立即到账，还能解锁供需联系方式'
         };
       case 'unverified-scout':
         return {
           ctaText: '去实名认证，解锁发布与洽谈',
           ctaHref: r + 'pages/profile/auth-prep.html',
-          altText: '继续看' + (ctx.topLabel || '新') + '商机', altHref: r + 'pages/search/index.html',
+          altText: '继续看' + (ctx.topLabel || '新') + '商机', altHref: r + 'pages/supply/list.html',
           postTitle: '实名后可发布供需、联系洽谈，平台权益全部解锁'
         };
       case 'balance-low':
         return {
           ctaText: '收下积分，去解锁联系方式',
-          ctaHref: ctx.lastDetailHref || (r + 'pages/search/index.html'),
+          ctaHref: ctx.lastDetailHref || (r + 'pages/supply/list.html'),
           altText: '每日签到再领积分', altHref: r + 'pages/wallet/credits.html',
           postTitle: '积分已到账，足够再解锁一条线索'
         };
@@ -354,7 +354,7 @@
       default:
         return {
           ctaText: '看看为你挑选的' + (ctx.topLabel || '') + '新商机',
-          ctaHref: r + 'pages/search/index.html?v=global',
+          ctaHref: r + 'pages/supply/list.html',
           altText: '先收下，随便逛逛', altHref: r + 'home.html',
           postTitle: '根据你最近的浏览，为你留意了几条新线索'
         };
@@ -755,7 +755,7 @@
       if (bst.state === 'exhausted') {
         prof.nba = {
           ctaText: '看看今日新商机',
-          ctaHref: root() + 'pages/search/index.html',
+          ctaHref: root() + 'pages/supply/list.html',
           altText: '',
           altHref: '',
           postTitle: '为你留意了几条今日新上架的商机，先去看看有没有合适的'

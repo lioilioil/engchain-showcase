@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 import { ref, onMounted } from 'vue'
 import ProTable from '@/components/ProTable/index.vue'
 import api from '@/api'
@@ -39,9 +39,13 @@ async function loadData() {
         name: u.entry.co,
         owner: u.name,
         mobile: u.mobile,
-        creditCode: u.entry.creditCode || u.auth?.enterprise?.creditCode || '—',
-        status: u.entry.status === 'first_ok' ? 'pending' : 'done',
-        submittedAt: u.entry.submittedAt || u.auth?.enterprise?.submittedAt
+        creditCode: u.entry.creditCode || u.auth?.enterprise?.code || u.auth?.enterprise?.creditCode || '—',
+        /* pending / first_ok 都是"待验证"；active、approved 等才落到已通过 */
+        status: (u.entry.status === 'pending' || u.entry.status === 'first_ok') ? 'pending' : 'done',
+        submittedAt: u.entry.submittedAt || u.auth?.enterprise?.submittedAt || u.entry.paidAt || null,
+        address: u.entry.address ? [u.entry.address.province, u.entry.address.city, u.entry.address.district, u.entry.address.detail].filter(Boolean).join('') : (u.auth?.enterprise?.registeredAddress || ''),
+        scope: u.entry.scope || u.auth?.enterprise?.scope || '',
+        legal: u.auth?.enterprise?.legal || ''
       }))
 
     allData.value = companies
@@ -114,7 +118,7 @@ onMounted(loadData)
       v-model:page-size="pageSize"
       row-key="id"
       @page-change="onPageChange"
-      @action-click="({ action, row }) => action === 'audit' && openAudit(row)"
+      @action-click="({ action, row }) => ((action && action.action) || action) === 'audit' && openAudit(row)"
     >
       <template #status="{ row }">
         <el-tag
@@ -138,6 +142,9 @@ onMounted(loadData)
           <el-descriptions-item label="企业主">{{ currentRow.owner }}</el-descriptions-item>
           <el-descriptions-item label="联系电话">{{ currentRow.mobile }}</el-descriptions-item>
           <el-descriptions-item label="统一信用代码">{{ currentRow.creditCode }}</el-descriptions-item>
+          <el-descriptions-item label="法定代表人">{{ currentRow.legal || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="注册地址">{{ currentRow.address || '—' }}</el-descriptions-item>
+          <el-descriptions-item label="经营范围">{{ currentRow.scope || '—' }}</el-descriptions-item>
         </el-descriptions>
 
         <el-input
