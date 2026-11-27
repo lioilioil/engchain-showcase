@@ -1,0 +1,476 @@
+/* ============================================================================
+   ec-search-state.css · v1.4.2 (2026-11-27)
+   「首页内蒙版搜索态」统一组件样式（ECSearchState），可被首页 / 发现页 /
+   四个垂直频道页等多页复用。
+
+   设计口径（2026-11-24 修订；归档 PRD-搜索状态页定稿.md / UI-搜索状态页视觉规范.md）：
+   - 蒙版态：scrim 自顶部 0 全覆盖（不再保留 0–44px 状态栏透明带与 mask 羽化），
+     底色与 backdrop-filter 全幅生效，pointer-events:auto 拦截顶部点击，杜绝穿透；
+   - 标题行：上外边距 56px，在灵动岛（底部 45px）下方留 11px 间距，不与黑岛碰撞；
+   - 层级：scrim z-index 55 / panel z-index 58（< 灵动岛 60、> dock 50、> 金刚区 30）；
+   - 面板承托为玻璃雾化：底色与模糊只由 scrim 承担，body 至多叠 ≤12% 极淡渐变提亮；
+   - 内容仅：搜索输入行 / 最近搜索 / 热门搜索 / 实时结果 / 查看全部；
+     不包含分类直达、范围条（全部/资源/供需/服务）等任何旧独立页残留；
+   - 配色全部引用 app.css 既有令牌，不另造皮肤。
+
+   挂载结构：
+   <div class="ecss-root">
+     <div class="ecss-scrim"></div>
+     <div class="ecss-panel"> …输入行 / 面板视图 / 结果视图… </div>
+   </div>
+   ============================================================================ */
+
+/* ---- 根层：仅做定位容器，z-index:auto 不自成层叠上下文 ----
+   若给 root 设 z-index:0，scrim(55)/panel(58) 会被锁进 root 内部上下文，
+   对外整体只有 0 级，dock(50)/吸顶条(20) 就会压在蒙版与面板之上。 */
+.ecss-root {
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  pointer-events: none;
+}
+.ecss-root.is-open { pointer-events: none; }
+
+/* ---- 蒙版遮罩（z 55）：从顶部 0 全覆盖，不保留状态栏透明带 ----
+   移除 mask-image 与顶部透明渐变：底色与 backdrop-filter 均自顶边全覆盖，
+   pointer-events:auto 拦截顶部点击，杜绝点穿透到底层造成意外退出。 */
+.ecss-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 55;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(28px) saturate(112%) brightness(1);
+  backdrop-filter: blur(28px) saturate(112%) brightness(1);
+  background: rgba(255, 255, 255, .835);
+  transition: opacity var(--d-norm) var(--e-standard), visibility 0s linear var(--d-norm);
+}
+[data-theme="dark"] .ecss-scrim {
+  -webkit-backdrop-filter: blur(28px) saturate(105%) brightness(.97);
+  backdrop-filter: blur(28px) saturate(105%) brightness(.97);
+  background: rgba(0, 0, 0, .78);
+}
+.ecss-root.is-open .ecss-scrim {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity var(--d-norm) var(--e-standard);
+}
+
+/* ---- 搜索态打开时，页级常驻悬浮层压到遮罩之下 ----
+   这些不是搜索面板内容：回到顶部钮 / 页底支付操作条等常驻悬浮件，打开态不得
+   浮在 scrim(z55) 之上或可点。body.ecss-open 由组件 open/close 同步切换，
+   关闭后规则整体移除，层级与指针自动还原。业务弹层（sheet/modal/drawer/
+   toast）不进此表：弹层默认隐藏、不与搜索态同时存在，toast 为瞬时反馈且
+   pointer-events:none。 */
+body.ecss-open .engchain-backtop,
+body.ecss-open .paybar,
+body.ecss-open .app-float-cta {
+  z-index: 54;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---- 面板（z 58）：自身不铺整页底色，玻璃层次由 scrim 承担，body 仅极淡渐变提亮 ----
+   面板整体 pointer-events:none，仅头部/滚动体 auto；顶部 0–44px 状态栏段
+   不被面板截获点击，可穿透到原生状态栏。 */
+.ecss-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 58;
+  display: flex;
+  flex-direction: column;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--d-norm) var(--e-standard), visibility 0s linear var(--d-norm);
+}
+.ecss-root.is-open .ecss-panel {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity var(--d-norm) var(--e-standard);
+}
+
+/* ---- H 族：面板标题行（居中，无任何可点控件）----
+   上外边距 56px：灵动岛底部在 45px，标题自 56px 起，与黑岛留 11px 清晰间距，不碰撞。 */
+.ecss-title {
+  flex: none;
+  margin: 56px 0 12px;
+  padding: 0 16px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;            /* 20.4px，盒高约 20px */
+  letter-spacing: -0.01em;
+  color: var(--text-1);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 有标题行时，状态栏避让由标题行承担，head 不再重复 44px 顶距 */
+.ecss-title + .ecss-head { margin-top: 0; }
+
+/* ---- 头部：输入框 + 取消（一行，无二级 navbar）；顶部避让 44px 状态栏 ---- */
+.ecss-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 44px;
+  padding: 0 16px 12px;
+  pointer-events: auto;
+}
+.ecss-field {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--d-fast) var(--e-standard), background var(--d-norm) var(--e-standard);
+}
+.ecss-field:focus-within { border-color: color-mix(in srgb, var(--primary) 48%, transparent); }
+.ecss-si { flex: none; width: 16px; height: 16px; color: var(--text-3); }
+.ecss-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--text-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ecss-field input::placeholder { color: var(--text-3); }
+.ecss-field input::-webkit-search-cancel-button { display: none; }
+.ecss-clear {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card-2);
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-clear.show { display: inline-flex; }
+.ecss-cancel {
+  flex: none;
+  border: none;
+  background: transparent;
+  padding: 8px 2px;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-cancel:active { color: var(--text-1); }
+
+/* ---- 滚动体：玻璃雾化承托（不铺整页底色） ----
+   底色与模糊只由 scrim 承担；body 仅叠一层 ≤12% 的极淡纵向渐变提亮，
+   底层轮播暖色 / 卡片轮廓 / dock 玻璃轮廓仍隐约可见，但文字不可读出。 */
+.ecss-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 0 72px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  pointer-events: auto;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg) 10%, transparent) 0,
+    color-mix(in srgb, var(--bg) 6%, transparent) 260px,
+    color-mix(in srgb, var(--bg) 3%, transparent) 460px,
+    color-mix(in srgb, var(--bg) 3%, transparent) 100%);
+}
+[data-theme="dark"] .ecss-body {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--bg) 10%, transparent) 0,
+    color-mix(in srgb, var(--bg) 6%, transparent) 260px,
+    color-mix(in srgb, var(--bg) 3%, transparent) 460px,
+    color-mix(in srgb, var(--bg) 3%, transparent) 100%);
+}
+.ecss-body::-webkit-scrollbar { display: none; }
+.ecss-view { padding: 0 16px; }
+
+/* ---- I 族：业务介绍条（仅面板态；3:1 位图不烧字，标题副标走 HTML 叠层）---- */
+.ecss-intro {
+  position: relative;
+  flex: none;
+  height: 119px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.ecss-intro-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.ecss-intro-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(100deg, rgba(16,13,9,.86) 0%, rgba(16,13,9,.58) 44%, rgba(16,13,9,.14) 74%, rgba(16,13,9,0) 100%);
+}
+.ecss-intro-body {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+}
+.ecss-intro-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: #F4F2EE;
+  text-shadow: 0 1px 4px rgba(0,0,0,.35);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ecss-intro-sub {
+  margin-top: 5px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: rgba(244,242,238,.72);
+  text-shadow: 0 1px 3px rgba(0,0,0,.5);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+[data-theme="dark"] .ecss-intro-mask {
+  background: linear-gradient(100deg, rgba(10,9,7,.92) 0%, rgba(10,9,7,.68) 44%, rgba(10,9,7,.20) 74%, rgba(10,9,7,0) 100%);
+}
+/* I2 结果态：隐藏且不占位；清空回面板后由组件移除该类重新出现 */
+.ecss-intro.is-hidden { display: none; }
+/* I3 图片加载失败：整条收起，无破图、无空占位 */
+.ecss-intro.is-failed { display: none; }
+
+/* ---- 面板视图：最近搜索 / 热门搜索 ---- */
+.ecss-sec { margin-bottom: 20px; }
+.ecss-sec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.ecss-sec-title { font-size: 12.5px; font-weight: 700; color: var(--text-1); }
+.ecss-sec-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-family: inherit;
+  font-size: 11px;
+  color: var(--text-3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-sec-act:active { color: var(--text-2); }
+
+.ecss-recent { display: flex; flex-wrap: wrap; gap: 7px; }
+.ecss-rc {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: var(--r-full);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 11.5px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-rc svg { flex: none; width: 11px; height: 11px; color: var(--text-4); }
+.ecss-rc span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+.ecss-rc:active { transform: scale(.97); }
+
+.ecss-hot { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.ecss-hot-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-hot-item:active { opacity: .7; }
+.ecss-hot-rank { flex: none; width: 14px; font-family: var(--font-num); font-size: 11.5px; font-weight: 800; color: var(--text-4); }
+.ecss-hot-rank.is-top { color: var(--primary-dim); }
+.ecss-hot-name { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ecss-hot-flag { flex: none; margin-left: auto; font-size: 9px; padding: 1px 4px; border-radius: 3px; background: var(--primary-soft); color: var(--primary-dim); }
+
+.ecss-note { margin: 2px 0 6px; padding: 10px 2px 0; border-top: 1px solid var(--line); font-size: 10.5px; line-height: 1.7; color: var(--text-4); }
+
+/* ---- 结果视图 ---- */
+.ecss-res-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px 0 9px; }
+.ecss-res-count { font-size: 12px; color: var(--text-2); }
+.ecss-res-count b { font-family: var(--font-num); font-size: 13.5px; font-weight: 800; color: var(--text-1); }
+.ecss-res-hint { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+
+.ecss-list { display: flex; flex-direction: column; gap: 10px; }
+
+/* 横向边距口径：左右 16px 统一由 .ecss-view 承担。
+   弹层列表复用了页面流的 #list 容器（自带 16px 横向内边距）与 .job-card
+   （自带 16px 横向外边距），在已有 16px 内边距的视图层内会叠加成 32px 双缩进，
+   卡片比上方标题/统计条明显内收。此处把容器横向内边距与卡片横向外边距归零，
+   仅在弹层作用域内生效，页面本体列表不受影响。 */
+#list.ecss-list,
+.ecss-list { padding-left: 0; padding-right: 0; }
+.ecss-list .job-card { margin-left: 0; margin-right: 0; }
+
+/* 结果卡实底守卫：卡片底色强制不透明，杜绝底层首页列表文字叠影；不改首页卡本体 */
+.ecss-list .job-card { background-color: var(--bg-card); }
+
+.ecss-more { margin: 12px 0 4px; }
+.ecss-more button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-1);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecss-more button b { font-family: var(--font-num); font-weight: 800; }
+.ecss-more button:active { transform: scale(.985); }
+
+/* ---- 空结果空态（复用既有 .empty-state 令牌） ---- */
+.ecss-empty { padding: 56px 20px 30px; text-align: center; }
+.ecss-empty .empty-state { margin: 0; }
+/* 空态图标沿用全站 24×24 方形目录图标口径；覆盖 app.css 的淡透明度，保证可辨识 */
+.ecss-empty .e-icon { opacity: .75; }
+.ecss-empty .e-icon svg {
+  width: 44px;
+  height: 44px;
+  opacity: .6;
+  stroke-width: 1.6;
+}
+
+/* ---- 首页滚动锁定：遮罩下内容不可滚动、不可点 ---- */
+.ecss-locked { overflow: hidden !important; pointer-events: none !important; }
+
+/* ---- Pura 侧边栏模式（≤720 高）：内容避让 56px 侧边栏 ---- */
+.phone.has-pura-sidebar .ecss-panel { left: 56px; }
+.phone.has-pura-sidebar.sidebar-right .ecss-panel { left: 0; right: 56px; }
+.phone.has-pura-sidebar .ecss-head { margin-top: 48px; }
+.phone.has-pura-sidebar .ecss-title { margin-top: 48px; }
+/* 蒙版横盖整屏：root 被包在 .pura-content 内，而该层被内联 scale(334/390≈.8564) 缩放、
+   transform-origin:left top，fixed 也会被锁进缩放祖先。按缩放反算布局坐标：
+   视觉 x0 ↔ 布局 left = -56/.8564 ≈ -65.4px；视觉宽 390 ↔ 布局宽 390/.8564 ≈ 455.4px。
+   面板仍避让 56px，不跟随缩窄；收起态无侧栏，不补偏移。右侧态镜像补右。 */
+.phone.has-pura-sidebar:not(.sidebar-collapsed) .ecss-scrim {
+  position: absolute; left: -65.4px; right: auto; width: 455.4px;
+}
+.phone.has-pura-sidebar:not(.sidebar-collapsed).sidebar-right .ecss-scrim {
+  left: auto; right: -65.4px;
+}
+/* 打开态：侧栏同口径降亮度、禁点，保留图标与玻璃轮廓，不做纯白实遮 */
+body.ecss-open .pura-sidebar,
+body.ecss-open .ps-expand-handle {
+  pointer-events: none;
+  filter: brightness(.6) saturate(.8);
+  opacity: .85;
+}
+/* Pura 态不再单独写 mask / 顶部透明渐变：scrim 继承基础均匀蒙版，自顶边全覆盖；
+   仅上方几何定位块负责按侧边栏缩放反算横向覆盖范围。 */
+
+/* ---- ≤360 窄屏：热门仍双列，序号/词宽收窄，避免换行错位 ---- */
+@media (max-width: 360px) {
+  .ecss-title { padding-left: 12px; padding-right: 12px; }
+  .ecss-head { gap: 6px; padding-left: 12px; padding-right: 12px; }
+  .ecss-view { padding: 0 12px; }
+  .ecss-intro { height: 112px; }
+  .ecss-hot { gap: 0 12px; }
+  .ecss-hot-name { font-size: 11.5px; }
+}
+
+/* ============================================================================
+   WP6：共享元素 morph 飞行层（FLIP + ghost；ghost 挂 .phone 内，z 59，用后即移除）
+   ============================================================================ */
+.ecss-fly {
+  box-sizing: border-box;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ecss-fly-from,
+.ecss-fly-to {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+/* 入口为下划线品牌行（home）：保留左对齐与 6px 左内距 */
+.ecss-fly.brand-search .ecss-fly-from { justify-content: flex-start; padding: 0 2px 0 6px; }
+/* 入口为圆形图标钮（五频道）：内容居中，无内距 */
+.ecss-fly.icon-btn .ecss-fly-from,
+.ecss-fly.tb-ic .ecss-fly-from { justify-content: center; padding: 0; }
+/* 目标内容层对齐 .ecss-field 内部：左内距 12、放大镜与文字 gap 7 */
+.ecss-fly-to { justify-content: flex-start; gap: 7px; padding: 0 12px; }
+.ecss-fly-word {
+  flex: none; min-width: 0;
+  font-size: 13px; color: var(--text-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* morph 飞行期间真实 field 立即隐藏（禁用过渡，避免首次渲染过渡把 opacity 卡在 1）；
+   落位移除该类后，field 再按 .12s 快速淡入，与 ghost 交叉防跳变 */
+.ecss-root.is-morphing .ecss-field { opacity: 0 !important; transition: none; }
+.ecss-field { transition: opacity .12s var(--e-standard),
+  border-color var(--d-fast) var(--e-standard), background var(--d-norm) var(--e-standard); }
+/* 取消按钮：打开时延迟 .08s 滑入 */
+.ecss-cancel {
+  transition: opacity var(--d-norm) var(--e-standard), transform var(--d-norm) var(--e-emph);
+}
+.ecss-root.is-open .ecss-cancel { transition-delay: .08s; }
+/* reduced-motion：飞行层不参与，直接显隐（JS 已不创建 ghost，此处兜底） */
+@media (prefers-reduced-motion: reduce) {
+  .ecss-fly { display: none !important; }
+  .ecss-root.is-morphing .ecss-field { opacity: 1; }
+}

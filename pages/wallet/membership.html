@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>年度会员 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <style>
   .mem-scroll{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding-top:12px; padding-bottom:140px; }
 
@@ -201,9 +201,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/pay-panel.js?v=20261126e"></script>
 <script>
 (function(){
 window.__ROOT__='../../';
@@ -245,15 +246,49 @@ function render(){
 
 window.doSubscribe = function(){
   var price = Math.round((cfg.price||999)*100)/100;
-  if(BalanceStore.available() < price){
-    UI.dialog({ title:'余额不足', text:'开通年度会员需 <b>¥'+price.toLocaleString()+'</b>，当前可用余额 <b>¥'+BalanceStore.available().toLocaleString()+'</b>。请先充值。', ok:'去充值', cancel:'再想想', onOk:function(){ location.href='recharge.html'; } });
-    return;
+  var sheet = UI.sheet();
+  sheet.setText(MemberStore.isActive()?'续费年度会员':'开通年度解锁会员');
+  var panel = PayPanel.create({
+    ids: ['balance', 'wechat', 'alipay'], rmb: price,
+    balanceAvailable: window.BalanceStore ? BalanceStore.available() : 0,
+    actionLabel: '立即支付'
+  });
+  sheet.html(
+    '<div class="unlock-sheet">' +
+      '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">' + (MemberStore.isActive() ? '续费年度会员' : '年度解锁会员') + '</div>' +
+        '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:4px;">' + UI.money(price) + '</div>' +
+        '<div class="text-3 fs-11" style="margin-top:2px;">' + (MemberStore.isActive() ? '有效期在原到期日上顺延一年' : '开通后全部详情免费解锁，积分折扣提升至 0.5x') + '</div></div>' +
+      panel.html +
+      '<label class="pay-agree" id="memAgree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#credits">《会员服务协议》</a></span></label>' +
+      '<button class="btn btn-primary btn-block btn-lg" id="mem-pay-go">' + panel.label(panel.defaultId) + '</button>' +
+      '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>开通即享 365 天会员权益</div>' +
+    '</div>'
+  );
+  var agreed = false;
+  var agreeRow = sheet.body().querySelector('#memAgree');
+  if (agreeRow) agreeRow.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') return;
+    agreed = !agreed; agreeRow.classList.toggle('on', agreed);
+  });
+
+  function confirmPay() {
+    var method = panel.current();
+    var r = MemberStore.subscribe('annual', method);
+    if (r && r.ok) { sheet.close(); UI.toast('会员开通成功 · 到期 ' + fmtDate(r.expireAt), 'ok'); render(); }
+    else { UI.toast(r && r.reason === 'insufficient_balance' ? '余额不足，请改用其他方式' : '开通失败，请稍后重试', 'warn'); }
   }
-  UI.dialog({ title: MemberStore.isActive()?'续费年度会员':'开通年度解锁会员', text:'将从可用余额扣减 <b>¥'+price.toLocaleString()+'</b>'+(MemberStore.isActive()?'，有效期在原到期日上顺延一年。':'，开通后全部详情免费解锁，积分折扣提升至 0.5x。'), ok:'确认支付', cancel:'再想想', agree:true,agreeHref:'../agreement/user.html#credits',agreeName:'会员服务协议', onOk:function(){
-    var r = MemberStore.subscribe('annual');
-    if(r && r.ok){ UI.toast('会员开通成功 · 到期 '+fmtDate(r.expireAt),'ok'); render(); }
-    else { UI.toast('开通失败，请稍后重试','warn'); }
-  }});
+  var payBtn = sheet.body().querySelector('#mem-pay-go');
+  if (payBtn) payBtn.addEventListener('click', function () {
+    if (!agreed) {
+      UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《会员服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+        agreed = true; if (agreeRow) agreeRow.classList.add('on'); confirmPay();
+      }});
+      return;
+    }
+    confirmPay();
+  });
+  panel.bind(sheet.body());
+  sheet.show();
 };
 
 render();

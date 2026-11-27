@@ -11,12 +11,11 @@
    公共库只读复用：window.V3.store / V3.scenarios / V3.ui；系统 UI 只读复用：window.UI。
    S1/S2：本文件不含任何身份分支 DOM；身份差异仍由各页 STATE_VARIANTS 驱动。
 
-   T2 统一身份模型（决策4）：三角色 × 两级企业
-   - 省代侧：admin（管理员·全部操作）/ legal_rep（法定代表人·只读全量）/ staff（员工·仅本人获客）
-   - 二级侧：sub_admin / sub_legal / sub_staff（同构）
-   - 旧角色兼容映射：boss→admin、sub_owner→sub_admin；staff/sub_staff 不变；
-     页面 STATE_VARIANTS 未定义新身份时，回退 admin/sub_admin 变体并强制只读
-     （stateVariantFor），保证三角色在任何页均可正确渲染，不破坏既有页结构。
+   T2 统一身份模型（决策4）：省代侧四身份
+   - admin（管理员·全部操作）/ legal_rep（法定代表人·只读全量）
+   - staff（员工·仅本人获客）/ partner（团队成员·本人受限只读）
+   - 旧角色兼容映射：boss→admin；页面 STATE_VARIANTS 未定义新身份时，
+     回退 admin 变体并强制只读（stateVariantFor），保证任何身份均可正确渲染。
    ============================================================ */
 (function (global) {
   "use strict";
@@ -27,19 +26,16 @@
   var ctx = null, container = null, pageKey = null;
   var STATUS_TICK = null;
 
-  /* ---------- T2 身份元数据（6 身份权威定义） ---------- */
+  /* ---------- T2 身份元数据（4 身份权威定义） ---------- */
   var IDENTITY_META = {
     admin:     { mode: "province", label: "省级总代 · 管理员",     readonly: false },
     legal_rep: { mode: "province", label: "省级总代 · 法定代表人", readonly: true },
     staff:     { mode: "province", label: "省级总代 · 员工",       readonly: false },
-    sub_admin: { mode: "sub",      label: "二级合作企业 · 管理员", readonly: false },
-    sub_legal: { mode: "sub",      label: "二级合作企业 · 法定代表人", readonly: true },
-    sub_staff: { mode: "sub",      label: "二级合作企业 · 员工",   readonly: false }
+    partner:   { mode: "province", label: "团队成员 · 本人",       readonly: true }
   };
   var IDENTITY_ALIAS = {
-    boss: "admin", sub_owner: "sub_admin",
-    legalRep: "legal_rep", legal_rep: "legal_rep",
-    sub_legalRep: "sub_legal", sub_legal: "sub_legal"
+    boss: "admin",
+    legalRep: "legal_rep", legal_rep: "legal_rep"
   };
   function normalizeIdentity(role) {
     var r = String(role || "");
@@ -49,61 +45,55 @@
   function identityLabel(id) { var m = IDENTITY_META[normalizeIdentity(id)]; return m ? m.label : "省级总代 · 管理员"; }
   function identityReadonly(id) { var m = IDENTITY_META[normalizeIdentity(id)]; return !!(m && m.readonly); }
 
-  /* ---------- T2 权限矩阵（13 功能域 × 6 身份；页面 V.perms 的权威回退源） ----------
+  /* ---------- T2 权限矩阵（10 功能域 × 4 身份；页面 V.perms 的权威回退源） ----------
      admin 全部可操作；legal_rep 只读全量（exportAll=查看延伸默认允许）；staff 仅本人获客链；
-     二级侧同构（二级不审批二级、不录比例，相应域一律 false）。 */
+     partner 本人受限只读。 */
   var PERMS = {
-    admin:     { invite: 1, createSub: 1, genCode: 1, agentManage: 1, review: 1, setRatio: 1, resend: 1, status: 1, act: 1, confirm: 1, dispute: 1, manageTeam: 1, exportAll: 1, settingsWrite: 1 },
-    legal_rep: { invite: 0, createSub: 0, genCode: 0, agentManage: 0, review: 0, setRatio: 0, resend: 0, status: 0, act: 0, confirm: 0, dispute: 0, manageTeam: 0, exportAll: 1, settingsWrite: 0 },
-    staff:     { invite: 1, createSub: 0, genCode: 1, agentManage: 0, review: 0, setRatio: 0, resend: 0, status: 0, act: 0, confirm: 0, dispute: 0, manageTeam: 0, exportAll: 0, settingsWrite: 0 },
-    sub_admin: { invite: 1, createSub: 0, genCode: 1, agentManage: 1, review: 0, setRatio: 0, resend: 1, status: 1, act: 1, confirm: 1, dispute: 1, manageTeam: 1, exportAll: 1, settingsWrite: 1 },
-    sub_legal: { invite: 0, createSub: 0, genCode: 0, agentManage: 0, review: 0, setRatio: 0, resend: 0, status: 0, act: 0, confirm: 0, dispute: 0, manageTeam: 0, exportAll: 1, settingsWrite: 0 },
-    sub_staff: { invite: 1, createSub: 0, genCode: 1, agentManage: 0, review: 0, setRatio: 0, resend: 0, status: 0, act: 0, confirm: 0, dispute: 0, manageTeam: 0, exportAll: 0, settingsWrite: 0 }
+    admin:     { invite: 1, genCode: 1, agentManage: 1, review: 1, status: 1, manageTeam: 1, exportAll: 1, settingsWrite: 1 },
+    legal_rep: { invite: 0, genCode: 0, agentManage: 0, review: 0, status: 0, manageTeam: 0, exportAll: 1, settingsWrite: 0 },
+    staff:     { invite: 1, genCode: 1, agentManage: 0, review: 0, status: 0, manageTeam: 0, exportAll: 0, settingsWrite: 0 },
+    partner:   { invite: 0, genCode: 0, agentManage: 0, review: 0, status: 0, manageTeam: 0, exportAll: 0, settingsWrite: 0 }
   };
   function permOf(id) { return PERMS[normalizeIdentity(id)] || PERMS.admin; }
-  /* 页面 STATE_VARIANTS 回退：新身份无页内变体时复用 admin/sub_admin 变体并强制只读 */
+  /* 页面 STATE_VARIANTS 回退：新身份无页内变体时复用 admin 变体并强制只读 */
   function stateVariantFor(variants, id) {
     var nid = normalizeIdentity(id);
     if (variants[nid]) {
-      /* 2026-11-01 审计修复：法定代表人（legal_rep / sub_legal）是「只读身份」，
+      /* 审计修复：法定代表人（legal_rep）、团队成员（partner）是「只读身份」，
          不是「合作暂停」。各页变体里把 lockedTitle 写死成「合作（权限）已暂停」，
-         合作正常的企业法代一进页面就被误标成合作中断。
+         合作正常的只读身份一进页面就被误标成合作中断。
          此处统一收口：企业状态正常 → 只读视图；企业非 active → 保留暂停文案。 */
-      if (nid === "legal_rep" || nid === "sub_legal") {
+      if (nid === "legal_rep" || nid === "partner") {
         var cur = null;
         try { cur = global.V3.store.getState(); } catch (e) {}
         var paused = !!(cur && cur.state && cur.state.profile && cur.state.profile.status !== "active");
         var ov = {};
         Object.keys(variants[nid]).forEach(function (k) { ov[k] = variants[nid][k]; });
-        ov.lockedTitle = paused
-          ? ((cur && cur.mode === "sub") ? "合作已暂停" : "合作权限已暂停")
-          : "只读视图";
+        ov.lockedTitle = paused ? "合作权限已暂停" : "只读视图";
         return ov;
       }
       return variants[nid];
     }
-    var base = (IDENTITY_META[nid] && IDENTITY_META[nid].mode === "sub") ? (variants.sub_admin || variants.sub_owner) : (variants.admin || variants.boss);
+    var base = variants.admin || variants.boss;
     if (!base) return null;
-    /* 2026-10-30 权限审计修复：回退身份（staff/sub_staff/legal_rep/sub_legal 等
-       页内未定义变体者）一律强制只读——禁止复用管理员变体获得可操作权限
-       （曾实证 sub_staff 在对账中心页可见可操作按钮）。canAct/perms/readonly 三键同步锁死。
+    /* 2026-10-30 权限审计修复：回退身份（staff/legal_rep/partner 等
+       页内未定义变体者）一律强制只读——禁止复用管理员变体获得可操作权限。
        2026-10-31 批次八回归修复：改用浅拷贝——JSON 复制会丢失 data 等函数成员，
        导致回退身份 V.data(ctx) 抛 TypeError、页面主体空白（reconcile 页实证）。 */
     if (!base.readonly) {
       var copy = {};
       Object.keys(base).forEach(function (k) { copy[k] = base[k]; });
       copy.readonly = true;
-      if ("canAct" in copy) copy.canAct = false;
       /* 2026-11-01：perms 必须新建对象再改——原实现 copy.perms 与 base.perms 同一引用，
-         清零会污染 admin/sub_admin 基础变体，后续同页切回管理员时权限全灭。 */
+         清零会污染 admin 基础变体，后续同页切回管理员时权限全灭。 */
       var p = {}, src = base.perms || {};
       Object.keys(src).forEach(function (k) { p[k] = false; });
       copy.perms = p;
-      copy.lockedNote = (nid === "sub_legal" || nid === "legal_rep")
+      copy.lockedNote = (nid === "legal_rep")
         ? "法定代表人角色为只读视图，可查看全部信息，不执行任何操作"
-        : "当前角色仅可查看；确认、异议与登记等操作仅对应企业管理员可执行";
+        : "当前角色仅可查看；合作管理与账务处理仅对应企业管理员可执行";
       /* 锁条主标题：各页可直接渲染 V.lockedTitle，杜绝页面硬编码「合作已暂停」误伤员工视角 */
-      copy.lockedTitle = (nid === "sub_legal" || nid === "legal_rep") ? "只读视图" : "受限视图";
+      copy.lockedTitle = (nid === "legal_rep") ? "只读视图" : "受限视图";
       return copy;
     }
     return base;
@@ -116,7 +106,7 @@
   function lockTitle(ctx, V) {
     if (V && V.lockedTitle) return V.lockedTitle;
     var st = (ctx && ctx.s && ctx.s.profile) ? ctx.s.profile.status : "active";
-    if (st !== "active") return (ctx && ctx.mode === "sub") ? "合作已暂停" : "合作权限已暂停";
+    if (st !== "active") return "合作权限已暂停";
     return "只读视图";
   }
 
@@ -128,7 +118,12 @@
     var k = String(route);
     if (k.indexOf("#/") === 0) {
       k = k.slice(2);
-      if (k === "payments") k = "reconcile-sub"; /* 历史锚点：二级对账中心 */
+      if (k === "payments") k = "reconcile"; /* 历史锚点：对账中心 */
+    }
+    /* 跨目录相对路径（../ 或绝对 /）原样保留，不做单文件名归一；
+       用于从工作台壳跳转到根目录会话列表等跨页。 */
+    if (k.charAt(0) === "." || k.charAt(0) === "/") {
+      return /\.html$/.test(k) ? k : k + ".html";
     }
     if (/\.html$/.test(k)) k = k.slice(0, -5);
     return /^[a-z0-9-]+$/.test(k) ? k + ".html" : "home.html";
@@ -160,11 +155,9 @@
 
   /* ---------- 模式 / 主题 ---------- */
   function readScenarioKey() { try { return global.localStorage.getItem(STATE_KEY); } catch (e) { return null; } }
-  function desiredMode(rawKey) { return rawKey && rawKey.indexOf("sub-") === 0 ? "sub" : "province"; }
+  function desiredMode(rawKey) { return "province"; }
   function syncAppMode() {
-    var k = readScenarioKey();
-    if (desiredMode(k) === "sub") global.V3_APP = "sub";
-    else { try { delete global.V3_APP; } catch (e) { global.V3_APP = undefined; } }
+    try { delete global.V3_APP; } catch (e) { global.V3_APP = undefined; }
   }
   function readTheme() {
     var t = null;
@@ -180,14 +173,14 @@
   function buildCtx(state) {
     var id = normalizeIdentity(state.role);
     return {
-      mode: state.mode,                        // "province" | "sub"
+      mode: state.mode,                        // "province"
       role: state.role,                        // 原值（兼容既有判断）
-      identity: id,                            // STATE_VARIANTS 键（T2 归一化：admin/legal_rep/staff/sub_admin/sub_legal/sub_staff）
+      identity: id,                            // STATE_VARIANTS 键（归一化：admin/legal_rep/staff/partner）
       identityLabel: identityLabel(id),
       readonly: identityReadonly(id) || state.state.profile.status !== "active",
       perms: permOf(id),                       // 权威权限矩阵
       scenarioKey: state.scenarioKey,
-      staffName: state.roleStaffName || "王敏",
+      staffName: id === "partner" ? (state.partnerSelfName || "") : (state.roleStaffName || "王敏"),
       s: state.state                           // 域数据短引用
     };
   }
@@ -201,11 +194,9 @@
       global.location.replace("home.html");
       return;
     }
-    /* 2026-10-31 批次八回归修复：回退身份（页内无变体，stateVariantFor 强制
-       V.readonly=true）统一合并进 ctx.readonly——所有按 ctx.readonly 门控写操作
-       的页面（home/agreement/reconcile/invite-records/subs 等）对回退身份生效。
-       此前仅 legal_rep/sub_legal（IDENTITY_META readonly）受控，sub_staff 等
-       回退身份可看到管理按钮（agreement 页实证「拒签/阅读并签署」）。 */
+    /* 回退身份（页内无变体，stateVariantFor 强制 V.readonly=true）统一合并进
+       ctx.readonly——所有按 ctx.readonly 门控写操作的页面对回退身份生效。
+       法定代表人为身份表内置只读；其余回退身份经变体标记进入只读。 */
     var V = view.STATE_VARIANTS ? Uni.stateVariantFor(view.STATE_VARIANTS, ctx.identity) : null;
     if (V && V.readonly) ctx.readonly = true;
     /* 批次九 L10（修正）：骨架仅在该页 register 标 skeleton 且 URL 带 ?skel=1（模拟慢网验收开关）
@@ -272,13 +263,13 @@
     var tabs = [
       { key: "home", label: "工作台", href: "home.html",
         ic: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3Z"/>' },
-      { key: "messages", label: "消息", href: "messages.html",
+      { key: "messages", label: "消息", href: "../../../message/index.html",
         ic: '<path d="M21 12a8 8 0 1 0-3.2 6.4L21 21l-.6-3.2A8 8 0 0 0 21 12Z"/>',
         badge: m },
       { key: "settings", label: "设置", href: "settings.html", ic: SYMS.gear }
     ];
     /* 页面级隐藏入口：页面可在 uni-shared 加载前声明 window.UNI_HIDE_TABS（如
-       home/reconcile-sub 右上角已有 icon 入口时隐藏底部重复的「消息/设置」） */
+       home/reconcile 右上角已有 icon 入口时隐藏底部重复的「消息/设置」） */
     var hide = global.UNI_HIDE_TABS || [];
     if (hide.length) tabs = tabs.filter(function (t) { return hide.indexOf(t.key) < 0; });
     return '<div class="app-nav-shell"><nav class="app-tabbar" aria-label="主导航">' +
@@ -293,7 +284,7 @@
   function paintTabbar() {
     var el = global.document.getElementById("uni-tabbar");
     if (!el) return;
-    var active = pageKey === "uni-messages" ? "messages" : (pageKey === "uni-settings" ? "settings" : "home");
+    var active = pageKey === "uni-settings" ? "settings" : "home";
     el.innerHTML = tabbarHtml(active);
     var ph = global.document.querySelector(".phone");
     if (ph) ph.classList.add("has-uni-tab");
@@ -562,21 +553,6 @@
     return out;
   }
 
-  /* 协议正文取数：后台存档（ag.bodyHtml）优先，没有就按双方主体与约定比例回填模板。
-     右二级协议自带 province / sub，只传 ag 即可；省代侧由调用方补 jia / yi / ratio。 */
-  function agreementBodyOf(ag, opt) {
-    opt = opt || {};
-    if (ag && ag.bodyHtml) return ag.bodyHtml;
-    var S = global.V3.scenarios;
-    if (!S || !S.agreementBody) return "";
-    return S.agreementBody({
-      jia: opt.jia || (ag && ag.province) || {},
-      yi: opt.yi || (ag && ag.sub) || {},
-      ratio: opt.ratio !== undefined ? opt.ratio : (ag && ag.ratioToSub),
-      ag: ag || {}
-    });
-  }
-
   function richDoc(html) {
     if (!html) return "";
     var box = global.document.createElement("div");
@@ -598,9 +574,7 @@
   var INTENT_KEY = "engchain-workbench-intent";
   var WB_TO_DEMO = {
     active: "province_agent_active", dark: "province_agent_active", empty: "province_agent_active",
-    suspended: "province_agent_suspended",
-    "sub-active": "sub_agent_active", "sub-dark": "sub_agent_active",
-    "sub-empty": "sub_agent_active", "sub-readonly": "sub_agent_active"
+    suspended: "province_agent_suspended"
   };
   function demoKeyOf(sceneKey) { return WB_TO_DEMO[sceneKey] || "province_agent_active"; }
 
@@ -628,7 +602,7 @@
     if (a) {
       if (!a.ok) return { ok: false, reason: "当前账号无工作台权限" };
       var mode = desiredMode(key);
-      if ((mode === "sub" && !a.canSub) || (mode === "province" && !a.canProvince)) {
+      if (!a.canProvince) {
         return { ok: false, reason: "当前账号无该层级权限" };
       }
       key = pinScene(a, key);
@@ -649,8 +623,7 @@
     var a = accessOf();
     if (a) {
       if (!a.ok) return { ok: false, reason: "当前账号无工作台权限" };
-      var tm = (IDENTITY_META[nid] || IDENTITY_META.admin).mode;
-      if ((tm === "sub" && !a.canSub) || (tm === "province" && !a.canProvince)) {
+      if (!a.canProvince) {
         return { ok: false, reason: "当前账号无该层级权限" };
       }
     }
@@ -662,100 +635,28 @@
     renderCurrent();
     return r;
   }
-  /* ---------- T3 统一口径：两分区财务拆分（与主体系 agent-ledger 规则同源：grossShare=0.5 规则常量） ---------- */
+  /* ---------- T3 统一口径：省代单盘财务拆分（与主体系 agent-ledger 规则同源：grossShare=0.5 规则常量） ---------- */
   function financeSplit(s) {
     var fb = (s && s.financeBase) || {};
-    var subs = (s && s.subs) || [];
     var G = 0.5; // 规则常量：省代分佣比例 50%
-    var subGross = Number(fb.subGross != null ? fb.subGross : fb.gross);
-    var selfGross = Number(fb.selfGross != null ? fb.selfGross : 0);
-    var pool = Math.round(subGross * G);            // 二级线总盘 = 二级线合格消费 × 50%
-    var perSub = [], agreed = 0;
-    subs.forEach(function (x) {
-      if (x.status !== "active" && x.status !== "approved") return; // 未签约/拒绝的二级不计约定
-      var settled = Number(x.subGross || 0);
-      if (!settled) return;
-      var r = Number(x.ratioToSub != null ? x.ratioToSub : 0);
-      var a = Math.round(settled * G * r);          // 逐家约定 = 该二级线盘 × 约定比例
-      perSub.push({ id: x.id, name: x.name, settled: settled, ratio: r, agreed: a });
-      agreed += a;
-    });
-    var retained = pool - agreed;                    // 二级线自留
-    var selfAmt = Math.round(selfGross * G);         // 自营线全额 = 直营获客合格消费 × 50%
+    var gross = Number(fb.gross != null ? fb.gross : 0);
+    var amount = Math.round(gross * G);              // 省代单盘所得 = 合格消费 × 50%
     return {
-      sub: { settledGross: subGross, pool: pool, agreed: agreed, retained: retained, perSub: perSub },
-      self: { settledGross: selfGross, amount: selfAmt },
-      gross: Number(fb.gross != null ? fb.gross : subGross + selfGross),
-      total: pool + selfAmt                          // 省代全口径所得（二级线盘 + 自营线全额）
+      self: { settledGross: gross, amount: amount },
+      gross: gross,
+      total: amount
     };
   }
 
-  /* ---------- 批次四：方案 A 明细核对持久化（DL v2，v1 惰性迁移） ---------- */
-  var DL_KEY = "engchain-uni-detail-v1";   /* key 不变：结构 v1(数组) → v2(对象化) 惰性迁移 */
-  function detailLoad() {
-    var o = {};
-    try { o = JSON.parse(global.localStorage.getItem(DL_KEY) || "{}"); } catch (e) { o = {}; }
-    if (!o || typeof o !== "object") return { v: 2 };
-    if (o.v === 2) return o;
-    /* v1 → v2：{ calcId: [detailId, …] } → { v:2, calcId: { detailId: {state,at,by} } } */
-    var out = { v: 2 };
-    Object.keys(o).forEach(function (cid) {
-      if (cid === "v") return;
-      var v = o[cid];
-      if (Array.isArray(v)) {
-        var rec = {};
-        v.forEach(function (id) { if (id && typeof id === "string") rec[id] = { state: "checked", at: null, by: null }; });
-        out[cid] = rec;
-      } else if (v && typeof v === "object") { out[cid] = v; } /* 兼容半迁移态 */
-    });
-    try { global.localStorage.setItem(DL_KEY, JSON.stringify(out)); } catch (e) {}
-    return out;
-  }
-  function detailSave(o) { try { global.localStorage.setItem(DL_KEY, JSON.stringify(o)); } catch (e) {} }
-  function detailStateGet(calcId) {
-    var o = detailLoad();
-    var rec = (o[calcId] && typeof o[calcId] === "object" && !Array.isArray(o[calcId])) ? o[calcId] : {};
-    return Object.keys(rec).map(function (id) {
-      var s = rec[id] && rec[id].state;
-      return { id: id, state: s === "confirmed" ? "confirmed" : "checked" };
-    });
-  }
-  function detailStateSet(calcId, detailId, state, identity) {
-    var o = detailLoad();
-    if (!o[calcId] || typeof o[calcId] !== "object" || Array.isArray(o[calcId])) o[calcId] = {};
-    if (state) o[calcId][detailId] = { state: state, at: new Date().toISOString(), by: identity || null };
-    else delete o[calcId][detailId];
-    detailSave(o);
-  }
-  function detailConfirmBill(calcId, identity) {
-    var o = detailLoad();
-    if (!o[calcId] || typeof o[calcId] !== "object" || Array.isArray(o[calcId])) o[calcId] = {};
-    var now = new Date().toISOString();
-    Object.keys(o[calcId]).forEach(function (id) {
-      if (o[calcId][id].state === "checked") o[calcId][id] = { state: "confirmed", at: now, by: identity || o[calcId][id].by };
-    });
-    detailSave(o);
-  }
-
-  /* 六身份统一切换入口（设置页身份卡 / URL ?role= / 外部联动均走这里）。
-     2026-11-01 修正：原实现对二级三身份只切场景不切角色，sub_legal / sub_staff 永远选不中
-     （切到 sub-active 后角色恒为种子默认 sub_admin）。现按目标身份所属域选场景，再切角色。 */
+  /* 四身份统一切换入口（设置页身份卡 / URL ?role= / 外部联动均走这里）。 */
   function switchIdentity(identity) {
     var nid = normalizeIdentity(identity);
-    var targetMode = (IDENTITY_META[nid] || IDENTITY_META.admin).mode;
     var a = accessOf();
     if (a) {
       if (!a.ok) return { ok: false, reason: "当前账号无工作台权限" };
-      if ((targetMode === "sub" && !a.canSub) || (targetMode === "province" && !a.canProvince)) {
-        return { ok: false, reason: "当前账号无该层级权限" };
-      }
+      if (!a.canProvince) return { ok: false, reason: "当前账号无该层级权限" };
     }
-    if (!ctx || ctx.mode !== targetMode) {
-      var scene = targetMode === "sub" ? "sub-active" : "active";
-      var rs = switchScenario(scene);   // 跨域：先落场景（含重置种子），再切角色
-      if (rs && rs.ok === false) return rs;
-    }
-    return switchRole(nid);             // admin | legal_rep | staff | sub_admin | sub_legal | sub_staff
+    return switchRole(nid);             // admin | legal_rep | staff | partner
   }
   function toggleTheme() {
     var next = readTheme() === "dark" ? "light" : "dark";
@@ -766,12 +667,12 @@
 
   /* ---------- 工作台准入闸门（栈 A 权威；2026-11-02） ------------------------------
      工作台 14 个独立页共用此入口。此前 boot() 只认栈 B 的场景键，任何人只要
-     ?scenario=active 就能进省代/二级工作台，且 syncWorkbench 会把非代理账号强行
+     ?scenario=active 就能进省代工作台，且 syncWorkbench 会把非代理账号强行
      置为 active。现在：账号（engchain-state → engchain-users 精确匹配）不具备
-     省代/二级身份时，页面渲染无权限占位，不播种、不加载、不渲染业务内容；具备
+     省代身份时，页面渲染无权限占位，不播种、不加载、不渲染业务内容；具备
      身份时把场景键收敛到本域，暂停/终止强制只读场景。
      判定函数唯一来源是 js/common.js 的 UI.workbenchAccess / UI.pinWorkbenchScene。 */
-  var A_KEYS = ["engchain-state", "engchain-users", "engchain-province-agents", "engchain-sub-agents"];
+  var A_KEYS = ["engchain-state", "engchain-users", "engchain-province-agents"];
   var deniedAccess = null;   // 非空表示当前页已渲染无权限占位
   var RECHECK_TICK = null;   // 账号态变更去抖：applyDemoScenario 先 login 再 build 资格记录
 
@@ -784,11 +685,9 @@
   function pinScene(access, requested) {
     if (global.UI && typeof global.UI.pinWorkbenchScene === "function") return global.UI.pinWorkbenchScene(access, requested);
     var req = String(requested || "");
-    var mode = (access.canProvince && access.canSub) ? (req ? desiredMode(req) : "province")
-      : (access.canProvince ? "province" : "sub");
-    var key = (req && desiredMode(req) === mode) ? req : (mode === "sub" ? "sub-active" : "active");
-    var status = mode === "sub" ? access.subStatus : access.provinceStatus;
-    if (status === "suspended" || status === "terminated") key = mode === "sub" ? "sub-readonly" : "suspended";
+    var key = req || "active";
+    var status = access.provinceStatus;
+    if (status === "suspended" || status === "terminated") key = "suspended";
     return key;
   }
   function escHtml(s) {
@@ -799,24 +698,24 @@
   function denyCopy(a) {
     var r = a && a.reason;
     if (r === "guest" || r === "nologin") {
-      return { t: "需要登录后进入工作台", d: "当前为游客身份。工作台仅向已完成入驻的省级总代与二级合作企业开放。" };
+      return { t: "需要登录后进入工作台", d: "当前为游客身份。工作台仅向已完成入驻的省级总代开放。" };
     }
     if (r === "pending") {
-      return { t: "入驻审核中", d: "你的入驻申请正在审核，审核通过后即可进入对应层级的工作台。" };
+      return { t: "入驻审核中", d: "你的入驻申请正在审核，审核通过后即可进入工作台。" };
     }
     if (r === "rejected") {
       return { t: "入驻申请未通过", d: "当前账号的入驻申请未通过审核，暂不能进入工作台。" };
     }
     if (r === "terminated") {
-      return { t: "合作已终止", d: "当前账号的省代 / 二级合作已终止，工作台数据已停止更新。" };
+      return { t: "合作已终止", d: "当前账号的省代合作已终止，工作台数据已停止更新。" };
     }
     if (r === "revoked") {
       return { t: "资质已撤销", d: "当前账号的合作资质已撤销，暂不能进入工作台。" };
     }
     if (r === "nouser") {
-      return { t: "当前账号未完成入驻", d: "未找到该账号的入驻档案。工作台仅向省级总代与二级合作企业开放。" };
+      return { t: "当前账号未完成入驻", d: "未找到该账号的入驻档案。工作台仅向省级总代开放。" };
     }
-    return { t: "当前身份没有工作台权限", d: "工作台仅向省级总代与二级合作企业开放。" };
+    return { t: "当前身份没有工作台权限", d: "工作台仅向省级总代开放。" };
   }
   /* 无权限占位：替换业务容器、收掉工作台 chrome（返回键 / 铃铛设置 / 底部 tabbar），
      不读取任何业务数据。样式复用系统 .empty-state，与 platform/dashboard 的拦截页同视觉。 */
@@ -847,7 +746,7 @@
           '<div class="e-icon">' + (global.UI && global.UI.icon ? global.UI.icon("lock") : icon("lock")) + '</div>' +
           '<div class="e-title">' + escHtml(c.t) + '</div>' +
           '<div class="e-desc">' + escHtml(c.d) +
-            '<br>若在演示中，请在演示场景切换为「省级总代」或「二级合作企业」身份后重试。</div>' +
+            '<br>若在演示中，请在演示场景切换为「省级总代」身份后重试。</div>' +
           '<div style="margin-top:var(--sp-6)"><a class="btn btn--primary" href="' + back + '">返回我的</a></div>' +
         '</div>';
     }
@@ -900,7 +799,7 @@
     if (!container) return;
     injectSprite();
 
-    /* 0. 准入闸门（先于一切 URL 钩子与播种）：账号无省代/二级身份 → 无权限占位并终止 */
+    /* 0. 准入闸门（先于一切 URL 钩子与播种）：账号无省代身份 → 无权限占位并终止 */
     var access = accessOf();
     if (access && !access.ok) { applyTheme(readTheme()); renderDenied(access); return; }
 
@@ -927,11 +826,8 @@
     }
     var ro = q.get("role");
     if (ro) {
-      /* 演示钩子角色合法性：按【实际生效的域】限定，非法组合忽略（保持场景默认身份，防渲染崩溃）。
-         2026-11-01 修正：原按 desiredMode(sc) 判断，而未带 ?scenario 时 URL 域恒为 province，
-         会放行 staff/sub_admin 等与持久化场景域不符的身份 → 取变体读错种子 → 白屏。
-         现改为按 state.mode（即场景键真实解析出的域）判定。 */
-      var legalRoles = state.mode === "sub" ? ["sub_admin", "sub_legal", "sub_staff"] : ["admin", "legal_rep", "staff"];
+      /* 演示钩子角色合法性：按省代域四身份限定，非法组合忽略（保持场景默认身份，防渲染崩溃）。 */
+      var legalRoles = ["admin", "legal_rep", "staff", "partner"];
       var norm = normalizeIdentity(ro);
       if (legalRoles.indexOf(norm) > -1) {
         var rr = global.V3.store.act("role/set", { role: norm });
@@ -992,46 +888,21 @@
   }
 
   /* ---------- 系统视觉：对账计费范围 + 付费项标签 ---------- */
-  /* 金额联动全局定价单一数据源 MOCK.business（js/data.js）：认证费/入驻费/破冰期体验价
+  /* 金额联动全局定价单一数据源 MOCK.business（js/data.js）：认证费/入驻费
      与认证中心(auth-enterprise)、入驻申请(entry-form)同一口径，改价只改数据源
      rules：可选——传入"结算口径与时限说明"条款 HTML 时，与费用计算范围在同一卡片内
-     并列两栏展示（对账中心页使用）；不传时保持原单栏卡片（二级对账中心等页不变）。 */
+     并列两栏展示（对账中心页使用）；不传时保持原单栏卡片。 */
   function scopeBodyHtml() {
     var esc = global.V3.ui.esc;
     var B = (window.MOCK && window.MOCK.business) ? window.MOCK.business : {};
-    var certStd = (B.certification && typeof B.certification.enterprise === "number") ? B.certification.enterprise : 999;
-    /* 认证费按阶段取价：破冰期 ¥0 / 成熟期标准价。
-       注意：本页脚本链不加载 js/stores.js，window.ModeStore 在运行时不存在，
-       因此这里按与 ModeStore 同源的规则自读 engchain-mode 与 breakin.endAt
-       （同一存储键、同一截止日语义，缺省破冰期），避免退回“永远是破冰期/永远是标准价”的假状态。 */
-    var MODE_KEY = "engchain-mode";
-    function phaseBreakin() {
-      var b = B.breakin || {};
-      if (!b.enabled) return false;
-      var phase = "breakin";
-      try {
-        var raw = global.localStorage.getItem(MODE_KEY) || global.localStorage.getItem(MODE_KEY + "-state");
-        if (raw) { var p = JSON.parse(raw); if (p && p.phase) phase = p.phase; }
-      } catch (e) {}
-      if (phase !== "breakin") return false;
-      var end = b.endAt ? new Date(String(b.endAt) + "T23:59:59").getTime() : 0;
-      if (end && !isNaN(end) && Date.now() > end) return false;
-      return true;
-    }
-    var breakinPhase = phaseBreakin();
-    var cert = (breakinPhase && typeof B.breakin.certification === "number") ? B.breakin.certification : certStd;
+    var certStd = (B.certification && typeof B.certification.enterprise === "number") ? B.certification.enterprise : 498;
+    /* 规费减免已取消：认证费/入驻费直接展示常规标准价（本页脚本链不加载 stores.js，读 MOCK 配置）。 */
     var et = B.entryTypes || {};
-    var cFee = (et.construction && typeof et.construction.fee === "number") ? et.construction.fee : 3999;
-    var aFee = (et.agency && typeof et.agency.fee === "number") ? et.agency.fee : 2999;
-    var bi = (B.breakin && B.breakin.entry) ? B.breakin.entry : {};
-    var breakin = breakinPhase;
-    var cEnt = (breakin && typeof bi.construction === "number") ? bi.construction : cFee;
-    var aEnt = (breakin && typeof bi.agency === "number") ? bi.agency : aFee;
+    var cFee = (et.construction && typeof et.construction.fee === "number") ? et.construction.fee : 2998;
+    var aFee = (et.agency && typeof et.agency.fee === "number") ? et.agency.fee : 2998;
     function money(v) { return v > 0 ? ("¥" + Number(v).toLocaleString()) : "¥0"; }
-    var endAt = (breakin && window.MOCK && MOCK.business && MOCK.business.breakin && MOCK.business.breakin.endAt) || "";
-    var certTxt = cert > 0 ? (money(cert) + "/年") : ("¥0 · 破冰期限免" + (endAt ? ("（至 " + endAt + "，标准价 " + money(certStd) + "/年）") : ("（标准价 " + money(certStd) + "/年）")));
-    var entTxt = "建筑 " + money(cEnt) + (cEnt > 0 ? "" : " 限免") + " / 服务商 " + money(aEnt) + " 每次" +
-      (breakin ? "（破冰期体验价）" : "");
+    var certTxt = money(certStd) + "/年";
+    var entTxt = "建筑 " + money(cFee) + " / 服务商 " + money(aFee) + " 每次";
     return '<div class="uc-scope__row"><div class="k">计入合格消费</div><ul>' +
       "<li>企业认证费 <b>" + certTxt + "</b> · 按支付时点计入</li>" +
       "<li>企业入驻费 <b>" + entTxt + "</b> · 按支付时点计入</li>" +
@@ -1060,20 +931,6 @@
   /* ---------- 批次七组件：P1-2 白话句 / P1-6 收口进度条 / P1-7 口径折叠卡 ---------- */
   function plainNoteHtml(inner) {
     return '<div class="uh-plain">' + inner + "</div>";
-  }
-  function progressBarHtml(opts) {
-    var det = Math.max(0, Math.min(100, Math.round(opts.det || 0)));
-    var cfm = Math.max(0, Math.min(100, Math.round(opts.cfm || 0)));
-    var diff = opts.diff !== undefined && opts.diff !== null ? opts.diff : null;
-    var money = global.V3.ui.money;
-    return '<div class="uh-progress"><div class="prow">' +
-      "<span>明细核对 <b>" + det + "%</b></span>" +
-      "<span>确认到账 <b>" + cfm + "%</b></span>" +
-      (diff !== null ? '<span>差异 <b class="diff">' + money(diff) + "</b></span>" : "") +
-      '</div><div class="uh-ptrack">' +
-      '<div class="seg seg--detail" style="width:' + det + '%"></div>' +
-      '<div class="seg seg--confirm" style="width:' + cfm + '%"></div>' +
-      "</div></div>";
   }
   /* ---------- 批次九工具：金额 count-up / 骨架屏 ---------- */
   function countUp(el, target, dur, fmt) {
@@ -1168,12 +1025,10 @@
      20261030：招商码（agent）已下线，CHANNEL_TYPE 不再含 agent；员工码（CH-E）按 owner 判定归入 staff */
   var CHANNEL_TYPE = {
     province: { key: "province", label: "管理员码 CH-P" },
-    staff:    { key: "staff",    label: "员工码 CH-E" },
-    sub:      { key: "sub",      label: "二级码 CH-S" }
+    staff:    { key: "staff",    label: "员工码 CH-E" }
   };
   function leadChannelTypeOf(lead, staffName) {
     if (!lead) return { key: "all", label: "全部" };
-    if (lead.channel === "school") return CHANNEL_TYPE.sub;
     if (lead.channel === "direct") {
       if (staffName && lead.owner === staffName) return CHANNEL_TYPE.staff;
       return CHANNEL_TYPE.province;
@@ -1197,7 +1052,6 @@
     toast: toast,
     emptyHtml: emptyHtml,
     richDoc: richDoc,
-    agreementBody: agreementBodyOf,
     icon: icon,
     catOf: function (t) {
       var m = { danger: { t: "需处理", c: "var(--error)" },
@@ -1205,7 +1059,7 @@
                 info: { t: "通知", c: "var(--primary-dim, #B08A3C)" },
                 ok: { t: "已完成", c: "var(--success)" } }[t] ||
                { t: "通知", c: "var(--primary-dim, #B08A3C)" };
-      return { t: m.t, style: 'style="color:' + m.c + ';background:color-mix(in srgb, ' + m.c + ' 12%, transparent)"' };
+      return { t: m.t, c: m.c, style: 'style="color:' + m.c + ';background:color-mix(in srgb, ' + m.c + ' 12%, transparent)"' };
     },
     voucherCenter: voucherCenter,
     scopeCard: scopeCardHtml,
@@ -1227,15 +1081,8 @@
     stateVariantFor: stateVariantFor,
     lockTitle: lockTitle,
     financeSplit: financeSplit,
-    /* 批次四：方案 A 明细核对持久化（DL v2） */
-    detailState: {
-      get: detailStateGet,
-      set: detailStateSet,
-      confirmBill: detailConfirmBill
-    },
     /* 批次七组件 */
     plainNote: plainNoteHtml,
-    progressBar: progressBarHtml,
     scopeCardFold: scopeCardFold,
     scopeSheetBody: scopeSheetBodyHtml,
     bindScopeFold: bindScopeFold,

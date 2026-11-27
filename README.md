@@ -35,33 +35,28 @@ python -m http.server 8767
 | u8 / 13300008901 | 实名普通用户（M4-4 已回退） | 旧企业合伙人已定点清零，无旧返佣资格 |
 | u9 / 13200009012 | 个人合伙人（孙小美） | 8%/2%、最低提现 ¥50、T+1；返佣中心/提现正常 |
 | u10 / 13000000000 | 平台内部运营 | 全量审核/治理视角 |
-| u11（代理演示场景，非独立登录） | 四川省级总代（active，n/21） | 两分区台账、充值不进、frozen/settled/冲减、法定税、自身余额、O4 已签、团队 admin+member、叠加个人合伙人示例、清理日志样例；由 agent-demo 播种/重置 |
-| u12（代理演示场景，非独立登录） | 成都二级（approved，约定20%） | 本人约定所得、冻结退款、冲减、法定税、已签、自身余额、团队；由 agent-demo 播种/重置 |
+| u11（代理演示场景，非独立登录） | 四川省级总代（active，n/21） | 单盘台账、充值不进、frozen/settled/冲减、法定税、自身余额、团队 admin+member、叠加个人合伙人示例、清理日志样例；由 agent-demo 播种/重置 |
 | u13（仅后台演示） | 服务商企业（已认证 · 待入驻）· 四川恒信工程造价咨询有限公司 | 何文彬；后台「入驻审核 / 企业主验证审核」待审样例，企业工商信息完整 |
 
-> 代理演示数据（u11 四川省级总代 / u12 成都二级）由 `preview.html` 的演示场景切换写入 `engchain-province-agents` / `engchain-sub-agents` 等代理键，硬刷新可还原；不覆盖 u9/u10 等既有种子。
+> 代理演示数据（u11 四川省级总代）由 `preview.html` 的演示场景切换写入 `engchain-province-agents` 代理键，硬刷新可还原；不覆盖 u9/u10 等既有种子。
 >
-> **身份联动**：在「演示场景」选择 **省级总代 · 已开通/已暂停** 或 **二级合作 · 已绑定** 后进入工作台，即以该域管理员身份打开；选择其它身份时工作台显示无权限占位。在工作台「设置 → 身份卡」可切换 **管理员 / 法定代表人 / 员工**（仅本域 3 个身份），`preview.html` 与「我的」页同步显示同一身份；员工权限收窄（可发码 / 跟进 / 登记传凭证，不可签协议、改比例、确认平账、查看自留、全量导出）。
+> **身份联动**：在「演示场景」选择 **省级总代 · 已开通/已暂停** 后进入工作台，即以该域管理员身份打开；选择其它身份时工作台显示无权限占位。在工作台「设置 → 身份卡」可切换 **管理员 / 法定代表人 / 员工 / 团队成员本人**（本域 4 个身份），`preview.html` 与「我的」页同步显示同一身份；员工权限收窄（可发码 / 跟进 / 登记传凭证，不可签协议、查看总盘、全量导出）。
 
-### 省级总代体系 · 合作工作台（13 个独立页）
+### 省级总代体系 · 合作工作台（9 个独立页）
 
-> 入口 `pages/province-agent/uni/pages/home.html`；页间为真实链接（无 hash 路由），底部 tabbar 三主入口：工作台 / 消息 / 设置。
+> 入口 `pages/province-agent/uni/pages/home.html`；页间为真实链接（无 hash 路由），底部 tabbar 三主入口：工作台 / 消息 / 设置。「消息」统一跳转全局会话列表 `pages/message/index.html`，不再保留工作台独立消息中心页。
 
 | # | 页面 | 路径 | 内容 |
 |---|---|---|---|
-| 1 | 工作台 | `pages/province-agent/uni/pages/home.html` | 身份条、财务卡（省代总盘 / 自留）、待办、合作档案、邀请获客与招二级入口 |
+| 1 | 工作台 | `pages/province-agent/uni/pages/home.html` | 身份条、财务卡（省代单盘）、待办、团队成员概览、邀请获客入口 |
 | 2 | 经营与渠道 | `pages/province-agent/uni/pages/invite-code.html` | 按成员组织的渠道码卡、复制链接（话术库 + 推广渠道）、推广海报、作废与恢复 |
 | 3 | 获客记录 | `pages/province-agent/uni/pages/invite-records.html` | 线索列表、筛选、跟进、阶段推进 |
 | 4 | 获客转化 | `pages/province-agent/uni/pages/invite-stats.html` | 漏斗与转化数据 |
-| 5 | 对账中心（省代） | `pages/province-agent/uni/pages/reconcile.html` | 登记 / 确认 / 冲销 / 平账（仅省代域） |
-| 6 | 对账中心（二级） | `pages/province-agent/uni/pages/reconcile-sub.html` | 二级域对账与分账确认 |
-| 7 | 对账历史 | `pages/province-agent/uni/pages/reconcile-history.html` | 历史对账记录 |
-| 8 | 经营台账 | `pages/province-agent/uni/pages/ledger.html` | 冻结 / 结算 / 冲减 / 税列与打印 |
-| 9 | 专用设置 | `pages/province-agent/uni/pages/settings.html` | 身份卡、比例、协议与通知设置 |
-| 10 | 消息中心 | `pages/province-agent/uni/pages/messages.html` | 平台与业务通知 |
-| 11 | 二级合作 | `pages/province-agent/uni/pages/subs.html` | 二级列表、签约状态、约定所得 |
-| 12 | 团队管理 | `pages/province-agent/uni/pages/team.html` | 成员与权限 |
-| 13 | 合作协议 | `pages/province-agent/uni/pages/agreement.html` | 协议签署与归档 |
+| 5 | 账目中心（省代） | `pages/province-agent/uni/pages/reconcile.html` | 交易金额与流水凭证只读统计（仅省代域） |
+| 6 | 账目历史 | `pages/province-agent/uni/pages/reconcile-history.html` | 历史账单记录 |
+| 7 | 专用设置 | `pages/province-agent/uni/pages/settings.html` | 身份卡、通知与规则设置 |
+| 8 | 消息（会话列表） | `pages/message/index.html` | 平台与业务通知；省代工作台待办、系统通知与动作留痕同源并入本列表 |
+| 9 | 团队管理 | `pages/province-agent/uni/pages/team.html` | 成员与权限 |
 
 > 旧版 v3 工作台（`pages/province-agent/` 根目录下的 index/sub/tax-guide/recruit/apply/network/data-center/rules 等页面）已于 2026-10-28 归档移出仓库，仅 `v3/js/` 的场景与存储脚本仍被 uni 页面引用。
 
@@ -97,7 +92,6 @@ Engchain3.0/
 │   ├── order/             # 订单列表/详情
 │   ├── wallet/            # 钱包/充值/提现/积分
 │   ├── distribution/      # 分销中心
-│   ├── esign/             # 电子签
 │   ├── province-agent/    # 省代合作工作台（uni 13 页 + v3 脚本）
 │   └── ...
 │
@@ -171,9 +165,8 @@ DataBus.orderCalc(amt)    // 订单计费口径（平台不抽佣，恒为 0）
 ## 已知限制
 
 1. **后台审批 App 联动**：后台点"通过"后，App 标签页需整页刷新才翻状态（storage 事件读旧快照）
-2. **G004/G006/G007/G008 积分商城 SKU**：只扣积分不发权益（发票额度/专属客服/资料包/认证加急）
-3. **后台分销结算/发放**：按钮操作 DataBus 列表，与 Rebate.settleOne/pay 未完全同步
-4. **浏览器缓存**：改代码后需硬刷新（Ctrl+Shift+R）或用 serve_nocache.py
+2. **后台分销结算/发放**：按钮操作 DataBus 列表，与 Rebate.settleOne/pay 未完全同步
+3. **浏览器缓存**：改代码后需硬刷新（Ctrl+Shift+R）或用 serve_nocache.py
 
 ---
 

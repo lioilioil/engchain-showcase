@@ -1,5 +1,5 @@
 /**
- * 工程链 ENGCHAIN — 破冰期引导弹窗
+ * 工程链 ENGCHAIN — 新手引导弹窗
  * 全局对象：window.GuidePopup
  *   - GuidePopup.showVisitor()  游客富交互弹窗（全屏大图）
  *   - GuidePopup.showUser()     注册用户福利弹窗（卡片式）

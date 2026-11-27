@@ -13,14 +13,14 @@
   /* 必选三档（当前身份下"应必选"的判定见 requiredNow()） */
   var REQUIRED = ['auth-center', 'my-jobs', 'org-members'];
 
-  /* 固定 11 项（默认已添加，可删可加回） */
+  /* 固定 8 项（默认已添加，可删可加回） */
   var FIXED = [
     'delegate', 'dist', 'agency-sv', 'invoice', 'refund',
-    'ent-search', 'hist-files', 'industry', 'my-applies',
-    'platform-dash', 'demo-reset'
+    'industry', 'my-applies',
+    'platform-dash'
   ];
 
-  /* 52 项最小展示表 { id, n, label, href }。
+  /* 43 项最小展示表 { id, n, label, href }。
    * n/href/label 与 pages/profile/all-functions.html 的 GROUPS 逐项一致；
    * 页面加载后由 all-functions 侧做 key 集合相等的运行时自检（见该页 __quickSelfCheck）。 */
   var CATALOG = {
@@ -32,27 +32,18 @@
     'member':        { id:'member',        n:'05', label:'年度会员', href:'../wallet/membership.html' },
     'upgrades':      { id:'upgrades',      n:'06', label:'运营包', href:'../vendor/upgrades.html' },
     'match':         { id:'match',         n:'07', label:'智能推荐', href:'../match/preferences.html' },
-    'esign':         { id:'esign',         n:'08', label:'电子签',   href:'../esign/index.html' },
-    'monitor':       { id:'monitor',       n:'09', label:'企业监控', href:'../monitor/index.html' },
     'delegate':      { id:'delegate',      n:'10', label:'我的委托', href:'delegates.html' },
     /* 内容管理 */
     'pub-records':   { id:'pub-records',   n:'11', label:'发布管理', href:'../publish/records.html' },
     'pub-center':    { id:'pub-center',    n:'12', label:'发布中心', href:'../publish/index.html' },
     'fav':           { id:'fav',           n:'13', label:'我的收藏', href:'../favorite/index.html' },
     'history':       { id:'history',       n:'14', label:'浏览记录', href:'history.html' },
-    'hist-files':    { id:'hist-files',    n:'50', label:'历史文件', href:'history-files.html' },
-    'dashboard':     { id:'dashboard',     n:'15', label:'经营看板', href:'../vendor/dashboard.html' },
-    'industry':      { id:'industry',      n:'16', label:'行业总览', href:'../industry/index.html' },
-    'api':           { id:'api',           n:'17', label:'数据服务', href:'../api/index.html' },
-    /* AI 增长 */
-    'geo':           { id:'geo',           n:'18', label:'GEO 品牌雷达', href:'../geo/index.html' },
+    'industry':      { id:'industry',      n:'16', label:'行业资讯', href:'../industry/index.html' },
     /* 市场与服务 */
     'trade':         { id:'trade',         n:'19', label:'建企买卖', href:'../trade/index.html' },
-    'ent-search':    { id:'ent-search',    n:'49', label:'企业查询', href:'../company/query.html' },
     'personnel':     { id:'personnel',    n:'20', label:'人员招聘', href:'../personnel/index.html' },
     'agency-plaza':  { id:'agency-plaza',  n:'21', label:'服务广场', href:'../agency/index.html' },
     'franchise':     { id:'franchise',     n:'22', label:'资质招商', href:'../franchise/index.html' },
-    'co-create':      { id:'co-create',     n:'23', label:'共创者计划', href:'../co-create/index.html' },
     /* 人才服务 */
     'resume':        { id:'resume',        n:'24', label:'简历投递', href:'my-applies.html' },
     'my-applies':    { id:'my-applies',    n:'25', label:'我的投递', href:'my-applies.html' },
@@ -74,7 +65,6 @@
     'share':         { id:'share',          n:'37', label:'我的分享', href:'share.html' },
     /* 钱包与积分 */
     'credits':       { id:'credits',       n:'38', label:'我的积分', href:'../wallet/credits.html' },
-    'credits-mall':  { id:'credits-mall',  n:'39', label:'积分商城', href:'../wallet/credits-mall.html' },
     'pay-method':    { id:'pay-method',    n:'41', label:'支付方式', href:'../wallet/payment-method.html' },
     /* 平台治理 */
     'platform-dash': { id:'platform-dash', n:'42', label:'平台运营台', href:'../platform/dashboard.html' },
@@ -84,16 +74,15 @@
     'security':      { id:'security',      n:'45', label:'账号安全', href:'security.html' },
     'notify':        { id:'notify',        n:'46', label:'通知设置', href:'notify.html' },
     'help':          { id:'help',          n:'47', label:'帮助中心', href:'../help/index.html' },
-    'about':         { id:'about',         n:'48', label:'关于我们', href:'about.html' },
-    'demo-reset':    { id:'demo-reset',    n:'52', label:'演示重置', href:'../agency/demo-reset.html' }
+    'about':         { id:'about',         n:'48', label:'关于我们', href:'about.html' }
   };
 
-  /* 默认数组（首装态 = 现网 renderQuick 视觉顺序，14 项） */
+  /* 默认数组（首装态 = 现网 renderQuick 视觉顺序，11 项） */
   var DEFAULT = [
     'delegate', 'dist', 'agency-sv', 'invoice', 'refund',
     'auth-center', 'my-jobs', 'org-members',
-    'ent-search', 'hist-files', 'industry', 'my-applies',
-    'platform-dash', 'demo-reset'
+    'industry', 'my-applies',
+    'platform-dash'
   ];
 
   /* ---------- 身份工具（全部防御性兜底） ---------- */

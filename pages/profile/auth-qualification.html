@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>个人专业入驻 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -104,6 +104,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
               <option value="应届毕业生">应届毕业生</option>
             </select>
             <div class="field-error" id="err-jobStatus"></div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">职称级别</label>
+            <select class="form-input" id="f-titleLevel">
+              <option value="">请选择（选填）</option>
+              <option value="正高级">正高级</option>
+              <option value="高级">高级</option>
+              <option value="中级">中级</option>
+              <option value="初级">初级</option>
+              <option value="员级">员级</option>
+              <option value="无职称">无职称</option>
+            </select>
           </div>
           <div class="form-row">
             <label class="form-label">手机号 <span class="req">*</span></label>
@@ -341,10 +353,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/talent-adapter.js"></script>
 <script>
@@ -361,7 +373,7 @@ var userType = 'jobseeker'; /* v3.1: jobseeker投递型 / standard标准型 */
 /* ---- 草稿数据结构（与 personalEntry.profile 对齐） ---- */
 var draft = {
   certs: [],           // {name, no, image}
-  basic: { gender:'', birth:'', location:'', jobStatus:'', mobile:'' },
+  basic: { gender:'', birth:'', location:'', jobStatus:'', mobile:'', titleLevel:'' },
   education: [],       // {school, major, degree, start, end, certFile}
   work: [],            // {company, position, start, end, desc}
   project: [],         // {name, role, time, desc}
@@ -382,7 +394,7 @@ function loadDraft(){
     var d = JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
     if(d && typeof d==='object'){
       draft.certs = d.certs||[];
-      draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:''}, d.basic||{});
+      draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',titleLevel:''}, d.basic||{});
       draft.education = d.education||[];
       draft.work = d.work||[];
       draft.project = d.project||[];
@@ -407,7 +419,7 @@ function prefillFromEntry(pe){
   if(pe.userType) userType = pe.userType;
   if(pe.profile){
     var p = pe.profile;
-    draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',wechat:'',address:''}, p.basic||{});
+    draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',wechat:'',address:'',titleLevel:''}, p.basic||{});
     draft.education = (p.education||[]).map(function(e){return Object.assign({},e);});
     draft.work = (p.work||[]).map(function(w){return Object.assign({industry:'',summary:'',detail:''},w);});
     draft.project = (p.project||[]).map(function(pr){return Object.assign({projectType:'',projectScale:'',startDate:'',endDate:'',description:'',detail:''},pr);});
@@ -677,6 +689,7 @@ function collectCurrentStep(){
     draft.basic.birth = document.getElementById('f-birth').value;
     draft.basic.location = document.getElementById('f-location').value.trim();
     draft.basic.jobStatus = document.getElementById('f-jobStatus').value;
+    draft.basic.titleLevel = (document.getElementById('f-titleLevel')||{}).value || '';
     draft.basic.mobile = document.getElementById('f-mobile').value.trim();
     draft.basic.wechat = (document.getElementById('f-wechat')||{}).value.trim();
     draft.basic.address = (document.getElementById('f-address')||{}).value.trim();
@@ -887,6 +900,7 @@ function renderBasic(){
   document.getElementById('f-birth').value = draft.basic.birth||'';
   document.getElementById('f-location').value = draft.basic.location||'';
   document.getElementById('f-jobStatus').value = draft.basic.jobStatus||'';
+  var tl = document.getElementById('f-titleLevel'); if(tl) tl.value = draft.basic.titleLevel||'';
   // 手机号：预填 from AuthStore.realname.mobile
   if(!draft.basic.mobile){
     try{

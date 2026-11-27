@@ -62,8 +62,8 @@ function auditReject(row) {
   ElMessage.success('已加入驳回队列，原因将落盘可见')
 }
 
-/* ---------- M2-7 终止态操作（解约/独家收回/暂停恢复/二级解绑/违规清退） ---------- */
-const termForm = ref({ kind: 'province', id: '', op: 'suspend', reason: '' })
+/* ---------- M2-7 终止态操作（解约/独家收回/暂停恢复/违规清退） ---------- */
+const termForm = ref({ id: '', op: 'suspend', reason: '' })
 const termResult = ref('')
 const PROVINCE_OPS = [
   { value: 'suspend', label: '暂停（权益冻结，可恢复）' },
@@ -71,26 +71,21 @@ const PROVINCE_OPS = [
   { value: 'terminate', label: '解约（terminated，不可逆，释放省）' },
   { value: 'revoke', label: '违规清退（revoked，不可逆，释放省）' }
 ]
-const SUB_OPS = [
-  { value: 'remove', label: '二级解绑（removed，释放名额）' },
-  { value: 'terminate', label: '二级违约终止（terminated，释放名额）' }
-]
 const TERM_MAP = {
-  province: { suspend: 'suspended', resume: 'active', terminate: 'terminated', revoke: 'revoked' },
-  sub: { remove: 'removed', terminate: 'terminated' }
+  suspend: 'suspended', resume: 'active', terminate: 'terminated', revoke: 'revoked'
 }
 function submitTerm() {
   const f = termForm.value
   if (!f.id) { termResult.value = '请填写记录 id'; return }
-  const to = TERM_MAP[f.kind][f.op]
-  const from = f.kind === 'province' ? 'active' : 'approved'
-  if (!canTransition(f.kind, from, to)) {
+  const to = TERM_MAP[f.op]
+  const from = 'active'
+  if (!canTransition(from, to)) {
     termResult.value = '非法状态流转被拦截：' + from + ' → ' + to
     ElMessage.warning('非法状态流转')
     return
   }
-  pushAction({ op: f.kind + '.' + f.op, id: f.id, operator: 'admin', reason: f.reason || '' })
-  termResult.value = '已加入终止队列：' + f.kind + ' → ' + to + '（statusLog 留痕，sealedAt 封存）'
+  pushAction({ op: 'province.' + f.op, id: f.id, operator: 'admin', reason: f.reason || '' })
+  termResult.value = '已加入终止队列：province → ' + to + '（statusLog 留痕，sealedAt 封存）'
   ElMessage.success('已加入终止队列')
 }
 
@@ -118,11 +113,7 @@ const opsLabel = computed(() => ({
   'province.suspend': '暂停',
   'province.resume': '恢复',
   'province.terminate': '解约',
-  'province.revoke': '违规清退',
-  'sub.approve': '二级通过',
-  'sub.reject': '二级驳回',
-  'sub.remove': '二级解绑',
-  'sub.terminate': '二级违约终止'
+  'province.revoke': '违规清退'
 }))
 </script>
 
@@ -172,16 +163,10 @@ const opsLabel = computed(() => ({
 
       <el-tab-pane label="终止态操作 (M2-7)" name="term">
         <el-form label-width="110px" style="max-width:560px;">
-          <el-form-item label="对象类型">
-            <el-radio-group v-model="termForm.kind">
-              <el-radio-button value="province">总代</el-radio-button>
-              <el-radio-button value="sub">二级</el-radio-button>
-            </el-radio-group>
-          </el-form-item>
-          <el-form-item label="记录ID" required><el-input v-model="termForm.id" placeholder="province id / sub id" /></el-form-item>
+          <el-form-item label="记录ID" required><el-input v-model="termForm.id" placeholder="province id" /></el-form-item>
           <el-form-item label="操作">
             <el-select v-model="termForm.op" style="width:100%">
-              <el-option v-for="o in (termForm.kind==='province'?PROVINCE_OPS:SUB_OPS)" :key="o.value" :label="o.label" :value="o.value" />
+              <el-option v-for="o in PROVINCE_OPS" :key="o.value" :label="o.label" :value="o.value" />
             </el-select>
           </el-form-item>
           <el-form-item label="原因"><el-input v-model="termForm.reason" type="textarea" :rows="2" /></el-form-item>

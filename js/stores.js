@@ -565,45 +565,7 @@
     return this.write(s);
   };
 
-  /* ---- 服务商线上订单（R5） ---- */
-  var AgencyOrderStore = makeStore('engchain-agency-orders', { list: [] }, 'engchain:agency-orders');
-  AgencyOrderStore.create = function (o) {
-    var s = this.read();
-    o.id = 'AO' + String(Date.now()).slice(-8);
-    o.state = 'pending'; o.createdAt = Date.now(); o.updatedAt = o.createdAt;
-    s.list.unshift(o);
-    this.write(s);
-    return o;
-  };
-  AgencyOrderStore.byId = function (id) {
-    var s = this.read(); var i;
-    for (i = 0; i < s.list.length; i++) if (s.list[i].id === id) return s.list[i];
-    return null;
-  };
-  /* [FIX BM-023] 修复：原 transition() 不校验状态机，订单可任意跳变。
-     新增合法迁移表校验，非法迁移返回 null 并 console.warn。 */
-  var AGENCY_ORDER_LEGAL = {
-    pending: ['paid', 'cancelled'],
-    paid: ['serving', 'cancelled', 'refunded'],
-    serving: ['completed', 'refunded'],
-    completed: [],
-    cancelled: [],
-    refunded: []
-  };
-  AgencyOrderStore.transition = function (id, next, patch) {
-    var s = this.read(); var it = null; var i;
-    for (i = 0; i < s.list.length; i++) if (s.list[i].id === id) { it = s.list[i]; break; }
-    if (!it) return null;
-    var allowed = AGENCY_ORDER_LEGAL[it.state] || [];
-    if (allowed.indexOf(next) < 0) {
-      console.warn('[AgencyOrder] 非法状态迁移 ' + it.state + ' -> ' + next + ' (order ' + id + ')');
-      return null;
-    }
-    it.state = next;
-    if (patch) for (var k in patch) if (patch.hasOwnProperty(k)) it[k] = patch[k];
-    it.updatedAt = Date.now();
-    return this.write(s);
-  };
+  /* ---- 服务商线上订单（R5）已下线：撮合模式只做信息解锁，不承接线上订单与履约状态机 ---- */
 
   /* ---- 发票（engchain-invoices：申请→审核→开票/驳回全链路） ----
      items[] = { id, title, tax, type, amount, email, orderId, status, ts, issuedAt, rejectNote, invoiceNo }
@@ -659,76 +621,6 @@
   /* ---- 违规记录（防跳单行为留痕；原佣金流水 Store 已随交易佣金规则一并移除） ---- */
   var ViolationStore = makeStore('engchain-violations', { violations: [] }, 'engchain:violations');
   ViolationStore.addViolation = function (v) { var s = this.read(); s.violations.unshift(v); return this.write(s); };
-
-  /* ---- 企业关注/监控（P0-7.1） ----
-     [FIX BM-040] 修复：监控限额原仅页面级校验，未下沉 Store 层。
-     follow() 现按当前身份从 MOCK.business.monitor.limits 取限额；超限返回 {error}。
-     checkDailyPush() 每日首次调用为每个 follow 生成一条 feed 推送。 */
-  var MonitorStore = makeStore('engchain-monitor', { follows: [], feed: [], lastPushDate: '' }, 'engchain:monitor');
-  MonitorStore._limitForIdentity = function () {
-    var limits = (MOCK.business.monitor && MOCK.business.monitor.limits) || { realname: 5, pro: 10, construction: 30, agency: 50 };
-    /* [M4-4] 旧企业合伙人 partner 200 额度已摘除；省代本省无限由下方 M4-2 分支实现 */
-    /* M4-2 本省无限：active 代理（总代/二级）本省关注无限；终止态不放行；无省不误放开。
-       建筑30/服务商50 旧额度原样保留。 */
-    var _ab = agentAccessBits();
-    if (_ab.active && (_ab.status === 'active')) return Infinity;
-    var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    if (idy.isGuest) return limits.realname;
-    if (idy.primary === 'partner') return limits.partner;
-    if (idy.primary === 'pro') return limits.pro;
-    if (idy.primary === 'realname') return limits.realname;
-    if (idy.primary === 'resident') {
-      var t = (idy.entryTypes && idy.entryTypes[0]) || 'construction';
-      return limits[t] || limits.construction;
-    }
-    return limits.realname;
-  };
-  MonitorStore.follow = function (companyId, opts) {
-    var s = this.read(); var i;
-    for (i = 0; i < s.follows.length; i++) if (s.follows[i].companyId === companyId) return s;
-    /* M4-2 守卫同步：终止态不可关注；外省代理受限（候选先本省过滤，此处二次拦截） */
-    var _ab = agentAccessBits();
-    if (_ab.active) {
-      if (_ab.status !== 'active') return { error: '终止/暂停状态不可关注' };
-      var cp = opts && (opts.province || opts.companyProvince);
-      if (cp && window.AgentRegion && AgentRegion.unlimitedFollow(cp) === false) return { error: '仅可关注授权省内企业' };
-    }
-    var limit = this._limitForIdentity();
-    if (isFinite(limit) && s.follows.length >= limit) return { error: '关注数量已达上限' };
-    s.follows.push({ companyId: companyId, ts: Date.now(), province: (opts && opts.province) || '' });
-    return this.write(s);
-  };
-  /* [FIX BM-040] 每日推送：跨天首次调用时为每个 follow 生成一条 feed */
-  MonitorStore.checkDailyPush = function () {
-    var s = this.read();
-    var d = new Date(); var today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
-    if (s.lastPushDate === today) return s;
-    s.lastPushDate = today;
-    var dims = (MOCK.business.monitor && MOCK.business.monitor.dimensions) || ['资质到期', '项目更新'];
-    (s.follows || []).forEach(function (f, idx) {
-      s.feed.unshift({
-        companyId: f.companyId,
-        dim: dims[idx % dims.length],
-        title: '监控日报 · ' + (f.companyId || '企业'),
-        read: false,
-        ts: Date.now()
-      });
-    });
-    return this.write(s);
-  };
-  MonitorStore.unfollow = function (companyId) {
-    var s = this.read(); s.follows = s.follows.filter(function (x) { return x.companyId !== companyId; });
-    return this.write(s);
-  };
-  MonitorStore.isFollowed = function (companyId) {
-    var s = this.read(); var i;
-    for (i = 0; i < s.follows.length; i++) if (s.follows[i].companyId === companyId) return true;
-    return false;
-  };
-  MonitorStore.pushFeed = function (item) {
-    var s = this.read(); s.feed.unshift(Object.assign({ read: false, ts: Date.now() }, item));
-    return this.write(s);
-  };
 
   /* ---- 收藏夹（engchain-favorites：供需/人才/企业等收藏条目） ----
      items[] = { id, bizKey, title, type, dir, location, amount, ts }
@@ -1192,27 +1084,385 @@
     return { count: r.count, avg: Math.round((r.sum / r.count) * 10) / 10 };
   };
 
-  /* ---- 服务商信用分（v3.3 WP4）：评价均分 + 履约率，首期只展示不计权 ----
-     公式：基础分60 + 评价分(avg/5*20) + 履约率分(履约订单/总订单*20)，上限100
-     无订单/无评价时返回默认分80（新服务商起步分） */
+  /* ---- 服务商信用分（v4.0）：仅取平台内已提交的服务评价均分；履约/订单闭环未接入，恒不计权 ----
+     无评价返回 null（不出默认起步分）；评价均分 1–5 归一到 0–100。 */
   function svcCreditOf(sellerId, svcId) {
-    var base = 60, ratingMax = 20, fulfillMax = 20, defaultScore = 80;
-    var ratingScore = 0, ratingInfo = null;
+    var ratingInfo = null;
     if (svcId) {
-      /* 单服务维度：直接查该服务的评价 */
       var r = SvcRatingStore.get(svcId);
-      if (r && r.count > 0) { ratingScore = Math.min(ratingMax, (r.avg / 5) * ratingMax); ratingInfo = r; }
+      if (r && r.count > 0) ratingInfo = r;
     } else if (sellerId) {
-      /* 服务商综合维度：遍历该服务商所有订单关联的服务，聚合评价 */
+      /* 服务商综合维度：订单闭环未接入，本期不聚合 */
     }
-    var fulfillScore = 0, totalOrders = 0, fulfillRate = null;
-    if (ratingScore === 0 && totalOrders === 0) return { score: defaultScore, rating: null, fulfillRate: null, totalOrders: 0, level: '新入驻' };
-    var score = Math.round(Math.min(100, base + ratingScore + fulfillScore));
-    var level = score >= 95 ? '金牌' : (score >= 85 ? '银牌' : (score >= 70 ? '铜牌' : '观察'));
-    return { score: score, rating: ratingInfo, fulfillRate: fulfillRate, totalOrders: totalOrders, level: level };
+    if (!ratingInfo) return null;
+    var score = Math.round(Math.min(100, (ratingInfo.avg / 5) * 100));
+    var level = score >= 90 ? '金牌' : (score >= 75 ? '银牌' : (score >= 60 ? '铜牌' : '观察'));
+    return { score: score, rating: ratingInfo, fulfillRate: null, totalOrders: 0, level: level };
   }
 
+  /* =====================================================================
+     企业口碑评价（v4.0）：信息解锁订单 → 针对发布企业的五维评价 · 后台审核后展
+     - 键 engchain-reviews，事件 engchain:review；items[] 字段见 add()
+     - 状态机：pending → approved / rejected（rejected 终态，不可重提、不可二次评价）
+     - 聚合：仅 approved 计入企业综合分；五维等权；样本门槛灰态由 UI 层按 count 判定
+     - 依赖：window.MOCK（企业/信息快照反查）；当前用户由调用方传入 reviewerId
+     ===================================================================== */
+  var REVIEW_DIMS = [
+    { key: 'truth', label: '信息真实度' },
+    { key: 'response', label: '响应及时性' },
+    { key: 'professional', label: '沟通专业度' },
+    { key: 'price', label: '条件合理性' },
+    { key: 'willingness', label: '配合意愿' }
+  ];
+  var REVIEW_TAGS = {
+    positive: ['信息真实', '回复及时', '沟通专业', '报价透明', '资质齐全', '配合度高'],
+    negative: ['信息有出入', '回复较慢', '报价偏高', '沟通费劲', '诚意不足']
+  };
+  var REVIEW_LEGAL = { pending: ['approved', 'rejected'], approved: [], rejected: [] };
+  var REVIEW_TAG_MAX = 3;
+
+  var ReviewStore = makeStore('engchain-reviews', { items: [] }, 'engchain:review');
+
+  function rvRound1(x) { return Math.round(x * 10) / 10; }
+  function rvMean(arr) { if (!arr.length) return 0; return arr.reduce(function (a, b) { return a + b; }, 0) / arr.length; }
+  function rvItemScore(dims) {
+    if (!dims) return 0;
+    var vals = REVIEW_DIMS.map(function (d) { return Number(dims[d.key]) || 0; });
+    return rvRound1(rvMean(vals));
+  }
+
+  /* 首次播种：三态演示种子（方案 A mock 演示；真实环境由后端评价数据替换）。
+     approved 挂 c-znzx 凑足样本门槛演示综合分；pending 仅提交本人可见，rejected 前台一律不展示（数据保留供后台审核留痕）。 */
+  (function seedReviews() {
+    try {
+      var cur = ReviewStore.read();
+      var SEED_VER = 4;  /* 三次补播：c-ynjc 区域代理招商详情页评价 3→6 条；旧缓存按版本重播种子，保留本地自提评价 */
+      if (cur && Array.isArray(cur.items) && cur.items.length && cur.seedVer === SEED_VER) return;
+      var now = Date.now(), DAY = 864e5, HOUR = 3600e3;
+      function companyName(cid) { var c = window.MOCK && MOCK.companyById(cid); return (c && c.name) || ''; }
+      function supplyTitle(sid) { var r = (window.MOCK && (MOCK.listingById(sid) || MOCK.supplyById(sid))) || null; return (r && (r.title || r.name)) || ''; }
+      function mk(over) {
+        return {
+          id: over.id, orderId: over.orderId || '', reviewerId: over.reviewerId || '', reviewerName: over.reviewerName || '',
+          companyId: over.companyId || '', companyName: companyName(over.companyId),
+          supplyId: over.supplyId || '', bizKey: over.bizKey || '', srcTitle: supplyTitle(over.supplyId), srcPath: over.srcPath || '',
+          dims: over.dims, score: rvItemScore(over.dims), tags: over.tags || [], comment: over.comment || '',
+          status: over.status, rejectReason: over.rejectReason || '',
+          createdAt: over.ts || now, reviewedAt: over.reviewedAt || 0, reviewer: over.reviewer || '',
+          timeline: over.timeline || []
+        };
+      }
+      var items = [
+        mk({ id: 'RV-SEED-001', reviewerId: 'u2', reviewerName: '李雅', companyId: 'c-znzx', supplyId: 'a1', bizKey: 'agency', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 5, response: 5, professional: 5, price: 4, willingness: 5 }, tags: ['信息真实', '回复及时', '沟通专业'],
+          comment: '资质升级的材料清单讲得很细，对接人专业，报价一价全包没有隐形收费。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-002', reviewerId: 'u3', reviewerName: '王强', companyId: 'c-znzx', supplyId: 'a2', bizKey: 'agency', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 5, response: 4, professional: 5, price: 5, willingness: 4 }, tags: ['报价透明', '配合度高'],
+          comment: '工商注册一条龙跟进及时，周期把控到位。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-003', reviewerId: 'u5', reviewerName: '赵磊', companyId: 'c-znzx', supplyId: 'a1', bizKey: 'agency', status: 'approved', ts: now - 2 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 5 }, tags: ['回复及时', '配合度高'],
+          comment: '沟通顺畅，后续有合作还会对接。',
+          reviewedAt: now - 2 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 2 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 2 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-004', reviewerId: 'u6', reviewerName: '刘洋', companyId: 'c-znzx', supplyId: 'a3', bizKey: 'agency', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 5, response: 5, professional: 4, price: 5, willingness: 5 }, tags: ['回复及时', '资质齐全'],
+          comment: '安许新办材料一次讲清，中途补件也及时提醒，加急通道确实比预期快，证照下来后还帮忙核对了有效期。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-005', reviewerId: 'u4', reviewerName: '张敏', companyId: 'c-znzx', supplyId: 'a4', bizKey: 'agency', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 3, response: 3, professional: 4, price: 3, willingness: 3 }, tags: ['报价偏高', '回复较慢'],
+          comment: '资质分立流程本身没问题，但报价比别家高，中间有两天没及时回消息，催了一次才跟进。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-006', reviewerId: 'u8', reviewerName: '周航', companyId: 'c-znzx', supplyId: 'a5', bizKey: 'agency', status: 'approved', ts: now - 3 * DAY,
+          dims: { truth: 5, response: 4, professional: 5, price: 4, willingness: 5 }, tags: ['报价透明', '配合度高'],
+          comment: '',
+          reviewedAt: now - 3 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 3 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 3 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-007', reviewerId: 'u9', reviewerName: '孙小美', companyId: 'c-znzx', supplyId: 'a6', bizKey: 'agency', status: 'approved', ts: now - 1 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 4 }, tags: ['沟通专业', '回复及时'],
+          comment: '结算审核对接得比较细，疑问都给了依据，过程节点有同步，整体省心。',
+          reviewedAt: now - 1 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 1 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 1 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-101', reviewerId: 'u1', reviewerName: '陈建国', companyId: 'c-znzx', supplyId: 'a1', bizKey: 'agency', status: 'pending', ts: now - 3 * HOUR,
+          dims: { truth: 5, response: 4, professional: 5, price: 4, willingness: 5 }, tags: ['信息真实'], comment: '（演示待审核评价）',
+          timeline: [{ k: 'submit', ts: now - 3 * HOUR, title: '评价提交' }] }),
+        mk({ id: 'RV-SEED-102', reviewerId: 'u1', reviewerName: '陈建国', companyId: 'c-cdrj', supplyId: 'fc2', bizKey: 'franchise', status: 'rejected', ts: now - 5 * DAY,
+          dims: { truth: 2, response: 3, professional: 3, price: 2, willingness: 3 }, tags: ['信息有出入'], comment: '（演示被驳回评价）',
+          rejectReason: '评价内容含联系方式/站外引流信息，按规则不予展示。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'reject', ts: now - 5 * DAY, title: '审核驳回', desc: '评价内容含站外引流信息' }] }),
+        /* —— c-gzlw 贵州劳务：完整档（4 条 approved，labor/franchise 板块样例）—— */
+        mk({ id: 'RV-SEED-010', reviewerId: 'u23', reviewerName: '马国栋', companyId: 'c-gzlw', supplyId: '1004', bizKey: 'labor', status: 'approved', ts: now - 7 * DAY,
+          dims: { truth: 5, response: 4, professional: 5, price: 4, willingness: 5 }, tags: ['配合度高', '信息真实'],
+          comment: '钢筋木工班组按期进场，人数和技术水平跟发布的一致，现场配合调度，工序衔接没掉链子。',
+          reviewedAt: now - 7 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 7 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 7 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-011', reviewerId: 'u17', reviewerName: '何伟', companyId: 'c-gzlw', supplyId: '1013', bizKey: 'labor', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 4 }, tags: ['回复及时'],
+          comment: '水电班组持证齐全，进场前沟通需求响应很快。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-012', reviewerId: 'u18', reviewerName: '罗成', companyId: 'c-gzlw', supplyId: 'w2', bizKey: 'labor', status: 'approved', ts: now - 3 * DAY,
+          dims: { truth: 3, response: 3, professional: 3, price: 4, willingness: 3 }, tags: ['报价偏高'],
+          comment: '防水班组活还行，但人工单价略高于周边行情，议价空间不大。',
+          reviewedAt: now - 3 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 3 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 3 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-013', reviewerId: 'u19', reviewerName: '杨敏', companyId: 'c-gzlw', supplyId: 'fc3', bizKey: 'franchise', status: 'approved', ts: now - 2 * DAY,
+          dims: { truth: 4, response: 4, professional: 5, price: 4, willingness: 4 }, tags: ['沟通专业', '资质齐全'],
+          comment: '',
+          reviewedAt: now - 2 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 2 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 2 * DAY, title: '审核通过' }] }),
+        /* —— c-cdrj 成都润锦：灰态档（2 条 approved；另保留 1 条 rejected 仅本人可见，不计分）—— */
+        mk({ id: 'RV-SEED-020', reviewerId: 'u20', reviewerName: '周磊', companyId: 'c-cdrj', supplyId: 'fc2', bizKey: 'franchise', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 4 }, tags: ['资质齐全', '配合度高'],
+          comment: '加盟对接时资质台账给得齐全，前期答疑比较耐心，后续落地还在跟进。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-021', reviewerId: 'u21', reviewerName: '郑凯', companyId: 'c-cdrj', supplyId: 't1', bizKey: 'trade', status: 'approved', ts: now - 2 * DAY,
+          dims: { truth: 4, response: 3, professional: 4, price: 3, willingness: 4 }, tags: ['信息真实'],
+          comment: '标的公司工商、税务情况与介绍基本相符，尽调资料提供及时。',
+          reviewedAt: now - 2 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 2 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 2 * DAY, title: '审核通过' }] }),
+        /* —— c-bszx 标筑标书：灰态档（1 条 approved）—— */
+        mk({ id: 'RV-SEED-030', reviewerId: 'u22', reviewerName: '冯涛', companyId: 'c-bszx', supplyId: 'a8', bizKey: 'agency', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 5, response: 5, professional: 4, price: 5, willingness: 4 }, tags: ['沟通专业', '回复及时'],
+          comment: '标书编制思路清晰，废标点提前列了清单，电子标 CA 办理也一并跟进，交稿时间准。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] }),
+        /* —— c-znzjs 四川中建建设：完整档（4 条 approved；招聘 + 运输 + 加盟）—— */
+        mk({ id: 'RV-SEED-031', reviewerId: 'u11', reviewerName: '周文杰', companyId: 'c-znzjs', supplyId: 'p1', bizKey: 'personnel', status: 'approved', ts: now - 9 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 5 }, tags: ['信息真实', '配合度高'],
+          comment: '岗位描述和实际岗位一致，企业人事回复及时，证书合作条件沟通清楚，唯一社保也能配合。',
+          reviewedAt: now - 9 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 9 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 9 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-032', reviewerId: 'u12', reviewerName: '林海涛', companyId: 'c-znzjs', supplyId: 'p14', bizKey: 'personnel', status: 'approved', ts: now - 7 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 4 }, tags: ['回复及时', '沟通专业'],
+          comment: '沟通顺畅，注册流程有人协助跟进，薪酬待遇和发布信息相符。',
+          reviewedAt: now - 7 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 7 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 7 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-033', reviewerId: 'u13', reviewerName: '黄志强', companyId: 'c-znzjs', supplyId: '1014', bizKey: 'transport', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 5, response: 4, professional: 5, price: 4, willingness: 5 }, tags: ['信息真实', '资质齐全'],
+          comment: '车队调度响应快，车辆和运力跟发布的一致，砂石运输按点送达，配合度不错。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-034', reviewerId: 'u14', reviewerName: '徐建华', companyId: 'c-znzjs', supplyId: 'fc1', bizKey: 'franchise', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 3, willingness: 4 }, tags: ['报价透明', '沟通专业'],
+          comment: '加盟条件和扶持政策讲得透明，资质台账齐全，前期答疑耐心，后续落地还在跟进。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        /* —— c-ynjc 云南建材科技：完整档（6 条 approved；材料 + 加盟 + 招聘 + 区域代理招商）—— */
+        mk({ id: 'RV-SEED-035', reviewerId: 'u15', reviewerName: '罗建平', companyId: 'c-ynjc', supplyId: '1006', bizKey: 'material', status: 'approved', ts: now - 8 * DAY,
+          dims: { truth: 5, response: 4, professional: 4, price: 4, willingness: 5 }, tags: ['信息真实', '配合度高'],
+          comment: '保温材料规格和检测报告齐全，厂家直发到货及时，质量符合标准。',
+          reviewedAt: now - 8 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 8 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 8 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-036', reviewerId: 'u16', reviewerName: '唐国强', companyId: 'c-ynjc', supplyId: 'fc4', bizKey: 'franchise', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 4, response: 4, professional: 5, price: 4, willingness: 4 }, tags: ['资质齐全', '沟通专业'],
+          comment: '公路工程资质情况核实无误，合作模式讲解清楚，区域名额划分透明。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-037', reviewerId: 'u17', reviewerName: '冯小军', companyId: 'c-ynjc', supplyId: 'p5', bizKey: 'personnel', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 4, response: 3, professional: 4, price: 4, willingness: 4 }, tags: ['回复及时'],
+          comment: '岗位需求明确，企业对驻场安全工程师的职责讲得清楚，待遇面议后达成一致。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-051', reviewerId: 'u31', reviewerName: '周志明', companyId: 'c-ynjc', supplyId: 'f1', bizKey: 'franchise', status: 'approved', ts: now - 7 * DAY,
+          dims: { truth: 5, response: 4, professional: 4, price: 4, willingness: 5 }, tags: ['信息真实', '资质齐全', '配合度高'],
+          comment: '专门到昆明厂区看了生产线和防火检测中心，A级防火板的检测报告齐全，样板和大货一致；区域保护和首批铺货政策讲得很清楚，没有含糊其辞。',
+          reviewedAt: now - 7 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 7 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 7 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-052', reviewerId: 'u32', reviewerName: '吴桂芬', companyId: 'c-ynjc', supplyId: 'f1', bizKey: 'franchise', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 4, professional: 5, price: 4, willingness: 4 }, tags: ['沟通专业', '报价透明'],
+          comment: '在贵州做保温工程渠道多年，厂家直供价和代理折扣算得明白，驻店培训、样块和宣传物料支持都写进了协议，加盟条件公开透明。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-053', reviewerId: 'u33', reviewerName: '郑德华', companyId: 'c-ynjc', supplyId: 'f1', bizKey: 'franchise', status: 'approved', ts: now - 2 * DAY,
+          dims: { truth: 4, response: 3, professional: 4, price: 3, willingness: 4 }, tags: ['回复及时', '报价偏高'],
+          comment: '产品资质和防火认证都没问题，厂家响应也快；就是首批铺货金额不低、议价空间有限，打算再观察一下本地市场销量，再决定签约。',
+          reviewedAt: now - 2 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 2 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 2 * DAY, title: '审核通过' }] }),
+        /* —— c-sczl 四川租赁：完整档（3 条 approved；设备租赁 + 招聘）—— */
+        mk({ id: 'RV-SEED-038', reviewerId: 'u18', reviewerName: '曾德明', companyId: 'c-sczl', supplyId: '1003', bizKey: 'equipment', status: 'approved', ts: now - 10 * DAY,
+          dims: { truth: 5, response: 4, professional: 5, price: 4, willingness: 5 }, tags: ['信息真实', '资质齐全'],
+          comment: '脚手架库存充足，租赁手续规范，设备成色和描述一致，进退场配合及时。',
+          reviewedAt: now - 10 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 10 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 10 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-039', reviewerId: 'u19', reviewerName: '彭勇', companyId: 'c-sczl', supplyId: '1012', bizKey: 'equipment', status: 'approved', ts: now - 7 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 4 }, tags: ['报价透明', '配合度高'],
+          comment: '塔吊租赁报价明细清楚，司机配备到位，整机状态良好，租期安排灵活。',
+          reviewedAt: now - 7 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 7 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 7 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-040', reviewerId: 'u20', reviewerName: '蒋丽', companyId: 'c-sczl', supplyId: 'p10', bizKey: 'personnel', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 4 }, tags: ['回复及时', '沟通专业'],
+          comment: '机电项目岗位对接顺畅，企业资质和项目情况如实介绍，注册配合度高。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        /* —— c-cdrj 成都润锦：补 1 条凑足完整档（现有 2 条 → 3 条 approved）—— */
+        mk({ id: 'RV-SEED-041', reviewerId: 'u21', reviewerName: '邓辉', companyId: 'c-cdrj', supplyId: 't2', bizKey: 'trade', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 3, willingness: 4 }, tags: ['信息真实'],
+          comment: '标的公司资质、债务情况与介绍基本相符，尽调资料提供及时，转让流程讲解清楚。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        /* —— c-gycj 贵阳城建：灰态档（2 条 approved，招聘）—— */
+        mk({ id: 'RV-SEED-042', reviewerId: 'u22', reviewerName: '曹阳', companyId: 'c-gycj', supplyId: 'p2', bizKey: 'personnel', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 4 }, tags: ['沟通专业'],
+          comment: '监理岗位需求沟通清楚，证书合作条件明确，企业回复较及时。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-043', reviewerId: 'u23', reviewerName: '谢明', companyId: 'c-gycj', supplyId: 'p12', bizKey: 'personnel', status: 'approved', ts: now - 3 * DAY,
+          dims: { truth: 3, response: 4, professional: 3, price: 3, willingness: 4 }, tags: ['配合度高'],
+          comment: '勘察项目岗位介绍属实，入职流程有人对接，待遇和预期基本一致。',
+          reviewedAt: now - 3 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 3 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 3 * DAY, title: '审核通过' }] }),
+        /* —— c-cqjs 重庆×建设：灰态档（1 条 approved，需求侧采购）—— */
+        mk({ id: 'RV-SEED-044', reviewerId: 'u24', reviewerName: '韩雪', companyId: 'c-cqjs', supplyId: '1002', bizKey: 'material', status: 'approved', ts: now - 8 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 4 }, tags: ['信息真实'],
+          comment: '采购需求和规格要求描述清楚，对接响应及时，询价流程规范。',
+          reviewedAt: now - 8 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 8 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 8 * DAY, title: '审核通过' }] }),
+        /* —— c-sxzy 陕西置业：灰态档（1 条 approved，需求侧租赁）—— */
+        mk({ id: 'RV-SEED-045', reviewerId: 'u25', reviewerName: '杨光', companyId: 'c-sxzy', supplyId: '1005', bizKey: 'equipment', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 3, response: 3, professional: 3, price: 3, willingness: 3 }, tags: ['报价偏高'],
+          comment: '设备租赁需求匹配度尚可，报价略高于周边行情，议价空间不大。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] }),
+        /* —— 单条目企业：灰态档（各 1 条 approved，供应/服务商）—— */
+        mk({ id: 'RV-SEED-046', reviewerId: 'u26', reviewerName: '侯军', companyId: 'c-hnjq', supplyId: '1008', bizKey: 'equipment', status: 'approved', ts: now - 9 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 4, willingness: 5 }, tags: ['配合度高', '信息真实'],
+          comment: '工程机械台班出租响应快，设备状态良好，司机操作熟练，按台班结算清晰。',
+          reviewedAt: now - 9 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 9 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 9 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-047', reviewerId: 'u27', reviewerName: '沈琳', companyId: 'c-scjc', supplyId: '1009', bizKey: 'material', status: 'approved', ts: now - 7 * DAY,
+          dims: { truth: 5, response: 4, professional: 4, price: 4, willingness: 4 }, tags: ['资质齐全', '信息真实'],
+          comment: '水泥散装供应稳定，出厂合格证和检测报告齐全，厂家直发到货及时。',
+          reviewedAt: now - 7 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 7 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 7 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-048', reviewerId: 'u28', reviewerName: '邹凯', companyId: 'c-jcjc', supplyId: 'a10', bizKey: 'agency', status: 'approved', ts: now - 5 * DAY,
+          dims: { truth: 4, response: 5, professional: 4, price: 4, willingness: 5 }, tags: ['回复及时', '资质齐全'],
+          comment: '检测机构资质齐全，见证取样安排及时，CMA 报告出具规范，对接顺畅。',
+          reviewedAt: now - 5 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 5 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 5 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-049', reviewerId: 'u29', reviewerName: '董倩', companyId: 'c-bxjj', supplyId: 'a11', bizKey: 'agency', status: 'approved', ts: now - 6 * DAY,
+          dims: { truth: 4, response: 4, professional: 4, price: 3, willingness: 4 }, tags: ['报价透明'],
+          comment: '建工意外险和雇主责任险方案讲解清楚，保费报价透明，保单出单及时。',
+          reviewedAt: now - 6 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 6 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 6 * DAY, title: '审核通过' }] }),
+        mk({ id: 'RV-SEED-050', reviewerId: 'u30', reviewerName: '袁斌', companyId: 'c-jlzx', supplyId: 'a12', bizKey: 'agency', status: 'approved', ts: now - 4 * DAY,
+          dims: { truth: 4, response: 4, professional: 5, price: 4, willingness: 4 }, tags: ['沟通专业', '配合度高'],
+          comment: '监理机构专业度高，全过程咨询节点同步及时，驻场监理工程师安排到位。',
+          reviewedAt: now - 4 * DAY, reviewer: '风控审核', timeline: [{ k: 'submit', ts: now - 4 * DAY, title: '评价提交' }, { k: 'approve', ts: now - 4 * DAY, title: '审核通过' }] })
+      ];
+      /* 重播种子时保留本地非种子评价（id 前缀 RV-SEED- 之外为用户自行提交） */
+      var mine = (cur && Array.isArray(cur.items) ? cur.items : []).filter(function (x) {
+        return x && String(x.id).indexOf('RV-SEED-') !== 0;
+      });
+      ReviewStore.write({ seedVer: SEED_VER, items: items.concat(mine) });
+    } catch (e) {}
+  })();
+
+  ReviewStore.list = function () { return this.read().items || []; };
+  ReviewStore.byId = function (id) { var a = this.list(); for (var i = 0; i < a.length; i++) if (String(a[i].id) === String(id)) return a[i]; return null; };
+  ReviewStore.byOrderId = function (orderId) { var a = this.list(); for (var i = 0; i < a.length; i++) if (String(a[i].orderId) === String(orderId)) return a[i]; return null; };
+  ReviewStore.byReviewer = function (uid) { return this.list().filter(function (r) { return String(r.reviewerId) === String(uid); }); };
+  ReviewStore.byCompany = function (companyId, status) {
+    return this.list().filter(function (r) {
+      if (String(r.companyId) !== String(companyId)) return false;
+      return !status || r.status === status;
+    });
+  };
+
+  /* 提交评价：Store 层幂等（同 orderId 已有记录直接返回 duplicated）；状态流转只走 approve/reject */
+  ReviewStore.add = function (payload) {
+    var s = this.read(), p = payload || {}, exist = null;
+    for (var i = 0; i < s.items.length; i++) if (String(s.items[i].orderId) === String(p.orderId)) { exist = s.items[i]; break; }
+    if (exist) return { record: exist, duplicated: true };
+    var dims = p.dims || {};
+    var item = {
+      id: p.id || ('RV' + Date.now()),
+      orderId: p.orderId || '',
+      reviewerId: p.reviewerId || '',
+      reviewerName: p.reviewerName || '',
+      companyId: p.companyId || '',
+      companyName: p.companyName || '',
+      supplyId: p.supplyId || '',
+      bizKey: p.bizKey || '',
+      srcTitle: p.srcTitle || '',
+      srcPath: p.srcPath || '',
+      dims: dims,
+      score: rvItemScore(dims),
+      tags: (p.tags || []).slice(0, REVIEW_TAG_MAX),
+      comment: (p.comment || '').slice(0, 200),
+      status: 'pending',
+      rejectReason: '',
+      createdAt: Date.now(),
+      reviewedAt: 0,
+      reviewer: '',
+      timeline: [{ k: 'submit', ts: Date.now(), title: '评价提交' }]
+    };
+    s.items.unshift(item);
+    this.write(s);
+    return { record: item, duplicated: false };
+  };
+
+  ReviewStore.approve = function (id, reviewer) {
+    var s = this.read(), it = null;
+    for (var i = 0; i < s.items.length; i++) if (String(s.items[i].id) === String(id)) { it = s.items[i]; break; }
+    if (!it) return null;
+    if ((REVIEW_LEGAL[it.status] || []).indexOf('approved') < 0) { console.warn('[Review] 非法迁移 ' + it.status + ' -> approved (' + id + ')'); return null; }
+    it.status = 'approved'; it.reviewedAt = Date.now(); it.reviewer = reviewer || '';
+    it.timeline.push({ k: 'approve', ts: Date.now(), title: '审核通过' });
+    this.write(s); return it;
+  };
+  ReviewStore.reject = function (id, reason, reviewer) {
+    var s = this.read(), it = null;
+    for (var i = 0; i < s.items.length; i++) if (String(s.items[i].id) === String(id)) { it = s.items[i]; break; }
+    if (!it) return null;
+    if ((REVIEW_LEGAL[it.status] || []).indexOf('rejected') < 0) { console.warn('[Review] 非法迁移 ' + it.status + ' -> rejected (' + id + ')'); return null; }
+    it.status = 'rejected'; it.rejectReason = reason || ''; it.reviewedAt = Date.now(); it.reviewer = reviewer || '';
+    it.timeline.push({ k: 'reject', ts: Date.now(), title: '审核驳回', desc: reason || '' });
+    this.write(s); return it;
+  };
+
+  /* 企业口碑聚合：仅 approved。返回 { score, dimAvg, count, distribution, recent } */
+  ReviewStore.companySummary = function (companyId) {
+    var approved = this.byCompany(companyId, 'approved');
+    var count = approved.length;
+    var empty = { score: 0, dimAvg: {}, count: 0, distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 }, recent: [] };
+    if (!count) return empty;
+    var itemScores = approved.map(function (r) { return Number(r.score) || 0; });
+    var dimAvg = {};
+    REVIEW_DIMS.forEach(function (d) {
+      var vals = approved.map(function (r) { return Number((r.dims || {})[d.key]) || 0; });
+      dimAvg[d.key] = rvRound1(rvMean(vals));
+    });
+    var distribution = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
+    approved.forEach(function (r) { var star = Math.max(1, Math.min(5, Math.round(Number(r.score) || 0))); distribution[star]++; });
+    var recent = approved.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+    return {
+      score: rvRound1(rvMean(itemScores)),
+      dimAvg: dimAvg,
+      count: count,
+      distribution: distribution,
+      recent: recent
+    };
+  };
+
+  /* 由订单/信息记录解析企业归属：companyId 优先 → supplyId 反查 MOCK → 名称快照兜底 */
+  ReviewStore.resolveCompany = function (rec) {
+    var r = rec || {};
+    var cid = r.companyId || '';
+    var companyName = r.company || r.companyName || r.publisherName || '';
+    if (!cid && r.supplyId && window.MOCK) {
+      var sup = MOCK.listingById(r.supplyId) || MOCK.supplyById(r.supplyId);
+      if (sup) { cid = sup.companyId || cid; companyName = companyName || sup.company || ''; }
+    }
+    if (!companyName && cid && window.MOCK) { var c = MOCK.companyById(cid); if (c) companyName = c.name || ''; }
+    return { companyId: cid, companyName: companyName };
+  };
+
+  ReviewStore.DIMS = REVIEW_DIMS;
+  ReviewStore.TAGS = REVIEW_TAGS;
+  ReviewStore.TAG_MAX = REVIEW_TAG_MAX;
+
   /* ---- 破冰期/成熟期模式（v1.2 §10.4；phase: breakin=破冰期 / normal=成熟期） ---- */
+  /* ---- 平台规费后台可调配置（2026-11-26）：入驻费 / 认证费 / 年审费。
+     默认值回落 MOCK.business.entryTypes / certification；运营在后台改价后写入本 Store 覆盖层，
+     取价优先读覆盖，未覆盖回落配置标准价。不留改前快照与操作日志。 */
+  var FeeConfigStore = makeStore('engchain-fee-config', { entry: {}, cert: {} }, 'engchain:fee-config');
+  FeeConfigStore.entry = function (type) {
+    var cfg = (MOCK.business && MOCK.business.entryTypes && MOCK.business.entryTypes[type]) || {};
+    var s = (this.read().entry && this.read().entry[type]) || {};
+    var fee = typeof s.fee === 'number' ? s.fee : cfg.fee;
+    var original = typeof s.original === 'number' ? s.original : (cfg.original != null ? cfg.original : null);
+    var yearly = typeof s.yearly === 'number' ? s.yearly : (cfg.yearly && cfg.yearly.price);
+    return { fee: fee, original: original, yearly: yearly, label: cfg.label, badge: cfg.badge };
+  };
+  FeeConfigStore.setEntry = function (type, part) {
+    var e = this.read(); e.entry = e.entry || {};
+    e.entry[type] = Object.assign({}, e.entry[type], part);
+    this.set({ entry: e.entry });
+  };
+  FeeConfigStore.cert = function () {
+    var c = (MOCK.business && MOCK.business.certification) || {};
+    var s = this.read().cert || {};
+    return {
+      enterprise: typeof s.enterprise === 'number' ? s.enterprise : c.enterprise,
+      annualReview: typeof s.annualReview === 'number' ? s.annualReview : c.annualReview
+    };
+  };
+  FeeConfigStore.setCert = function (part) {
+    var c = this.read(); c.cert = Object.assign({}, c.cert, part);
+    this.set({ cert: c.cert });
+  };
+
   var ModeStore = makeStore('engchain-mode', { phase: 'breakin' }, 'engchain:mode');
   /* 破冰期截止日（breakin.endAt，含当日 23:59:59）。到期即视为成熟期，即使开关仍停在 breakin，
      避免“限时减免”变成事实上的永久免费；延期只改配置，不改页面。 */
@@ -1228,22 +1478,18 @@
     return Date.now() <= end;
   };
   ModeStore.switch = function (phase) { return this.set({ phase: phase === 'normal' ? 'normal' : 'breakin' }); };
-  /* 认证费按阶段取价（单一来源）：破冰期读 breakin.certification（¥0），
-     成熟期读 certification.enterprise（¥999 首次核验）。页面一律调本方法，不直接读配置值，
-     避免成熟期仍显示“免费提交审核”。首年认证费已含当年年审，续审另走 reviewFee。 */
+  /* 认证费取价（单一来源）：优先 FeeConfigStore 后台覆盖，回落 certification.enterprise（¥498 首次核验，无划线）。
+     破冰期减免已取消，不再有免费提交审核。首年认证费已含当年年审，续审另走 reviewFee。 */
   ModeStore.certFee = function () {
+    var c = (window.FeeConfigStore ? FeeConfigStore.cert() : {}) || {};
     var C = (MOCK.business && MOCK.business.certification) || {};
-    var b = (MOCK.business && MOCK.business.breakin) || {};
-    if (this.isBreakIn() && typeof b.certification === 'number') return b.certification;
-    return typeof C.enterprise === 'number' ? C.enterprise : 999;
+    return typeof c.enterprise === 'number' ? c.enterprise : (typeof C.enterprise === 'number' ? C.enterprise : 498);
   };
-  /* 年度年审费按阶段取价：破冰期随认证同步减免（同读 breakin.certification=0），
-     成熟期读 certification.annualReview（¥599/年）。与认证费分列账、分别退，不互相顶替。 */
+  /* 年度年审费：优先 FeeConfigStore 覆盖，回落 certification.annualReview（¥599/年）。与认证费分列账、分别退。 */
   ModeStore.reviewFee = function () {
+    var c = (window.FeeConfigStore ? FeeConfigStore.cert() : {}) || {};
     var C = (MOCK.business && MOCK.business.certification) || {};
-    var b = (MOCK.business && MOCK.business.breakin) || {};
-    if (this.isBreakIn() && typeof b.certification === 'number') return b.certification;
-    return typeof C.annualReview === 'number' ? C.annualReview : 599;
+    return typeof c.annualReview === 'number' ? c.annualReview : (typeof C.annualReview === 'number' ? C.annualReview : 599);
   };
 
   /* ---- v3.0 五身份叠加推导：返回结构化身份对象 ----
@@ -1264,7 +1510,7 @@
     if (window.DataBus && DataBus.isGuest && DataBus.isGuest()) {
       return GUEST_IDENTITY;
     }
-    /* v2 兜底：个别页面未引 databus.js（如 home/monitor/all-functions），DataBus 不存在。
+    /* v2 兜底：个别页面未引 databus.js（如 home/all-functions），DataBus 不存在。
        回退读 UI.state 的【显式负信号】loggedIn===false / status==='guest' 判定游客，
        避免空 Store 被默认推导成 registered。全新默认态（无该字段）不视为游客，保持原行为。 */
     if (!window.DataBus || typeof DataBus.isGuest !== 'function') {
@@ -1424,18 +1670,12 @@
      缺键 try/catch 回退空位；terminated/revoked/removed 终止态即时失效。
      仅在命中代理身份时返回 active 块，保证 u1/u2/u7/u8/u9 基线用户深相等不受影响。 */
   function agentBitsFromRaw(uid) {
-    var out = { isProvinceAgent: false, isSubAgent: false, agentProvince: '', agentQuotaUsed: 0, status: '', orgId: '' };
+    var out = { isProvinceAgent: false, agentProvince: '', agentQuotaUsed: 0, status: '', orgId: '' };
     try {
       var pa = JSON.parse(LS.getItem('engchain-province-agents') || '[]');
       if (Array.isArray(pa)) pa.forEach(function (a) {
         if (a.uid === uid && (a.status === 'active' || a.status === 'suspended')) {
           out.isProvinceAgent = true; out.agentProvince = a.province || ''; out.status = a.status; out.orgId = a.orgId || '';
-        }
-      });
-      var subs = JSON.parse(LS.getItem('engchain-sub-agents') || '[]');
-      if (Array.isArray(subs)) subs.forEach(function (s) {
-        if (s.uid === uid && (s.status === 'approved' || s.status === 'suspended')) {
-          out.isSubAgent = true; if (!out.agentProvince) out.agentProvince = s.province || ''; out.orgId = s.orgId || '';
         }
       });
     } catch (e) {}
@@ -1450,8 +1690,8 @@
       var bits = null;
       if (window.AgentStore && typeof AgentStore.bitsFor === 'function') bits = AgentStore.bitsFor(uid);
       else bits = agentBitsFromRaw(uid);
-      if (!bits || (!bits.isProvinceAgent && !bits.isSubAgent)) return empty;
-      return { active: true, isProvinceAgent: !!bits.isProvinceAgent, isSubAgent: !!bits.isSubAgent,
+      if (!bits || !bits.isProvinceAgent) return empty;
+      return { active: true, isProvinceAgent: !!bits.isProvinceAgent,
         agentProvince: bits.agentProvince || '', agentQuotaUsed: bits.agentQuotaUsed || 0,
         status: bits.status || '', orgId: bits.orgId || '', legacyDistributor: false };
     } catch (e) { return empty; }
@@ -1501,11 +1741,13 @@
     if (_ab.active) {
       acc.agent = _ab;
       acc.isProvinceAgent = _ab.isProvinceAgent;
-      acc.isSubAgent = _ab.isSubAgent;
       acc.agentProvince = _ab.agentProvince;
       acc.agentQuotaUsed = _ab.agentQuotaUsed;
       acc.legacyDistributor = _ab.legacyDistributor;
     }
+    /* D1=A 并集口径：纯代理 = 命中代理资格且不持有分销返佣资格（非入驻企业、非个人合伙人）。
+       叠加入驻企业 / 个人合伙人的代理保留其个人线分销出口，不算纯代理；纯代理关闭旧返佣出口并导回合作工作台。 */
+    acc.isPureAgent = !!(acc.agent && acc.agent.active && !acc.dist);
     return acc;
   }
 
@@ -1548,7 +1790,7 @@
   /* ---- [FEAT 9.2-1] 增值道具 Store（R6 B端增值道具） ----
      键 engchain-upgrades，结构 { items: [{id, type, targetId, startedAt, expireAt, status}] } */
   var UpgradeStore = makeStore('engchain-upgrades', { items: [], meta: {} }, 'engchain:upgrades');
-  UpgradeStore.purchase = function (type, targetId) {
+  UpgradeStore.purchase = function (type, targetId, payMethod) {
     var cfg = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades && MOCK.business.vendorCommerce.vendorUpgrades[type]) || null;
     if (!cfg || !cfg.enabled) return { error: '该道具未上架' };
     /* [FEAT 9.2-4] 入驻类型权限检查 */
@@ -1572,8 +1814,19 @@
     var price = this.effectivePrice(cfg.price || 0);
     var _mg = (MOCK.business.vendorCommerce.vendorUpgrades.marketing) || {};
     var _gd = (_mg.newGift || {}).discount || 0;
-    var consumed = BalanceStore.consume(price, 'upgrade', { remark: '购买' + (cfg.label || type) + (this.newGiftClaimed() ? '' : '（新客礼立减¥' + _gd + '）') });
-    if (!consumed) return { error: '余额不足，无法购买' };
+    var _remark = '购买' + (cfg.label || type) + (this.newGiftClaimed() ? '' : '（新客礼立减¥' + _gd + '）');
+    var _method = payMethod || 'balance';
+    if (_method === 'balance') {
+      var consumed = BalanceStore.consume(price, 'upgrade', { method: 'balance', remark: _remark });
+      if (!consumed) return { error: '余额不足，无法购买' };
+    } else {
+      /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
+      var us = BalanceStore.read();
+      us.balance = Math.round((us.balance - price) * 100) / 100;
+      us.logs.unshift({ type: 'upgrade_sim_pay', amount: -price, method: _method, reason: _remark + '（模拟）', ts: Date.now() });
+      us.logs.unshift({ type: 'platform_income', amount: price, method: _method, reason: '道具购买平台收入（模拟）', ts: Date.now() });
+      BalanceStore.write(us);
+    }
     /* 创建道具记录 */
     var now = Date.now();
     var duration = (cfg.durationDays || 0) * 86400000;
@@ -1766,7 +2019,7 @@
          supply/list 排序、seller-board 精准解锁无需改动即可消费；
        - 资金统一走 BalanceStore.consume / refund；
        - 系统推送走 DataBus.pushDirectMessage，消息中心按 targetUid 可见。
-     判权：hasFeature(key) / hasTool(toolKey) / limit(key) —— 供 dashboard、seller-board 等页面复用。 */
+     判权：hasFeature(key) / hasTool(toolKey) / limit(key) —— 供 seller-board 等页面复用。 */
   var OpsStore = makeStore('engchain-ops', { byUid: {} }, 'engchain:ops');
 
   OpsStore.cfg = function () {
@@ -2025,7 +2278,22 @@
     if (plan.features && plan.features.service && plan.features.service[0]) lines.push('服务：' + plan.features.service[0].l);
     this._push('运营包已生效 · ' + plan.name, lines.join('；') + '。额度已发放至你的权益账户，可直接使用。', '运营包');
   };
-  OpsStore.subscribe = function (planKey, billing) {
+  OpsStore._charge = function (amount, type, remark, method) {
+    method = method || 'balance';
+    if (!window.BalanceStore) return { ok: method === 'balance' ? false : true };
+    if (method === 'balance') {
+      var consumed = BalanceStore.consume(amount, type, { method: 'balance', remark: remark });
+      return consumed ? { ok: true } : { error: '余额不足，请先充值' };
+    }
+    /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
+    var cs = BalanceStore.read();
+    cs.balance = Math.round((cs.balance - amount) * 100) / 100;
+    cs.logs.unshift({ type: type + '_sim_pay', amount: -amount, method: method, reason: remark + '（模拟）', ts: Date.now() });
+    cs.logs.unshift({ type: 'platform_income', amount: amount, method: method, reason: '运营包平台收入（模拟）', ts: Date.now() });
+    BalanceStore.write(cs);
+    return { ok: true };
+  };
+  OpsStore.subscribe = function (planKey, billing, payMethod) {
     billing = billing === 'yearly' ? 'yearly' : 'monthly';
     var g = this.group();
     if (g === 'guest') return { error: '请先登录' };
@@ -2037,8 +2305,8 @@
     if (this.current()) return { error: '已有生效中的运营包，请选择续费或升级' };
     var price = this.priceFor(plan, billing);
     if (price > 0) {
-      var consumed = BalanceStore.consume(price, 'ops', { remark: '开通运营包 · ' + plan.name + '（' + ((this.cfg().billing || {})[billing] || {}).label + '）' });
-      if (!consumed) return { error: '余额不足，请先充值' };
+      var ch = this._charge(price, 'ops', '开通运营包 · ' + plan.name + '（' + ((this.cfg().billing || {})[billing] || {}).label + '）', payMethod);
+      if (!ch.ok) return { error: ch.error };
     }
     var now = Date.now();
     var days = this.billingDays(plan, billing);
@@ -2112,7 +2380,7 @@
     return { ok: true, sub: sub };
   };
   /* 体验转正：体验计划与正式方案同 key，但价格/周期/额度按正式方案重算；体验期剩余时间不折现 */
-  OpsStore.convertTrial = function (billing) {
+  OpsStore.convertTrial = function (billing, payMethod) {
     billing = billing === 'yearly' ? 'yearly' : 'monthly';
     var sub = this.current();
     if (!sub || !sub.trial) return { error: '当前不在体验期' };
@@ -2120,8 +2388,8 @@
     if (!plan) return { error: '方案不存在' };
     var price = this.priceFor(plan, billing);
     if (price > 0) {
-      var consumed = BalanceStore.consume(price, 'ops', { remark: '体验转正式 · ' + plan.name });
-      if (!consumed) return { error: '余额不足，请先充值' };
+      var ch = this._charge(price, 'ops', '体验转正式 · ' + plan.name, payMethod);
+      if (!ch.ok) return { error: ch.error };
     }
     var now = Date.now();
     var days = this.billingDays(plan, billing);
@@ -2149,7 +2417,7 @@
     this._push('体验已转为正式方案 · ' + plan.name, '正式权益已生效，到期前会按你的设置自动续费。', '运营包');
     return { ok: true, sub: sub, price: price };
   };
-  OpsStore.renew = function () {
+  OpsStore.renew = function (payMethod) {
     var sub = this.current() || (this.lastSub() && this.lastSub().status === 'active' ? this.lastSub() : null);
     if (!sub) return { error: '暂无运营包可续费' };
     if (sub.trial) return { error: '体验包无需续费，请转为正式方案' };
@@ -2158,8 +2426,8 @@
     var now = Date.now();
     var price = plan.included ? 0 : (sub.billing === 'yearly' ? (plan.annualPrice || plan.price * 10) : plan.price);
     if (price > 0) {
-      var consumed = BalanceStore.consume(price, 'ops', { remark: '续费运营包 · ' + plan.name });
-      if (!consumed) return { error: '余额不足，请先充值' };
+      var ch = this._charge(price, 'ops', '续费运营包 · ' + plan.name, payMethod);
+      if (!ch.ok) return { error: ch.error };
     }
     var days = sub.days || 30;
     var base = Math.max(now, sub.expireAt || 0);
@@ -2176,7 +2444,7 @@
     this._grant(sub.limits, sub.expireAt, plan.key);
     return { ok: true, sub: sub, price: price };
   };
-  OpsStore.upgrade = function (planKey, billing) {
+  OpsStore.upgrade = function (planKey, billing, payMethod) {
     billing = billing === 'yearly' ? 'yearly' : (this.current() ? this.current().billing : 'monthly');
     var sub = this.current();
     if (!sub) return { error: '请先开通运营包' };
@@ -2193,8 +2461,8 @@
     var credit = Math.round((sub.price || 0) * leftRatio * 100) / 100;
     var pay = Math.max(0, Math.round((newPrice - credit) * 100) / 100);
     if (pay > 0) {
-      var consumed = BalanceStore.consume(pay, 'ops', { remark: '升级运营包 · ' + newPlan.name + '（抵扣 ¥' + credit + '）' });
-      if (!consumed) return { error: '余额不足，请先充值' };
+      var ch = this._charge(pay, 'ops', '升级运营包 · ' + newPlan.name + '（抵扣 ¥' + credit + '）', payMethod);
+      if (!ch.ok) return { error: ch.error };
     }
     var days = this.billingDays(newPlan, billing);
     var oldLimits = sub.limits || {};
@@ -2381,7 +2649,7 @@
     else if (/推送|消息|通知|短信/.test(text)) reply = '推送可以在「智能推送」里调整频次、渠道和免打扰时段。若想接收短信，需要专业版及以上；我可以帮你升级。';
     else if (/置顶|曝光|发布|流量/.test(text)) reply = '置顶名额已发放到「我的权益」，在发布管理里选择信息即可使用；加急审核同样在发布页触发。';
     else if (/线索|询盘|客户/.test(text)) reply = '线索额度可在工作台「需求广场」精准解锁，解锁后会自动写入询盘线索列表。需要我帮你看一下剩余额度吗？';
-    else if (/工具|看板|数据|报告/.test(text)) reply = '经营看板、行业报告和 AI 文案都在「经营工具」里；如果显示锁定，说明当前方案未包含，可以升级解锁。';
+    else if (/工具|看板|数据|报告/.test(text)) reply = '行业报告和 AI 文案都在「经营工具」里；如果显示锁定，说明当前方案未包含，可以升级解锁。';
     else reply = '收到。我是你的' + (manager.title || '专属顾问') + '，' + (manager.sla || '会尽快响应') + '。你可以直接描述问题，或点「转工单」留下处理记录。';
     r.rec.chat.push({ from: 'agent', name: manager.name || '专属顾问', text: reply, ts: now + 800 });
     r.rec.chat = r.rec.chat.slice(-60);
@@ -2585,12 +2853,22 @@
     var s = this.read();
     return !!(s.active && s.expireAt > Date.now());
   };
-  MemberStore.subscribe = function (type) {
+  MemberStore.subscribe = function (type, payMethod) {
     var cfg = (MOCK.business.membership && MOCK.business.membership.membershipAnnual) || { price: 999, cycle: 'year', label: '年度解锁会员' };
     var price = Math.round((cfg.price || 999) * 100) / 100;
+    var method = payMethod || 'balance';
     if (window.BalanceStore) {
-      if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
-      BalanceStore.consume(price, 'membership', { remark: (cfg.label || '年度解锁会员') + '订阅' });
+      if (method === 'balance') {
+        if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
+        BalanceStore.consume(price, 'membership', { method: 'balance', remark: (cfg.label || '年度解锁会员') + '订阅' });
+      } else {
+        /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
+        var ms = BalanceStore.read();
+        ms.balance = Math.round((ms.balance - price) * 100) / 100;
+        ms.logs.unshift({ type: 'membership_sim_pay', amount: -price, method: method, reason: (cfg.label || '年度会员') + '订阅（模拟）', ts: Date.now() });
+        ms.logs.unshift({ type: 'platform_income', amount: price, method: method, reason: '会员订阅平台收入（模拟）', ts: Date.now() });
+        BalanceStore.write(ms);
+      }
     }
     var now = Date.now();
     var s = this.read();
@@ -2771,7 +3049,6 @@
         else if (log.type === 'membership') streams.R6_upgrade += amt;
         else if (log.type === 'upgrade') streams.R6_upgrade += amt;
         else if (log.type === 'report_subscribe') streams.R6_upgrade += amt;
-        else if (log.type === 'esign') streams.R6_upgrade += amt;
         else if (log.type === 'api_recharge') streams.R7_api += amt;
         else if (log.type === 'unlock_cny_pay') streams.R3_unlock += amt;
         else if (log.type === 'consume' || log.type === 'recharge') { /* skip */ }
@@ -3084,10 +3361,8 @@
     CreditStore.get = CreditStore.read;
   })();
   window.BalanceStore = BalanceStore;
-  window.AgencyOrderStore = AgencyOrderStore;
   window.InvoiceStore = InvoiceStore;
   window.ViolationStore = ViolationStore;
-  window.MonitorStore = MonitorStore;
   window.FavoriteStore = FavoriteStore;
   window.ContactRemarkStore = ContactRemarkStore;
   window.SupplyStore = SupplyStore;
@@ -3095,7 +3370,9 @@
   window.LeadStore = LeadStore;
   window.DemandStore = DemandStore;
   window.SvcRatingStore = SvcRatingStore;
+  window.ReviewStore = ReviewStore;
   window.ModeStore = ModeStore;
+  window.FeeConfigStore = FeeConfigStore;
   window.MemberStore = MemberStore;
   window.UpgradeStore = UpgradeStore;
   window.OpsStore = OpsStore;
@@ -3114,619 +3391,106 @@
   window.entryAccess = entryAccess;
   window.publishableCats = publishableCats;
 
-  /* =====================================================================
-     电子签 EsignStore（电子签板块重构新增）
-     - 键 engchain-esign，事件 engchain:esign；Store 内按 uid 隔离，不改 9 个种子用户、不碰 login
-     - 合同统一状态机：draft/pending_mine/signing/completed/rejected/expired/withdrawn/voided
-     - 次数：发送扣1；对方签署前撤回退1；拒签/过期不退；后台作废退1
-     - 资金：购买走 BalanceStore.consume；退款后台审核通过后在所属用户会话内入账（settleMyApprovedRefunds）
-     - 依赖运行时：window.DataBus（current/byId/isGuest/audit）、window.entryAccess、window.BalanceStore、MOCK.business.esign
-     ===================================================================== */
-  var ES_DAY = 864e5;
-  function esPad(n) { return (n < 10 ? '0' : '') + n; }
-  function esMonthKey(d) { d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1); }
-  function esIso(ts) { var d = new Date(ts); return d.getFullYear() + '-' + esPad(d.getMonth() + 1) + '-' + esPad(d.getDate()); }
-  function esAddYearsIso(years) { var d = new Date(); d.setFullYear(d.getFullYear() + years); return esIso(d.getTime()); }
-  function esHash() { var s = '0123456789abcdef', h = '0x'; for (var i = 0; i < 40; i++) h += s.charAt(Math.floor(Math.random() * 16)); return h; }
-  function esCertNo() { var d = new Date(); return 'EC-' + d.getFullYear() + esPad(d.getMonth() + 1) + esPad(d.getDate()) + '-' + Math.floor(1000 + Math.random() * 9000); }
-
-  function esParty(o) {
-    return {
-      key: o.key, name: o.name, company: o.company || '', mobileMask: o.mobileMask || '',
-      role: o.role, signerType: o.signerType || 'enterprise', order: o.order || 1,
-      ownerUid: o.ownerUid || null,
-      status: o.status || 'pending', signedAt: o.signedAt || 0, signMethod: o.signMethod || '',
-      rejectReason: o.rejectReason || '', rejectedAt: o.rejectedAt || 0
-    };
-  }
-  function esContract(o) {
-    var T = Date.now();
-    return {
-      id: o.id, code: o.code, title: o.title,
-      templateId: o.templateId || '', fileName: o.fileName || '', amount: (typeof o.amount === 'number') ? o.amount : 0,
-      initiatorUid: o.initiatorUid, initiatorName: o.initiatorName, initiatorCompany: o.initiatorCompany || '',
-      parties: (o.parties || []).map(esParty),
-      signOrder: o.signOrder || 'unordered',
-      status: o.status || 'draft',
-      deadline: o.deadline || 0, createdAt: o.createdAt || T, sentAt: o.sentAt || 0,
-      completedAt: o.completedAt || 0, costQuota: 1, orderId: o.orderId || '',
-      remindCount: o.remindCount || 0, lastRemindAt: o.lastRemindAt || 0,
-      rejectReason: o.rejectReason || '',
-      evidence: o.evidence || null,
-      detail: o.detail || null
-    };
-  }
-
-  function esBuildSeed() {
-    var T = Date.now();
-    var u1 = 'u1', u8 = 'u8', u9 = 'u9';
-    var c = [];
-
-    /* u1 陈建国（四川省蜀建第九建筑工程有限公司，乙方/甲方随合同） */
-    c.push(esContract({
-      id: 'c001', code: 'C001-2026', title: '材料采购合同（钢筋）', templateId: 't-material', amount: 86500,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'sequential', status: 'pending_mine',
-      deadline: T + 2 * ES_DAY + 4 * 36e5, createdAt: T - ES_DAY, sentAt: T - ES_DAY,
-      detail: {
-        unit: '吨',
-        items: [
-          { spec: '螺纹钢 HRB400E Φ12', qty: 15, unit: '吨', price: 2433, amount: 36495 },
-          { spec: '螺纹钢 HRB400E Φ16', qty: 12, unit: '吨', price: 2410, amount: 28920 },
-          { spec: '螺纹钢 HRB400E Φ20', qty: 9, unit: '吨', price: 2342, amount: 21085 }
-        ]
-      },
-      parties: [
-        { key: 'pA', name: '王总', company: '成都恒信建材有限公司', mobileMask: '138****2233', role: '甲方', order: 1, status: 'signed', signedAt: T - 36e5 },
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'pending' }
-      ]
-    }));
-    c.push(esContract({
-      id: 'c002', code: 'C002-2026', title: '设备租赁合同（塔吊）', templateId: 't-equipment', amount: 120000,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'unordered', status: 'signing',
-      deadline: T + 3 * ES_DAY, createdAt: T - 20 * 36e5, sentAt: T - 20 * 36e5,
-      parties: [
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 18 * 36e5, signMethod: '企业公章' },
-        { key: 'pB', name: '李经理', company: '重庆渝工机械设备租赁站', mobileMask: '139****7712', role: '乙方', order: 1, status: 'pending' }
-      ]
-    }));
-    c.push(esContract({
-      id: 'c005', code: 'C005-2026', title: '保密协议（NDA）', amount: 0,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'unordered', status: 'completed',
-      deadline: T - 6 * ES_DAY, createdAt: T - 8 * ES_DAY, sentAt: T - 8 * ES_DAY, completedAt: T - 6 * ES_DAY,
-      parties: [
-        { key: 'pA', name: '赵工', company: '北京京诚建设集团有限公司', mobileMask: '137****0045', role: '甲方', order: 1, status: 'signed', signedAt: T - 6 * ES_DAY - 2 * 36e5, signMethod: '企业公章' },
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'signed', signedAt: T - 6 * ES_DAY, signMethod: '企业公章' }
-      ],
-      evidence: { provider: 'e签宝', certNo: 'EC-20260920-7741', hash: '0x8f3ac9e2b41d6f08a7c5e3b9d214f608a1c7e5b3d9', timestamp: T - 6 * ES_DAY }
-    }));
-    c.push(esContract({
-      id: 'c006', code: 'C006-2026', title: '水泥采购合同', templateId: 't-material', amount: 38200,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'unordered', status: 'rejected',
-      deadline: T - 2 * ES_DAY, createdAt: T - 4 * ES_DAY, sentAt: T - 4 * ES_DAY,
-      rejectReason: '对方认为本批报价偏高，价格未达成一致，暂不签署。',
-      parties: [
-        { key: 'pA', name: '孙销售', company: '北京冀东水泥股份有限公司', mobileMask: '135****6620', role: '甲方', order: 1, status: 'rejected', rejectedAt: T - 2 * ES_DAY, rejectReason: '价格未达成一致，暂不签署' },
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 1, ownerUid: u1, status: 'pending' }
-      ]
-    }));
-    c.push(esContract({
-      id: 'c007', code: 'C007-2026', title: '劳务分包合同', templateId: 't-labor', amount: 216000,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'unordered', status: 'expired',
-      deadline: T - ES_DAY, createdAt: T - 9 * ES_DAY, sentAt: T - 9 * ES_DAY,
-      parties: [
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '甲方', order: 1, ownerUid: u1, status: 'pending' },
-        { key: 'pB', name: '周班长', company: '四川恒信建筑劳务有限公司', mobileMask: '136****3088', role: '乙方', order: 1, status: 'pending' }
-      ]
-    }));
-    c.push(esContract({
-      id: 'c008', code: 'C008-2026', title: '战略合作框架协议', amount: 0,
-      initiatorUid: u1, initiatorName: '陈建国', initiatorCompany: '四川省蜀建第九建筑工程有限公司',
-      signOrder: 'sequential', status: 'signing',
-      deadline: T + 5 * ES_DAY, createdAt: T - 2 * ES_DAY, sentAt: T - 2 * ES_DAY,
-      parties: [
-        { key: 'pA', name: '吴总', company: '成都天府商砼有限公司', mobileMask: '139****1207', role: '甲方', order: 1, status: 'signed', signedAt: T - 2 * ES_DAY + 3 * 36e5, signMethod: '企业公章' },
-        { key: 'me', name: '陈建国', company: '四川省蜀建第九建筑工程有限公司', role: '乙方', order: 2, ownerUid: u1, status: 'signed', signedAt: T - ES_DAY, signMethod: '企业公章' },
-        { key: 'pC', name: '郑总', company: '成都蓉城工程监理有限公司', mobileMask: '138****5566', role: '丙方', order: 3, status: 'pending' }
-      ]
-    }));
-
-    var orders1 = [
-      { id: 'ESO1001', uid: u1, pkgId: 'p10', pkgName: '10 次签署包', times: 10, price: 80, unitPrice: 8, payMethod: 'balance', status: 'paid', timesUsed: 3, createdAt: T - 40 * ES_DAY, paidAt: T - 40 * ES_DAY, expireAt: T + 730 * ES_DAY - 40 * ES_DAY, refundId: '' },
-      { id: 'ESO1002', uid: u1, pkgId: 'single', pkgName: '单次体验', times: 1, price: 10, unitPrice: 10, payMethod: 'balance', status: 'paid', timesUsed: 1, createdAt: T - 44 * ES_DAY, paidAt: T - 44 * ES_DAY, expireAt: T + 730 * ES_DAY - 44 * ES_DAY, refundId: '' }
-    ];
-
-    /* u8 周航（合伙人企业，高频），含一笔退款审核中 */
-    var c8 = [
-      esContract({
-        id: 'c801', code: 'C801-2026', title: '设备采购合同（搅拌站）', templateId: 't-equipment', amount: 458000,
-        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '成都合壹企业管理合伙企业（有限合伙）',
-        signOrder: 'unordered', status: 'signing', deadline: T + 4 * ES_DAY, createdAt: T - 12 * 36e5, sentAt: T - 12 * 36e5,
-        parties: [
-          { key: 'me', name: '周航', company: '成都合壹企业管理合伙企业（有限合伙）', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 10 * 36e5, signMethod: '企业公章' },
-          { key: 'pB', name: '何经理', company: '成都重工装备有限公司', mobileMask: '133****8821', role: '乙方', order: 1, status: 'pending' }
-        ]
-      }),
-      esContract({
-        id: 'c802', code: 'C802-2026', title: '联合投标合作协议', amount: 0,
-        initiatorUid: u8, initiatorName: '周航', initiatorCompany: '成都合壹企业管理合伙企业（有限合伙）',
-        signOrder: 'unordered', status: 'completed', deadline: T - 15 * ES_DAY, createdAt: T - 17 * ES_DAY, sentAt: T - 17 * ES_DAY, completedAt: T - 15 * ES_DAY,
-        parties: [
-          { key: 'me', name: '周航', company: '成都合壹企业管理合伙企业（有限合伙）', role: '甲方', order: 1, ownerUid: u8, status: 'signed', signedAt: T - 15 * ES_DAY, signMethod: '企业公章' },
-          { key: 'pB', name: '罗总', company: '四川宏图建设有限公司', mobileMask: '137****0923', role: '乙方', order: 1, status: 'signed', signedAt: T - 15 * ES_DAY + 2 * 36e5, signMethod: '企业公章' }
-        ],
-        evidence: { provider: 'e签宝', certNo: 'EC-20260911-3320', hash: '0x51bf74e9c02a8d63f4b1e7c09a5d2f846b1e93ac70', timestamp: T - 15 * ES_DAY }
-      })
-    ];
-    var orders8 = [
-      { id: 'ESO8001', uid: u8, pkgId: 'p100', pkgName: '100 次签署包', times: 100, price: 600, unitPrice: 6, payMethod: 'balance', status: 'paid', timesUsed: 14, createdAt: T - 60 * ES_DAY, paidAt: T - 60 * ES_DAY, expireAt: T + 730 * ES_DAY - 60 * ES_DAY, refundId: '' },
-      { id: 'ESO8002', uid: u8, pkgId: 'p10', pkgName: '10 次签署包', times: 10, price: 80, unitPrice: 8, payMethod: 'balance', status: 'refunding', timesUsed: 2, createdAt: T - 20 * ES_DAY, paidAt: T - 20 * ES_DAY, expireAt: T + 730 * ES_DAY - 20 * ES_DAY, refundId: 'ESR8001' }
-    ];
-    var refunds8 = [
-      { id: 'ESR8001', orderId: 'ESO8002', uid: u8, amount: 80, usedTimes: 2, deduct: 20, refundAmount: 60, reason: '项目结束，剩余次数短期用不上，申请退回。', status: 'pending', createdAt: T - ES_DAY, handledAt: 0, handlerNote: '', credited: false }
-    ];
-
-    /* u9 孙小美（个人合伙人） */
-    var c9 = [
-      esContract({
-        id: 'c901', code: 'C901-2026', title: '渠道合作保密协议（NDA）', amount: 0,
-        initiatorUid: u9, initiatorName: '孙小美', initiatorCompany: '个人合伙人 · 孙小美',
-        signOrder: 'unordered', status: 'completed', deadline: T - 5 * ES_DAY, createdAt: T - 7 * ES_DAY, sentAt: T - 7 * ES_DAY, completedAt: T - 5 * ES_DAY,
-        parties: [
-          { key: 'me', name: '孙小美', company: '个人合伙人 · 孙小美', role: '甲方', order: 1, ownerUid: u9, signerType: 'personal', status: 'signed', signedAt: T - 6 * ES_DAY, signMethod: '个人签名' },
-          { key: 'pB', name: '刘先生', company: '成都智链科技有限公司', mobileMask: '132****4471', role: '乙方', order: 1, status: 'signed', signedAt: T - 5 * ES_DAY, signMethod: '企业公章' }
-        ],
-        evidence: { provider: 'e签宝', certNo: 'EC-20260921-1188', hash: '0x2c94fa61e0b7d38c56f02a91d4e7b8c3056af2d19e', timestamp: T - 5 * ES_DAY }
-      })
-    ];
-    var orders9 = [
-      { id: 'ESO9001', uid: u9, pkgId: 'p10', pkgName: '10 次签署包', times: 10, price: 80, unitPrice: 8, payMethod: 'balance', status: 'paid', timesUsed: 7, createdAt: T - 30 * ES_DAY, paidAt: T - 30 * ES_DAY, expireAt: T + 730 * ES_DAY - 30 * ES_DAY, refundId: '' }
-    ];
-
-    function emptyQuota() { return { remaining: 0, earliestExpire: '', totalUsed: 0, monthUsed: 0, monthKey: esMonthKey() }; }
-    function sub(quota, contracts, orders, refunds, drafts) {
-      return { quota: quota || emptyQuota(), contracts: contracts || [], orders: orders || [], refunds: refunds || [], drafts: drafts || [] };
-    }
-
-    return {
-      byUid: {
-        u1: sub({ remaining: 12, earliestExpire: '2028-09-26', totalUsed: 12, monthUsed: 3, monthKey: esMonthKey() }, c, orders1, [], []),
-        u8: sub({ remaining: 30, earliestExpire: '2028-06-30', totalUsed: 16, monthUsed: 2, monthKey: esMonthKey() }, c8, orders8, refunds8, []),
-        u9: sub({ remaining: 3, earliestExpire: '2028-03-15', totalUsed: 7, monthUsed: 1, monthKey: esMonthKey() }, c9, orders9, [], [])
-      }
-    };
-  }
-
-  var EsignStore = makeStore('engchain-esign', esBuildSeed(), 'engchain:esign');
-
-  (function () {
-    var GUEST_VIEW = function () {
-      return { guest: true, quota: { remaining: 0, earliestExpire: '', totalUsed: 0, monthUsed: 0, monthKey: esMonthKey() }, contracts: [], orders: [], refunds: [], drafts: [] };
-    };
-    function emptySub() {
-      return { quota: { remaining: 0, earliestExpire: '', totalUsed: 0, monthUsed: 0, monthKey: esMonthKey() }, contracts: [], orders: [], refunds: [], drafts: [] };
-    }
-    function pricing() { return ((MOCK.business && MOCK.business.esign) || { packages: [], validYears: 2, refundUnit: 10, signValidDays: 7 }); }
-    function curUid() {
-      try { var u = window.DataBus && DataBus.current(); return u ? u.id : 'u1'; } catch (e) { return 'u1'; }
-    }
-    function isGuest() { try { return !!(window.DataBus && DataBus.isGuest && DataBus.isGuest()); } catch (e) { return false; } }
-    function canUse() { try { return !!(window.entryAccess && entryAccess().dist); } catch (e) { return false; } }
-    function uname(uid) { try { var u = window.DataBus && DataBus.byId(uid); return u ? { name: u.name, company: u.company || '' } : { name: '', company: '' }; } catch (e) { return { name: '', company: '' }; } }
-    function audit(action, target, extra) { try { if (window.DataBus && DataBus.audit) DataBus.audit(action, '电子签', target, extra); } catch (e) {} }
-    function clone(v) { return JSON.parse(JSON.stringify(v)); }
-
-    function ensure(s, uid) {
-      if (!s.byUid) s.byUid = {};
-      if (!s.byUid[uid]) s.byUid[uid] = emptySub();
-      var sub2 = s.byUid[uid];
-      if (!sub2.quota) sub2.quota = { remaining: 0, earliestExpire: '', totalUsed: 0, monthUsed: 0, monthKey: esMonthKey() };
-      ['contracts', 'orders', 'refunds', 'drafts'].forEach(function (k) { if (!Array.isArray(sub2[k])) sub2[k] = []; });
-      return sub2;
-    }
-    /* 读当前用户子树（不落库） */
-    EsignStore.bundle = function () {
-      if (isGuest()) return GUEST_VIEW();
-      var uid = curUid(), s = this.read();
-      return { guest: false, uid: uid, sub: ensure(s, uid) };
-    };
-    EsignStore.packages = function () { return pricing().packages.slice(); };
-    EsignStore.pricing = pricing;
-    EsignStore.canUse = canUse;
-
-    function mut(uid, fn) {
-      var s = EsignStore.read();
-      var sub2 = ensure(s, uid);
-      var r = fn(sub2);
-      EsignStore.write(s);
-      return r;
-    }
-
-    function rollMonth(q) {
-      var mk = esMonthKey();
-      if (q.monthKey !== mk) { q.monthKey = mk; q.monthUsed = 0; }
-    }
-    /* 消耗 1 次：配额-1，归因到最早一个尚有剩余次数的有效订单 */
-    function consumeOnce(sub2, contractId) {
-      var q = sub2.quota; rollMonth(q);
-      if ((q.remaining || 0) < 1) return false;
-      q.remaining -= 1; q.totalUsed = (q.totalUsed || 0) + 1; q.monthUsed = (q.monthUsed || 0) + 1;
-      var order = null;
-      for (var i = 0; i < sub2.orders.length; i++) {
-        var o = sub2.orders[i];
-        if (o.status === 'paid' && (o.timesUsed || 0) < o.times) { if (!order || o.paidAt < order.paidAt) order = o; }
-      }
-      if (order) { order.timesUsed = (order.timesUsed || 0) + 1; }
-      var cc = sub2.contracts.filter(function (x) { return x.id === contractId; })[0];
-      if (cc && order) cc.orderId = order.id;
-      return true;
-    }
-    function refundOnce(sub2, contractId) {
-      var q = sub2.quota;
-      q.remaining = (q.remaining || 0) + 1;
-      q.totalUsed = Math.max(0, (q.totalUsed || 0) - 1);
-      q.monthUsed = Math.max(0, (q.monthUsed || 0) - 1);
-      var cc = sub2.contracts.filter(function (x) { return x.id === contractId; })[0];
-      if (cc && cc.orderId) {
-        var o = sub2.orders.filter(function (x) { return x.id === cc.orderId; })[0];
-        if (o) o.timesUsed = Math.max(0, (o.timesUsed || 0) - 1);
-      }
-    }
-
-    EsignStore.contractById = function (id) {
-      var b = this.bundle(); if (b.guest) return null;
-      var list = b.sub.contracts.filter(function (x) { return x.id === id || x.code === id; });
-      return list.length ? clone(list[0]) : null;
-    };
-    EsignStore.myPartyKey = function (c, uid) {
-      uid = uid || curUid();
-      for (var i = 0; i < (c.parties || []).length; i++) if (c.parties[i].ownerUid === uid) return c.parties[i].key;
-      return '';
-    };
-    /* 当前用户在该合同的签署态：mine=待我签 other=待对方签 done=已完成 closed=终态 */
-    EsignStore.flowOf = function (c, uid) {
-      uid = uid || curUid();
-      if (c.status === 'pending_mine') return 'mine';
-      if (c.status === 'signing') {
-        var mineKey = EsignStore.myPartyKey(c, uid);
-        var mp = (c.parties || []).filter(function (p) { return p.key === mineKey; })[0];
-        if (mp && mp.status !== 'signed') return 'mine';
-        return 'other';
-      }
-      return 'closed';
-    };
-
-    /* ---- 草稿 ---- */
-    EsignStore.saveDraft = function (draft) {
-      if (isGuest() || !canUse()) return { error: '当前身份未开通电子签' };
-      var uid = curUid();
-      return mut(uid, function (sub2) {
-        draft.uid = uid; draft.updatedAt = Date.now();
-        if (!draft.id) draft.id = 'd' + Date.now();
-        var i; for (i = 0; i < sub2.drafts.length; i++) if (sub2.drafts[i].id === draft.id) break;
-        if (i < sub2.drafts.length) sub2.drafts[i] = draft; else sub2.drafts.unshift(draft);
-        return { ok: true, draft: clone(draft) };
-      });
-    };
-    EsignStore.discardDraft = function (id) {
-      if (isGuest()) return { ok: true };
-      var uid = curUid();
-      return mut(uid, function (sub2) {
-        sub2.drafts = sub2.drafts.filter(function (d) { return d.id !== id; });
-        return { ok: true };
-      });
-    };
-
-    /* ---- 发送合同（扣 1 次） ---- */
-    EsignStore.sendContract = function (input) {
-      if (isGuest()) return { code: 'GUEST', error: '请先登录后再使用电子签' };
-      if (!canUse()) return { code: 'NEED_DIST', error: '完成企业入驻或个人合伙人认证后开通电子签' };
-      var uid = curUid();
-      var b = this.bundle(), q = b.sub.quota;
-      if ((q.remaining || 0) < 1) return { code: 'NO_QUOTA', error: '签署次数不足，请先购买次数包' };
-      if (!input || !input.title) return { error: '缺少合同标题' };
-      if (!input.parties || !input.parties.length) return { error: '请至少添加一个签署方' };
-      var me = uname(uid);
-      var T = Date.now();
-      var days = pricing().signValidDays || 7;
-      var id = 'c' + String(T).slice(-9);
-      var contract = esContract({
-        id: id, code: 'EC' + esIso(T).replace(/-/g, '').slice(2) + Math.floor(100 + Math.random() * 900),
-        title: input.title, templateId: input.templateId || '', fileName: input.fileName || '',
-        amount: Number(input.amount) || 0,
-        initiatorUid: uid, initiatorName: me.name, initiatorCompany: me.company,
-        parties: input.parties, signOrder: input.signOrder || 'unordered',
-        status: 'pending_mine', deadline: T + days * ES_DAY, createdAt: T, sentAt: T
-      });
-      var r = mut(uid, function (sub2) {
-        if (!consumeOnce(sub2, id)) return { code: 'NO_QUOTA', error: '签署次数不足，请先购买次数包' };
-        sub2.contracts.unshift(contract);
-        sub2.drafts = sub2.drafts.filter(function (d) { return d.id !== (input.draftId || ''); });
-        return { ok: true, contract: clone(contract) };
-      });
-      if (r && r.ok) audit('发起电子合同', contract.code, contract.title + '（消耗 1 次签署次数）');
-      return r;
-    };
-
-    function withOwnerContract(id, fn) {
-      var s = EsignStore.read(); var hit = null;
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var list = (s.byUid[uid] && s.byUid[uid].contracts) || [];
-        for (var i = 0; i < list.length; i++) if (list[i].id === id || list[i].code === id) { hit = { uid: uid, c: list[i] }; }
-      });
-      if (!hit) return { error: '合同不存在' };
-      var r = fn(hit.uid, hit.c, s);
-      EsignStore.write(s);
-      return r;
-    }
-
-    /* ---- 签署（App 本人 / H5 对方均可） ---- */
-    EsignStore.signContract = function (id, opts) {
-      opts = opts || {};
-      return withOwnerContract(id, function (ownerUid, c, s) {
-        if (c.status !== 'pending_mine' && c.status !== 'signing') return { error: '当前合同状态不可签署' };
-        var key = opts.partyKey;
-        if (!key) key = EsignStore.myPartyKey(c, ownerUid);
-        var party = (c.parties || []).filter(function (p) { return p.key === key; })[0];
-        if (!party) return { error: '签署方不存在' };
-        if (party.status === 'signed') return { error: '该方已完成签署' };
-        /* 顺序签：只能签当前轮到的一方 */
-        if (c.signOrder === 'sequential') {
-          var pend = (c.parties || []).filter(function (p) { return p.status !== 'signed'; }).sort(function (a, b2) { return a.order - b2.order; })[0];
-          if (pend && pend.key !== key) return { error: '当前为顺序签署，请等待前序方完成后再签' };
-        }
-        party.status = 'signed'; party.signedAt = Date.now();
-        party.signMethod = opts.method || (party.signerType === 'personal' ? '个人签名' : '企业公章');
-        if (c.status === 'pending_mine') c.status = 'signing';
-        var allSigned = c.parties.every(function (p) { return p.status === 'signed'; });
-        if (allSigned) {
-          c.status = 'completed'; c.completedAt = Date.now();
-          c.evidence = { provider: pricing().provider || 'e签宝', certNo: esCertNo(), hash: esHash(), timestamp: c.completedAt };
-        }
-        audit('电子合同签署', c.code, c.title + ' · ' + (party.company || party.name) + ' 已' + party.signMethod);
-        if (allSigned) audit('电子合同存证生成', c.code, '存证号 ' + c.evidence.certNo);
-        return { ok: true, contract: clone(c) };
-      });
-    };
-
-    EsignStore.rejectContract = function (id, reason, opts) {
-      opts = opts || {};
-      return withOwnerContract(id, function (ownerUid, c) {
-        if (c.status !== 'pending_mine' && c.status !== 'signing') return { error: '当前合同状态不可拒签' };
-        var key = opts.partyKey;
-        if (!key) {
-          key = (c.parties || []).filter(function (p) { return p.status !== 'signed' && p.ownerUid !== ownerUid; })[0];
-          key = key ? key.key : (c.parties[0] && c.parties[0].key);
-        }
-        var party = (c.parties || []).filter(function (p) { return p.key === key; })[0];
-        if (!party) return { error: '签署方不存在' };
-        party.status = 'rejected'; party.rejectedAt = Date.now(); party.rejectReason = reason || '暂不同意签署';
-        c.status = 'rejected'; c.rejectReason = party.rejectReason;
-        audit('电子合同拒签', c.code, c.title + ' · ' + (party.company || party.name) + '：' + party.rejectReason);
-        return { ok: true, contract: clone(c) };
-      });
-    };
-
-    EsignStore.remindContract = function (id) {
-      return withOwnerContract(id, function (ownerUid, c) {
-        if (c.status !== 'signing' && c.status !== 'pending_mine') return { error: '当前状态无需催签' };
-        var gap = Date.now() - (c.lastRemindAt || 0);
-        if (c.lastRemindAt && gap < 60000) return { error: '催签过于频繁，请稍后再试' };
-        c.remindCount = (c.remindCount || 0) + 1; c.lastRemindAt = Date.now();
-        audit('电子合同催签', c.code, c.title + '（第 ' + c.remindCount + ' 次提醒对方）');
-        return { ok: true, remindCount: c.remindCount };
-      });
-    };
-
-    EsignStore.withdrawContract = function (id) {
-      var uid = curUid();
-      return withOwnerContract(id, function (ownerUid, c, s) {
-        if (ownerUid !== uid) return { error: '仅发起方可撤回合同' };
-        if (c.status !== 'pending_mine' && c.status !== 'signing') return { error: '当前状态不可撤回' };
-        var otherSigned = (c.parties || []).some(function (p) { return p.ownerUid !== ownerUid && p.status === 'signed'; });
-        if (otherSigned) return { error: '对方已签署，无法撤回' };
-        c.status = 'withdrawn';
-        var sub2 = ensure(s, ownerUid);
-        refundOnce(sub2, c.id);
-        audit('撤回电子合同', c.code, c.title + '（对方签署前撤回，退回 1 次签署次数）');
-        return { ok: true, contract: clone(c) };
-      });
-    };
-
-    /* ---- 购买次数包（真实扣余额） ---- */
-    EsignStore.buyPackage = function (pkgId, payMethod) {
-      if (isGuest()) return { code: 'GUEST', error: '请先登录后再购买' };
-      if (!canUse()) return { code: 'NEED_DIST', error: '完成企业入驻或个人合伙人认证后开通电子签' };
-      if (payMethod && payMethod !== 'balance') return { code: 'DEMO_METHOD', error: '演示环境仅支持余额支付，请选择余额' };
-      var pkg = pricing().packages.filter(function (p) { return p.id === pkgId; })[0];
-      if (!pkg) return { error: '套餐不存在' };
-      if (!window.BalanceStore || BalanceStore.available() < pkg.price) return { code: 'NO_BALANCE', error: '可用余额不足，请先充值' };
-      var uid = curUid();
-      var T = Date.now();
-      var order = {
-        id: 'ESO' + String(T).slice(-10), uid: uid, pkgId: pkg.id, pkgName: pkg.name,
-        times: pkg.times, price: pkg.price, unitPrice: Math.round(pkg.price / pkg.times * 100) / 100,
-        payMethod: 'balance', status: 'paid', timesUsed: 0,
-        createdAt: T, paidAt: T, expireAt: T + (pricing().validYears || 2) * 365 * ES_DAY, refundId: ''
-      };
-      var consumeR = window.BalanceStore.consume(pkg.price, 'esign', { method: 'balance', remark: '购买电子签' + pkg.name });
-      if (!consumeR) return { code: 'NO_BALANCE', error: '可用余额不足，请先充值' };
-      var r = mut(uid, function (sub2) {
-        var q = sub2.quota; rollMonth(q);
-        q.remaining = (q.remaining || 0) + pkg.times;
-        var expIso = esIso(order.expireAt);
-        if (!q.earliestExpire || expIso < q.earliestExpire) q.earliestExpire = expIso;
-        sub2.orders.unshift(order);
-        return { ok: true, order: clone(order) };
-      });
-      if (r && r.ok) audit('购买电子签次数包', order.id, pkg.name + ' ×' + pkg.times + '，实付 ¥' + pkg.price);
-      return r;
-    };
-
-    /* ---- 退款申请 ---- */
-    EsignStore.applyRefund = function (orderId, reason) {
-      var uid = curUid();
-      return mut(uid, function (sub2) {
-        var o = sub2.orders.filter(function (x) { return x.id === orderId; })[0];
-        if (!o) return { error: '订单不存在' };
-        if (o.status !== 'paid') return { error: '该订单当前状态不可申请退款' };
-        var busy = sub2.refunds.some(function (r2) { return r2.orderId === orderId && r2.status === 'pending'; });
-        if (busy) return { error: '该订单已有退款申请正在审核' };
-        var used = o.timesUsed || 0;
-        var deduct = used * (pricing().refundUnit || 10);
-        var amount = Math.round((o.price - deduct) * 100) / 100;
-        if (amount <= 0) return { error: '该次数包已用次数对应金额已超过实付金额，无可退金额' };
-        var r2 = {
-          id: 'ESR' + String(Date.now()).slice(-9), orderId: o.id, uid: uid,
-          amount: o.price, usedTimes: used, deduct: deduct, refundAmount: amount,
-          reason: reason || '', status: 'pending', createdAt: Date.now(), handledAt: 0, handlerNote: '', credited: false
-        };
-        o.status = 'refunding'; o.refundId = r2.id;
-        sub2.refunds.unshift(r2);
-        audit('申请电子签退款', o.id, o.pkgName + '，应退 ¥' + amount + '（已用 ' + used + ' 次扣除 ¥' + deduct + '）');
-        return { ok: true, refund: clone(r2) };
-      });
-    };
-
-    /* 所属用户会话内，把已通过退款入账（跨窗口审核后切回该用户时调用），幂等 */
-    EsignStore.settleMyApprovedRefunds = function () {
-      if (isGuest() || !window.BalanceStore) return 0;
-      var uid = curUid(); var n = 0;
-      mut(uid, function (sub2) {
-        sub2.refunds.forEach(function (r2) {
-          if (r2.status === 'approved' && !r2.credited) {
-            window.BalanceStore.refund(r2.refundAmount, '电子签' + '次数包退款', { method: 'balance' });
-            r2.credited = true; n++;
-          }
-        });
-        return n;
-      });
-      if (n) audit('电子签退款到账', '电子签', n + ' 笔退款已原路退回余额');
-      return n;
-    };
-
-    /* ---- 后台 ---- */
-    function flatten(key) {
-      var s = EsignStore.read(); var out = [];
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var sub2 = s.byUid[uid]; var arr = sub2[key] || [];
-        var info = uname(uid);
-        arr.forEach(function (it) {
-          var row = clone(it); row.uid = uid; row.ownerName = info.name; row.ownerCompany = info.company; out.push(row);
-        });
-      });
-      return out;
-    }
-    EsignStore.adminListContracts = function () {
-      return flatten('contracts').sort(function (a, b) { return (b.sentAt || b.createdAt) - (a.sentAt || a.createdAt); });
-    };
-    EsignStore.adminListOrders = function () {
-      return flatten('orders').sort(function (a, b) { return (b.paidAt || b.createdAt) - (a.paidAt || a.createdAt); });
-    };
-    EsignStore.adminListRefunds = function () {
-      return flatten('refunds').sort(function (a, b) { return b.createdAt - a.createdAt; });
-    };
-    EsignStore.stats = function () {
-      var cs = this.adminListContracts(), os = this.adminListOrders(), rs = this.adminListRefunds();
-      var T = Date.now();
-      return {
-        contractTotal: cs.length,
-        signing: cs.filter(function (c) { return c.status === 'pending_mine' || c.status === 'signing'; }).length,
-        completed: cs.filter(function (c) { return c.status === 'completed'; }).length,
-        pendingRefund: rs.filter(function (r2) { return r2.status === 'pending'; }).length,
-        orderAmount: os.filter(function (o) { return o.status === 'paid' || o.status === 'refunding' || o.status === 'refunded'; }).reduce(function (a, o) { return a + (o.price || 0); }, 0)
-      };
-    };
-
-    EsignStore.approveRefund = function (refundId, note) {
-      var s = this.read(); var target = null;
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var r2 = (s.byUid[uid].refunds || []).filter(function (x) { return x.id === refundId; })[0];
-        if (r2) target = { uid: uid, r: r2 };
-      });
-      if (!target) return { error: '退款单不存在' };
-      var r2 = target.r;
-      if (r2.status !== 'pending') return { error: '该退款单已处理' };
-      var sub2 = ensure(s, target.uid);
-      var o = sub2.orders.filter(function (x) { return x.id === r2.orderId; })[0];
-      r2.status = 'approved'; r2.handledAt = Date.now(); r2.handlerNote = note || '审核通过';
-      if (o) {
-        o.status = 'refunded';
-        /* 核销该订单未使用次数（从总剩余中扣减，下限 0） */
-        var unused = Math.max(0, (o.times || 0) - (o.timesUsed || 0));
-        sub2.quota.remaining = Math.max(0, (sub2.quota.remaining || 0) - unused);
-      }
-      this.write(s);
-      /* 若审核人会话即所属用户（少见），立即入账；否则等该用户会话 settleMyApprovedRefunds 入账 */
-      var cur = curUid();
-      if (cur === target.uid && window.BalanceStore) {
-        window.BalanceStore.refund(r2.refundAmount, '电子签次数包退款', { method: 'balance' });
-        r2.credited = true; this.write(s);
-      }
-      audit('通过电子签退款审核', r2.id, '退款 ¥' + r2.refundAmount + '，核销未使用 ' + (o ? Math.max(0, o.times - (o.timesUsed || 0)) : 0) + ' 次');
-      return { ok: true, refund: clone(r2) };
-    };
-
-    EsignStore.rejectRefund = function (refundId, note) {
-      var s = this.read(); var target = null;
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var r2 = (s.byUid[uid].refunds || []).filter(function (x) { return x.id === refundId; })[0];
-        if (r2) target = { uid: uid, r: r2 };
-      });
-      if (!target) return { error: '退款单不存在' };
-      if (target.r.status !== 'pending') return { error: '该退款单已处理' };
-      var sub2 = ensure(s, target.uid);
-      target.r.status = 'rejected'; target.r.handledAt = Date.now(); target.r.handlerNote = note || '审核驳回';
-      var o = sub2.orders.filter(function (x) { return x.id === target.r.orderId; })[0];
-      if (o) o.status = 'paid';
-      this.write(s);
-      audit('驳回电子签退款审核', target.r.id, '原因：' + (note || '未通过审核'));
-      return { ok: true, refund: clone(target.r) };
-    };
-
-    /* 后台作废（平台原因，退 1 次，留痕） */
-    EsignStore.voidContract = function (id, note) {
-      return withOwnerContract(id, function (ownerUid, c, s) {
-        if (c.status === 'completed' || c.status === 'voided') return { error: '已完成或已作废合同不可作废' };
-        var charged = (c.status === 'pending_mine' || c.status === 'signing' || c.status === 'rejected' || c.status === 'expired' || c.status === 'withdrawn');
-        c.status = 'voided'; c.rejectReason = note || '平台风控作废';
-        if (charged) { var sub2 = ensure(s, ownerUid); refundOnce(sub2, c.id); }
-        audit('后台作废电子合同', c.code, c.title + '（' + (note || '平台风控作废') + '，退回 1 次签署次数）');
-        return { ok: true, contract: clone(c) };
-      });
-    };
-    /* H5 对方免登：跨 uid 查找合同（只读视图），找到返回 {uid, contract(副本)} */
-    EsignStore.findAnyContract = function (id) {
-      var s = this.read(), hit = null;
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var list = (s.byUid[uid] && s.byUid[uid].contracts) || [];
-        for (var i = 0; i < list.length; i++) if (list[i].id === id || list[i].code === id) hit = { uid: uid, contract: clone(list[i]) };
-      });
-      return hit;
-    };
-
-    /* 逾期清扫：pending_mine/signing 且超过截止时间 → expired（次数不退），幂等，可审计 */
-    EsignStore.expireDue = function () {
-      var s = this.read(); var now = Date.now(); var n = 0;
-      Object.keys(s.byUid || {}).forEach(function (uid) {
-        var list = (s.byUid[uid] && s.byUid[uid].contracts) || [];
-        list.forEach(function (c) {
-          if ((c.status === 'pending_mine' || c.status === 'signing') && c.deadline && c.deadline < now) {
-            c.status = 'expired'; n++;
-            audit('电子合同逾期失效', c.code, c.title + '（超过 ' + esIso(c.deadline) + ' 签署截止，次数不退）');
-          }
-        });
-      });
-      if (n) this.write(s);
-      return n;
-    };
-  })();
-
-  window.EsignStore = EsignStore;
   window.svcCreditOf = svcCreditOf;
+
+  /* =====================================================================
+     平台综合评分（自包含，不接外部 API）
+     企业：口碑 R(50) + 认证完备 C(30) + 信息完整 I(20)；履约 F 预留 0 权重
+     个人：资质完备 P-C(40) + 简历完整 P-I(60)；个人口碑 P-R 预留 0 权重
+     样本不足的信号不计权，其余权重等比归一；无任何有效信号返回 null（不出默认分）
+     ===================================================================== */
+  var CompositeScore = (function () {
+    function clamp100(v) { return Math.max(0, Math.min(100, Number(v) || 0)); }
+    function round1(v) { return Math.round(v * 10) / 10; }
+    function levelOf(score) {
+      if (score >= 90) return '金牌';
+      if (score >= 75) return '银牌';
+      if (score >= 60) return '铜牌';
+      return '观察';
+    }
+    function starsOf(score) { return Math.max(1, Math.min(5, Math.round(score / 100 * 5))); }
+    function filled(v) { return v && (Array.isArray(v) ? v.length : String(v).trim()); }
+
+    /* 企业口碑信号：仅 approved 且 ≥3 条才计入 */
+    function reviewSignal(cid) {
+      if (!window.ReviewStore || !cid) return null;
+      var sum = ReviewStore.companySummary(cid);
+      if (!sum || sum.count < 3) return null;
+      return { value: clamp100((Number(sum.score) || 0) / 5 * 100), weight: 50, count: sum.count, summary: sum };
+    }
+    /* 企业认证完备度：平台内已通过核验项 / 标准 5 项 */
+    function certSignal(c) {
+      var certs = (c && c.certs) || [];
+      if (!certs.length) return null;
+      var standard = 5;
+      return { value: clamp100(certs.length / standard * 100), weight: 30, items: certs.length, standard: standard };
+    }
+    /* 企业信息完整度：发布详细类信息数量分级 */
+    function listingSignal(c) {
+      var n = ((c && c.published) || []).length;
+      if (!n) return null;
+      var value = n <= 2 ? 60 : 80;
+      return { value: value, weight: 20, count: n };
+    }
+
+    function combine(signals) {
+      var valid = signals.filter(function (s) { return s && filled(s.value); });
+      if (!valid.length) return null;
+      var wSum = valid.reduce(function (a, s) { return a + s.weight; }, 0);
+      var score = valid.reduce(function (a, s) { return a + s.value * s.weight; }, 0) / wSum;
+      score = round1(clamp100(score));
+      return { score: score, level: levelOf(score), stars: starsOf(score), signals: valid, wSum: wSum };
+    }
+
+    function ofCompany(c) {
+      c = c || {};
+      var R = reviewSignal(c.id);
+      var C = certSignal(c);
+      var I = listingSignal(c);
+      var combined = combine([R, C, I]);
+      if (!combined) return null;
+      return Object.assign({ scope: 'company', source: 'platform', review: R }, combined);
+    }
+
+    /* 个人资质完备度：实名认证 + 执业资格证书 + 注册/社保状态（标准 3 项） */
+    function personCertSignal(p) {
+      var items = 0; var notes = [];
+      var tags = (p.tags || []).map(function (t) { return (t && (t.t || t)) || ''; });
+      var tagText = tags.join(' ') + ' ' + (p.title || '') + ' ' + (p.emphasis || '');
+      if (p.verified || /实名|认证/.test(tagText)) { items++; notes.push('实名认证'); }
+      var certs = p.certPack || p.certs || [];
+      if (certs.length) { items++; notes.push('执业资格 ' + certs.length + ' 本'); }
+      var ss = p.socialSecurity || {};
+      if (ss.uniqueSocial || ss.status || p.registerStatus || p.registerNo) { items++; notes.push('注册/社保状态'); }
+      if (!items) return null;
+      return { value: clamp100(items / 3 * 100), weight: 40, items: items, notes: notes };
+    }
+    /* 个人简历完整度：简介/学历/履历/项目/技能/附件 6 模块 */
+    function resumeSignal(p) {
+      var modules = [
+        p.bio || p.selfEvaluation || p.desc || (p.intro && p.intro.desc),
+        p.education,
+        p.workHistory || p.work,
+        p.projectExperience || p.projects,
+        p.languageSkill || p.skills,
+        p.profileFile || p.resumeFile
+      ];
+      var filledN = modules.filter(filled).length;
+      if (!filledN) return null;
+      return { value: clamp100(filledN / modules.length * 100), weight: 60, filled: filledN, total: modules.length };
+    }
+
+    function ofPerson(p) {
+      p = p || {};
+      var C = personCertSignal(p);
+      var I = resumeSignal(p);
+      var combined = combine([C, I]);
+      if (!combined) return null;
+      return Object.assign({ scope: 'person', source: 'platform' }, combined);
+    }
+
+    return { ofCompany: ofCompany, ofPerson: ofPerson, levelOf: levelOf, starsOf: starsOf };
+  })();
+  window.CompositeScore = CompositeScore;
 })();
 

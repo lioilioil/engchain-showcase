@@ -12,14 +12,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的订单 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <style>
 /* 状态chips样式 */
-/* [FIX] 头部两行（seg 分类 + 状态 chips）禁止被 .phone 纵向 flex 挤压：
+/* [FIX] 状态 chips 禁止被 .phone 纵向 flex 挤压：
    .scroll 已改为 flex:1 1 0 填满剩余空间，此处再兜底保护，防止内容超限时标签被压扁裁字 */
-.seg, .status-chips { flex-shrink: 0; }
+.status-chips { flex-shrink: 0; }
 .filter-chip {
   flex-shrink: 0;
   padding: 4px 10px;
@@ -49,6 +49,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 /* 订单卡：状态 + 支付通道 + 金额单位（积分订单不按人民币展示） */
 .o-card { cursor: pointer; transition: transform .15s var(--e-out); }
 .o-card:active { transform: scale(.995); }
+.o-card.is-dim { opacity: .55; }
 .oi-meta { display: flex; align-items: center; gap: 6px; margin-top: 7px; min-width: 0; }
 .oi-meta .tag { flex: none; }
 .oi-meta .txt { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -65,6 +66,33 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .as-entry a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--bg-card); color: var(--text-2); font-size: 12px; text-decoration: none; box-shadow: var(--shadow-sm); }
 .as-entry a:active { transform: scale(.98); }
 .as-entry .as-note { font-size: 10px; color: var(--text-3); }
+
+/* 需求卡 */
+.dm-card { cursor: default; }
+.dm-sub { font-size: 11.5px; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
+.dm-quote { font-size: 11.5px; color: var(--text-2); margin-top: 4px; line-height: 1.5; background: var(--bg-card-2); border-radius: 8px; padding: 6px 9px; }
+.dm-quote b { color: var(--primary-dim); }
+.dm-exp { flex: none; font-size: 10px; color: var(--text-4); }
+.dm-btn { flex: none; font-size: 11px; font-weight: 600; color: var(--text-2); background: var(--bg-card-2); border: 1px solid var(--line); border-radius: 99px; padding: 5px 11px; cursor: pointer; transition: all var(--d-fast); }
+.dm-btn:active { transform: scale(.95); }
+.dm-btn.gold { color: var(--primary-dim); background: var(--primary-soft); border-color: var(--accent-line); }
+
+/* 报价弹层 */
+.dqm-mask { position: fixed; inset: 0; background: rgba(10,8,4,.45); opacity: 0; pointer-events: none; transition: opacity var(--d); z-index: 98; }
+.dqm-mask.show { opacity: 1; pointer-events: auto; }
+.dqm-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99; background: var(--bg-card); border-radius: 20px 20px 0 0; padding: 16px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(102%); transition: transform var(--d) var(--e-out); box-shadow: 0 -8px 30px rgba(10,8,4,.18); max-height: 72vh; overflow: auto; }
+.dqm-sheet.show { transform: none; }
+.dqm-head { display: flex; align-items: center; justify-content: space-between; }
+.dqm-title { font-size: 15px; font-weight: 800; color: var(--text-1); }
+.dqm-close { border: none; background: var(--bg-card-2); width: 26px; height: 26px; border-radius: 50%; font-size: 12px; color: var(--text-3); cursor: pointer; }
+.dqm-sub { font-size: 11px; color: var(--text-3); margin-top: 6px; line-height: 1.6; }
+.dqm-item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 11px 12px; margin-top: 10px; background: var(--bg-card); }
+.dqm-item.on { border-color: var(--accent-line); background: var(--primary-soft); }
+.dqm-main { flex: 1; min-width: 0; }
+.dqm-right { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.dqm-btn { border: none; background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); font-size: 11px; font-weight: 600; border-radius: 99px; padding: 6px 14px; cursor: pointer; transition: all var(--d-fast); }
+.dqm-btn:active { transform: scale(.95); }
+.dqm-sel { font-size: 10px; font-weight: 600; color: var(--success); }
 </style>
 </head>
 <body>
@@ -75,14 +103,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="nav-right"></div>
   </div>
 
-  <!-- 状态筛选 chips（E3-15）：页面唯一筛选维度 -->
-  <div class="status-chips" style="display:flex;gap:6px;overflow-x:auto;margin:14px 14px 12px;padding:0 2px;">
+  <!-- 状态筛选 chips：订单状态维度（信息解锁单三态 + 撮合类订单兼容分组） -->
+  <div class="status-chips" id="status-chips" style="display:flex;gap:6px;overflow-x:auto;margin:0 14px 12px;padding:0 2px;">
     <span class="filter-chip active" data-sf="all" data-on="1">全部</span>
     <span class="filter-chip" data-sf="pending">待支付</span>
-    <span class="filter-chip" data-sf="serving">进行中</span>
-    <span class="filter-chip" data-sf="await">待验收</span>
+    <span class="filter-chip" data-sf="serving">服务中</span>
     <span class="filter-chip" data-sf="settled">已完成</span>
-    <span class="filter-chip" data-sf="refunded">已退款</span>
+    <span class="filter-chip" data-sf="terminated">已终止</span>
+    <span class="filter-chip" data-sf="expired">已过期</span>
   </div>
 
   <div class="scroll" style="padding-top:0; display:flex; flex-direction:column; flex:1 1 0; min-height:0; padding-bottom:20px;">
@@ -96,7 +124,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
 
     <!-- 售后入口：全页仅此一条，固定在页面底部 -->
-    <div class="as-entry">
+    <div class="as-entry" id="as-entry">
       <a href="../refund/appeal.html">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         <span>申诉退款 · 订单未完成</span>
@@ -107,20 +135,31 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<!-- 需求报价弹层（买家侧：查看报价 / 接受报价） -->
+<div class="dqm-mask" id="dqm-mask" onclick="window.closeDemandQuotes()"></div>
+<div class="dqm-sheet" id="dqm-sheet">
+  <div class="dqm-head"><span class="dqm-title">机构报价</span><button class="dqm-close" onclick="window.closeDemandQuotes()">✕</button></div>
+  <div class="dqm-sub" id="dqm-sub"></div>
+  <div class="dqm-body" id="dqm-body"></div>
+</div>
+
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script>
 <script>
 (function(){
   window.__ROOT__='../../';
-  /* 统一状态映射：普通订单 */
+  /* 统一状态映射：信息解锁单三态（active/expired/terminated）+ 撮合类订单原状态 */
   var STATUS_MAP = {
+    active:       { label: '服务中', cls: 'tag-gold' },
+    expired:      { label: '已过期', cls: 'tag-gray' },
+    terminated:   { label: '已终止', cls: 'tag-gray' },
     pending:      { label: '待支付', cls: 'tag-warning' },
     serving:      { label: '服务中', cls: 'tag-warning' },
-    await_accept: { label: '待验收', cls: 'tag-gold' },
-    await_confirm:{ label: '待验收', cls: 'tag-gold' },
+    await_accept: { label: '进行中', cls: 'tag-gold' },
+    await_confirm:{ label: '进行中', cls: 'tag-gold' },
     settled:      { label: '已完成', cls: 'tag-success' },
     cancelled:    { label: '已取消', cls: 'tag-gray' },
     refunded:     { label: '已退款', cls: 'tag-gray' },
@@ -129,17 +168,30 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     draft:        { label: '待支付', cls: 'tag-warning' }
   };
   var TYPE_MAP = { supply: '供方承接', need: '需求匹配', agency: '服务商撮合', transfer: '建企买卖', qual: '资质招商', unlock: '信息解锁' };
-/* 状态 chips 分组（E3-15） */
+/* 状态 chips 分组（按归一化 state 维度；信息单三态 + 撮合类兼容） */
   var STATUS_GROUPS = {
-    pending:   ['pending', 'draft'],
-    serving:   ['serving', 'escrowed', 'disputed'],/* P2-12 纠纷中归入服务中 */
-    await:     ['await_accept', 'await_confirm'],
-    settled:   ['settled'],
-    refunded:  ['refunded', 'partial_refund']/* P3-17 取消单从退款分组移出，仅在“全部”可见 */
+    pending:    ['pending', 'draft'],
+    serving:    ['active', 'serving', 'escrowed', 'disputed', 'await_accept', 'await_confirm'],
+    settled:    ['settled'],
+    terminated: ['terminated', 'cancelled', 'refunded', 'partial_refund'],
+    expired:    ['expired']
   };
   var statusFilter = 'all';
 function currentUser() {
     try { return (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) { return null; }
+  }
+  function curUid() { var cu = currentUser(); return cu ? (cu.id || '') : ''; }
+
+  /* ---- 我的需求（DemandStore 买家侧）：查看报价 / 接受报价 / 取消需求 ---- */
+  var DEM_ST = { open:{t:'开放报价',c:'var(--success)'}, quoted:{t:'已有报价',c:'var(--primary-dim)'}, matched:{t:'已匹配·待解锁',c:'var(--blue)'}, closed:{t:'已联系',c:'var(--text-3)'}, expired:{t:'已过期',c:'var(--text-3)'}, cancelled:{t:'已取消',c:'var(--text-3)'} };
+  function fmtDemandTime(ts) { if (!ts) return '—'; var d = new Date(ts); function p(x){return ('0'+x).slice(-2);} return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes()); }
+  function demandList() { return window.DemandStore ? DemandStore.list({ buyerId: curUid() }) : []; }
+  function demandAction(d) {
+    if (d.status === 'open') return '<span class="dm-btn" onclick="event.stopPropagation();window.cancelDemand(\'' + d.id + '\')">取消需求</span>';
+    if (d.status === 'quoted') return '<span class="dm-btn gold" onclick="event.stopPropagation();window.openDemandQuotes(\'' + d.id + '\')">查看 ' + d.quotes.length + ' 家报价</span>';
+    if (d.status === 'matched') return '<span class="dm-btn gold" onclick="event.stopPropagation();location.href=\'../supply/detail.html?id=' + (d.svcId || '') + '\'">去解锁联系 ›</span>';
+    if (d.status === 'closed' && d.svcId) return '<span class="dm-btn" onclick="event.stopPropagation();location.href=\'../supply/detail.html?id=' + d.svcId + '\'">查看服务</span>';
+    return '';
   }
 
   /* 支付通道：购买记录才有区分意义（积分 / 微信 / 支付宝 / 余额 / 免费）。
@@ -170,13 +222,9 @@ function currentUser() {
       : '<span class="oi-amt is-free">面议</span>';
   }
 
-  /* 状态展示：积分订单退款后给出“积分已退”口径 */
+  /* 状态展示：信息单按归一化三态（服务中 / 已过期 / 已终止），撮合单沿用原状态 */
   function statusOf(o) {
-    if (o.rawType === 'unlock' && o.payMethod === 'credit' && o.credits) {
-      if (o.status === 'refunded') return { label: '积分已退', cls: 'tag-gray' };
-      if (o.status === 'partial_refund') return { label: '积分部分退回', cls: 'tag-gray' };
-    }
-    return STATUS_MAP[o.status] || { label: '未知', cls: 'tag-gray' };/* P3-16 未知状态中性灰色兜底 */
+    return STATUS_MAP[o.state] || STATUS_MAP[o.status] || { label: '未知', cls: 'tag-gray' };
   }
 
   /* 读取订单（engchain-orders），过滤当前用户 */
@@ -192,11 +240,21 @@ function currentUser() {
       if (o.type === 'unlock') return o.owner === uid;
       return o.owner === uid || o.counterpartyId === uid;
     }).map(function (o) {
+      /* 信息解锁单归一化三态；撮合类订单沿用原状态 */
+      var state = (o.type === 'unlock' && window.DataBus && DataBus.unlockOrderState)
+        ? DataBus.unlockOrderState(o) : o.status;
+      /* 评价状态：仅服务中（active）信息单可评；pending_review=待评价，其余透传 approved/pending/rejected */
+      var reviewStatus = '';
+      if (window.ReviewStore && o.type === 'unlock' && state === 'active') {
+        var rv = ReviewStore.byOrderId(o.id);
+        reviewStatus = rv ? rv.status : 'pending_review';
+      }
       return {
         id: o.id, title: o.title || '', type: TYPE_MAP[o.type] || o.type, rawType: o.type,
-        counterparty: o.counterparty || '', amount: o.amount, status: o.status,
+        counterparty: o.counterparty || '', amount: o.amount, status: o.status, state: state, reviewStatus: reviewStatus,
         /* 购买记录（unlock）附加字段：金额按支付通道展示（免费 / N 积分 / ¥N） */
         payMethod: o.payMethod || '', payLabel: o.payLabel || '', credits: o.credits || 0,
+        supplyId: o.supplyId || '', bizKey: o.bizKey || '',
         ts: o.ts ? new Date(String(o.ts).replace(/-/g,'/')).getTime() : (o.createdAt || o.updatedAt || 0),
         detailUrl: 'detail.html?id=' + o.id
       };
@@ -217,76 +275,170 @@ function currentUser() {
   var _orderCache = null;
   function invalidateCache() { _orderCache = null; }
 
-  var FILTER_LABEL = { all: '全部', pending: '待支付', serving: '进行中', await: '待验收', settled: '已完成', refunded: '已退款' };
+  var FILTER_LABEL = { all: '全部', pending: '待支付', serving: '服务中', settled: '已完成', terminated: '已终止', expired: '已过期' };
+
+  function fmtDemandMoney(n) { return '¥' + (Number(n || 0)).toLocaleString('zh-CN', { maximumFractionDigits: 2 }); }
+
+  /* 需求时间戳（用于与订单混合按时间倒序） */
+  function demandTs(d) { return Number(d.createdAt) || Number(d.updatedAt) || 0; }
+
+  /* 需求卡片 HTML（DemandStore 买家侧） */
+  function demandCardHtml(d) {
+    var st = DEM_ST[d.status] || DEM_ST.open;
+    var qs = d.quotes || [];
+    var qline = '';
+    if (d.status === 'open') qline = '暂无报价 · 已同步需求广场，等待机构响应';
+    else if (qs.length) {
+      var amts = qs.map(function (q) { return Number(q.amount) || 0; }).filter(function (x) { return x > 0; });
+      var min = amts.length ? Math.min.apply(null, amts) : 0;
+      qline = '已有 <b>' + qs.length + '</b> 家机构报价' + (min ? '，最低 ' + fmtDemandMoney(min) : '');
+    } else qline = '已发布';
+    return '<div class="card o-card dm-card" style="margin-bottom:10px;">' +
+      '<div class="fb-between"><span class="text-3 fs-12">需求编号 ' + d.id + '</span>' +
+      '<span class="tag" style="color:' + st.c + ';background:color-mix(in srgb,' + st.c + ' 10%,transparent);border-color:color-mix(in srgb,' + st.c + ' 26%,transparent);">' + st.t + '</span></div>' +
+      '<div class="fw-600 fs-14" style="margin-top:8px;line-height:1.35;">' + (d.title || '未命名需求') + '</div>' +
+      '<div class="dm-sub">期望 ' + ((d.time || '').trim() || '面议') + ' · 预算 ' + (d.budgetWan ? d.budgetWan + ' 万' : '面议') + (d.state ? (' · 当前：' + d.state) : '') + '</div>' +
+      '<div class="dm-quote">' + qline + '</div>' +
+      '<div class="fb-between" style="margin-top:12px;"><span class="text-3 fs-11">' + fmtDemandTime(d.createdAt) + '</span>' + demandAction(d) + '</div>' +
+      '</div>';
+  }
+
+  window.openDemandQuotes = function (id) {
+    var d = window.DemandStore ? DemandStore.byId(id) : null;
+    if (!d) return;
+    var sub = document.getElementById('dqm-sub'), body = document.getElementById('dqm-body');
+    if (sub) sub.textContent = d.title + ' · 期望 ' + (d.time || '面议') + ' · 预算 ' + (d.budgetWan ? d.budgetWan + ' 万' : '面议');
+    if (body) {
+      var qs = (d.quotes || []).slice().sort(function (a, b) { return (Number(a.amount) || 0) - (Number(b.amount) || 0); });
+      if (!qs.length) { body.innerHTML = '<div class="text-3 fs-12" style="text-align:center;padding:26px 0;">暂无报价</div>'; }
+      else {
+        body.innerHTML = qs.map(function (q) {
+          var sel = d.selectedQuoteId === q.id;
+          var acc = (q.status === 'accepted');
+          return '<div class="dqm-item' + (acc ? ' on' : '') + '">' +
+            '<div class="dqm-main"><div class="fw-700 fs-14" style="color:var(--text-1);">' + ((q.sellerName || '').trim() || '金V 认证机构') + '</div>' +
+            '<div class="text-3 fs-11" style="margin-top:3px;line-height:1.6;">' + (q.note || '已核验机构报价') + '</div>' +
+            '<div class="text-4 fs-10" style="margin-top:4px;">' + fmtDemandTime(q.createdAt) + '</div></div>' +
+            '<div class="dqm-right"><b class="mono" style="font-size:15px;color:var(--primary-dim);">' + fmtDemandMoney(q.amount) + '</b>' +
+            (sel ? '<span class="dqm-sel">已选择</span>' : (d.status === 'matched' ? '<span class="text-4 fs-10">未选</span>' : '<button class="dqm-btn" onclick="window.acceptQuote(\'' + d.id + '\',\'' + q.id + '\')">接受报价</button>')) +
+            '</div></div>';
+        }).join('');
+      }
+    }
+    var m = document.getElementById('dqm-mask'), sh = document.getElementById('dqm-sheet');
+    if (m) m.classList.add('show');
+    if (sh) sh.classList.add('show');
+  };
+  window.closeDemandQuotes = function () {
+    var m = document.getElementById('dqm-mask'), sh = document.getElementById('dqm-sheet');
+    if (m) m.classList.remove('show');
+    if (sh) sh.classList.remove('show');
+  };
+  window.acceptQuote = function (id, qid) {
+    if (!window.DemandStore) return;
+    var r = DemandStore.acceptQuote(id, qid, curUid());
+    if (r && r.error) { window.UI && UI.toast(r.error, 'warn'); return; }
+    window.closeDemandQuotes();
+    window.UI && UI.toast('已接受报价，去服务详情解锁联系方式后直接沟通', 'ok');
+    scheduleRender();
+  };
+  window.cancelDemand = function (id) {
+    if (!window.DemandStore) return;
+    var r = DemandStore.cancel(id, curUid());
+    if (r && r.error) { window.UI && UI.toast(r.error, 'warn'); return; }
+    scheduleRender();
+  };
+
+  /* 订单卡片 HTML */
+  function orderCardHtml(o) {
+    var st = statusOf(o);
+    var ch = payChannel(o);
+    var sub = o.type + (o.counterparty ? ' · ' + o.counterparty : '');
+    var rvTag = '';
+    if (o.reviewStatus === 'pending_review') rvTag = '<span class="tag tag-gold">待评价</span>';
+    else if (o.reviewStatus === 'approved') rvTag = '<span class="tag tag-success">已评价</span>';
+    /* 过期 / 终止信息单：卡片置灰（订单仍可见，快照不可查看） */
+    var dim = (o.rawType === 'unlock' && (o.state === 'expired' || o.state === 'terminated')) ? ' is-dim' : '';
+    /* pending/rejected 属审核过程与结果，前台订单列表不展示对应状态标签 */
+    return '<div class="card o-card' + dim + '" style="margin-bottom:10px;" onclick="location.href=\'' + o.detailUrl + '\'">' +
+      '<div class="fb-between"><span class="text-3 fs-12">订单号 ' + o.id + '</span><span class="tag ' + st.cls + '">' + st.label + '</span></div>' +
+      '<div class="fw-600 fs-14" style="margin-top:8px;line-height:1.35;">' + (o.title || '') + '</div>' +
+      '<div class="oi-meta">' + (ch ? '<span class="tag ' + ch.cls + '">' + ch.label + '</span>' : '') + rvTag +
+        '<span class="txt">' + sub + '</span></div>' +
+      '<div class="fb-between" style="margin-top:12px;">' + amountHtml(o) +
+        '<span class="link-green fs-12">' + (dim ? '详情 ›' : '查看 ›') + '</span></div>' +
+      '</div>';
+  }
 
   function render() {
     var list = document.getElementById('order-list');
     var empty = document.getElementById('order-empty');
     var countBox = document.getElementById('order-count');
     try {
-    var acct = currentUser();
-    if (!acct) {
-      list.innerHTML = '';
-      if (countBox) countBox.style.display = 'none';
-      empty.style.display = 'block';
-      empty.innerHTML = '<div class="empty-state"><div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>' +
-        '<div class="e-title">登录后查看订单</div><div class="e-desc">登录后可查看你的全部订单与对接进展</div>' +
-        '<div class="es-actions"><a href="../auth/login.html" class="btn es-cta es-action">去登录</a></div></div>';
-      return;
-    }
-    /* [PERF] 使用缓存：首次读取后缓存，事件触发时清除缓存重新读取 */
-    if (!_orderCache) {
-      var _all = [];
-      try { _all = getOrders(); } catch (e) { console.warn('订单数据读取失败:', e); }
-      _orderCache = _all;
-    }
-    var all = (_orderCache || []).slice();
-    /* 按时间倒序 */
-    all.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
-    /* 状态 chips 筛选（E3-15） */
-    if (statusFilter !== 'all') {
-      var grp = STATUS_GROUPS[statusFilter] || [];
-      all = all.filter(function (o) { return grp.indexOf(o.status) > -1; });
-    }
-    if (countBox) {
-      if (all.length) {
-        countBox.style.display = 'flex';
-        countBox.innerHTML = '<span>共 ' + all.length + ' 笔' + (statusFilter !== 'all' ? ' · ' + (FILTER_LABEL[statusFilter] || '') : '') + '</span>';
-      } else {
-        countBox.style.display = 'none';
+      var acct = currentUser();
+      if (!acct) {
+        list.innerHTML = '';
+        if (countBox) countBox.style.display = 'none';
+        empty.style.display = 'block';
+        empty.innerHTML = '<div class="empty-state"><div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>' +
+          '<div class="e-title">登录后查看订单与需求</div><div class="e-desc">登录后可查看你的全部订单、对接进展与发布的服务需求</div>' +
+          '<div class="es-actions"><a href="../auth/login.html" class="btn es-cta es-action">去登录</a></div></div>';
+        return;
       }
-    }
-    if (!all.length) {
-      list.innerHTML = '';
-      empty.style.display = 'block';
-      var icon = '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>';
+      /* [PERF] 订单缓存：首次读取后缓存，事件触发时清除缓存重新读取 */
+      if (!_orderCache) {
+        var _all = [];
+        try { _all = getOrders(); } catch (e) { console.warn('订单数据读取失败:', e); }
+        _orderCache = _all;
+      }
+      var orders = (_orderCache || []).slice();
+      /* 状态 chips 筛选（按归一化 state 维度） */
       if (statusFilter !== 'all') {
-        /* 筛选无结果：给回退出口，不误导去供需大厅 */
-        empty.innerHTML = '<div class="empty-state">' + icon +
-          '<div class="e-title">该状态下暂无订单</div><div class="e-desc">换个状态看看，或回到全部订单</div>' +
-          '<div class="es-actions"><button class="btn btn-ghost es-action" onclick="resetStatusFilter()">查看全部订单</button></div></div>';
-      } else {
-        empty.innerHTML = '<div class="empty-state">' + icon +
-          '<div class="e-title">暂无订单</div><div class="e-desc">去供需大厅发现商机，成交后订单会展示在这里</div>' +
-          '<div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a>' +
-          '<a href="../publish/index.html" class="btn btn-ghost es-action">去发布</a></div></div>';
+        var grp = STATUS_GROUPS[statusFilter] || [];
+        orders = orders.filter(function (o) { return grp.indexOf(o.state) > -1; });
       }
-      return;
-    }
-    empty.style.display = 'none';
-    list.innerHTML = all.map(function (o) {
-      var st = statusOf(o);
-      var ch = payChannel(o);
-      var sub = o.type + (o.counterparty ? ' · ' + o.counterparty : '');
-      return '<div class="card o-card" style="margin-bottom:10px;" onclick="location.href=\'' + o.detailUrl + '\'">' +
-        '<div class="fb-between"><span class="text-3 fs-12">订单号 ' + o.id + '</span><span class="tag ' + st.cls + '">' + st.label + '</span></div>' +
-        '<div class="fw-600 fs-14" style="margin-top:8px;line-height:1.35;">' + (o.title || '') + '</div>' +
-        '<div class="oi-meta">' + (ch ? '<span class="tag ' + ch.cls + '">' + ch.label + '</span>' : '') +
-          '<span class="txt">' + sub + '</span></div>' +
-        '<div class="fb-between" style="margin-top:12px;">' + amountHtml(o) +
-          '<span class="link-green fs-12">查看 ›</span></div>' +
-        '</div>';
-    }).join('');
+      orders.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      /* 需求仅在「全部」下混入时间线；订单状态筛选不作用于需求 */
+      var demands = statusFilter === 'all' ? demandList() : [];
+
+      /* 汇总混合时间线：订单 + 需求，按时间倒序 */
+      var items = [];
+      orders.forEach(function (o) { items.push({ ts: o.ts || 0, html: orderCardHtml(o) }); });
+      demands.forEach(function (d) { items.push({ ts: demandTs(d), html: demandCardHtml(d) }); });
+      items.sort(function (a, b) { return b.ts - a.ts; });
+
+      if (countBox) {
+        if (items.length) {
+          countBox.style.display = 'flex';
+          var oN = orders.length, dN = demands.length, txt;
+          if (statusFilter !== 'all') txt = '共 ' + oN + ' 笔 · ' + (FILTER_LABEL[statusFilter] || '');
+          else if (oN && dN) txt = '订单 ' + oN + ' · 需求 ' + dN;
+          else if (oN) txt = '共 ' + oN + ' 笔订单';
+          else txt = '共 ' + dN + ' 条需求';
+          countBox.innerHTML = '<span>' + txt + '</span>';
+        } else {
+          countBox.style.display = 'none';
+        }
+      }
+      if (!items.length) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        var icon = '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>';
+        if (statusFilter !== 'all') {
+          /* 筛选无结果：给回退出口，不误导去供需大厅 */
+          empty.innerHTML = '<div class="empty-state">' + icon +
+            '<div class="e-title">该状态下暂无订单</div><div class="e-desc">换个状态看看，或回到全部订单</div>' +
+            '<div class="es-actions"><button class="btn btn-ghost es-action" onclick="resetStatusFilter()">查看全部订单</button></div></div>';
+        } else {
+          empty.innerHTML = '<div class="empty-state">' + icon +
+            '<div class="e-title">暂无订单与需求</div><div class="e-desc">去供需大厅发现商机，或在服务广场发布需求，成交后记录会展示在这里</div>' +
+            '<div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a>' +
+            '<a href="../agency/index.html" class="btn btn-ghost es-action">去服务广场</a></div></div>';
+        }
+        return;
+      }
+      empty.style.display = 'none';
+      list.innerHTML = items.map(function (it) { return it.html; }).join('');
     } catch (e) {
       console.error('order render error:', e);
       if (list) list.innerHTML = '<div class="st-error"><div class="st-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:24px;height:24px;"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div><div class="st-title">加载失败</div><div class="st-desc">网络好像开小差了，请重试</div><div class="st-actions"><button class="btn btn-ghost es-action" onclick="location.reload()">重试</button></div></div>';
@@ -331,8 +483,10 @@ function currentUser() {
     }
     list.innerHTML = sk + '</div>';
   }
-  /* [PERF] 只监听订单相关事件 */
+  /* 监听订单 / 评价 / 需求变更事件，触发刷新 */
   window.addEventListener('engchain:orders', function () { invalidateCache(); scheduleRender(); });
+  window.addEventListener('engchain:review', function () { invalidateCache(); scheduleRender(); });
+  window.addEventListener('engchain:demand', function () { invalidateCache(); scheduleRender(); });
   /* [PERF] 立即渲染：不等待350ms */
   showSkeleton();
   scheduleRender();

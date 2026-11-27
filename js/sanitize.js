@@ -69,7 +69,13 @@
       '((?:QQ|qq|QQ群|qq群)[号:：\\s#]*)(\\d{5,11})(?!\\d)',            /* g5 g6 */
       '([一-龥A-Za-z0-9·（）()]{2,30}?(?:股份有限公司|有限责任公司|集团有限公司|有限公司|集团))' /* g7 */
     ];
-    if (selfName) parts.push('(' + escapeRegExp(selfName) + ')');       /* g8 */
+    if (selfName) {
+      /* [掩码优化 G5] 除全称外，补入去掉组织形式后缀的简称变体（如「中辉建工集团」），避免正文简称旁路漏脱敏 */
+      var _short = selfName.replace(/(股份有限公司|有限责任公司|集团有限公司|有限公司|集团)$/, '');
+      var _alts = [selfName];
+      if (_short && _short !== selfName && _short.length >= 2) _alts.push(_short);
+      parts.push('(' + _alts.map(escapeRegExp).join('|') + ')');       /* g8 */
+    }
     return new RegExp(parts.join('|'), 'g');
   }
 

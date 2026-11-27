@@ -12,6 +12,7 @@ export const {
   order: orderApi,
   finance: financeApi,
   risk: riskApi,
+  review: reviewApi,
   distribution: distributionApi,
   system: systemApi
 } = request

@@ -3,7 +3,7 @@
    ----------------------------------------------------------------------------
    背景：admin(:5173) 与 App(:8767) 跨源不共享 localStorage，demo 无后端。
    方案A：admin 内存审核动作 → 生成可导出审核种子 JSON → App 侧「导入审核种子」
-   落盘 engchain-province-agents / engchain-sub-agents 并触发重算/刷新。
+   落盘 engchain-province-agents 并触发重算/刷新。
    生产演进：替换为真实后端桥接（审核 API + 事件推送），本模块为 demo 隔离层，不编造后端。
    事务式：先全量校验（四道校验走 M1-3 纯函数），任一失败整体不落库、无占位残留。
    浏览器 → window.AgentBridge；node → module.exports。
@@ -40,13 +40,11 @@
   function ctxFromStore(S, quotaCfg) {
     return {
       provinceAgents: S.listProvinces(),
-      subAgents: S.listSubs(),
       quotaCfg: quotaCfg || {}
     };
   }
 
   function findProvince(S, id) { return S.getProvince(id); }
-  function findSub(S, id) { return S.getSub(id); }
 
   /* ---------- 单动作校验 → 返回 {ok, plan?, error, code} ---------- */
   function validateOp(op, env) {
@@ -66,7 +64,7 @@
         var v = R.validateProvinceAgent({
           uid: rec.uid, province: rec.province,
           uscc: rec.branchCompany && rec.branchCompany.uscc, isNaturalPerson: false
-        }, { provinceAgents: others, subAgents: ctx.subAgents, quotaCfg: ctx.quotaCfg });
+        }, { provinceAgents: others, quotaCfg: ctx.quotaCfg });
         if (!v.ok) return { error: v.msg, code: v.code };
         return { ok: true, plan: { type: 'province.approve', rec: rec, op: op } };
       }
@@ -93,49 +91,6 @@
           return { error: 'E_ILLEGAL_EDGE', code: 'E_ILLEGAL_EDGE', msg: '非法状态流转: ' + tr.status + ' → ' + toMap[action] };
         }
         return { ok: true, plan: { type: 'province.transition', to: toMap[action], rec: tr, op: op } };
-      }
-    }
-
-    /* ===== 二级 ===== */
-    if (kind === 'sub') {
-      if (action === 'approve') {
-        var srec = findSub(S, op.id);
-        if (!srec) return { error: 'E_RECORD_NOT_FOUND', code: 'E_RECORD_NOT_FOUND', msg: '待审核二级记录不存在: ' + op.id };
-        if (srec.status !== 'pending') return { error: 'E_STATUS_NOT_PENDING', code: 'E_STATUS_NOT_PENDING', msg: '仅 pending 可通过' };
-        var parent = S.getProvince(srec.parentUid) || ctx.provinceAgents.find(function (a) { return a.uid === srec.parentUid; });
-        if (!parent) return { error: 'E_PARENT_NOT_FOUND', code: 'E_PARENT_NOT_FOUND', msg: '上级总代不存在' };
-        var sv = R.validateSubAgent({
-          uid: srec.uid, uscc: srec.company && srec.company.uscc, province: srec.province,
-          parent: parent, isNaturalPerson: false
-        }, { provinceAgents: ctx.provinceAgents, subAgents: ctx.subAgents.filter(function (x) { return x.id !== srec.id; }), quotaCfg: ctx.quotaCfg });
-        if (!sv.ok) return { error: sv.msg, code: sv.code };
-        return { ok: true, plan: { type: 'sub.approve', rec: srec, op: op } };
-      }
-      if (action === 'reject') {
-        var srj = findSub(S, op.id);
-        if (!srj) return { error: 'E_RECORD_NOT_FOUND', code: 'E_RECORD_NOT_FOUND', msg: '待审核二级记录不存在: ' + op.id };
-        if (!op.rejectReason || !String(op.rejectReason).trim()) return { error: 'E_REJECT_REASON_REQUIRED', code: 'E_REJECT_REASON_REQUIRED', msg: '驳回原因必填' };
-        return { ok: true, plan: { type: 'sub.reject', rec: srj, op: op } };
-      }
-      if (action === 'directGrant') {
-        var snr = op.record;
-        if (!snr || !snr.company) return { error: 'E_RECORD_MISSING', code: 'E_RECORD_MISSING', msg: '直接指定缺少公司资料' };
-        var sparent = S.getProvince(snr.parentUid) || ctx.provinceAgents.find(function (a) { return a.uid === snr.parentUid; });
-        if (!sparent) return { error: 'E_PARENT_NOT_FOUND', code: 'E_PARENT_NOT_FOUND', msg: '上级总代不存在' };
-        var sdv = R.validateSubAgent({
-          uid: snr.uid, uscc: snr.company.uscc, province: snr.province, parent: sparent, isNaturalPerson: false
-        }, ctx);
-        if (!sdv.ok) return { error: sdv.msg, code: sdv.code };
-        return { ok: true, plan: { type: 'sub.directGrant', record: snr, op: op } };
-      }
-      if (['remove', 'terminate'].indexOf(action) >= 0) {
-        var str = findSub(S, op.id);
-        if (!str) return { error: 'E_RECORD_NOT_FOUND', code: 'E_RECORD_NOT_FOUND', msg: '记录不存在: ' + op.id };
-        var stMap = { remove: 'removed', terminate: 'terminated' };
-        if (!R.canTransition('sub', str.status, stMap[action])) {
-          return { error: 'E_ILLEGAL_EDGE', code: 'E_ILLEGAL_EDGE', msg: '非法状态流转: ' + str.status + ' → ' + stMap[action] };
-        }
-        return { ok: true, plan: { type: 'sub.transition', to: stMap[action], rec: str, op: op } };
       }
     }
     return { error: 'E_OP_UNKNOWN', code: 'E_OP_UNKNOWN', msg: '不支持的动作: ' + op.op };
@@ -170,31 +125,7 @@
         return S.saveProvince(nr);
       }
       case 'province.transition':
-        return S.transition('province', plan.rec.id, plan.to, { operator: log.operator, reason: op.reason || log.reason });
-      case 'sub.approve': {
-        var srec = plan.rec;
-        log.fromStatus = srec.status; log.toStatus = 'approved';
-        srec.status = 'approved'; srec.reviewedAt = now;
-        srec.statusLog = srec.statusLog || []; srec.statusLog.push(log);
-        return S.saveSub(srec);
-      }
-      case 'sub.reject': {
-        var srj = plan.rec;
-        log.fromStatus = srj.status; log.toStatus = 'rejected';
-        srj.status = 'rejected'; srj.rejectReason = op.rejectReason;
-        srj.rejects = srj.rejects || [];
-        srj.rejects.push({ at: now, reason: op.rejectReason, operator: log.operator });
-        srj.statusLog = srj.statusLog || []; srj.statusLog.push(log);
-        return S.saveSub(srj);
-      }
-      case 'sub.directGrant': {
-        var snr = Object.assign({ id: 'sb-' + now.toString(36), status: 'approved', createdAt: now, reviewedAt: now,
-          rejects: [], ratioLog: [], statusLog: [], sealedAt: 0, signature: {} }, plan.record);
-        snr.statusLog.push({ operator: log.operator, at: now, reason: '后台直接指定开通', fromStatus: '', toStatus: 'approved' });
-        return S.saveSub(snr);
-      }
-      case 'sub.transition':
-        return S.transition('sub', plan.rec.id, plan.to, { operator: log.operator, reason: op.reason || log.reason });
+        return S.transition(plan.rec.id, plan.to, { operator: log.operator, reason: op.reason || log.reason });
       default:
         return { error: 'E_PLAN_UNKNOWN' };
     }

@@ -81,11 +81,11 @@
     return { level: level, type: type, major: major };
   }
 
-  /* ---- 从 birth (YYYY-MM) 推算年龄区间 ---- */
+  /* ---- 从 birth (YYYY-MM) 推算年龄区间；无出生年月返回空，不展示年龄段 ---- */
   function birthToAgeRange(birth) {
-    if (!birth) return '30-35岁';
+    if (!birth) return '';
     var m = /(\d{4})/.exec(String(birth));
-    if (!m) return '30-35岁';
+    if (!m) return '';
     var year = parseInt(m[1], 10);
     var now = new Date();
     var age = now.getFullYear() - year;
@@ -98,9 +98,9 @@
     return '50岁以上';
   }
 
-  /* ---- 从 work[] 推算工作年限 ---- */
+  /* ---- 从 work[] 推算工作年限；无履历返回空，不展示年限 ---- */
   function calcWorkYears(workList) {
-    if (!workList || !workList.length) return 5;
+    if (!workList || !workList.length) return '';
     var earliest = null, latest = null;
     workList.forEach(function (w) {
       if (w.start) {
@@ -116,7 +116,7 @@
       })();
       if (endRef && (!latest || endRef > latest)) latest = endRef;
     });
-    if (!earliest) return 5;
+    if (!earliest) return '';
     var years = (latest || new Date().getFullYear()) - earliest;
     return Math.max(1, years);
   }
@@ -149,10 +149,10 @@
       return {
         certType: type,
         certLevel: level,
-        certMajor: major || '—',
-        issueDate: c.issueDate || '2020-01',
-        registerStatus: c.registerStatus || '已注册（可变更转出）',
-        certNoSuffix: c.no ? maskCertNo(c.no) : '****0000',
+        certMajor: major || '',
+        issueDate: c.issueDate || '',
+        registerStatus: c.registerStatus || '',
+        certNoSuffix: c.no ? maskCertNo(c.no) : '',
         hasBCert: !!c.hasBCert
       };
     });
@@ -179,8 +179,8 @@
   function projectToExperience(projList) {
     if (!projList || !projList.length) return [];
     return projList.map(function (p) {
-      /* time 字段可能是 "2017-2019" 或 "2017.03-2019.06" */
-      var startD = p.startDate || '', endD = p.endDate || '';
+      /* time 字段可能是 "2017-2019" 或 "2017.03-2019.06"；兼容 startDate/endDate 与 start/end 两种键位 */
+      var startD = p.startDate || p.start || '', endD = p.endDate || p.end || '';
       if (!startD && p.time) {
         var tm = /(\d{4}(?:[-.]\d{1,2})?)\s*[-~至]\s*(\d{4}(?:[-.]\d{1,2})?|至今)/.exec(String(p.time));
         if (tm) { startD = tm[1]; endD = tm[2]; }
@@ -202,7 +202,7 @@
   /* ---- education[] → education 对象转换（取最高学历） ---- */
   function educationToObj(eduList) {
     if (!eduList || !eduList.length) {
-      return { level: '本科', school: '', major: '', graduateYear: '', schoolMasked: '' };
+      return { level: '', school: '', major: '', graduateYear: '', schoolMasked: '' };
     }
     /* 按学历排序取最高 */
     var rank = { '博士': 5, '硕士': 4, '研究生': 4, '本科': 3, '大专': 2, '专科': 2, '高中': 1, '中专': 1 };
@@ -216,7 +216,7 @@
       if (gm) gradYear = gm[1];
     }
     return {
-      level: top.degree || '本科',
+      level: top.degree || '',
       school: top.school || '',
       major: top.major || '',
       graduateYear: gradYear,
@@ -246,28 +246,21 @@
     var workYears = calcWorkYears(profile.work);
     var ageRange = birthToAgeRange(basic.birth);
 
-    /* 注册状态：优先用 profile.regStatus，其次从主证书 registerStatus 推导 */
+    /* 注册状态：优先用 profile.regStatus，其次从主证书 registerStatus 推导；均无则为 null */
     var regStatus = profile.regStatus || null;
     if (!regStatus && mainCert.registerStatus) {
       regStatus = {
         status: mainCert.registerStatus,
-        registerUnit: '—',
-        registerUnitMasked: '—',
+        registerUnit: '',
+        registerUnitMasked: '',
         registerDate: mainCert.issueDate,
-        expireDate: '2029-12',
-        registerMajor: mainCert.certMajor || '—'
+        expireDate: '',
+        registerMajor: mainCert.certMajor || ''
       };
     }
 
-    /* 社保情况：优先用 profile.socialSecurity，其次默认值 */
-    var socialSec = profile.socialSecurity || {
-      status: '社保在缴',
-      payUnit: '—',
-      payUnitMasked: '—',
-      canTransfer: true,
-      uniqueSocial: true,
-      lastPayMonth: '2026-08'
-    };
+    /* 社保情况：仅保留 profile.socialSecurity 真实填写值；无填写则为 null，详情不渲染 */
+    var socialSec = profile.socialSecurity || null;
 
     var talent = {
       /* 身份 */
@@ -275,15 +268,16 @@
       name: fullName,
       nameMasked: maskName(fullName),
       avatar: '',
-      title: (mainCert.certLevel || '') + (mainCert.certType || '技术人才'),
+      title: (mainCert.certLevel || '') + (mainCert.certType || ''),
       certType: mainCert.certType || '',
       certLevel: mainCert.certLevel || '',
+      titleLevel: basic.titleLevel || '',
       ageRange: ageRange,
-      gender: basic.gender || '男',
+      gender: basic.gender || '',
       workYears: workYears,
-      experience: workYears + '年',
-      location: basic.location || '四川省成都市',
-      city: basic.location || '成都',
+      experience: workYears ? workYears + '年' : '',
+      location: basic.location || '',
+      city: basic.location || '',
       /* 证书 */
       certPack: certPack,
       certVerified: !!pe.ok,
@@ -292,20 +286,13 @@
       registerStatus: regStatus,
       socialSecurity: socialSec,
       /* 求职 */
-      currentStatus: basic.jobStatus || '在职-考虑机会',
-      expectedPosition: jobIntent.position || mainCert.certType || '项目经理',
+      currentStatus: basic.jobStatus || '',
+      expectedPosition: jobIntent.position || mainCert.certType || '',
       expectedSalary: salaryObj,
       arrivalTime: salaryObj.arrivalTime,
-      workArea: jobIntent.location || basic.location || '成都',
-      languageSkill: '普通话熟练',
-      /* 简历公开状态来自「我的投递 → 设置」，不再硬编码：
-         关闭公开后该条目从「持证人才」下架（判定见 js/privacy-guard.js） */
-      resumeActive: (function () {
-        try {
-          return !(window.PrivacyGuard && PrivacyGuard.prefs().resumePublic === false);
-        } catch (e) { return true; }
-      })(),
-      selfEvaluation: profile.intro || '多年建筑行业从业经验，具备丰富的现场技术管理和团队协调经验。',
+      workArea: jobIntent.location || basic.location || '',
+      languageSkill: basic.languageSkill || '',
+      selfEvaluation: profile.intro || '',
       desc: profile.intro || '',
       /* 经历 */
       workHistory: workToHistory(profile.work),
@@ -322,18 +309,7 @@
       },
       address: basic.address || basic.location || '',
       addressDetail: '',
-      /* 价格
-         [FIX BM-041] 清除硬编码旧"线索包"定价 29/59/79/229，统一改读 MOCK.business：
-         单价 = credits.consume.talent；原价 = credits.consume.franchise.t3.original 同源演示价；
-         条数包 packOptions 由 vendorCommerce.vendorUpgrades.leadPack.enabled 控制（首期 false → 空数组不展示）。 */
-      unlockPrice: {
-        singlePrice: (window.MOCK && MOCK.business && MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.talent) || 29,
-        originalPrice: (window.MOCK && MOCK.business && MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.franchise && MOCK.business.credits.consume.franchise.t3 && MOCK.business.credits.consume.franchise.t3.original) || 58,
-        packOptions: !!(window.MOCK && MOCK.business && MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades && MOCK.business.vendorCommerce.vendorUpgrades.leadPack && MOCK.business.vendorCommerce.vendorUpgrades.leadPack.enabled)
-          ? (MOCK.business.vendorCommerce.vendorUpgrades.leadPack.packs || [])
-          : [],
-        unlockContent: ['真实姓名与联系方式', '完整工作履历与项目详情', '证书编号与注册状态', '社保缴纳情况', '期望薪资与到岗时间', '详细自我介绍', '在线沟通对接']
-      },
+      /* 解锁定价统一由详情页 unlockPriceOf 读取系统档位配置，adapter 不再产出旧线索包定价 */
       /* 列表卡片用 */
       bizKey: 'talent',
       dir: 'supply',
@@ -342,7 +318,7 @@
       price: salaryObj.salaryRange,
       budget: salaryObj.salaryRange,
       tags: [mainCert.certLevel + mainCert.certType, basic.jobStatus || ''].filter(Boolean),
-      match: 0,
+
       hot: false,
       source: 'user_publish',
       _badge: '用户发布'

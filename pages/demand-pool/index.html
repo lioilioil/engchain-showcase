@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/demand-pool/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>需求池 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/state.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<style>
+/* ===== 需求池：分类 chips + 两列信息瀑布流（作用域仅限本页） ===== */
+.pool-chips {
+  flex: 0 0 auto;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  -webkit-overflow-scrolling: touch; padding: 10px var(--page-pad) 4px;
+}
+.pool-chips::-webkit-scrollbar { display: none; }
+.pool-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px;
+  height: 30px; min-height: 30px; padding: 0 13px; border-radius: var(--r-full);
+  font-size: 11.5px; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer;
+  color: var(--text-2); background: var(--bg-card); border: 1px solid var(--line);
+  transition: all var(--d-fast) var(--e-standard);
+}
+.pool-chip .pc-count { font-size: 10px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pool-chip.on {
+  color: var(--text-inv); background: linear-gradient(180deg, var(--primary-strong, var(--primary)), var(--primary));
+  border-color: transparent; font-weight: 600;
+}
+.pool-chip.on .pc-count { color: rgba(255,255,255,.75); }
+.pool-chip:active { transform: scale(.96); }
+
+.pool-summary {
+  flex: 0 0 auto;
+  padding: 2px var(--page-pad) 10px; font-size: 11px; color: var(--text-3);
+  display: flex; align-items: center; justify-content: space-between;
+}
+
+/* 瀑布流：CSS multi-column，卡片不断裂、不重叠；本页 .scroll 已去左右 padding，左右边距由各内容容器 --page-pad 统一承担 */
+.pool-wrap { padding: 6px var(--page-pad) calc(var(--sp-6) + env(safe-area-inset-bottom)); }
+.pool-masonry { column-count: 2; column-gap: 10px; }
+
+.pool-card {
+  break-inside: avoid; -webkit-column-break-inside: avoid; display: block;
+  margin-bottom: 10px; text-decoration: none; color: var(--text-1);
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-l);
+  box-shadow: var(--shadow-sm); padding: 13px; overflow: hidden;
+  transition: transform var(--d-fast) var(--e-standard), border-color var(--d-fast) var(--e-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+.pool-card:active { transform: scale(.98); border-color: var(--primary-dim); }
+
+.pc-cover { margin: -13px -13px 10px; aspect-ratio: 1/1; overflow: hidden; border-radius: var(--r-l) var(--r-l) 0 0; }
+.pc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.pc-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
+.pc-top .pc-time { margin-left: auto; font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.pc-title {
+  font-size: 14px; font-weight: 600; line-height: 1.35; letter-spacing: .01em;
+  color: var(--text-1); margin-bottom: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pc-sum {
+  font-size: 12px; line-height: 1.5; color: var(--text-2); margin-bottom: 8px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pc-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 10px; }
+.pc-loc { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: var(--text-2); }
+.pc-loc svg { width: 12px; height: 12px; flex: none; }
+
+.pc-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+.pc-tag {
+  font-size: 10px; line-height: 1; padding: 4px 7px; border-radius: var(--r-s);
+  background: var(--bg-card-2); color: var(--text-2); white-space: nowrap;
+}
+
+.pc-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  border-top: 1px solid var(--line); padding-top: 10px;
+}
+.pc-price { font-size: 15px; font-weight: 700; font-family: var(--font-num); color: var(--primary-dim); }
+.pc-cta { font-size: 11px; color: var(--text-3); display: inline-flex; align-items: center; gap: 2px; }
+
+/* 筛选弹窗单选行：计数换行到分类名下方 */
+.sheet-select-item .ssi-desc { display: block; }
+
+/* 小屏适配 */
+@media (max-width: 360px) {
+  .pool-card { padding: 11px; border-radius: var(--r-m); }
+  .pc-cover { margin: -11px -11px 9px; }
+  .pc-title { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">需求池</div>
+    <div class="nav-right"><button type="button" class="nav-text-btn" id="pool-filter-btn">筛选</button></div>
+  </div>
+
+  <div class="pool-chips" id="pool-chips" role="tablist" aria-label="需求类型筛选"></div>
+
+  <div class="pool-summary">
+    <span id="pool-count">共 0 条需求</span>
+    <span>全部需求类型</span>
+  </div>
+
+  <div class="scroll no-pad" style="padding-top:0;">
+    <div class="pool-wrap">
+      <div class="pool-masonry" id="pool-list"></div>
+      <div class="empty-state empty-motion" id="pool-empty" style="display:none;">
+        <div class="e-icon"><svg class="ic" style="stroke-width:1.2;color:var(--text-3);"><use href="#i-box"/></svg></div>
+        <div class="e-title">暂无相关需求</div>
+        <div class="e-desc">当前分类下还没有需求信息，稍后再来看看</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
+<script>
+(function(){
+  window.__ROOT__ = '../../';
+
+  /* 9 类需求：展示顺序与中文名（与数据层需求口径对齐） */
+  var GROUPS = [
+    { key: 'personnel',   label: '招聘需求' },
+    { key: 'talent',      label: '求职意向' },
+    { key: 'material',    label: '材料需求' },
+    { key: 'labor',       label: '劳务需求' },
+    { key: 'equipment',   label: '设备需求' },
+    { key: 'transport',   label: '运输需求' },
+    { key: 'franchise',   label: '项目合作需求' },
+    { key: 'trade',       label: '收购需求' },
+    { key: 'agency',      label: '找服务商需求' }
+  ];
+  var GROUP_LABEL = {};
+  GROUPS.forEach(function(g){ GROUP_LABEL[g.key] = g.label; });
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]; }); }
+
+  function isDemand(x){
+    return x.role === 'demand' || x.dir === 'demand' || x.type === 'demand' || x.typeKey === 'talent-supply';
+  }
+  function groupKey(x){
+    if (x.typeKey === 'talent-supply') return 'talent';
+    var b = x.bizKey || '';
+    if (x.typeKey){
+      var t = String(x.typeKey).replace(/-demand$/, '').replace(/-supply$/, '');
+      if (t) b = t;
+    }
+    return b;
+  }
+  function fmtTime(ts){
+    if (!ts) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  function amountOf(x){
+    return x.budget || x.price || '';
+  }
+  function locationOf(x){
+    return x.location || x.city || '';
+  }
+
+  /* 聚合全部需求记录，按 GROUPS 顺序归类 */
+  var records = [];
+  (function collect(){
+    var catalog = (window.MOCK && MOCK.catalog) || [];
+    catalog.forEach(function(x){
+      if (!isDemand(x)) return;
+      var g = groupKey(x);
+      if (!GROUP_LABEL[g]) return; /* 未纳入九类的记录不进需求池 */
+      records.push({ rec: x, group: g });
+    });
+  })();
+
+  /* 各组计数 */
+  var groupCount = {};
+  GROUPS.forEach(function(g){ groupCount[g.key] = 0; });
+  records.forEach(function(r){ groupCount[r.group]++; });
+
+  var current = 'all';
+
+  function chipLabel(g, count){
+    return esc(g.label) + ' <span class="pc-count">' + count + '</span>';
+  }
+
+  function renderChips(){
+    var box = document.getElementById('pool-chips');
+    var html = '<button type="button" class="pool-chip' + (current === 'all' ? ' on' : '') + '" data-g="all" role="tab">' +
+      '全部 <span class="pc-count">' + records.length + '</span></button>';
+    GROUPS.forEach(function(g){
+      html += '<button type="button" class="pool-chip' + (current === g.key ? ' on' : '') + '" data-g="' + g.key + '" role="tab">' +
+        chipLabel(g, groupCount[g.key]) + '</button>';
+    });
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('.pool-chip'), function(btn){
+      btn.addEventListener('click', function(){
+        current = btn.getAttribute('data-g');
+        renderChips();
+        renderList();
+      });
+    });
+  }
+
+  function cardHref(x){
+    var qs = x.typeKey ? '&typeKey=' + encodeURIComponent(x.typeKey) : '';
+    return '../supply/detail.html?id=' + encodeURIComponent(x.id) + qs;
+  }
+
+  function cardHtml(r){
+    var x = r.rec;
+    var label = GROUP_LABEL[r.group];
+    var loc = locationOf(x);
+    var amount = amountOf(x);
+    var sum = x.desc || x.detail || '';
+    var tags = (x.tags || []).slice(0, 3);
+    var time = fmtTime(x.ts || x.updatedAt || x.time);
+    var cover1 = x.coverUrl1 || '';
+    /* 本页位于 pages/demand-pool/，相对素材路径需补两层回根；dataURL / 绝对 / http 地址不处理 */
+    if (cover1 && !/^(data:|https?:|\/)/.test(cover1)) cover1 = '../../' + cover1;
+
+    var tagsHtml = tags.length
+      ? '<div class="pc-tags">' + tags.map(function(t){ return '<span class="pc-tag">' + esc(t) + '</span>'; }).join('') + '</div>'
+      : '';
+    var coverHtml = cover1
+      ? '<div class="pc-cover"><img src="' + esc(cover1) + '" alt="" loading="lazy" decoding="async" onerror="this.parentNode.remove()"></div>'
+      : '';
+
+    return '<a class="pool-card" href="' + cardHref(x) + '" data-id="' + esc(x.id) + '">' +
+      coverHtml +
+      '<div class="pc-top"><span class="badge b-demand">' + esc(label) + '</span>' +
+      (time ? '<span class="pc-time">' + esc(time) + '</span>' : '') + '</div>' +
+      '<div class="pc-title">' + esc(x.title || '需求信息') + '</div>' +
+      (!cover1 && sum ? '<div class="pc-sum">' + esc(sum) + '</div>' : '') +
+      (loc ? '<div class="pc-meta"><span class="pc-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-compass"/></svg>' + esc(loc) + '</span></div>' : '') +
+      tagsHtml +
+      '<div class="pc-foot">' +
+        (amount ? '<span class="pc-price">' + esc(amount) + '</span>' : '<span></span>') +
+        '<span class="pc-cta">详情<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m9 18 6-6-6-6"/></svg></span>' +
+      '</div></a>';
+  }
+
+  function renderList(){
+    var list = document.getElementById('pool-list');
+    var empty = document.getElementById('pool-empty');
+    var countEl = document.getElementById('pool-count');
+
+    var rows = records.filter(function(r){ return current === 'all' || r.group === current; });
+
+    /* 全部：按 GROUPS 顺序排列；组内按时间倒序 */
+    rows.sort(function(a, b){
+      if (current === 'all'){
+        var ga = GROUPS.findIndex(function(g){ return g.key === a.group; });
+        var gb = GROUPS.findIndex(function(g){ return g.key === b.group; });
+        if (ga !== gb) return ga - gb;
+      }
+      return (b.rec.ts || b.rec.updatedAt || 0) - (a.rec.ts || a.rec.updatedAt || 0);
+    });
+
+    countEl.textContent = '共 ' + rows.length + ' 条需求';
+
+    if (!rows.length){
+      list.innerHTML = '';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    list.innerHTML = rows.map(cardHtml).join('');
+  }
+
+  /* ---- 右上角「筛选」自下而上弹窗：品类单选，与顶部 chips 同源 current ---- */
+  var CHECK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+  function filterOption(key, label, count){
+    var on = current === key;
+    return '<div class="sheet-select-item' + (on ? ' on' : '') + '" data-g="' + esc(key) + '">' +
+      '<span class="ssi-label">' + esc(label) + '<span class="ssi-desc">' + count + ' 条</span></span>' +
+      '<span class="ssi-check">' + CHECK_SVG + '</span>' +
+    '</div>';
+  }
+
+  function openFilterSheet(){
+    if (!window.UI) return;
+    var sh = UI.sheet();
+    sh.setText('筛选需求类型');
+    var rows = filterOption('all', '全部', records.length);
+    GROUPS.forEach(function(g){ rows += filterOption(g.key, g.label, groupCount[g.key]); });
+    sh.html('<div class="sheet-select-list">' + rows + '</div>');
+    sh.show();
+    var body = sh.body();
+    Array.prototype.forEach.call(body.querySelectorAll('.sheet-select-item'), function(item){
+      item.addEventListener('click', function(){
+        current = item.getAttribute('data-g');
+        renderChips();
+        renderList();
+        sh.close();
+      });
+    });
+  }
+
+  document.getElementById('pool-filter-btn').addEventListener('click', openFilterSheet);
+
+  renderChips();
+  renderList();
+
+  /* 数据广播后刷新（与全局供需更新事件对齐） */
+  window.addEventListener('engchain:supply', renderList);
+  window.addEventListener('storage', function(e){ if (e.key === 'engchain-supply') renderList(); });
+})();
+</script>
+</body>
+</html>

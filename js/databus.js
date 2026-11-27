@@ -103,21 +103,21 @@ window.DataBus = (function () {
         mobile:'13800001234', avatar:'陈', tag:'入驻企业 · 建筑', status:'resident',
         identity:{ personal:'verified', enterprise:'resident', entryTypes:['construction'] },
         auth:{ realname:{ok:true,ts:now-DAY*30,name:'陈建国',idNo:'510107199003151232',mobile:'138****1234',idMask:'5101**********1232'}, enterprise:{ok:true,expireAt:now+YEAR,co:'四川省蜀建第九建筑工程有限公司',code:'91510107MA6C9LKD1X',legal:'陈建国',shortName:'蜀建九建',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都市武侯区天府大道北段1700号蜀建大厦15楼',address:'成都市武侯区天府大道北段1700号蜀建大厦15楼',contactName:'陈建国',contactPhone:'13800001234',contactWechat:'cj_franchise',founded:'2008-03-18',capital:'5000万元',staffSize:'101-500人',industry:'房屋建筑业',scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）施工；建筑材料销售',website:'https://www.shujian9.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*60,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*58,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*55,files:[{name:'建筑工程施工总承包贰级证书'},{name:'市政公用工程施工总承包叁级证书'}]},bank:{status:'approved',submittedAt:now-DAY*50,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*48,files:[{name:'办公场所证明'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, qual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, payment:{ok:true,ts:now-DAY*60} },
-        entry:{ type:'construction', types:['construction'], orderId:'EN20260601001', status:'active', active:true, paidAt:now-DAY*60, expireAt:now+YEAR, fee:3999, contact:'陈建国', tel:'13800001234', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）', qualifications:[{name:'建筑工程施工总承包',level:'贰级',no:'D251107193',expireAt:'2027-12-31',image:''},{name:'市政公用工程施工总承包',level:'叁级',no:'D351107194',expireAt:'2028-06-30',image:''}], intro:{founded:'2008',capital:'5000',staffSize:'101-500人',desc:'四川省蜀建第九建筑工程有限公司成立于2008年，是一家集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。公司注册资本5000万元，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级等多项资质。现有员工300余人，其中高级工程师20人，一级建造师15人，二级建造师30人。公司先后承建了成都天府新区多个重点项目，累计施工面积超过200万平方米，工程合格率100%，多次获得"四川省优质工程奖"、"成都市安全文明工地"等荣誉。公司秉承"质量第一、信誉至上"的经营理念，致力于为客户提供优质、高效、安全的建筑服务。'}, cases:[{name:'成都天府新区锦澜商业中心项目',type:'房屋建筑',amount:'32000',startDate:'2023-03-01',endDate:'2025-06-30',desc:'项目位于成都天府新区核心商务区，总建筑面积约18万平方米，包含两栋甲级写字楼、一栋商业裙楼及地下三层车库。我司承担总承包施工，涵盖基坑支护、主体结构、机电安装、装饰装修全流程。项目采用BIM技术进行全过程管理，荣获2024年度四川省建设工程"天府杯"银奖。施工期间实现零安全事故，主体结构提前45天封顶。',images:[]},{name:'成都市武侯区科华路道路改造工程',type:'市政公用',amount:'8600',startDate:'2022-05-01',endDate:'2023-11-30',desc:'项目对成都市武侯区三条主干道进行综合改造，道路总长4.2公里，包含路面翻新、雨污管网分流、绿化景观提升、照明系统更新及交通设施完善。施工期间采用半幅通行方案，最大限度减少对市民出行的影响。项目竣工验收评定为优良工程。',images:[]}], address:{province:'四川省',city:'成都市',district:'武侯区',detail:'天府大道北段1700号蜀建大厦15楼'}, website:'https://www.shujian9.example.com', attachments:[] },
+        entry:{ type:'construction', types:['construction'], orderId:'EN20260601001', status:'active', active:true, paidAt:now-DAY*60, expireAt:now+YEAR, fee:2998, contact:'陈建国', tel:'13800001234', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）', qualifications:[{name:'建筑工程施工总承包',level:'贰级',no:'D251107193',expireAt:'2027-12-31',image:''},{name:'市政公用工程施工总承包',level:'叁级',no:'D351107194',expireAt:'2028-06-30',image:''}], intro:{founded:'2008',capital:'5000',staffSize:'101-500人',desc:'四川省蜀建第九建筑工程有限公司成立于2008年，是一家集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。公司注册资本5000万元，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级等多项资质。现有员工300余人，其中高级工程师20人，一级建造师15人，二级建造师30人。公司先后承建了成都天府新区多个重点项目，累计施工面积超过200万平方米，工程合格率100%，多次获得"四川省优质工程奖"、"成都市安全文明工地"等荣誉。公司秉承"质量第一、信誉至上"的经营理念，致力于为客户提供优质、高效、安全的建筑服务。'}, cases:[{name:'成都天府新区锦澜商业中心项目',type:'房屋建筑',amount:'32000',startDate:'2023-03-01',endDate:'2025-06-30',desc:'项目位于成都天府新区核心商务区，总建筑面积约18万平方米，包含两栋甲级写字楼、一栋商业裙楼及地下三层车库。我司承担总承包施工，涵盖基坑支护、主体结构、机电安装、装饰装修全流程。项目采用BIM技术进行全过程管理，荣获2024年度四川省建设工程"天府杯"银奖。施工期间实现零安全事故，主体结构提前45天封顶。',images:[]},{name:'成都市武侯区科华路道路改造工程',type:'市政公用',amount:'8600',startDate:'2022-05-01',endDate:'2023-11-30',desc:'项目对成都市武侯区三条主干道进行综合改造，道路总长4.2公里，包含路面翻新、雨污管网分流、绿化景观提升、照明系统更新及交通设施完善。施工期间采用半幅通行方案，最大限度减少对市民出行的影响。项目竣工验收评定为优良工程。',images:[]}], address:{province:'四川省',city:'成都市',district:'武侯区',detail:'天府大道北段1700号蜀建大厦15楼'}, website:'https://www.shujian9.example.com', attachments:[] },
         balance:{ balance:1286.50, frozen:200, totalIn:13486.50 },
         credits:{ balance:2350 } },
       { id:'u2', name:'李雅', company:'四川蓉信工程服务有限公司', account:'liya@engchain.cn', pwd:'demo8888',
         mobile:'13700002345', avatar:'李', tag:'入驻企业 · 服务商', status:'resident',
         identity:{ personal:'verified', enterprise:'resident', entryTypes:['agency'] },
         auth:{ realname:{ok:true,ts:now-DAY*45,name:'李雅',idNo:'510108198807102243',mobile:'137****2345',idMask:'5101**********2243'}, enterprise:{ok:true,expireAt:now+DAY*18,co:'四川蓉信工程服务有限公司',code:'91510100MA6C7R882Q',legal:'李雅',shortName:'蓉信工程',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都高新区天府三街69号新希望国际B座1806',address:'成都高新区天府三街69号新希望国际B座1806',contactName:'李雅',contactPhone:'13700002345',contactWechat:'liya_rongxin',founded:'2015-06-09',capital:'200万元',staffSize:'11-50人',industry:'专业技术服务业',scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪 · 政府采购代理',website:'https://www.rongxin-gc.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*70,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*68,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*66,files:[{name:'工程造价咨询乙级资质证书'},{name:'房地产经纪机构备案证明'}]},bank:{status:'approved',submittedAt:now-DAY*64,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*62,files:[{name:'办公场所租赁合同'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, qual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, payment:{ok:true,ts:now-DAY*40} },
-        entry:{ type:'agency', types:['agency'], orderId:'EN20260615001', status:'active', active:true, paidAt:now-DAY*40, expireAt:now+YEAR, fee:2999, contact:'李雅', tel:'13700002345', scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪', qualifications:[{name:'工程造价咨询',level:'乙级',no:'乙2023051',expireAt:'2027-09-30',image:''},{name:'房地产经纪机构备案',level:'备案',no:'川房经备〔2023〕0517号',expireAt:'2028-05-31',image:''}], intro:{founded:'2015',capital:'200',staffSize:'11-50人',desc:'四川蓉信工程服务有限公司成立于2015年，专注工程造价咨询、招标代理与工程管理服务，累计服务建筑企业60余家，承接咨询项目300余个，2025年营业收入1800万元。公司拥有工程造价咨询乙级资质与房地产经纪机构备案，团队中注册造价工程师6人、高级工程师4人。'}, cases:[{name:'成都高新区新川科技园二期造价咨询项目',type:'造价咨询',amount:'68',startDate:'2024-03-01',endDate:'2025-09-30',desc:'为总建筑面积26万平方米的科技园二期提供全过程造价咨询，涵盖投资估算、招标控制价编制、施工阶段造价控制与结算审核，累计核减工程造价1.2亿元。',images:[]},{name:'成都天府新区锦澜商业中心招标代理服务',type:'招标代理',amount:'120',startDate:'2023-01-10',endDate:'2023-12-20',desc:'承担项目施工总承包、监理、机电安装等8个标段的招标代理，编制招标文件与评标办法，完成8个标段定标，平均节资率6.8%。',images:[]}], address:{province:'四川省',city:'成都市',district:'高新区',detail:'天府三街69号新希望国际B座1806'}, website:'https://www.rongxin-gc.example.com', attachments:[] },
+        entry:{ type:'agency', types:['agency'], orderId:'EN20260615001', status:'active', active:true, paidAt:now-DAY*40, expireAt:now+YEAR, fee:2998, contact:'李雅', tel:'13700002345', scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪', qualifications:[{name:'工程造价咨询',level:'乙级',no:'乙2023051',expireAt:'2027-09-30',image:''},{name:'房地产经纪机构备案',level:'备案',no:'川房经备〔2023〕0517号',expireAt:'2028-05-31',image:''}], intro:{founded:'2015',capital:'200',staffSize:'11-50人',desc:'四川蓉信工程服务有限公司成立于2015年，专注工程造价咨询、招标代理与工程管理服务，累计服务建筑企业60余家，承接咨询项目300余个，2025年营业收入1800万元。公司拥有工程造价咨询乙级资质与房地产经纪机构备案，团队中注册造价工程师6人、高级工程师4人。'}, cases:[{name:'成都高新区新川科技园二期造价咨询项目',type:'造价咨询',amount:'68',startDate:'2024-03-01',endDate:'2025-09-30',desc:'为总建筑面积26万平方米的科技园二期提供全过程造价咨询，涵盖投资估算、招标控制价编制、施工阶段造价控制与结算审核，累计核减工程造价1.2亿元。',images:[]},{name:'成都天府新区锦澜商业中心招标代理服务',type:'招标代理',amount:'120',startDate:'2023-01-10',endDate:'2023-12-20',desc:'承担项目施工总承包、监理、机电安装等8个标段的招标代理，编制招标文件与评标办法，完成8个标段定标，平均节资率6.8%。',images:[]}], address:{province:'四川省',city:'成都市',district:'高新区',detail:'天府三街69号新希望国际B座1806'}, website:'https://www.rongxin-gc.example.com', attachments:[] },
         balance:{ balance:8600, frozen:1200, totalIn:51200 },
         credits:{ balance:1200 } },
       { id:'u3', name:'王强', company:'成都鼎信建设工程有限公司', account:'wangqiang@engchain.cn', pwd:'demo8888',
         mobile:'13600003456', avatar:'王', tag:'企业认证', status:'enterprise',
         identity:{ personal:'verified', enterprise:'verified', entryTypes:[] },
         auth:{ realname:{ok:true,ts:now-DAY*20,name:'王强',idNo:'510105198511203310',mobile:'136****3456',idMask:'5101**********3310'}, enterprise:{ok:true,expireAt:now+YEAR,co:'成都鼎信建设工程有限公司',code:'91510100MA5A1B2C3D',legal:'王强',shortName:'鼎信建设',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都市青羊区西御街3号百扬大厦A座12楼',address:'成都市青羊区西御街3号百扬大厦A座12楼',contactName:'王强',contactPhone:'13600003456',contactWechat:'dx_wangqiang',founded:'2012-09-20',capital:'300万元',staffSize:'11-50人',industry:'房屋建筑业',scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 地基基础工程',website:'https://www.dingxin-js.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*30,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*28,files:[{name:'法定代表人身份证'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:false,list:[]}, qual:{ok:false,list:[]}, payment:{ok:false,ts:0} },
-        entry:{ type:'construction', types:['construction'], orderId:'EN20261115001', status:'pending', active:false, paidAt:now-DAY*2, expireAt:0, fee:3999, submittedAt:now-DAY*2, contact:'王强', tel:'13600003456', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 地基基础工程', qualifications:[{name:'建筑工程施工总承包',level:'叁级',no:'D351107196',expireAt:'2029-05-31',image:''}], intro:{founded:'2012',capital:'300',staffSize:'11-50人',desc:'成都鼎信建设工程有限公司成立于2012年，注册资本300万元，主营房屋建筑、市政公用与建筑装修装饰工程，现有员工40余人，具备建筑工程施工总承包叁级资质。'}, cases:[], address:{province:'四川省',city:'成都市',district:'青羊区',detail:'西御街3号百扬大厦A座12楼'}, website:'https://www.dingxin-js.example.com', attachments:[] },
+        entry:{ type:'construction', types:['construction'], orderId:'EN20261115001', status:'pending', active:false, paidAt:now-DAY*2, expireAt:0, fee:2998, submittedAt:now-DAY*2, contact:'王强', tel:'13600003456', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 地基基础工程', qualifications:[{name:'建筑工程施工总承包',level:'叁级',no:'D351107196',expireAt:'2029-05-31',image:''}], intro:{founded:'2012',capital:'300',staffSize:'11-50人',desc:'成都鼎信建设工程有限公司成立于2012年，注册资本300万元，主营房屋建筑、市政公用与建筑装修装饰工程，现有员工40余人，具备建筑工程施工总承包叁级资质。'}, cases:[], address:{province:'四川省',city:'成都市',district:'青羊区',detail:'西御街3号百扬大厦A座12楼'}, website:'https://www.dingxin-js.example.com', attachments:[] },
         balance:{ balance:320, frozen:0, totalIn:1320 },
         credits:{ balance:300 } },
       { id:'u4', name:'张敏', company:'', account:'zhangmin@engchain.cn', pwd:'demo8888',
@@ -237,7 +237,7 @@ window.DataBus = (function () {
         if (u.id === 'u3' && (!u.entry || !u.entry.status)) {
           var t3 = Date.now();
           u.entry = { type: 'construction', types: ['construction'], orderId: 'EN20261115001', status: 'pending', active: false,
-            paidAt: t3 - 2 * 864e5, expireAt: 0, fee: 3999, submittedAt: t3 - 2 * 864e5, contact: '王强', tel: '13600003456', note: '',
+            paidAt: t3 - 2 * 864e5, expireAt: 0, fee: 2998, submittedAt: t3 - 2 * 864e5, contact: '王强', tel: '13600003456', note: '',
             scope: '房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 地基基础工程',
             qualifications: [{ name: '建筑工程施工总承包', level: '叁级', no: 'D351107196', expireAt: '2029-05-31', image: '' }],
             intro: { founded: '2012', capital: '300', staffSize: '11-50人', desc: '成都鼎信建设工程有限公司成立于2012年，注册资本300万元，主营房屋建筑、市政公用与建筑装修装饰工程，现有员工40余人，具备建筑工程施工总承包叁级资质。' },
@@ -359,6 +359,8 @@ window.DataBus = (function () {
     try { if (window.EntryStore && EntryStore.reset) EntryStore.reset(); } catch (e) {}
     try { if (window.BalanceStore && BalanceStore.reset) BalanceStore.reset(); } catch (e) {}
     try { if (window.CreditStore && CreditStore.reset) CreditStore.reset(); } catch (e) {}
+    /* 会员态一并复位：避免退出后残留 active 把下一账号拦进会员免费分支、拦截促销资格 */
+    try { if (window.MemberStore && MemberStore.reset) MemberStore.reset(); } catch (e) {}
     if (window.UI && UI.state) UI.state.set({ loggedIn: false, status: 'guest', member: false, demoOverride: null, displayOrgId: null, currentOrgId: null, orgRole: '', orgName: '', company: '' });
     try { LS.removeItem('engchain-unlocked'); } catch (e) {}
     clearWorkbenchStack();   /* 切走即重置：退出登录同样丢弃工作台场景键/状态机/回声 */
@@ -368,14 +370,22 @@ window.DataBus = (function () {
   }
 
   /* ---- 全局重置：恢复所有用户数据到预设初始状态（仅业务数据，不动 UI 偏好） ---- */
-  /* 重置范围：用户表/登录历史/认证/入驻/余额/积分/订单/供需/消息/提现/发票/团队/资质/违规/签到/监控/模式/解锁记录/收藏/角色/审计
+  /* 重置范围：用户表/登录历史/认证/入驻/余额/积分/订单/供需/消息/提现/发票/团队/资质/违规/签到/模式/解锁记录/收藏/角色/审计
      不重置：engchain-theme（主题偏好）、engchain-sidenav（后台侧边栏折叠状态） */
   function resetAll() {
     var KEEP = ['engchain-theme', 'engchain-sidenav'];
     var removed = [];
     try {
       var keys = [];
-      for (var i = 0; i < LS.length; i++) { var k = LS.key(i); if (k && k.indexOf('engchain-') === 0 && KEEP.indexOf(k) === -1) keys.push(k); }
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k) continue;
+        /* 业务键同时存在 `engchain-`（Store 主存）与 `engchain:`（促销/事件种子等冒号命名空间）两种前缀，
+           二者都属演示数据；只清连字符前缀会漏掉 engchain:promo-start / promo-preview / promo-used，
+           导致重置后 24h 窗口与已核销记录残留，首单限时凭证不再出现。 */
+        var isDemoKey = k.indexOf('engchain-') === 0 || k.indexOf('engchain:') === 0;
+        if (isDemoKey && KEEP.indexOf(k) === -1) keys.push(k);
+      }
       keys.forEach(function (k) { LS.removeItem(k); removed.push(k); });
     } catch (e) {}
     /* 重新 seed 用户表（必须最先，后续业务数据依赖用户 ID） */
@@ -401,8 +411,8 @@ window.DataBus = (function () {
     try { if (window.EntryStore && EntryStore.reset) EntryStore.reset(); } catch (e) {}
     try { if (window.BalanceStore && BalanceStore.reset) BalanceStore.reset(); } catch (e) {}
     try { if (window.CreditStore && CreditStore.reset) CreditStore.reset(); } catch (e) {}
-    /* 电子签：重置回 byUid 种子（次数/合同/订单/退款/草稿），保证演示可重复 */
-    try { if (window.EsignStore && EsignStore.reset) EsignStore.reset(); } catch (e) {}
+    /* 会员态随业务数据一并复位：否则 engchain-member 残留 active 会把解锁弹窗拦到会员免费分支，促销资格被 memberActive 拦截 */
+    try { if (window.MemberStore && MemberStore.reset) MemberStore.reset(); } catch (e) {}
     if (window.UI && UI.state) {
       UI.state.set({ user: '', company: '', account: '', status: 'guest', loggedIn: false, member: false, demoOverride: null, displayOrgId: null, currentOrgId: null, orgRole: '', orgName: '' });
     }
@@ -483,10 +493,10 @@ window.DataBus = (function () {
     return '注册会员';
   }
   function entryFeeOf(type) {
+    /* 入驻费：优先 FeeConfigStore 后台覆盖，回落 entryTypes[type].fee；破冰期减免已取消。 */
+    if (window.FeeConfigStore) { var e = FeeConfigStore.entry(type); if (typeof e.fee === 'number') return e.fee; }
     var cfg = (window.MOCK && MOCK.business) ? MOCK.business : {};
-    var base = (cfg.entryTypes && cfg.entryTypes[type]) ? cfg.entryTypes[type].fee : 0;
-    if (window.ModeStore && ModeStore.isBreakIn() && cfg.breakin && cfg.breakin.entry && cfg.breakin.entry[type] !== undefined) return cfg.breakin.entry[type];
-    return base;
+    return (cfg.entryTypes && cfg.entryTypes[type]) ? cfg.entryTypes[type].fee : 0;
   }
   function entryLabel(type) { return TYPE_LABEL[type] || type; }
   /* 认证域中文标签（仅用于认证审批/提交的审计日志；入驻三类仍用 entryLabel，避免 partner 语义混淆） */
@@ -839,18 +849,28 @@ window.DataBus = (function () {
   }
   /* App 端 → 后台：入驻申请（三类统一进入后台两级审核队列；partner 免费审核制） */
   /* [FEAT 9.2-2] 增加 cycle 参数：once=一次性 / yearly=年度订阅 */
-  function entryApply(type, payload, fee) {
+  function entryApply(type, payload, fee, payMethod) {
     payload = payload || {};
     var u = current();
     if (!u) return { error: '未登录' };
     if (u.entry && (u.entry.status === 'pending' || u.entry.status === 'first_ok')) return { error: '已有入驻申请正在审核中' };
-    /* [FIX BM-009] 余额判断统一用 BalanceStore.available()（=balance-frozen），排除冻结资金 */
-    if (fee && window.BalanceStore && BalanceStore.available() < fee) return { error: '余额不足，请先充值后再支付入驻费' };
+    var method = payMethod || 'balance';
     var t = Date.now();
+    /* [FIX BM-009] 余额判断统一用 BalanceStore.available()（=balance-frozen），排除冻结资金；仅余额方式校验足额 */
     if (fee && window.BalanceStore) {
-      /* [FIX BM-008] 入驻费经 BalanceStore.consume 扣减并写 logs type='entry' */
-      var consumeR = BalanceStore.consume(fee, 'entry', { method: 'balance', remark: '入驻费 · ' + entryLabel(type) });
-      if (!consumeR) return { error: '余额不足，请先充值后再支付入驻费' };
+      if (method === 'balance') {
+        if (BalanceStore.available() < fee) return { error: '余额不足，请先充值后再支付入驻费' };
+        /* [FIX BM-008] 入驻费经 BalanceStore.consume 扣减并写 logs type='entry' */
+        var consumeR = BalanceStore.consume(fee, 'entry', { method: 'balance', remark: '入驻费 · ' + entryLabel(type) });
+        if (!consumeR) return { error: '余额不足，请先充值后再支付入驻费' };
+      } else {
+        /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
+        var es = BalanceStore.read();
+        es.balance = Math.round((es.balance - fee) * 100) / 100;
+        es.logs.unshift({ type: 'entry_sim_pay', amount: -fee, method: method, reason: '入驻费（模拟）· ' + entryLabel(type), ts: Date.now() });
+        es.logs.unshift({ type: 'platform_income', amount: fee, method: method, reason: '入驻费平台收入（模拟）', ts: Date.now() });
+        BalanceStore.write(es);
+      }
       var bsE2 = BalanceStore.read();
       u.balance = u.balance || {}; u.balance.balance = bsE2.balance; u.balance.frozen = bsE2.frozen; u.balance.totalIn = bsE2.totalIn;
     } else if (fee && u.balance) {
@@ -862,6 +882,8 @@ window.DataBus = (function () {
     u.entry = { type: type, types: types, orderId: null, status: 'pending', active: false,
       paidAt: (type === 'partner') ? 0 : t, fee: fee || 0,
       contact: payload.contact || '', tel: payload.tel || '', scope: payload.scope || '',
+      industry: payload.industry || '',
+      controller: payload.controller || { name: '', title: '', shareRatio: '', phone: '', wechat: '' },
       qualifications: payload.qualifications || [],
       intro: payload.intro || { founded: '', capital: '', staffSize: '', desc: '' },
       cases: payload.cases || [],
@@ -1166,6 +1188,16 @@ window.DataBus = (function () {
                status:status, ts:t(day), milestones:milestones, fee:fee, rate:rate, note:'', supplyId: supplyId || '',
                contactPhone: '13' + String(80000000 + (id.charCodeAt(id.length-2) * 137 + id.charCodeAt(id.length-1) * 911) % 90000000).slice(0,9) };
     }
+    /* 信息解锁单演示种子：三态（active / expired / terminated）+ 永久 / 7 天 TTL 覆盖 */
+    function unlockSeed(id, supplyId, bizKey, detailLevel, title, counterparty, location, credits, status, day, ttlDays) {
+      var createdAt = Date.now() - day * 864e5;
+      return { id:id, type:'unlock', title:title, amount:0, owner:'u1', payer:'u1', counterparty:counterparty, counterpartyId:'',
+               status:status, ts:t(day), milestones:[], fee:0, rate:0, note:'', supplyId:supplyId,
+               srcTitle:title.replace(/^解锁 · /, ''), srcPath:'../supply/detail.html?id=' + supplyId, location:location,
+               payMethod:'credit', payLabel:'积分解锁', credits:credits, contactPhone:'',
+               createdAt:createdAt, paidAt:createdAt, detailLevel:detailLevel, ttlDays:ttlDays,
+               expireAt: ttlDays > 0 ? createdAt + ttlDays * 864e5 : 0 };
+    }
     return [
       mk('EN20260904001','supply','商品混凝土供应承接 · 天府新区综合体', 320000, 'u1', '四川中建建设有限公司', 'u2', 'settled', 1, true, '1001'),
       mk('EN20260903058','need','塔吊租赁需求匹配 · 重庆江津河道治理', 86000, 'u5', '成都宏远机械租赁有限公司', 'u1', 'serving', 2, true),
@@ -1182,7 +1214,12 @@ window.DataBus = (function () {
       mk('EN20260828044','supply','水电班组承接 · 成都金牛项目', 61000, 'u3', '四川金牛水电安装有限公司', 'u1', 'serving', 11, true),
       mk('EN20260828007','agency','服务商撮合 · 工商注册加急代办', 8800, 'u2', '成都锦程企业管理服务有限公司', 'u5', 'settled', 11, false),
       mk('EN20260827019','need','防水分包匹配 · 西安浐灞旧改', 33200, 'u5', '陕西浐灞防水工程有限公司', 'u3', 'settled', 12, false),
-      mk('EN20260827031','supply','塔吊整机租赁承接 · 成都辐射西南', 158000, 'u1', '四川宏图建设集团有限公司', 'u2', 'pending', 12, true, '1003')
+      mk('EN20260827031','supply','塔吊整机租赁承接 · 成都辐射西南', 158000, 'u1', '四川宏图建设集团有限公司', 'u2', 'pending', 12, true, '1003'),
+      /* 信息解锁单三态演示：active 永久 / active 7 天内 / expired 7 天已过期 / terminated 退款关闭 */
+      unlockSeed('UN20261125001','1003','equipment','detail','解锁 · 盘扣式脚手架/钢管租赁 西南地区自有周转料','四川租赁有限公司','成都市·青白江', 60, 'active', 2, -1),
+      unlockSeed('UN20261126002','1001','material','brief','解锁 · 天府新区商业综合体 商品混凝土采购需求','四川中建建设有限公司','成都市·天府新区', 120, 'active', 1, 7),
+      unlockSeed('UN20261119003','talent1','talent','brief','解锁 · 一级建造师（建筑工程）求职简历','个人 · 一级建造师','四川成都', 200, 'active', 8, 7),
+      unlockSeed('UN20261122004','1006','material','detail','解锁 · 珍珠岩保温板/保温砂浆 厂家直发','云南建材科技有限公司','昆明市·官渡', 90, 'refunded', 5, -1)
     ];
   }
   function loadOrders() {
@@ -1209,6 +1246,15 @@ window.DataBus = (function () {
     }
     var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
     var id = 'UN' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + p2(d.getHours()) + p2(d.getMinutes()) + p2(d.getSeconds()) + p2(Math.floor(Math.random() * 100));
+    var _isUnlock = (p.type || 'unlock') === 'unlock';
+    /* 信息解锁有效期快照：TTL 与 UnlockStore 同源；永久单 expireAt=0。
+       detailLevel 缺省时按 supplyId 回查记录兜底。 */
+    var _detailLevel = p.detailLevel || '';
+    if (_isUnlock && !_detailLevel && sid && window.DataBus && DataBus.getRecord) {
+      var _rec = null; try { _rec = DataBus.getRecord(sid); } catch (eR) { _rec = null; }
+      if (_rec) _detailLevel = _rec.detailLevel || '';
+    }
+    var _ttl = unlockTtlDays(p.bizKey || '', _detailLevel);
     var it = {
       id: id,
       type: p.type || 'unlock',
@@ -1219,7 +1265,8 @@ window.DataBus = (function () {
       payer: p.payer || p.owner || '',
       counterparty: p.counterparty || '',
       counterpartyId: p.counterpartyId || '',
-      status: p.status || 'settled',
+      /* 信息解锁单新口径默认 active（服务中）；撮合类订单沿用 settled 默认 */
+      status: p.status || (_isUnlock ? 'active' : 'settled'),
       ts: d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()),
       milestones: Array.isArray(p.milestones) ? p.milestones : [],
       fee: Number(p.fee) || 0,
@@ -1233,12 +1280,36 @@ window.DataBus = (function () {
       payMethod: p.payMethod || '',
       payLabel: p.payLabel || '',
       credits: Number(p.credits) || 0,
-      createdAt: now
+      createdAt: now,
+      /* 信息解锁有效期：支付时间 / TTL 档位 / 过期时间戳（永久为 0） */
+      paidAt: now,
+      detailLevel: _detailLevel,
+      ttlDays: _ttl,
+      expireAt: _ttl > 0 ? now + _ttl * 864e5 : 0
     };
     a.unshift(it);
     saveOrders(a);
     window.dispatchEvent(new CustomEvent('engchain:orders', { detail: { id: it.id, created: true } }));
     return it;
+  }
+  /* 信息解锁有效期（天）：与 UnlockStore._ttlDays 同口径；-1 永久。
+     talent 7 天；简要类（detailLevel=brief）7 天；其余永久。 */
+  function unlockTtlDays(bizKey, detailLevel) {
+    if (bizKey === 'talent') return 7;
+    if (detailLevel === 'brief') return 7;
+    return -1;
+  }
+  /* 信息解锁单三态归一化：active 服务中 / expired 已过期 / terminated 已终止。
+     撮合类订单原样返回原状态。纯读判定，不落库；过期回写由调用方按需触发。 */
+  function unlockOrderState(o) {
+    if (!o) return 'active';
+    if (o.type !== 'unlock') return o.status;
+    var s = o.status;
+    if (s === 'terminated' || s === 'refunded' || s === 'partial_refund' || s === 'cancelled') return 'terminated';
+    var ttl = Number(o.ttlDays);
+    var expAt = Number(o.expireAt) || 0;
+    if (ttl > 0 && expAt && Date.now() > expAt) return 'expired';
+    return 'active';
   }
   /* 平台不抽佣：保留同名接口供旧调用方读取，费率与手续费恒为 0、不产生里程碑节点 */
   function orderCalc(amount) {
@@ -1284,10 +1355,8 @@ window.DataBus = (function () {
   function seedMessages() {
     var t = function (d) { return new Date(Date.now() - d * 864e5).toISOString().slice(0, 10); };
     return [
-      { id:'MSG1005', type:'公告', title:'破冰期扶持政策延续', body:'建筑企业 0 元入驻、服务商 5 折优惠延续至本月底。', target:'全部用户', ts:t(1), action:{ label:'查看活动', href:'../co-create/index.html' } },
       { id:'MSG1004', type:'系统', title:'对公转账入账优化', body:'对公转账审批通过后将自动入账至钱包余额，无需手动确认。', target:'入驻企业', ts:t(2), action:{ label:'查看钱包', href:'../wallet/index.html' } },
       { id:'MSG1003', type:'风控', title:'防跳单治理规则提醒', body:'平台将对线下跳单行为实施警告、禁聊、罚款直至清退处罚，请遵守撮合规则。', target:'全部用户', ts:t(4) },
-      { id:'MSG1002', type:'活动', title:'共创者计划招募', body:'诚邀建筑企业与建筑人加入首批共创成员，享流量扶持与增值服务折扣。', target:'认证企业', ts:t(6), action:{ label:'立即参与', href:'../co-create/index.html' } },
       { id:'MSG1001', type:'系统', title:'平台例行维护通知', body:'本周六 02:00-04:00 系统例行维护，期间部分功能暂不可用，敬请谅解。', target:'全部用户', ts:t(8) }
     ];
   }
@@ -1299,10 +1368,6 @@ window.DataBus = (function () {
       else { a = JSON.parse(LS.getItem(MSG_KEY) || '[]'); }
     } catch (e) { a = []; }
     if (!Array.isArray(a) || !a.length) a = seedMessages();
-    /* 成熟期过滤破冰期专属公告 MSG1005（seed 保留，破冰期仍需显示） */
-    if (window.ModeStore && !ModeStore.isBreakIn()) {
-      a = a.filter(function (m) { return m.id !== 'MSG1005'; });
-    }
     return a;
   }
   function saveMessages(a) { try { LS.setItem(MSG_KEY, JSON.stringify(a)); } catch (e) {} _cacheSet('messages', a); return a; }
@@ -1720,8 +1785,7 @@ window.DataBus = (function () {
 
 
   /* ---- Phase 6 风控合规中心 API ----
-     资质核验（engchain-quals：已认证企业资质 + GEO 评分来源）；
-     企业监控 feed 预置（engchain-monitor.feed：与 App 监控页同源，风险等级/异常预警）；
+     资质核验（engchain-quals：平台内已提交并审核通过的企业资质材料）；
      违规处罚升级：5 档处置（警告→禁聊7天→二次禁聊30天→罚款5000→停号15天→二次清退），记录 punish 明细 + 审计。 */
   var QUAL_KEY = 'engchain-quals';
 
@@ -1729,9 +1793,9 @@ window.DataBus = (function () {
     var now = Date.now();
     var t = function (d) { return new Date(now - d * 864e5).toISOString().slice(0, 10); };
     return [
-      { id: 'QUA001', uid: 'u1', company: '四川省蜀建第九建筑工程有限公司', license: '91510107MA6C9LKD1X', quals: ['建筑业企业资质 · 建筑工程施工总承包贰级'], geo: 92, source: '系统核验 · 企业资质核验报告', status: 'verified', ts: t(28) },
-      { id: 'QUA002', uid: 'u2', company: '四川蓉信工程服务有限公司', license: '91510100MA6C7R882Q', quals: ['房地产经纪机构备案', '工程造价咨询乙级'], geo: 88, source: '系统核验 · 企业资质核验报告', status: 'verified', ts: t(24) },
-      { id: 'QUA003', uid: 'u8', company: '四川宏图建设集团有限公司', license: '91510100MA6K8L7M6N', quals: ['建筑业企业资质 · 市政公用工程施工总承包壹级'], geo: 95, source: '系统核验 · 企业资质核验报告', status: 'verified', ts: t(15) }
+      { id: 'QUA001', uid: 'u1', company: '四川省蜀建第九建筑工程有限公司', license: '91510107MA6C9LKD1X', quals: ['建筑业企业资质 · 建筑工程施工总承包贰级'], source: '平台内材料核验', status: 'verified', ts: t(28) },
+      { id: 'QUA002', uid: 'u2', company: '四川蓉信工程服务有限公司', license: '91510100MA6C7R882Q', quals: ['房地产经纪机构备案', '工程造价咨询乙级'], source: '平台内材料核验', status: 'verified', ts: t(24) },
+      { id: 'QUA003', uid: 'u8', company: '四川宏图建设集团有限公司', license: '91510100MA6K8L7M6N', quals: ['建筑业企业资质 · 市政公用工程施工总承包壹级'], source: '平台内材料核验', status: 'verified', ts: t(15) }
     ];
   }
   function saveQualifications(a) { try { LS.setItem(QUAL_KEY, JSON.stringify(a)); } catch (e) {} _cacheSet('qualifications', a); return a; }
@@ -1741,31 +1805,6 @@ window.DataBus = (function () {
     try { a = JSON.parse(LS.getItem(QUAL_KEY) || '[]'); } catch (e) {}
     if (!Array.isArray(a) || !a.length) { a = seedQualifications(); saveQualifications(a); }
     return a;
-  }
-
-  /* 企业监控 feed 预置：仅当 feed 为空时写入（与 App 监控页 engchain-monitor 同源） */
-  function loadMonitorFeed() {
-    if (!window.MonitorStore) return [];
-    var s = MonitorStore.read();
-    if (!Array.isArray(s.feed) || !s.feed.length) {
-      var now = Date.now();
-      var t = function (d, h) { return new Date(now - d * 864e5).toISOString().slice(0, 10) + ' ' + (h || '09:00'); };
-      s.feed = [
-        { company: '成都宏远机械租赁有限公司', dim: '风险', kind: 'warn', text: '出现 1 笔疑似跳单预警，已进入风控复核', ts: t(0, '10:40'), read: false },
-        { company: '四川蓉信工程服务有限公司', dim: '经营', kind: 'info', text: '新增 2 条服务评价，评分 4.8 保持高位', ts: t(1, '16:20'), read: false },
-        { company: '四川省蜀建第九建筑工程有限公司', dim: '资金', kind: 'ok', text: '对公入账 ¥1,500 已确认，资金流正常', ts: t(2, '09:15'), read: false },
-        { company: '成都鼎信建设工程有限公司', dim: '风险', kind: 'warn', text: '多次线下接单规避平台规则，风险等级提升', ts: t(3, '14:05'), read: false }
-      ];
-      MonitorStore.write(s);
-    }
-    return s.feed;
-  }
-  /* 监控统计：关注企业 / feed / 风险预警数 */
-  function monitorStat() {
-    var s = MonitorStore ? MonitorStore.read() : { follows: [], feed: [] };
-    var st = { follows: (s.follows || []).length, feed: (s.feed || []).length, warn: 0, ok: 0 };
-    (s.feed || []).forEach(function (f) { if (f.kind === 'warn') st.warn++; else if (f.kind === 'ok') st.ok++; });
-    return st;
   }
 
   /* 5 档处罚动作（防跳单）：警告 → 禁聊 7 天 → 二次禁聊 30 天 → 罚款 ¥5,000 → 停号 15 天 → 二次清退 */
@@ -1950,7 +1989,7 @@ window.DataBus = (function () {
     var a = loadUsers();
     var hit = false;
     for (var i = 0; i < a.length; i++) if (a[i].id === u.id) { a[i] = u; hit = true; break; }
-    if (!hit) a.push(u);   /* 非种子账号（演示代理 u11/u12）未命中时追加，不丢失 */
+    if (!hit) a.push(u);   /* 非种子账号（演示代理 u11）未命中时追加，不丢失 */
     saveUsers(a);
   }
   /* 清除某 uid 的入驻费台账残留（终审会写台账但不扣款；反复演示不应虚增收入） */
@@ -1972,7 +2011,7 @@ window.DataBus = (function () {
     return seed;
   }
 
-  /* 演示代理账号（u11/u12）注入：仅 DEMO_SCENARIOS 使用，把不在 9 个种子账号内的代理演示身份
+  /* 演示代理账号（u11）注入：仅 DEMO_SCENARIOS 使用，把不在 9 个种子账号内的代理演示身份
      补进用户表（余额恒 0、不扣不冻），供 login() 同步会话；不写入任何费率/结算，生产路径不调用。 */
   function _ensureDemoAgentUser(uid, meta) {
     meta = meta || {};
@@ -1988,8 +2027,7 @@ window.DataBus = (function () {
       return existing;
     }
     var DEMO_IDS = {
-      u11: { idNo: '510107197505121237', idMask: '5101**********1237' },
-      u12: { idNo: '510107198309202317', idMask: '5101**********2317' }
+      u11: { idNo: '510107197505121237', idMask: '5101**********1237' }
     };
     var did = DEMO_IDS[uid] || { idNo: meta.idNo || '', idMask: meta.idMask || '' };
     var u = {
@@ -2003,7 +2041,7 @@ window.DataBus = (function () {
         enterprise: { ok: false, expireAt: 0 }, personalQual: { ok: false, list: [] },
         enterpriseQual: { ok: false, list: [] }, qual: { ok: false, list: [] }, payment: { ok: false, ts: 0 },
         /* [R-15 兼任并集] u11 省级总代演示账号兼任个人合伙人（union.individualPartner 同步语义；
-           并集独立不合并身份，个人合伙人 8%/2%/¥50 红线参数不动）。u12 二级不兼任。 */
+           并集独立不合并身份，个人合伙人 8%/2%/¥50 红线参数不动）。其余账号不兼任。 */
         partner: uid === 'u11' ? { ok: true, status: 'approved', approvedAt: Date.now() - 30 * 864e5, profitConfig: {} } : { ok: false, status: '', submittedAt: 0 }
       },
       entry: { type: null, types: [], orderId: null, status: null, active: false, paidAt: 0, expireAt: 0, note: '' },
@@ -2048,7 +2086,7 @@ window.DataBus = (function () {
 
   /* R-15 兼任并集：u11 省级总代叠加个人合伙人身份（并入 L2 AuthStore）。
      只允许 u11 系列场景调用——早先这段写在 AgentDemo.seed() 里，等于"谁当前登录就给谁加"，
-     u12（二级）、u3（省代申请人）也会被套上不属于自己的合伙人身位。
+     其它演示账号、u3（省代申请人）也会被套上不属于自己的合伙人身位。
      注意口径限制：这份授权只落在 L2，L1 用户表里 u11 的快照没有它，
      好在 ensureCurrentSynced() 对 u11 有专门补齐规则，刷新后能续上。 */
   function grantUnionPartner() {
@@ -2073,16 +2111,13 @@ window.DataBus = (function () {
     resident_agency: { label: '企业入驻 · 服务商', group: 'start', base: 'u2' },
     /* [M4-4] 旧企业合伙人 resident_partner 场景已摘除（u8 回退为实名普通用户）；个人合伙人 partner 场景保留 */
 
-    /* ---- 省级代理体系终态（数据走 AgentDemo.seed() 真实播种：两分区/T+7/税列/团队/O4，余额不动） ---- */
+    /* ---- 省级代理体系终态（数据走 AgentDemo.seed() 真实播种：省代单盘/T+7/税列/团队，余额不动） ---- */
     province_agent_active: { label: '省级总代 · 已开通（四川）', group: 'start', base: 'u11', workbench: 'active',
       ensure: { name: '林振华', company: '四川华建工程管理有限公司', mobile: '13900000011', tag: '省级总代 · 已开通' },
       build: function () {
         if (window.AgentDemo) AgentDemo.seed();
         grantUnionPartner();
       } },
-    sub_agent_active: { label: '二级合作企业 · 已绑定（成都 · 约定20% · 已签）', group: 'start', base: 'u12', workbench: 'sub-active',
-      ensure: { name: '陈志远', company: '成都成达建设工程有限公司', mobile: '13900000012', tag: '二级合作 · 已绑定' },
-      build: function () { if (window.AgentDemo) AgentDemo.seed(); } },
     province_agent_suspended: { label: '省级总代 · 已暂停（仅可查看）', group: 'start', base: 'u11', workbench: 'suspended',
       ensure: { name: '林振华', company: '四川华建工程管理有限公司', mobile: '13900000011', tag: '省级总代 · 已暂停' },
       build: function () {
@@ -2132,14 +2167,6 @@ window.DataBus = (function () {
         var rec = r && r.record;
         if (rec && S) { rec.firstBy = '运营初审'; rec.firstAt = Date.now(); rec.firstNote = '资料初审通过，待终审'; S.saveProvince(rec); }
       } },
-    rev_sub_pending: { label: '省级总代 · 二级申请待平台审核（四川）', group: 'review', base: 'u11',
-      ensure: { name: '林振华', company: '四川华建工程管理有限公司', mobile: '13900000011', tag: '省级总代' },
-      build: function () {
-        if (window.AgentDemo) AgentDemo.seed();
-        grantUnionPartner();
-        var S = window.AgentStore;
-        if (S) S.saveSub({ id: 'sb-demo-pending', parentUid: 'u11', uid: '', company: { name: '绵阳涪城建达工程有限公司', uscc: '91510700MA6P9L8K7M', license: '营业执照', legalRep: '李建明', contact: '李建明' }, province: '四川省', ratioToSub: 0.15, status: 'pending', statusLog: [{ operator: 'u11', at: Date.now(), reason: '发起二级申请', fromStatus: '', toStatus: 'pending' }], rejects: [], ratioLog: [], signature: { status: 'pending' }, sealedAt: 0 });
-      } },
     /* C 已驳回 */
     rej_qual: { label: '个人入驻 · 已驳回', group: 'reject', base: 'u5', build: function (uid) {
       authApply('qual', { list: ['一级建造师（建筑工程）'] });
@@ -2169,7 +2196,7 @@ window.DataBus = (function () {
 
   /* ---------------- 演示场景 ↔ 工作台联动（栈 A → 栈 B） ----------------
      账号层是【账号身份】的权威，工作台场景键是【工作台视图】的权威。
-     正向：仅当该场景声明了 workbench（省代/二级代理域演示）时，才写工作台场景键、
+     正向：仅当该场景声明了 workbench（省代代理域演示）时，才写工作台场景键、
            清空工作台状态缓存并写默认身份回声，使其下次启动按新场景重新播种。
            账号身份类场景（游客/注册/认证/入驻/申请审核/驳回/平台内部）不触碰工作台键：
            它们与工作台无关，此前无条件写 active 会让面板把"游客"回声成"省代"，并顺带删掉
@@ -2205,14 +2232,13 @@ window.DataBus = (function () {
     var wb = workbenchSceneOf(demoKey);
     /* 与工作台无关的场景：不写键、不写回声，并清空工作台栈（切走即重置） */
     if (!wb) { clearWorkbenchStack(); return ''; }
-    var isSub = wb.indexOf('sub-') === 0;
     try {
       localStorage.setItem(WB_SCENARIO_KEY, wb);
       localStorage.removeItem(WB_STATE_KEY);   /* 重播：同一场景键也可能要求恢复干净基线 */
       localStorage.removeItem(WB_INTENT_KEY);  /* 账号层已自行应用，撤销待办意图 */
       localStorage.setItem(WB_ECHO_KEY, JSON.stringify({
-        scene: wb, identity: isSub ? 'sub_admin' : 'admin',
-        mode: isSub ? 'sub' : 'province', uid: (DEMO_SCENARIOS[demoKey] || {}).base || '',
+        scene: wb, identity: 'admin',
+        mode: 'province', uid: (DEMO_SCENARIOS[demoKey] || {}).base || '',
         at: Date.now()
       }));
     } catch (e) {}
@@ -2244,7 +2270,7 @@ window.DataBus = (function () {
     try { if (window.UI && UI.state) UI.state.set({ displayOrgId: null, currentOrgId: null, orgRole: '', orgName: '' }); } catch (e) {}
     var cu0 = current();
     if (!cu0 || cu0.id !== uid) login(uid);
-    /* 代理演示账号（u11/u12 等非种子账号）：先补进用户表并登录，再采余额基线，保证 build 不动余额 */
+    /* 代理演示账号（u11 等非种子账号）：先补进用户表并登录，再采余额基线，保证 build 不动余额 */
     if (sc.ensure && (!current() || current().id !== uid)) {
       _ensureDemoAgentUser(uid, sc.ensure);
       login(uid);
@@ -2274,12 +2300,12 @@ window.DataBus = (function () {
 
   /* ---- 演示场景记忆：preview 侧栏与「我的·演示设置」双向回显的唯一真源 ----
      旧做法是两处下拉框各自"从当前身份反推是哪个预设场景"，有三处硬伤：
-       a) 反推表 START_SEED 只收了 9 个种子账号，代理演示账号（u11/u12）根本没有条目；
+       a) 反推表 START_SEED 只收了 9 个种子账号，代理演示账号（u11）根本没有条目；
        b) preview 记的 lastScenarioKey 只是内存变量，刷新即丢；
        c) profile 的弹窗干脆不做反推，恒定落在占位项。
      改为"应用时记账、读取时验签"：applyDemoScenario() 落 {key, sig, at}，
      读取时签名必须与当前状态一致才认——页面内/后台任何真实操作改动了身份、认证、
-     入驻、或省代/二级记录状态，记忆立即失效，不会把真实推进误标回某个预设场景。
+     入驻、或省代记录状态，记忆立即失效，不会把真实推进误标回某个预设场景。
      工作台视图（场景键/主题/团队身份）刻意不进签名：它不改变账号身份。
      重置会连这条记忆一起清掉（resetAll 删除全部 engchain-* 键）。 */
   var DEMO_KEY = 'engchain-demo-scenario';
@@ -2308,7 +2334,7 @@ window.DataBus = (function () {
 
   /* 身份签名（preview 的 curIdentitySig 直接委托到这里，全站只此一份口径）。
      组成＝账号身份的全部可变化维度：uid + 五轨道 + 入驻类型/阶段 + 各认证域 status
-           + 省代/二级记录 status（按 uid 精确匹配）。
+           + 省代记录 status（按 uid 精确匹配）。
      刻意不含工作台场景键：场景键是【视图】，切主题/切身份/开工作台都只改视图，
      不能据此判定"演示场景变了"（2026-11-10 修正：此前含 wb，导致工作台一活动，
      审核中/驳回等无关预设的记忆就被作废）；反过来，后台改代理状态必须让记忆失效，
@@ -2331,8 +2357,7 @@ window.DataBus = (function () {
         (a.personalEntry && a.personalEntry.status) || '',
         (a.partner && a.partner.status) || '',
         (a.enterprise && a.enterprise.status) || '',
-        agentRecordStatus('engchain-province-agents', uid),
-        agentRecordStatus('engchain-sub-agents', uid) ].join('|');
+        agentRecordStatus('engchain-province-agents', uid) ].join('|');
     } catch (err) { return ''; }
   }
 
@@ -2371,25 +2396,13 @@ window.DataBus = (function () {
   var DEMO_TRACKS = ['realname', 'personal-entry', 'partner', 'enterprise', 'entry'];
 
   /* 代理域 / 省代申请态反推（2026-11-10 新增）：这些状态由代理记录 status 唯一确定，
-     不依赖场景键，也不依赖记忆。只在状态唯一且候选场景的 base 就是当前账号时才返回。
-     省代 active + 名下二级待审是"一个主体（省代）+ 一个在办事项"，对应 rev_sub_pending
-     这一个预设（2026-11-10 起该预设的文案就按省代口吻描述），不再交回占位项。 */
+     不依赖场景键，也不依赖记忆。只在状态唯一且候选场景的 base 就是当前账号时才返回。 */
   function inferByAgent(cu) {
     var uid = cu && cu.id;
     if (!uid) return '';
-    var hasPendingSub = false;
-    try {
-      var subs = JSON.parse(LS.getItem('engchain-sub-agents') || '[]');
-      if (Array.isArray(subs)) {
-        for (var i = 0; i < subs.length; i++) {
-          if (subs[i] && subs[i].parentUid === uid && String(subs[i].status || '') === 'pending') { hasPendingSub = true; break; }
-        }
-      }
-    } catch (e0) {}
     var pa = agentRecord('engchain-province-agents', uid);
     var paStatus = pa ? String(pa.status || '') : '';
     if (paStatus === 'active') {
-      if (hasPendingSub && scenarioBelongsTo('rev_sub_pending', uid)) return 'rev_sub_pending';
       if (scenarioBelongsTo('province_agent_active', uid)) return 'province_agent_active';
     }
     if (paStatus === 'suspended' && scenarioBelongsTo('province_agent_suspended', uid)) return 'province_agent_suspended';
@@ -2399,8 +2412,6 @@ window.DataBus = (function () {
       return scenarioBelongsTo(k, uid) ? k : '';
     }
     if (paStatus === 'rejected' && scenarioBelongsTo('rej_province', uid)) return 'rej_province';
-    var sbStatus = agentRecordStatus('engchain-sub-agents', uid);
-    if (sbStatus === 'approved' && scenarioBelongsTo('sub_agent_active', uid)) return 'sub_agent_active';
     return '';
   }
 
@@ -2408,7 +2419,7 @@ window.DataBus = (function () {
     if (typeof window.deriveIdentityStates !== 'function') return '';
     try {
       var cu = current();
-      /* 1. 代理域/省代申请态：状态确定即可认，代理演示账号（u11/u12）此前完全没有条目 */
+      /* 1. 代理域/省代申请态：状态确定即可认，代理演示账号（u11）此前完全没有条目 */
       var agentKey = inferByAgent(cu);
       if (agentKey) return agentKey;
       /* 2. 干净种子起点态：九个种子账号"没被动过的样子"。
@@ -2465,7 +2476,7 @@ window.DataBus = (function () {
       var entryMatch = (!!(e && e.active && e.status === 'active')) === (!!(snapE.active && snapE.status === 'active'));
       if (authMatch && entryMatch) return;            /* 一致 → 尊重，不覆盖 */
       /* [R-15 兼任并集] 对齐前：u11 省级总代演示账号补 partner 兼任标记（users 表旧快照无 partner，
-         防止对齐覆盖掉播种的并集身份；u12 二级不兼任） */
+         防止对齐覆盖掉播种的并集身份；其余账号不兼任） */
       if (u && u.id === 'u11' && !(snapA.partner && snapA.partner.ok)) {
         snapA = JSON.parse(JSON.stringify(snapA || {}));
         snapA.partner = { ok: true, status: 'approved', approvedAt: Date.now() - 30 * 864e5, profitConfig: {} };
@@ -2500,6 +2511,7 @@ window.DataBus = (function () {
     ORDERS_KEY: ORDERS_KEY, orders: loadOrders, orderCalc: orderCalc,
     orderTransition: orderTransition, orderAdvanceMilestone: orderAdvanceMilestone, addOrder: addOrder,
     markOrderRefunded: markOrderRefunded,
+    unlockTtlDays: unlockTtlDays, unlockOrderState: unlockOrderState,
     MSG_KEY: MSG_KEY, messages: loadMessages, publishMessage: publishMessage, pushDirectMessage: pushDirectMessage,
     /* Phase 3 用户与认证中心 */
     TYPE_LABEL: TYPE_LABEL,
@@ -2526,7 +2538,6 @@ window.DataBus = (function () {
     distSettle: distSettle, distPay: distPay,
     /* Phase 6 风控合规中心 */
     QUAL_KEY: QUAL_KEY, qualifications: loadQualifications,
-    loadMonitorFeed: loadMonitorFeed, monitorStat: monitorStat,
     PUNISH_STEPS: PUNISH_STEPS,
     /* v3.1：简历投递门控 */
     canDeliverResume: canDeliverResume,

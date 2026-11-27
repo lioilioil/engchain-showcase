@@ -1,16 +1,13 @@
 /* ============================================================================
-   js/agent-ledger.js —— M3-2 台账引擎 / M3-3 两分区 / M3-6 比例校验 / M3-5 CSV
+   js/agent-ledger.js —— M3-2 台账引擎 / M3-3 自营线单盘 / M3-5 CSV
    ----------------------------------------------------------------------------
-   规则（v0.5 §3.3 / §3.6 / D9/D10/D12/D21/D26，仅测算，不写 BalanceStore、不可提现）：
+   规则（v0.5 §3.3 / D9/D10/D12/D21/D26，仅测算，不写 BalanceStore、不可提现）：
    - 计入总盘消费（闭合枚举）：订单成交实付净额 / 积分解锁实付 / 增值服务实付；
      不计入：钱包充值、免费积分面值、入驻认证规费、退款/冲减笔；充值与消费各计一次。
    - T+7 冻结（frozenDays=7 自然日）：消费先入 frozen，满 7 日无退款转 settled；冻结期退款直接剔除。
-   - 总盘 = 二级 settled 真实消费实付合计 ×50%（grossShare=0.5）。
-   - 拆分：二级约定所得=总盘×约定比例(0–50%)；总代自留=总盘−约定所得；0%=全自留。
+   - 省代单盘：settled 真实消费实付合计 × grossShare(0.5) 全额归省代；不存在二级约定所得/自留拆分。
    - 退款三层：①冻结期退款剔除；②出冻结正常退款先冲当月红字、不足转次月、部分按比例、无挂账；
-     ③后台特殊退款 clawbackRef 等额冲减。两线独立冲减不交叉。
-   - 自营线（决策1 定稿）：省代直营获客用户（渠道归省代侧、不归属任何二级企业）settled 消费 × grossShare(0.5) 全额归省代，独立分区，不与二级线相加；不存在"总代自身消费"收益线。
-   - 比例 0–50% 校验，超界拦截不留存；ratioLog 追加留痕；比例不改写总盘。
+     ③后台特殊退款 clawbackRef 等额冲减。
    浏览器 → window.AgentLedger；node → module.exports（纯函数，可注入 config）。
    ============================================================================ */
 (function (root) {
@@ -21,7 +18,6 @@
   var DEFAULTS = {
     frozenDays: 7,
     grossShare: 0.5,
-    ratioRange: { min: 0, max: 0.5 },
     eligibleTypes: ['order_paid_net', 'points_unlock_paid', 'value_added_paid'],
     excludedTypes: ['recharge', 'free_points', 'entry_fee', 'refund_reversal']
   };
@@ -32,7 +28,6 @@
     var c = JSON.parse(JSON.stringify(DEFAULTS));
     over = over || {};
     ['frozenDays', 'grossShare'].forEach(function (k) { if (typeof over[k] === 'number') c[k] = over[k]; });
-    if (over.ratioRange) c.ratioRange = Object.assign({}, c.ratioRange, over.ratioRange);
     if (Array.isArray(over.eligibleTypes)) c.eligibleTypes = over.eligibleTypes;
     if (Array.isArray(over.excludedTypes)) c.excludedTypes = over.excludedTypes;
     return c;
@@ -56,11 +51,11 @@
     return now >= born + cfg.frozenDays * DAY;
   }
 
-  /* ---------- M3-2 总盘：仅 settled 合格消费 ×50% ---------- */
+  /* ---------- M3-2 单盘：仅 settled 合格消费 ---------- */
   function settledConsumptions(entries, cfg) {
     cfg = resolveCfg(cfg);
     return (entries || []).filter(function (e) {
-      return e.frozenStatus === 'settled' && e.line === 'subLedger' &&
+      return e.frozenStatus === 'settled' &&
         isEligibleConsumption(e.type, cfg) && !e.clawed && !e.refunded;
     });
   }
@@ -70,73 +65,41 @@
     return { gross: gross, pool: r2(gross * cfg.grossShare) };
   }
 
-  /* ---------- M3-2 拆分：总盘 × 约定比例；0% 全自留；比例不改写总盘 ---------- */
-  function splitPool(pool, ratio, cfg) {
-    cfg = resolveCfg(cfg);
-    var v = validateRatio(ratio, cfg);
-    if (!v.ok) return v;
-    var p = r2(Number(pool) || 0);
-    var agreed = r2(p * v.value);
-    var retained = r2(p - agreed);
-    return { ok: true, ratio: v.value, pool: p, agreed: agreed, retained: retained };
-  }
-
-  /* ---------- M3-6 比例校验 0–50%，超界拦截（不留存由调用方保证） ---------- */
-  function validateRatio(ratio, cfg) {
-    cfg = resolveCfg(cfg);
-    if (ratio === '' || ratio === null || ratio === undefined) return { ok: false, code: 'E_RATIO_EMPTY', msg: '比例必填' };
-    var r = Number(ratio);
-    if (!isFinite(r)) return { ok: false, code: 'E_RATIO_EMPTY', msg: '比例必填' };
-    if (r < cfg.ratioRange.min || r > cfg.ratioRange.max) {
-      return { ok: false, code: 'E_RATIO_OUT_OF_RANGE', msg: '约定比例须在 0–50% 之间，超界不留存' };
-    }
-    return { ok: true, value: r };
-  }
-
-  /* ---------- M3-3 自营线：省代直营获客用户 settled 消费 × 50% 全额归省代，独立分区 ---------- */
+  /* ---------- 自营线：省代直营获客用户 settled 消费 × grossShare 全额归省代 ---------- */
   function selfLineAmount(entries, cfg) {
     cfg = resolveCfg(cfg);
     var base = (entries || []).filter(function (e) {
-      return e.line === 'selfLine' && e.frozenStatus === 'settled' &&
+      return e.frozenStatus === 'settled' &&
         isEligibleConsumption(e.type, cfg) && !e.refunded && !e.clawed;
     }).reduce(function (s, e) { return s + (Number(e.amount) || 0); }, 0);
     return { base: r2(base), amount: r2(base * cfg.grossShare) };
   }
 
-  /* ---------- M3-3 两分区独立小计（不相加、不互补贴） ---------- */
+  /* ---------- 单盘小计（省代自营线） ---------- */
   function partitionSubtotals(entries, cfg) {
-    var ratioIn = (cfg && typeof cfg._ratio === 'number') ? cfg._ratio : 0;
     cfg = resolveCfg(cfg);
-    var sub = { line: 'subLedger', settledGross: 0, pool: 0, agreed: 0, retained: 0, count: 0 };
     var self = { line: 'selfLine', settledBase: 0, amount: 0, count: 0 };
     (entries || []).forEach(function (e) {
       if (e.frozenStatus !== 'settled' || e.refunded || e.clawed) return;
-      if (e.line === 'subLedger' && isEligibleConsumption(e.type, cfg)) {
-        sub.settledGross = r2(sub.settledGross + (Number(e.amount) || 0));
-        sub.count++;
-      } else if (e.line === 'selfLine' && isEligibleConsumption(e.type, cfg)) {
+      if (isEligibleConsumption(e.type, cfg)) {
         self.settledBase = r2(self.settledBase + (Number(e.amount) || 0));
         self.count++;
       }
     });
-    sub.pool = r2(sub.settledGross * cfg.grossShare);
-    var ratio = Number(ratioIn) || 0;
-    sub.agreed = r2(sub.pool * ratio);
-    sub.retained = r2(sub.pool - sub.agreed);
     self.amount = r2(self.settledBase * cfg.grossShare);
-    return { subLedger: sub, selfLine: self };
+    return { selfLine: self };
   }
 
   /* ---------- M3-2 退款三层（纯函数：返回新 entries，不原地改） ----------
      ①冻结期退款 → 剔除（标记 refunded，不计入）；
      ②出冻结正常退款 → 先冲当月 settled 红字，不足转次月，部分按比例，无挂账；
-     ③clawbackRef 等额冲减指定笔。两线独立冲减不交叉。 */
+     ③clawbackRef 等额冲减指定笔。 */
   function applyRefund(entries, refund, cfg) {
     cfg = resolveCfg(cfg);
     var list = (entries || []).map(function (e) { return JSON.parse(JSON.stringify(e)); });
     var remaining = r2(Number(refund.amount) || 0);
     var rMonth = monthKey(refund.at || Date.now());
-    var line = refund.line || 'subLedger';
+    var line = refund.line || 'selfLine';
 
     /* ③特殊退款：按 clawbackRef 等额冲减指定笔 */
     if (refund.clawbackRef) {
@@ -154,7 +117,7 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (remaining <= 0) break;
-      if (e.line !== line || e.refunded) continue;
+      if (e.refunded) continue;
       if (e.frozenStatus === 'frozen' && (!refund.refOf || e.serialNo === refund.refOf)) {
         e.refunded = true; e.refundAmount = r2(e.refundAmount || 0) + (Number(e.amount) || 0);
         remaining = r2(remaining - (Number(e.amount) || 0));
@@ -163,7 +126,7 @@
 
     /* ②出冻结：先冲当月红字，不足转次月，部分按比例，无挂账 */
     var settled = list.filter(function (e) {
-      return e.line === line && e.frozenStatus === 'settled' && !e.refunded;
+      return e.frozenStatus === 'settled' && !e.refunded;
     }).sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
     for (var j = 0; j < settled.length && remaining > 0; j++) {
       var s = settled[j];
@@ -178,7 +141,7 @@
     return { ok: true, entries: list, offset: r2((Number(refund.amount) || 0) - remaining), hung: remaining };
   }
 
-  /* ---------- M3-5 CSV 字段齐套（当前月两分区；空台账导表头） ---------- */
+  /* ---------- M3-5 CSV 字段齐套（当前月；空台账导表头） ---------- */
   var CSV_HEADERS = ['流水号', '时间', '主体', '类型', '金额', '订单号', '冻结状态', '冲减记录', '税项', '余额', '税前', '预扣率', '预扣税额', '税后实发', '税单号'];
   function toCsv(entries, month, opts) {
     opts = opts || {};
@@ -214,8 +177,6 @@
     settleDue: settleDue,
     settledConsumptions: settledConsumptions,
     buildPool: buildPool,
-    splitPool: splitPool,
-    validateRatio: validateRatio,
     selfLineAmount: selfLineAmount,
     partitionSubtotals: partitionSubtotals,
     applyRefund: applyRefund,

@@ -25,11 +25,9 @@ const PAGE_COMPONENTS = {
   '/distribution/overview': () => import('@/views/distribution/Overview.vue'),
   '/operations/messages': () => import('@/views/operations/Messages.vue'),
   '/users/entry-review': () => import('@/views/users/EntryReview.vue'),
-  '/risk/monitor': () => import('@/views/risk/Monitor.vue'),
   '/settings/phrases': () => import('@/views/settings/Phrases.vue'),
   '/finance/invoice': () => import('@/views/finance/Invoice.vue'),
   '/finance/credits': () => import('@/views/finance/Credits.vue'),
-  '/esign/contracts': () => import('@/views/esign/Contracts.vue'),
   '/analytics/operations': () => import('@/views/analytics/Operations.vue'),
   '/analytics/growth': () => import('@/views/analytics/Growth.vue'),
   '/system/roles': () => import('@/views/system/Roles.vue'),
@@ -44,11 +42,10 @@ const PAGE_COMPONENTS = {
   '/finance/recharge': () => import('@/views/finance/Recharge.vue'),
   '/distribution/team': () => import('@/views/distribution/Team.vue'),
   '/distribution/payout': () => import('@/views/distribution/Payout.vue'),
-  '/esign/orders': () => import('@/views/esign/Orders.vue'),
-  '/esign/refunds': () => import('@/views/esign/Refunds.vue'),
   '/risk/audit': () => import('@/views/risk/Audit.vue'),
   '/risk/compliance': () => import('@/views/risk/Compliance.vue'),
   '/risk/credit-score': () => import('@/views/risk/CreditScore.vue'),
+  '/risk/reviews': () => import('@/views/risk/Reviews.vue'),
   '/operations/supply': () => import('@/views/operations/Supply.vue'),
   '/finance/points-dashboard': () => import('@/views/finance/PointsDashboard.vue'),
   '/finance/revenue': () => import('@/views/finance/Revenue.vue'),
@@ -126,20 +123,12 @@ export const MENU_GROUPS = [
     ]
   },
   {
-    group: '电子签',
-    items: [
-      { title: '电子合同', path: '/esign/contracts', roles: ['super', 'ops', 'risk'] },
-      { title: '签署订单', path: '/esign/orders',    roles: ['super', 'finance'] },
-      { title: '退款审核', path: '/esign/refunds',   roles: ['super', 'finance'] }
-    ]
-  },
-  {
     group: '风控合规',
     items: [
       { title: '合规审计', path: '/risk/audit' },
       { title: '合规管理', path: '/risk/compliance' },
-      { title: '企业监控', path: '/risk/monitor' },
       { title: '诚信分管理', path: '/risk/credit-score' },
+      { title: '评价审核', path: '/risk/reviews' },
       { title: '举报处理', path: '/risk/reports' },
       { title: '操作日志', path: '/risk/logs' }
     ]
@@ -263,7 +252,7 @@ router.beforeEach((to, from, next) => {
     return
   }
 
-  // 单页级权限（如电子签子项）
+  // 单页级权限（如某角色专属子项）
   if (to.meta.roles && !to.meta.roles.includes(role)) {
     next('/403')
     return

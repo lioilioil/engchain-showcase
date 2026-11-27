@@ -9,6 +9,7 @@ import * as supply from './mock/supply'
 import * as orders from './mock/orders'
 import * as finance from './mock/finance'
 import * as risk from './mock/risk'
+import * as reviews from './mock/reviews'
 import * as distribution from './mock/distribution'
 import * as system from './mock/system'
 import { handleResponseError } from '@/utils/request.js'
@@ -89,9 +90,14 @@ export const financeApi = {
 
 // ========== 风控 API ==========
 export const riskApi = {
-  listQualifications: mockRequest(risk.listQualifications),
-  listMonitorFeed: mockRequest(risk.listMonitorFeed),
-  monitorStat: mockRequest(risk.monitorStat)
+  listQualifications: mockRequest(risk.listQualifications)
+}
+
+// ========== 企业口碑评价审核 API ==========
+export const reviewApi = {
+  list: mockRequest(reviews.listReviews),
+  approve: mockRequest(reviews.approveReview),
+  reject: mockRequest(reviews.rejectReview)
 }
 
 // ========== 分销 API ==========
@@ -122,6 +128,7 @@ export default {
   order: orderApi,
   finance: financeApi,
   risk: riskApi,
+  review: reviewApi,
   distribution: distributionApi,
   system: systemApi
 }

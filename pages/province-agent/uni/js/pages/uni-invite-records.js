@@ -1,7 +1,7 @@
 /* ============================================================
    uni-invite-records.js · 获客记录（重构版 20261102uni18）
    uni18 增量：列表排序改为按获客日期（boundAt||createdAt）倒序。原实现沿用种子顺序，
-               自营线整段在前、二级线整段在后，「全部」视角下最新线索沉到最后，
+               团队直属线索合并展示，按获客日期倒序，最新线索排在最前；
                与"新→旧"的阅读预期相反；日期相同者保持种子原序
    uni17 增量：日期口径重整（原「全部/近7天/仅30天/本月」既有缺档又有语义矛盾：
                缺今天/昨天——获客最常看的两档；「本月」与「仅30天」部分重叠却不互含，
@@ -14,25 +14,25 @@
                ③ 引入 fQuick="custom"：手改日期即归入自定义档，摘要显示区间而非档名
                ④ 弹窗改两列（左标签/右选项）+ 实时命中数，改一项立刻看到影响
    uni16 增量：筛选行（日期胶囊组 + 筛选按钮 + 筛选摘要）抽为 filterRowHtml()，
-               在记录/统计/对比三个分页顶部（主 bar 下方）同样位置一致渲染；
-               筛选状态三页共享、操作三页同步生效，统计/对比空态亦保留筛选行
-   uni15 增量：① 主 bar（记录/统计/对比）去除玻璃背景层/模糊/底边，仅保留吸顶
+               在记录/统计两个分页顶部（主 bar 下方）同样位置一致渲染；
+               筛选状态两页共享、操作两页同步生效，统计空态亦保留筛选行
+   uni15 增量：① 主 bar（记录/统计）去除玻璃背景层/模糊/底边，仅保留吸顶
               ② 记录列表去卡片化（.ir-listflat：去边框/背景/圆角/阴影，保留行分隔）
-              ③ 来源行改为「来源 姓名 · 成员所在公司（省代或二级企业）· 渠道码名称」，
+              ③ 来源行改为「来源 姓名 · 成员所在公司 · 渠道码名称」，
                  不再展示码类型标签；线索挂 code（种子 uni15 同步补全）
    uni14 增量：记录列表头左侧日期属性改为胶囊按钮组（全部/近7天/仅30天/本月，
                默认选中全部）；仅日期快捷筛选时胶囊常驻并高亮当前档，存在
                渠道/成员/阶段/付费等筛选时原位替换为筛选摘要（已筛选：…）
-   uni13 增量：① 主 bar（记录/统计/对比）吸顶固定（.ir-mainbar），不随内容滚动
+   uni13 增量：① 主 bar（记录/统计）吸顶固定（.ir-mainbar），不随内容滚动
               ② 记录列表头左侧新增日期属性，筛选确认后以筛选摘要原位替换；
                  独立 .ir-fsum 行删除
               ③ 快捷日期措辞统一：近30天 → 仅30天（筛选弹窗/摘要/表头左侧一致）
-   uni12 增量：招商码下线联动——CH_LABEL/筛选/分组/对比渠道项删 agent，
+   uni12 增量：招商码下线联动——CH_LABEL/筛选/分组渠道项删 agent，
                agent 线索桶并入 direct（员工码按 owner 判定归 staff）
    uni11 增量：① 筛选改底部 sheet 弹窗（五分组/重置/确认/遮罩取消）
-              ② 视角改右上角「视角」→ 居中弹窗双复选，scope 单值升级为集合 {self,sub}
+              ② 视角按身份收敛（仅本人 / 全量），无二级视角切换入口
               ③ lifecycle 8 值新状态机（姓名后徽章），付费胶囊移到徽章右侧相邻
-   结构：视角入口 → 锁条/权限说明条 → 唯一主 bar（记录/统计/对比）→ 内容区
+   结构：视角入口 → 锁条/权限说明条 → 唯一主 bar（记录/统计）→ 内容区
    S1 铁律：全页仅 `var V = Uni.stateVariantFor(STATE_VARIANTS, ctx.identity);` 一行身份分支。
    ============================================================ */
 (function () {
@@ -62,18 +62,15 @@
   var PAGE_SIZE = 20;
 
   /* ---------- 渠道码类型 ---------- */
-  var CH_LABEL = { province: "管理员码 CH-P", staff: "员工码 CH-E", sub: "二级码 CH-S" };
-  var CH_SHORT = { province: "渠道码CH-P", staff: "员工码CH-E", sub: "二级码CH-S" };
+  var CH_LABEL = { province: "管理员码 CH-P", staff: "员工码 CH-E" };
+  var CH_SHORT = { province: "渠道码CH-P", staff: "员工码CH-E" };
   function channelOf(Uni, vm, lead, staffName) {
-    /* sub 线（leadsSub 独立桶）统一页面标注 CH-S，不走 leadChannelTypeOf（§6 补充点 ③） */
-    if (lead.__channelKey === "sub") return { key: "sub", label: CH_LABEL.sub };
     if (typeof Uni.leadChannelTypeOf === "function") {
       var r = Uni.leadChannelTypeOf(lead, staffName);
       if (r && r.key && CH_LABEL[r.key]) return { key: r.key, label: r.label || CH_LABEL[r.key] };
     }
     var ch = lead.channel || (vm.channelMap && vm.channelMap[lead.id]) || "";
-    if (ch === "school") return { key: "sub", label: CH_LABEL.sub };
-    /* 20261030：agent 桶已合并入 direct；员工码按 owner 判定（与 Uni.leadChannelTypeOf 同构） */
+    /* 员工码按 owner 判定（与 Uni.leadChannelTypeOf 同构） */
     if (ch === "direct") {
       return lead.owner === staffName
         ? { key: "staff", label: CH_LABEL.staff }
@@ -185,19 +182,16 @@
       label: "省级总代 · 管理员",
       data: function (ctx) {
         var s = ctx.s;
-        var direct = s.leads.direct || [], school = s.leadsSub || s.leads.school || [];
+        var direct = s.leads.direct || [];
         return {
-          self: direct,                                // 省代自营线（direct 桶含管理员/员工码，agent 已合并）
-          school: school,                              // 二级线（独立桶 leadsSub，省代统计口径不受污染）
-          channelMap: Object.assign(mapChannel(direct, "direct"), mapChannel(school, "school")),
+          self: direct,                                // 团队直属线索（direct 桶含管理员/员工码）
+          channelMap: mapChannel(direct, "direct"),
           showChannel: true,
           showMembers: true,
-          canScope: true,                             // 唯一可见视角多选入口
-          canFollow: true, canStage: true,            // 逐行：仅 self 行可写，sub 行只读（§3.3）
+          canScope: false,
+          canFollow: true, canStage: true,
           note: "",
-          lockedTitle: "合作权限已暂停",
-          subBindNote: ""
-        };
+          lockedTitle: "合作权限已暂停",        };
       },
       entries: [],
       perms: {},
@@ -211,19 +205,16 @@
       label: "省级总代 · 法定代表人",
       data: function (ctx) {
         var s = ctx.s;
-        var direct = s.leads.direct || [], school = s.leadsSub || s.leads.school || [];
+        var direct = s.leads.direct || [];
         return {
           self: direct,
-          school: school,
-          channelMap: Object.assign(mapChannel(direct, "direct"), mapChannel(school, "school")),
+          channelMap: mapChannel(direct, "direct"),
           showChannel: true,
           showMembers: true,
-          canScope: true,
+          canScope: false,
           canFollow: true, canStage: true,            // ctx.readonly=true 已门控全部写入口
           note: "",
-          lockedTitle: "合作权限已暂停",
-          subBindNote: ""
-        };
+          lockedTitle: "合作权限已暂停",        };
       },
       entries: [],
       perms: {},
@@ -238,16 +229,13 @@
         var mine = (s.leads.direct || []).filter(function (l) { return l.owner === my; });
         return {
           self: mine,
-          school: [],
           channelMap: mapChannel(s.leads.direct || [], "direct"),
           showChannel: true,
           showMembers: false,
           canScope: false,
           canFollow: true, canStage: true,
           note: "员工权限：仅可见、仅可跟进本人渠道码带来的线索。",
-          lockedTitle: "合作权限已暂停",
-          subBindNote: ""
-        };
+          lockedTitle: "合作权限已暂停",        };
       },
       entries: [],
       perms: {},
@@ -255,78 +243,25 @@
       empty: { leads: { title: "暂无本人线索", desc: "你的渠道码带来注册后，线索将出现在这里" } },
       lockedNote: "线索跟进与阶段更新均已锁定，仅可查看"
     },
-    sub_admin: {
-      label: "二级合作企业 · 管理员",
+    partner: {
+      label: "团队成员 · 本人",
       data: function (ctx) {
-        var all = ctx.s.leads.school || [];
+        var s = ctx.s, my = ctx.staffName;
+        var mine = (s.leads.direct || []).filter(function (l) { return l.owner === my; });
         return {
-          self: all,
-          school: [],
-          channelMap: mapChannel(all, "school"),
-          showChannel: false,
-          showMembers: true,
-          canScope: false,
-          /* 20261030 评审决策：store 守卫已放行 isOwner，sub_admin 可跟进/更新本企业 school 全量线索；
-             by 归属由 store 写为 profile.contact（陈志远）。sub_legal 仍只读（ctx.readonly 门控）。 */
-          canFollow: true, canStage: true,
-          note: "",
-          lockedTitle: "合作已暂停",
-          subBindNote: "单层绑定：用户通过你的渠道码注册后即永久归属本企业；用户再邀请不归属、不计佣、不传递。"
-        };
-      },
-      entries: [],
-      perms: {},
-      badges: {},
-      empty: { leads: { title: "暂无用户", desc: "邀请用户完成注册与入驻后将出现在这里" } },
-      lockedNote: "线索跟进已锁定，仅可查看"
-    },
-    /* 显式定义：避免 fallback 深拷贝剥离 data 函数白屏；数据范围与 sub_admin 同构，只读由 ctx.readonly 门控 */
-    sub_legal: {
-      label: "二级合作企业 · 法定代表人",
-      data: function (ctx) {
-        var all = ctx.s.leads.school || [];
-        return {
-          self: all,
-          school: [],
-          channelMap: mapChannel(all, "school"),
-          showChannel: false,
-          showMembers: true,
-          canScope: false,
-          canFollow: false, canStage: false,
-          note: "",
-          lockedTitle: "合作已暂停",
-          subBindNote: "单层绑定：用户通过你的渠道码注册后即永久归属本企业；用户再邀请不归属、不计佣、不传递。"
-        };
-      },
-      entries: [],
-      perms: {},
-      badges: {},
-      empty: { leads: { title: "暂无用户", desc: "邀请用户完成注册与入驻后将出现在这里" } },
-      lockedNote: "法定代表人角色为只读视图，可查看全部信息，不执行任何操作"
-    },
-    sub_staff: {
-      label: "二级合作企业 · 员工",
-      data: function (ctx) {
-        var my = ctx.staffName;
-        var all = ctx.s.leads.school || [];
-        return {
-          self: all.filter(function (l) { return l.owner === my; }),
-          school: [],
-          channelMap: mapChannel(all, "school"),
-          members: [],
-          showChannel: false,
+          self: mine,
+          channelMap: mapChannel(s.leads.direct || [], "direct"),
+          showChannel: true,
           showMembers: false,
           canScope: false,
           canFollow: true, canStage: true,
-          note: "二级员工：仅可见、仅可跟进本人渠道码带来的用户。",
-          lockedTitle: "合作已暂停",
-          subBindNote: "单层绑定：用户通过你的渠道码注册后即永久归属本企业；用户再邀请不归属、不计佣、不传递。"
-        };
+          note: "成员权限：仅可见本人名下线索；跟进与阶段更新已锁定。",
+          lockedTitle: "合作权限已暂停",        };
       },
       entries: [],
       perms: {},
       badges: {},
-      empty: { leads: { title: "暂无本人线索", desc: "你的渠道码带来注册后，用户将出现在这里" } },
+      empty: { leads: { title: "暂无本人线索", desc: "你的渠道码带来注册后，线索将出现在这里" } },
       lockedNote: "线索跟进与阶段更新均已锁定，仅可查看"
     }
   };
@@ -379,11 +314,11 @@
       '<span class="uc-itchip ir-ops-chip">待数据支持</span></div>';
   }
 
-  /* ---------- 详情 sheet（perm 为逐行运行时写权限门控；sub 行只读说明） ---------- */
+  /* ---------- 详情 sheet（perm 为逐行运行时写权限门控） ---------- */
   function detailSheet(ctx, Uni, vm, lead, perm, onDone) {
     perm = perm || { canFollow: false, canStage: false };
     var life = lifecycleOf(lead);
-    var notes = lead.notes || [];            // school 桶 lead 无 notes，必须兜底 []
+    var notes = lead.notes || [];            // 线索无 notes 时兜底 []
     var timeline = notes.length
       ? notes.map(function (n) {
           return '<div class="uc-tl__item"><div class="uc-tl__dot"></div>' +
@@ -414,8 +349,6 @@
     Uni.sheet({
       title: "获客详情",
       body:
-        (vm.subBindNote ? '<div class="uh-readnote" style="margin-bottom:12px">' + ui.icon("info", 14) + "<span>" + ui.esc(vm.subBindNote) + "</span></div>" : "") +
-        (lead.__line === "sub" ? '<div class="uh-readnote" style="margin-bottom:12px">' + ui.icon("info", 15) + "<span>二级线用户由对应二级企业维护，本视角下仅可查看。</span></div>" : "") +
         '<div class="uh-sheetkv"><span class="k">姓名</span><span class="v">' + ui.esc(Uni.maskName(lead.name)) + "</span></div>" +
         '<div class="uh-sheetkv"><span class="k">手机</span><span class="v">' + ui.esc(Uni.maskPhone(lead.phone)) + "</span></div>" +
         (lead.company ? '<div class="uh-sheetkv"><span class="k">企业名称</span><span class="v">' + ui.esc(Uni.maskCompany(lead.company)) + "</span></div>" : "") +
@@ -443,19 +376,14 @@
     var vm = V.data(ctx);
     var staffName = ctx.staffName;
 
-    /* uni15：码名称索引（自营码 channels.direct + 二级码 subs[].channels / channels.school）
-       与来源成员所在公司（二级线按 subId 查合作企业，其余回退 profile 企业名） */
+    /* uni15：码名称索引（channels.direct）；来源成员所在公司回退省代企业名 */
     function buildCodeMap() {
       var m = {}, ch = ctx.s.channels || {};
       (ch.direct || []).forEach(function (c) { if (c && c.code) m[c.code] = c; });
-      (ch.school || []).forEach(function (c) { if (c && c.code) m[c.code] = c; });
-      (ctx.s.subs || []).forEach(function (s) { (s.channels || []).forEach(function (c) { if (c && c.code) m[c.code] = c; }); });
       return m;
     }
     var codeMap = buildCodeMap();
     function memberCompanyOf(l) {
-      var sub = (ctx.s.subs || []).filter(function (x) { return x.id === l.subId; })[0];
-      if (sub && sub.name) return sub.name;
       return (ctx.s.profile && ctx.s.profile.name) || "";
     }
     function codeNameOf(l) {
@@ -466,25 +394,18 @@
     }
 
     /* ---- 运行时交互态（身份差异之外的页面态） ---- */
-    var view = "list";                 // list | stats | compare
-    /* 视角集合（uni11 §3）：默认仅自营线；二级线默认不选，与 uni10 默认口径一致 */
-    var scopeSet = { self: true, sub: false };
-    /* 视角入口兜底：无任何二级企业（subs 为空）时入口整体隐藏，保持自营线单路径 */
-    var canScope = !!vm.canScope && (ctx.s.subs || []).length > 0;
+    var view = "list";                 // list | stats
+    /* 无二级视角：团队直属线索合并展示，无视角切换入口 */
     var visibleCount = PAGE_SIZE;
     /* 筛选组：组内单选、组间 AND（弹窗临时态在打开时预填）
        fQuick ∈ all | today | yday | 7d | 30d | month | lastmonth | custom
        custom = 用户手改日期区间，摘要改为展示区间而非档名 */
     var fQuick = "all", fStart = "", fEnd = "", fChannel = "all", fMember = "all", fStage = "all", fPaid = "all";
 
-    /* 合并集合（§3.2：self=direct 标 __line=self；sub=leadsSub||school 标 __line=sub 且 __channelKey='sub'）
-       uni18：按获客日期（boundAt||createdAt）倒序。原实现直接沿用种子声明顺序，自营线整段在前、
-       二级线整段在后——切到「全部」视角时最新线索反而沉到最后，与"获客记录"应新→旧的阅读预期相反，
-       也让「今天/昨天」这类档位的命中行散落各页。日期相同者保持种子原序（sort 稳定）。 */
+    /* 合并集合（self=direct）按获客日期（boundAt||createdAt）倒序；日期相同者保持种子原序（sort 稳定）。 */
     function mergedCollection() {
       var out = [];
-      if (scopeSet.self) (vm.self || []).forEach(function (l) { l.__line = "self"; out.push(l); });
-      if (scopeSet.sub) (vm.school || []).forEach(function (l) { l.__line = "sub"; l.__channelKey = "sub"; out.push(l); });
+      (vm.self || []).forEach(function (l) { l.__line = "self"; out.push(l); });
       out.sort(function (a, b) {
         var da = a.boundAt || a.createdAt || "", db = b.boundAt || b.createdAt || "";
         return da < db ? 1 : da > db ? -1 : 0;
@@ -492,10 +413,9 @@
       return out;
     }
     function currentMembers() { return ownerList(mergedCollection()); }
-    /* 写权限逐行按桶（§3.3）：admin 仅 self 行可写，sub 行只读；legal_rep 恒只读（ctx.readonly） */
+    /* 写权限逐行按桶（§3.3）：admin 可写本人团队行；legal_rep 恒只读（ctx.readonly） */
     function rowPerm(lead) {
       if (ctx.readonly) return { canFollow: false, canStage: false };
-      if (vm.canScope && lead.__line === "sub") return { canFollow: false, canStage: false };
       return { canFollow: !!vm.canFollow, canStage: !!vm.canStage };
     }
 
@@ -610,13 +530,12 @@
             '<input type="date" class="input" data-fs-end value="' + ui.esc(t.end) + '" aria-label="结束日期">' +
           "</div>" +
           '<div class="ir-fghint">' + ui.esc(dateHint(t.quick, t.start, t.end)) + "</div>"));
-        /* 渠道组：仅含 self 时渲染；集合含 sub 时追加 CH-S；仅 sub 选中时整组隐藏（§2.2/§6） */
-        if (vm.showChannel && scopeSet.self) {
+        /* 渠道组：管理员码 / 员工码 */
+        if (vm.showChannel) {
           var chOpts = [
             { v: "all", t: "全部" }, { v: "province", t: "管理员码CH-P" },
             { v: "staff", t: "员工码CH-E" }
           ];
-          if (scopeSet.sub) chOpts.push({ v: "sub", t: "二级码CH-S" });
           parts.push(fg("渠道", chipsHtml("channel", t.channel, chOpts)));
         }
         /* 成员组：showMembers 且派生 owner ≥2 且列表非空 */
@@ -670,43 +589,6 @@
     }
 
     /* ---------- 视角多选居中弹窗（§3：双复选，禁止空集） ---------- */
-    function openScopeCenter() {
-      var tSelf = scopeSet.self, tSub = scopeSet.sub;
-      function rowHtml(k, on, label) {
-        return '<button type="button" class="ir-scoperow" data-scopepick="' + k + '">' +
-          '<span class="ir-cbx' + (on ? " is-on" : "") + '">' + ui.icon("check", 14) + "</span>" +
-          "<span>" + label + "</span></button>";
-      }
-      var ov = Uni.center({
-        title: "视角",
-        body: '<div class="ir-scopebox">' +
-          rowHtml("self", tSelf, "省代自营线") +
-          rowHtml("sub", tSub, "二级线") +
-          '<div class="uh-note">二级线用户由对应二级企业维护，勾选后该视角下数据只读。</div></div>',
-        footer: [
-          { t: "取消", kind: "ghost" },
-          { t: "确认", kind: "primary", onClick: function () {
-              if (!tSelf && !tSub) { Uni.toast("至少保留一条获客线"); return false; }
-              if (tSelf === scopeSet.self && tSub === scopeSet.sub) return true;
-              /* 切换视角 = 重置全部筛选 + 分页回 20（§3.2） */
-              scopeSet = { self: tSelf, sub: tSub };
-              resetFilters(); visibleCount = PAGE_SIZE; renderAll();
-            } }
-        ]
-      });
-      ov.querySelectorAll("[data-scopepick]").forEach(function (row) {
-        row.addEventListener("click", function () {
-          var k = row.getAttribute("data-scopepick");
-          if (k === "self") tSelf = !tSelf; else tSub = !tSub;
-          if (!tSelf && !tSub) {
-            Uni.toast("至少保留一条获客线");
-            if (k === "self") tSelf = true; else tSub = true;
-          }
-          row.querySelector(".ir-cbx").classList.toggle("is-on", k === "self" ? tSelf : tSub);
-        });
-      });
-    }
-
     /* ---------- 记录视图：行（图标/lifecycle 徽章+付费胶囊相邻/手机/企业/来源/活跃） ---------- */
     var LEAD_TINT = {
       registered: "color-mix(in srgb, var(--primary-dim) 12%, transparent);color:var(--primary-dim)",
@@ -756,7 +638,7 @@
           '" data-datecap="' + o.v + '">' + o.t + "</button>";
       }).join("") + "</span>";
     }
-    /* 筛选行（uni16：记录/统计/对比三视图顶部一致渲染；筛选态三视图同步生效） */
+    /* 筛选行（uni16：记录/统计两视图顶部一致渲染；筛选态两视图同步生效） */
     function filterRowHtml() {
       var summary = activeSummary();
       var showCaps = summary.length === 0 || dateOnlyActive();
@@ -774,13 +656,6 @@
       var F = mergedCollection().filter(matches);
       var html = filterRowHtml();
       if (!F.length) {
-        /* 视角/筛选为空 → 空态（二级线待接入说明仅在仅选二级线且桶空时提示） */
-        if (scopeSet.sub && !scopeSet.self && !(vm.school || []).length) {
-          var actSubs = (ctx.s.subs || []).filter(function (x) { return x.status === "active"; });
-          return html + '<section class="uh-sec"><div style="margin-top:14px">' + Uni.emptyHtml("二级企业获客数据待接入", "当前版本暂无二级线获客流水，待数据接入后自动展示", "tray") + "</div>" +
-            '<div class="uh-note ir-subnote">已合作二级企业（只读）：' +
-            ui.esc(actSubs.map(function (x) { return x.name; }).join(" · ") || "—") + "</div></section>";
-        }
         var filtered = activeSummary().length > 0;
         return html + '<section class="uh-sec"><div style="margin-top:14px">' + Uni.emptyHtml(
           filtered ? "暂无匹配用户" : V.empty.leads.title,
@@ -821,7 +696,7 @@
 
       /* 按渠道分组 */
       var byCh = groupBy(F, function (l) { return channelOf(Uni, vm, l, staffName).key; });
-      var chOrder = ["province", "staff", "sub", "other"];
+      var chOrder = ["province", "staff", "other"];
       var chRows = chOrder.filter(function (k) { return byCh[k]; }).map(function (k) {
         var g = byCh[k];
         var paid = g.filter(paidFlag).length;
@@ -851,89 +726,13 @@
       return html;
     }
 
-    /* ---------- 对比视图：线别对比（双线选中才显示）+ 渠道条 + 成员条 ---------- */
-    function compareBar(label, ratio, meta) {
-      var w = Math.max(2, Math.round(ratio * 100));
-      return '<div class="ir-cmprow"><div class="ir-cmprow__lbl">' + ui.esc(label) + '</div>' +
-        '<div class="ir-bar-track"><div class="ir-bar-fill" style="width:' + w + '%"></div></div>' +
-        '<div class="ir-cmprow__meta ir-num">' + ui.esc(meta) + "</div></div>";
-    }
-    function compareViewHtml() {
-      var F = mergedCollection().filter(matches);
-      var html = filterRowHtml();
-      if (!F.length) {
-        return html + '<section class="uh-sec">' + Uni.emptyHtml("暂无对比数据", "当前视角与筛选下没有获客记录", "tray") + "</section>";
-      }
-      /* 线别对比（§3.4）：仅 self+sub 双线均选中时显示，各自行内现算 */
-      if (scopeSet.self && scopeSet.sub) {
-        var sf = F.filter(function (l) { return l.__line === "self"; });
-        var ub = F.filter(function (l) { return l.__line === "sub"; });
-        var sp = sf.filter(paidFlag).length, up = ub.filter(paidFlag).length;
-        var maxN = Math.max(sf.length, ub.length, 1);
-        html += '<section class="uh-sec"><div class="uh-sechead"><span class="lbl">线别对比</span></div>' +
-          '<div class="ir-cmpcard">' +
-          compareBar("省代自营线", sf.length / maxN, "注册 " + sf.length + " · 付费 " + sp + " · 付费率 " + pctOf(sp, sf.length)) +
-          compareBar("二级线", ub.length / maxN, "注册 " + ub.length + " · 付费 " + up + " · 付费率 " + pctOf(up, ub.length)) +
-          "</div></section>";
-      }
-      /* 渠道对比：合并集合现算（CH-P/CH-E/CH-S）；分组=1 降级单行汇总（§3.4） */
-      var byCh = groupBy(F, function (l) { return channelOf(Uni, vm, l, staffName).key; });
-      var chKeys = Object.keys(byCh).filter(function (k) { return k !== "other"; });
-      if (chKeys.length === 1) {
-        var g0 = byCh[chKeys[0]];
-        var p0 = g0.filter(paidFlag).length;
-        html += '<section class="uh-sec"><div class="uh-sechead"><span class="lbl">渠道对比</span></div>' +
-          '<div class="ir-cmpcard"><div class="ir-cmprow ir-cmp-single"><div class="ir-cmprow__lbl">' +
-          ui.esc(CH_LABEL[chKeys[0]] || chKeys[0]) + "</div>" +
-          '<div class="ir-cmprow__meta ir-num">注册 ' + g0.length + " · 付费率 " + pctOf(p0, g0.length) + "</div></div></div></section>";
-      } else if (chKeys.length > 1) {
-        var maxPaid = 0;
-        chKeys.forEach(function (k) { maxPaid = Math.max(maxPaid, byCh[k].filter(paidFlag).length); });
-        var chOrder = ["province", "staff", "sub"];
-        var bars = chOrder.filter(function (k) { return byCh[k]; }).map(function (k) {
-          var g = byCh[k];
-          var paid = g.filter(paidFlag).length;
-          return compareBar(CH_LABEL[k] || k, maxPaid > 0 ? paid / maxPaid : 0,
-            "注册 " + g.length + " · 付费率 " + pctOf(paid, g.length));
-        }).join("");
-        html += '<section class="uh-sec"><div class="uh-sechead"><span class="lbl">渠道对比</span></div>' +
-          '<div class="ir-cmpcard">' + bars + "</div></section>";
-      }
-      /* 成员对比：条长 = 组内注册数 / max；无成员维度身份整卡不渲染 */
-      var members = currentMembers();
-      if (members.length > 1) {
-        var byM = groupBy(F, function (l) { return l.owner || "未知成员"; });
-        var maxReg = 0;
-        Object.keys(byM).forEach(function (k) { maxReg = Math.max(maxReg, byM[k].length); });
-        var mbars = Object.keys(byM).map(function (k) {
-          var g = byM[k];
-          var paid = g.filter(paidFlag).length;
-          return compareBar(k, maxReg > 0 ? g.length / maxReg : 0,
-            "注册 " + g.length + " · 付费率 " + pctOf(paid, g.length));
-        }).join("");
-        html += '<section class="uh-sec"><div class="uh-sechead"><span class="lbl">成员对比</span></div>' +
-          '<div class="ir-cmpcard">' + mbars + "</div></section>";
-      }
-      return html;
-    }
-
     /* ---------- 页面骨架 ---------- */
     function renderAll() {
       var html = "";
-      /* 视角入口：页面标题行右侧（topbar-right；仅 canScope 且 subs 非空） */
-      function syncScopeTop() {
-        var btn = document.getElementById("ir-scope-top");
-        if (!btn) return;
-        if (!canScope) { btn.style.display = "none"; return; }
-        btn.style.display = "";
-        var hint = document.getElementById("ir-scope-hint");
-        if (hint) hint.textContent = (scopeSet.self ? "自营线" : "") + (scopeSet.self && scopeSet.sub ? " + " : "") + (scopeSet.sub ? "二级线" : "");
-      }
-      /* ★ 全页唯一主 bar（记录/统计/对比）：.ir-mainbar 吸顶，不随内容滚动 */
+      /* ★ 全页唯一主 bar（记录/统计）：.ir-mainbar 吸顶，不随内容滚动 */
       html += '<div class="ir-mainbar"><section class="uh-sec ir-mainsec"><div class="seg ir-mainseg" role="tablist">' +
         '<button class="seg-item' + (view === "list" ? " active" : "") + '" data-view="list">记录</button>' +
         '<button class="seg-item' + (view === "stats" ? " active" : "") + '" data-view="stats">统计</button>' +
-        '<button class="seg-item' + (view === "compare" ? " active" : "") + '" data-view="compare">对比</button>' +
         "</div></section></div>";
       /* 锁条 / 权限说明条（按身份渲染，可空） */
       if (ctx.readonly) {
@@ -948,23 +747,16 @@
         html += '<section class="uh-sec"><div class="uh-readnote">' + ui.icon("lock", 15) + "<span>" + ui.esc(vm.note) + "</span></div></section>";
       }
       if (view === "list") html += listViewHtml();
-      else if (view === "stats") html += statsViewHtml();
-      else html += compareViewHtml();
+      else html += statsViewHtml();
       el.innerHTML = html;
-      syncScopeTop();
     }
 
     renderAll();
-
-    /* 视角入口挂到页面标题行右侧（topbar 在内容区 el 之外，直接绑定） */
-    var topScopeBtn = document.getElementById("ir-scope-top");
-    if (topScopeBtn) topScopeBtn.addEventListener("click", function () { openScopeCenter(); });
 
     /* 详情 sheet 查找索引（覆盖本身份全量集合） */
     function leadIndexOf() {
       var idx = {};
       (vm.self || []).forEach(function (l) { idx[l.id] = l; });
-      (vm.school || []).forEach(function (l) { idx[l.id] = l; });
       return idx;
     }
 
@@ -999,7 +791,7 @@
   window.Uni.register({
     view: "uni-invite-records",
     route: "invite-records.html",
-    modes: ["province", "sub"],
+    modes: ["province"],
     STATE_VARIANTS: STATE_VARIANTS,
     mount: mount
   });

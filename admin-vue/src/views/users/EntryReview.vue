@@ -30,7 +30,7 @@ const currentRow = ref(null)
 const auditForm = ref({ note: '' })
 const auditLoading = ref(false)
 
-const ENTRY_TYPE_LABEL = { construction: '建筑企业', agency: '服务商企业', province_agent: '省级总代', sub_agent: '二级合作' }
+const ENTRY_TYPE_LABEL = { construction: '建筑企业', agency: '服务商企业', province_agent: '省级总代' }
 
 async function loadData() {
   loading.value = true

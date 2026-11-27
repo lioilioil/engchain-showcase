@@ -15,7 +15,7 @@
 (function (root) {
   'use strict';
   var SCHEMA_KEY = 'engchain-agent-migration-v';
-  var CURRENT = 'agent-schema/3';
+  var CURRENT = 'agent-schema/4';
 
   function makeStorage(ls) {
     return {
@@ -123,9 +123,9 @@
     return { step: 'pruneOldSelfLine', changed: changed, ok: true };
   }
 
-  /* 步骤6（schema/3）：M6 后半段——v3 工作台演示键（engchain-v3-demo-*）数据合并迁移至
-     主体系台账键（engchain-agent-ledger）：active 二级逐家 subGross → subLedger 线；
-     financeBase.selfGross → selfLine 线（直营）；agent-ledger 已有数据时跳过（幂等）。
+  /* 步骤6（schema/4）：M6 后半段——v3 工作台演示键（engchain-v3-demo-*）数据合并迁移至
+     主体系台账键（engchain-agent-ledger）：financeBase.selfGross → selfLine 线（直营）；
+     agent-ledger 已有数据时跳过（幂等）。
      旧键 engchain-v3-demo-state-v1 / engchain-v3-demo-scenario 标注 deprecated，
      保留为工作台演示副本，不再参与主体系口径。 */
   function stepMigrateV3ToAgent(s) {
@@ -139,25 +139,12 @@
     if (store.entries.length) return { step: 'migrateV3ToAgent', skipped: true, reason: 'agent-ledger-not-empty', ok: true };
     var fb = d.financeBase || {};
     var ts = Date.UTC(2026, 9, 15);
-    var n = 0;
-    (d.subs || []).forEach(function (sub) {
-      if (!sub || (sub.status !== 'active' && sub.status !== 'approved')) return;
-      var amt = Number(sub.subGross || 0);
-      if (!amt) return;
-      n++;
-      store.entries.push({
-        line: 'subLedger', type: 'order_paid_net', frozenStatus: 'settled',
-        amount: amt, subject: sub.id || ('sub-' + n), subjectName: sub.name || ('二级' + n),
-        ratioToSub: Number(sub.ratioToSub || 0), parentSub: sub.id || null,
-        channelOwner: sub.channel || 'MIG', at: ts, serialNo: 'MIG-SUB-' + String(n).padStart(3, '0')
-      });
-    });
     var selfAmt = Number(fb.selfGross || 0);
     if (selfAmt) {
       store.entries.push({
         line: 'selfLine', type: 'order_paid_net', frozenStatus: 'settled',
         amount: selfAmt, subject: 'direct', subjectName: '直营',
-        parentSub: null, channelOwner: 'MIG', at: ts, serialNo: 'MIG-SELF-001'
+        channelOwner: 'MIG', at: ts, serialNo: 'MIG-SELF-001'
       });
     }
     if (store.entries.length) {

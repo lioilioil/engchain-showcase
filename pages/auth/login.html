@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>登录 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 </head>
 <body>
 <div class="phone">
@@ -49,9 +49,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <div style="position:relative;"><input class="input" id="password" type="password" placeholder="请输入密码" style="width:100%;padding-right:46px;"><button type="button" id="pwd-toggle" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:none;cursor:pointer;font-size:16px;padding:10px 8px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--text-3);" onclick="togglePwd()"><svg class="pw-ic" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224,128c-14,28.1-43.3,64-96,64S46,156.1,32,128C46,99.9,75.3,64,128,64S210,99.9,224,128Z"/><circle cx="128" cy="128" r="32"/></svg></button></div>
       </div>
 
-      <div class="f-flex" style="align-items:center;gap:6px;margin:12px 0 20px;">
-        <input type="checkbox" id="agree" checked style="width:16px;height:16px;">
-        <label for="agree" class="text-3 fs-12">已阅读并同意 <a href="../agreement/user.html" class="link-green">《用户协议》</a> 与 <a href="../agreement/user.html#privacy" class="link-green">《隐私政策》</a></label>
+      <div class="f-flex" style="align-items:flex-start;gap:8px;margin:12px 0 20px;">
+        <input type="checkbox" id="agree" checked style="width:16px;height:16px;margin-top:2px;flex:none;">
+        <label for="agree" class="text-3" style="font-size:11.5px;line-height:1.75;">已阅读并同意 <a href="../agreement/user.html" class="link-green" style="white-space:nowrap;">《用户服务协议》</a>、<a href="../agreement/user.html#privacy" class="link-green" style="white-space:nowrap;">《隐私政策》</a>（含<a href="../agreement/user.html#collect" class="link-green" style="white-space:nowrap;">《个人信息收集清单》</a>、<a href="../agreement/user.html#share" class="link-green" style="white-space:nowrap;">《第三方信息共享清单》</a>）及<a href="../agreement/user.html#minor" class="link-green" style="white-space:nowrap;">《未成年人使用政策》</a><span style="display:block;margin-top:3px;color:var(--text-4);font-size:10.5px;line-height:1.6;">仅面向年满 18 周岁成年人，未成年人请勿注册使用。</span></label>
       </div>
 
       <button class="btn btn-primary btn-block btn-lg" onclick="login()">登录 / 注册</button>
@@ -60,9 +60,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script>
 (function(){window.__ROOT__='../../';
 document.querySelectorAll('.ft').forEach(function(el){el.onclick=function(){document.querySelectorAll('.ft').forEach(function(x){x.classList.remove('is-on')});el.classList.add('is-on');var mode=el.getAttribute('data-mode');var fc=document.getElementById('field-code');var fp=document.getElementById('field-pwd');if(mode==='pwd'){if(fc)fc.style.display='none';if(fp)fp.style.display='';}else{if(fc)fc.style.display='';if(fp)fp.style.display='none';}};});
@@ -87,12 +87,12 @@ function renderHist(){
 }
 document.getElementById('hist-list').addEventListener('click',function(e){
   var b=e.target.closest('.hist-item'); if(!b) return;
-  if(!document.getElementById('agree').checked){UI.toast('请先同意用户协议','warn');return;}
+  if(!document.getElementById('agree').checked){UI.toast('请先阅读并同意《用户服务协议》《隐私政策》等文件','warn');return;}
   var u=DataBus.login(b.dataset.id);
   if(u){if(u.banned){UI.toast('该账号已被封禁','err');setTimeout(function(){location.href='banned.html';},800);}else{UI.toast('已切换账号：'+u.name,'ok');setTimeout(function(){location.href='../../home.html';},800);}}
   else UI.toast('账号不存在','err');
 });
-window.login=function(){if(!document.getElementById('agree').checked){UI.toast('请先同意用户协议','warn');return;}
+window.login=function(){if(!document.getElementById('agree').checked){UI.toast('请先阅读并同意《用户服务协议》《隐私政策》等文件','warn');return;}
   var phone=document.getElementById('phone').value.trim();var isEmail=phone.indexOf('@')>-1;if(!isEmail&&!/^1[3-9]\d{9}$/.test(phone)){UI.toast('请输入正确的手机号或邮箱','warn');return;}/* P3-11 */var st=UI.state.get();var matchedId='';try{if(window.DataBus){var us=DataBus.users()||[];for(var i=0;i<us.length;i++){var u=us[i];if(u&&(u.account===phone||u.phone===phone)){matchedId=u.id;break;}}if(matchedId){var nu=DataBus.login(matchedId);if(nu){if(nu.banned){UI.toast('该账号已被封禁','err');setTimeout(function(){location.href='banned.html';},800);return;}UI.toast('登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);return;}}}}catch(e){}/* P2-17 匹配不到则回退下方手动登录 */
   try{UI.state.set({loggedIn:true,account:phone||st.account||'demo@engchain.cn'});}catch(e){}/* P3-13/FIX 不再硬编码 status:'registered'：该写法会把既有真实身份降级为注册会员且无正常操作可恢复；身份交由 DataBus.ensureCurrentSynced() 按权威用户表对齐 */
   if(window.DataBus){try{if(DataBus.ensureCurrentSynced)DataBus.ensureCurrentSynced();}catch(e2){}DataBus.audit('登录','账号',phone||'新账号','手动登录（新账号演示）');}

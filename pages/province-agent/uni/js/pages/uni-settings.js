@@ -19,7 +19,6 @@
   var META = {
     cert:   { icon: "badge",   t: "资质与授权",     s: "" },
     info:   { icon: "building", t: "合作信息",       s: "" },
-    agree:  { icon: "file",    t: "合作协议",       s: "" },
     auth:   { icon: "shield",  t: "授权范围",       s: "" },
     perm:   { icon: "users",   t: "角色与权限",     s: "" },
     settle: { icon: "chart",   t: "结算口径",       s: "" },
@@ -87,38 +86,12 @@
         };
       }
     },
-    sub_admin: {
-      label: "二级合作企业 · 管理员",
+    partner: {
+      label: "团队成员 · 本人",
       data: function () {
         return {
           groups: [
-            G("企业与合作", ["agree", "info", "auth"]),
-            G("规则与口径", ["perm", "settle", "tax"]),
-            G("经营规范", ["norm"]),
-            G("外观与提醒", ["theme", "notify"])
-          ]
-        };
-      }
-    },
-    sub_legal: {
-      label: "二级合作企业 · 法定代表人",
-      data: function () {
-        return {
-          groups: [
-            G("企业与合作", ["agree", "info", "auth"]),
-            G("规则与口径", ["perm", "settle", "tax", "duty"]),
-            G("经营规范", ["norm"]),
-            G("外观与提醒", ["theme", "notify"])
-          ]
-        };
-      }
-    },
-    sub_staff: {
-      label: "二级合作企业 · 员工",
-      data: function () {
-        return {
-          groups: [
-            G("企业与合作", ["agree", "info"]),
+            G("企业与合作", ["cert", "info"]),
             G("规则与口径", ["perm", "settle"]),
             G("经营规范", ["norm"]),
             G("外观与提醒", ["theme", "notify"])
@@ -165,7 +138,7 @@
 
   function pct(v) { return Math.round((Number(v) || 0) * 100) + "%"; }
 
-  /* 剩余天数：协议/授权到期提醒的唯一数据源，不臆造"即将到期" */
+  /* 剩余天数：授权到期提醒的唯一数据源，不臆造"即将到期" */
   function daysLeft(dateStr) {
     if (!dateStr) return null;
     var t = Date.parse(String(dateStr) + "T00:00:00");
@@ -205,12 +178,12 @@
   function themeIcon() { return curTheme() === "dark" ? "sun" : "moon"; }
 
   var NOTIFY_ITEMS = [
-    { k: "settle", t: "对账与结算", s: "月度出账、异议窗口到期、到账凭证待确认" },
-    { k: "agree", t: "协议与授权", s: "协议发起、待签署、临近到期与授权状态变更" },
-    { k: "ratio", t: "比例与成员", s: "分润比例调整、成员权限变更" }
+    { k: "settle", t: "账目与流水", s: "月度出账、流水与凭证更新提醒" },
+    { k: "auth", t: "授权与期限", s: "授权状态变更、授权临近到期提醒" },
+    { k: "ratio", t: "成员与权限", s: "成员权限与状态变更" }
   ];
   function readNotify() {
-    var d = { settle: 1, agree: 1, ratio: 1 };
+    var d = { settle: 1, auth: 1, ratio: 1 };
     try {
       var o = JSON.parse(window.localStorage.getItem(NOTIFY_KEY) || "");
       if (o && typeof o === "object") {
@@ -246,7 +219,7 @@
     '.clause .c{font-size:13px;color:#3b423e}' +
     '.p{margin:6px 0 0;font-size:13px;color:#3b423e}' +
     '.foot{margin-top:28px;padding-top:12px;border-top:1px solid #edecea;font-size:11.5px;color:#8a938e}' +
-    /* 协议正文排版：与 uni-layout.css 的 .uh-doc 一一对应，
+    /* 文档正文排版：与 uni-layout.css 的 .uh-doc 一一对应，
        导出文件是自包含的（不加载系统样式表），所以这里用固定色值复刻一份 */
     '.uh-doc{font-size:13.5px;line-height:1.9;color:#3b423e;word-break:break-word;overflow-wrap:anywhere}' +
     '.uh-doc>:first-child{margin-top:0}.uh-doc>:last-child{margin-bottom:0}' +
@@ -278,7 +251,7 @@
     return '<div class="kv"><span>' + ui.esc(k) + '</span><b>' + ui.esc(txt(v)) + '</b></div>';
   }
 
-  /* 文档外壳：协议与授权书共用（sections: {t, rows|clauses|text|html}）
+  /* 文档外壳：授权书等文档共用（sections: {t, rows|clauses|text|html}）
      html 是后台富文本正文，已经过 Uni.richDoc() 清洗，这里不再转义 */
   function docShell(o) {
     var meta = (o.meta || []).map(function (m) {
@@ -314,7 +287,7 @@
       " " + p2(d.getHours()) + ":" + p2(d.getMinutes());
   }
 
-  /* 文件卡：生成 → Blob 真实大小 → 卡片（协议 / 授权书共用） */
+  /* 文件卡：生成 → Blob 真实大小 → 卡片（授权书共用） */
   function fileCard(fname, html, btnLabel) {
     var blob = new Blob([html], { type: "text/html;charset=utf-8" });
     return {
@@ -374,99 +347,26 @@
     } catch (e) { legacy(); }
   }
 
-  /* ══════════ 协议档案（设置 → 合作协议） ══════════
-     O4 协议：状态 / 双方主体 / 签署信息 / 条款全文 / 可下载文件。
-     字段一律取 ctx.s.agreement（scenarios.js 唯一源），本页不虚构任何签署信息。 */
-  var AG_STATE = {
-    signed: { t: "已签署", cls: "ok", file: "已签署" },
-    pending_mine: { t: "待我签署", cls: "wait", file: "待签署" },
-    rejected: { t: "已拒签", cls: "bad", file: "已拒签" }
-  };
-  function agStateOf(ag) { return (ag && AG_STATE[ag.state]) || { t: "暂无记录", cls: "mute", file: "未生效" }; }
-
-  /* 2026-11-01 审计修复：协议状态文案按身份归一。
-     「待我签署」只对签署侧企业管理员（admin / sub_admin）成立；法定代表人（只读）与
-     员工没有签署职责，统一显示「待签署」，否则会把这批身份误当成签署责任人。 */
-  function agCanSign(ctx) {
-    var id = ctx && ctx.identity;
-    return id === "admin" || id === "sub_admin";
-  }
-  function agStateOfFor(ag, ctx) {
-    var st = agStateOf(ag);
-    if (st.t === "待我签署" && !agCanSign(ctx)) return { t: "待签署", cls: st.cls, file: st.file };
-    return st;
-  }
-
-  /* 协议正文：后台富文本存档（ag.bodyHtml）优先，没有就按本份协议要素回填模板。
-     省代侧协议对象不带 sub / province，Uni.agreementBody 会自己取 ag.province / ag.sub。 */
-  function agBody(ag) {
-    return Uni.agreementBody(ag);
-  }
-
-  /* 导出文件专用：外壳已经有文件标题，去掉正文自带的那个标题，避免同一页出现两遍 */
-  function agBodyHtml(ag) {
-    return Uni.richDoc(agBody(ag))
-      .replace(/^(<div class="uh-doc">)\s*<h1>[\s\S]*?<\/h1>/, "$1");
-  }
-
-  function agDocHtml(ag, ctx) {
-    var signed = ag.state === "signed";
-    var rows = [["甲方发起", ag.sentAt], ["签署时间", signed ? ag.signedAt : "—"],
-      ["签署人", signed ? ag.signerName : "—"], ["有效期至", ag.expireAt]];
-    if (ag.state === "rejected") rows.push(["拒签时间", ag.rejectedAt], ["拒签原因", ag.rejectReason]);
-    return docShell({
-      eyebrow: "ENGCHAIN 合作工作台 · O4 合作协议",
-      title: "平台省级总代与二级合作企业合作协议",
-      badge: agStateOfFor(ag, ctx).t,
-      meta: [["协议编号", ag.id], ["模板版本", ag.version], ["生成时间", nowStamp()]],
-      sections: [
-        { t: "甲方 · 省级总代", rows: partyRows(ag.province) },
-        { t: "乙方 · 二级合作企业", rows: partyRows(ag.sub) },
-        { t: "签署信息", rows: rows },
-        { t: "协议正文", html: agBodyHtml(ag) ||
-          '<p class="p">正文由省代在后台编辑生成，当前版本暂无可展示的正文。</p>' }
-      ],
-      foot: "本文件由合作工作台于 " + nowStamp() + " 自动生成，仅作协议留痕参考；" +
-        "协议效力以双方电子签存证版本为准。"
-    });
-  }
-
-  function agFileCard(ag, ctx) {
-    return fileCard("合作协议_" + (ag.id || "O4") + "_" + agStateOfFor(ag, ctx).file + ".html",
-      agDocHtml(ag, ctx), "下载协议文件");
-  }
-
-  /* 列表行副标题：协议档案的实时状态（不与静态文案脱节） */
-  function agreeSub(ag, ctx) {
-    if (!ag) return "暂无协议记录";
-    var st = agStateOfFor(ag, ctx);
-    return st.t + " · " + (ag.id || "—") + (ag.signedAt ? " · " + ag.signedAt : "");
-  }
-
   /* ══════════ 授权书（设置 → 资质与授权） ══════════ */
   function certDocHtml(ctx) {
     var p = ctx.s.profile || {};
     var ok = p.status === "active";
-    var isSub = ctx.mode === "sub";
-    var rate = isSub
-      ? "按上级配置比例 " + pct(ctx.s.parent && ctx.s.parent.ratioToSub) + " 核算"
-      : "总盘 = 平台合格消费 × " + pct((ctx.s.financeBase || {}).selfRate) + "，二级比例逐家单独配置";
+    var rate = "总盘 = 平台合格消费 × 50%，团队成员线索统一归集省代单盘";
     return docShell({
       eyebrow: "ENGCHAIN 合作工作台 · 授权证明",
-      title: isSub ? "二级合作企业合作授权书" : "平台省级总代授权书",
+      title: "平台省级总代授权书",
       badge: ok ? "授权有效" : "授权已暂停",
       meta: [["授权编号", p.authNo], ["授权起始", p.since], ["生成时间", nowStamp()]],
       sections: [
         { t: "被授权主体", rows: partyRows(p) },
         {
           t: "授权事项", rows: [
-            ["授权区域", isSub ? "注册经营地址所在行政区域" : "四川省（全境）"],
-            ["业务范围", isSub ? "平台注册 / 认证服务推广、终端用户获客"
-              : "平台注册 / 认证服务推广、工程供应链撮合、二级合作企业管理"],
-            ["合作层级", isSub ? "二级合作企业（不得发展下级）" : "省级总代（下级为二级合作企业）"],
+            ["授权区域", "四川省（全境）"],
+            ["业务范围", "平台注册 / 认证服务推广、工程供应链撮合、团队成员管理；本工作台分账为内部测算，不参与分销中心返佣"],
+            ["合作层级", "省级总代（团队内成员）"],
             ["收益口径", rate],
             ["授权状态", ok ? "正常" : "已暂停"],
-            ["有效期", (ctx.s.agreement && ctx.s.agreement.expireAt) || "以《合作协议》约定为准"]
+            ["有效期", (ctx.s.agreement && ctx.s.agreement.expireAt) || "以平台授权记录为准"]
           ]
         },
         {
@@ -485,25 +385,18 @@
       certDocHtml(ctx), "下载授权书");
   }
 
-  /* ══════════ 权限标签（与 Uni.permOf 的 14 个功能域一一对应） ══════════ */
+  /* ══════════ 权限标签（与 Uni.permOf 的功能域一一对应） ══════════ */
   var PERM_LABEL = {
     invite: "邀请终端用户",
-    createSub: "新建二级合作企业",
     genCode: "生成 / 作废渠道码",
     agentManage: "渠道与获客线索管理",
-    review: "二级合作审批",
-    setRatio: "配置二级分润比例",
-    resend: "协议重发 / 撤回",
-    status: "变更合作状态（暂停 / 恢复）",
-    act: "对账确认与异议",
-    confirm: "确认到账凭证",
-    dispute: "发起结算异议",
+    status: "暂停 / 终止成员权限",
     manageTeam: "成员与权限管理",
     exportAll: "导出经营数据",
     settingsWrite: "修改本企业设置"
   };
-  var PERM_KEYS = ["invite", "createSub", "genCode", "agentManage", "review", "setRatio",
-    "resend", "status", "act", "confirm", "dispute", "manageTeam", "exportAll", "settingsWrite"];
+  var PERM_KEYS = ["invite", "genCode", "agentManage",
+    "status", "manageTeam", "exportAll", "settingsWrite"];
 
   function permCount(ctx) {
     var P = ctx.perms || {}, on = 0;
@@ -518,21 +411,15 @@
       case "cert":
         return (p.status === "active" ? "授权编号 " : "已暂停 · ") + txt(p.authNo);
       case "info":
-        return ctx.mode === "sub"
-          ? "上级 · " + shortName(s.parent && s.parent.name)
-          : "本部主体信息与联系方式";
-      case "agree":
-        return agreeSub(s.agreement, ctx);
+        return "本部主体信息与联系方式";
       case "auth":
-        return ctx.mode === "sub" ? "可开展事项与禁止事项" : "全省区域 · 两级封顶 · 费率由平台配置";
+        return "全省区域 · 团队成员 · 费率由平台配置";
       case "perm": {
         var c = permCount(ctx);
         return "可操作 " + c.on + " 项 · 不可操作 " + c.off + " 项";
       }
       case "settle":
-        return ctx.mode === "sub"
-          ? "约定比例 " + pct(s.parent && s.parent.ratioToSub) + " · 异议窗口 T+5"
-          : "总盘 " + pct((s.financeBase || {}).selfRate) + " · 二级 0–50%";
+        return "省代单盘 · 平台合格消费 × 50%";
       case "tax":
         return "开票链路 · 销方信息 · 税费承担";
       case "duty":
@@ -563,17 +450,17 @@
       return {
         doc: doc,
         html: '<div class="uh-finhead" style="margin:10px 0 0">' +
-          '<span class="uh-eyebrow">' + (ctx.mode === "sub" ? "二级合作授权" : "省级总代授权") + '</span>' +
+          '<span class="uh-eyebrow">省级总代授权</span>' +
           '<span class="uh-badge uh-badge--' + (ok ? "ok" : "bad") + '">' +
           (ok ? "授权有效" : "授权已暂停") + '</span></div>' +
           partyBlock("被授权主体", p) +
           secHead("授权信息") +
           kv("授权编号", p.authNo, p.authNo) + kv("授权起始", p.since) +
           kv("授权状态", ok ? "正常" : "已暂停") +
-          kv("授权区域", ctx.mode === "sub" ? "注册经营地址所在行政区域" : "四川省（全境）") +
+          kv("授权区域", "四川省（全境）") +
           kv("授权期限", (s.agreement && s.agreement.expireAt)
             ? s.agreement.expireAt + "（" + expiryText(s.agreement.expireAt) + "）"
-            : "以《合作协议》约定为准") +
+            : "以平台授权记录为准") +
           secHead("授权文件") + doc.card +
           note("授权书由合作工作台按平台授权记录生成；对外出示以平台签发的盖章版本为准。")
       };
@@ -581,18 +468,6 @@
 
     /* —— 合作信息 —— */
     if (key === "info") {
-      if (ctx.mode === "sub") {
-        var pt = s.parent || {};
-        return {
-          html: '<div class="uh-finhead" style="margin:10px 0 0">' +
-            '<span class="uh-eyebrow">上级 · 省级总代</span>' +
-            '<span class="uh-badge uh-badge--gold">' + pct(pt.ratioToSub) + ' 约定</span></div>' +
-            partyBlock("主体信息", pt) +
-            secHead("合作信息") + kv("合作起始", pt.since) +
-            kv("约定比例", pct(pt.ratioToSub) + "（只读）") + kv("发展下级", "永久禁止") +
-            note("约定比例由上级省代配置，本端只读；调整需在合作协议框架内由上级发起。")
-        };
-      }
       return {
         html: '<div class="uh-finhead" style="margin:10px 0 0">' +
           '<span class="uh-eyebrow">本部 · 省级总代</span>' +
@@ -600,79 +475,28 @@
           (p.status === "active" ? "合作正常" : "已暂停") + '</span></div>' +
           partyBlock("主体信息", p) +
           secHead("合作关系") + kv("合作起始", p.since) +
-          kv("合作层级", "省级总代（下级为二级合作企业）") +
+          kv("合作层级", "省级总代（团队内成员）") +
           kv("授权编号", p.authNo, p.authNo) +
-          note("本部为合作发起方；二级合作企业主体信息见「二级合作」页。")
-      };
-    }
-
-    /* —— 合作协议 —— */
-    if (key === "agree") {
-      var ag = s.agreement || null;
-      if (!ag) {
-        return { html: note("暂无合作协议记录，请联系上级省代发起。") };
-      }
-      var st = agStateOfFor(ag, ctx);
-      var signed = ag.state === "signed";
-      var doc2 = agFileCard(ag, ctx);
-      var mine = agCanSign(ctx);
-      var n = signed
-        ? "协议经双方电子签确认后生效" + (ag.expireAt
-          ? "，有效期至 " + ag.expireAt + "（" + expiryText(ag.expireAt) + "）" +
-          (daysLeft(ag.expireAt) !== null && daysLeft(ag.expireAt) <= 60 ? "，请及时联系上级省代安排续签" : "")
-          : "") + "。"
-        : ag.state === "rejected"
-          ? (mine
-            ? "你已拒签该协议" + (ag.rejectedAt ? "（" + ag.rejectedAt + "）" : "") + "，如需继续合作请联系上级省代重新发起。"
-            : "该协议已被拒签" + (ag.rejectedAt ? "（" + ag.rejectedAt + "）" : "") + "，如需继续合作请联系企业管理员。")
-          : (mine
-            ? "协议已由甲方于 " + txt(ag.sentAt) + " 发起，待你签署后生效；请在工作台「待办事项」中处理。"
-            : "协议已由甲方于 " + txt(ag.sentAt) + " 发起，待企业管理员签署后生效；本身份仅可查看档案。");
-      return {
-        doc: doc2,
-        html: '<div class="uh-finhead" style="margin:10px 0 0">' +
-          '<span class="uh-eyebrow">O4 模板 · ' + ui.esc(txt(ag.version)) + '</span>' +
-          '<span class="uh-badge uh-badge--' + st.cls + '">' + ui.esc(st.t) + '</span></div>' +
-          kv("协议编号", ag.id) +
-          partyBlock("甲方 · 省级总代", ag.province) +
-          partyBlock("乙方 · 二级合作企业", ag.sub) +
-          secHead("签署信息") + kv("甲方发起", ag.sentAt) +
-          kv("签署时间", signed ? ag.signedAt : "—") +
-          kv("签署人", signed ? ag.signerName : "—") +
-          kv("有效期至", ag.expireAt) +
-          (ag.state === "rejected" ? kv("拒签时间", ag.rejectedAt) + kv("拒签原因", ag.rejectReason) : "") +
-          secHead("协议正文") +
-          (Uni.richDoc(agBody(ag)) ||
-            '<div class="uh-plain">正文由省代在后台编辑生成，当前版本暂无可展示的正文。</div>') +
-          secHead("协议文件") + doc2.card +
-          note(n)
+          note("本部为合作发起方；团队成员信息见「团队管理」页。")
       };
     }
 
     /* —— 授权范围 —— */
     if (key === "auth") {
-      var isSub = ctx.mode === "sub";
-      var region = isSub ? "以注册经营地址所在行政区域为限" : "四川省（全境）";
-      var rows = isSub ? [
-        { t: "可开展", c: bullets(["直接邀请并服务终端用户", "按约定比例取得经营所得（只读口径）",
-          "跟进自有渠道线索与已绑定用户"]) },
-        { t: "禁止", c: bullets(["发展下级合作企业（两级封顶）", "自行调整费率与分润比例",
-          "跨注册区域开展业务"]) }
-      ] : [
+      var rows = [
         { t: "可开展", c: bullets(["平台注册 / 认证服务推广", "工程供应链撮合与终端用户服务",
-          "拓展与管理二级合作企业"]) },
-        { t: "禁止", c: bullets(["再发展下级代理（两级封顶）", "自行变更总盘费率",
-          "超出四川省域范围开展业务"]) }
+          "拓展与管理团队成员"]) },
+        { t: "禁止", c: bullets(["再发展下级代理（层级封顶）", "自行变更总盘费率",
+          "超出四川省域范围开展业务", "另开分销返佣出口（代理分账在本台账内部测算，不可在分销中心提现）"]) }
       ];
       return {
-        html: secHead("区域与期限") + kv("授权区域", region) +
+        html: secHead("区域与期限") + kv("授权区域", "四川省（全境）") +
           kv("合作起始", p.since) +
           kv("期限", (s.agreement && s.agreement.expireAt)
             ? s.agreement.expireAt + "（" + expiryText(s.agreement.expireAt) + "）"
-            : "以《合作协议》约定为准") +
+            : "以平台授权记录为准") +
           secHead("授权内容") + clauses(rows) +
-          note("规模、范围与费率由" + (isSub ? "上级省代" : "平台") + "配置，本端只读；具体以《合作协议》条款为准。") +
-          (isSub ? goBtn("查看合作协议", "agreement.html") : "")
+          note("规模、范围与费率由平台配置，本端只读；具体以平台授权记录为准。")
       };
     }
 
@@ -682,10 +506,10 @@
       var on = [], off = [];
       PERM_KEYS.forEach(function (k) { (P[k] ? on : off).push(PERM_LABEL[k]); });
       var extra = "";
-      if (ctx.identity === "staff" || ctx.identity === "sub_staff") {
-        var me = (s.team || []).filter(function (m) { return m.role === "staff" && m.name === ctx.staffName; })[0];
+      if (ctx.identity === "staff" || ctx.identity === "partner") {
+        var me = (s.team || []).filter(function (m) { return m.name === ctx.staffName; })[0];
         extra = secHead("我的归属") +
-          kv("员工姓名", ctx.staffName) +
+          kv("本人姓名", ctx.staffName) +
           kv("本人渠道码", (me && me.channel) || "由企业管理员分配", me && me.channel) +
           kv("线索归属", "以平台「绑定」记录为准，线下约定不改变归属");
       }
@@ -704,53 +528,24 @@
 
     /* —— 结算口径 —— */
     if (key === "settle") {
-      if (ctx.mode === "sub") {
-        var pt2 = s.parent || {};
-        var c0 = (s.calc || [])[0] || {};
-        return {
-          html: secHead("核算口径") +
-            kv("约定比例", pct(pt2.ratioToSub) + "（只读）") +
-            kv("核算基数", "平台合格消费（本企业获客用户）") +
-            kv("本期账期", (c0.month || "—") + " · 出账 " + txt(c0.issueAt)) +
-            clauses([
-              { t: "异议窗口", c: "出账后 15 天内可发起异议；超期仅提醒，不自动确认。" },
-              { t: "款项登记", c: "款项由上级省代线下支付，到账凭证在「对账中心」登记留痕。" },
-              { t: "钱包与提现", c: "本端没有钱包、没有自动提现；台账余额仅为只读口径。" },
-              { t: "计入口径", c: "退货、退款、取消订单不计入合格消费。" }
-            ]) +
-            note("比例调整需在合作协议框架内由上级发起，调整记录可向上级索取。") +
-            goBtn("前往对账中心", "reconcile-sub.html")
-        };
-      }
-      var rate = (s.financeBase || {}).selfRate;
-      var logs = s.ratioLog || [];
-      var logHtml = logs.length ? secHead("比例变更留痕") + logs.map(function (l) {
-        return '<div class="uh-clause"><div class="no">' + ui.esc(l.sub || "—") + '　' +
-          pct(l.from) + ' → ' + pct(l.to) + '</div><div class="c">' +
-          ui.esc((l.at || "") + " · " + (l.by || "")) + (l.note ? "　" + ui.esc(l.note) : "") + '</div></div>';
-      }).join("") : secHead("比例变更留痕") + '<div class="uh-clause"><div class="c">暂无比例调整记录。</div></div>';
       return {
         html: secHead("核算口径") +
-          kv("总盘口径", "平台合格消费 × " + pct(rate)) +
-          kv("二级比例", "0–50%，逐家单独配置") +
+          kv("总盘口径", "平台合格消费 × 50%") +
+          kv("归集口径", "团队成员线索统一归集省代单盘，不逐人另设比例") +
           clauses([
-            { t: "对账时限", c: "第一层（与平台）T+5 工作日异议窗口；第二层（与二级）出账后 15 天仅提醒，不自动确认。" },
-            { t: "款项登记", c: "本端没有钱包、没有自动提现；线下付款凭凭证登记留痕。" },
+            { t: "账期口径", c: "账单每月 25 日出具，次月 5 日为账期截止日。" },
+            { t: "款项与凭证", c: "本端没有钱包、没有自动提现；线下付款流水与凭证留存备查。" },
             { t: "计入口径", c: "退货、退款、取消订单不计入合格消费。" }
-          ]) + logHtml +
-          note("比例变更需留痕可追溯，作为结算纠纷的举证依据。") +
-          goBtn("前往对账中心", "reconcile.html")
+          ]) +
+          note("结算口径以平台账单为准，流水与凭证在账目中心留存备查。") +
+          goBtn("前往账目中心", "reconcile.html")
       };
     }
 
     /* —— 税务与开票 —— */
     if (key === "tax") {
-      var isSub2 = ctx.mode === "sub";
-      var direction = isSub2
-        ? [{ t: "开票方向", c: "二级合作企业 → 上级省代：按《合作协议》约定的类型与时点开具。" },
-           { t: "平台侧", c: "平台向终端用户开具其实际购买服务的发票。" }]
-        : [{ t: "开票方向", c: "省代 → 平台：按平台服务协议约定开具；平台 → 终端用户：由平台开具。" },
-           { t: "二级侧", c: "二级合作企业向省代开具合作服务发票，具体以 O4 协议条款为准。" }];
+      var direction = [
+        { t: "开票方向", c: "省代 → 平台：按平台服务协议约定开具；平台 → 终端用户：由平台开具。" }];
       return {
         html: secHead("销方信息（开票抬头）") +
           kv("开票抬头", p.name, p.name) +
@@ -760,7 +555,7 @@
           secHead("税费与口径") + clauses([
             { t: "税费承担", c: "各方依法各自承担税费，平台不代扣代缴。" },
             { t: "计入口径", c: "退货、退款、取消订单不计入合格消费，已开票部分按税务规则处理。" },
-            { t: "余额口径", c: "合作所得为只读台账口径，不构成可提现余额。" }
+            { t: "余额口径", c: "合作所得为只读经营所得口径，不构成可提现余额。" }
           ]) +
           note("银行账户信息由平台财务系统在首次结算前采集，本端不存储账户信息。")
       };
@@ -773,33 +568,31 @@
           '<span class="uh-eyebrow">法定代表人 · 只读视角</span>' +
           '<span class="uh-badge uh-badge--info">监督角色</span></div>' +
           clauses([
-            { t: "可查看", c: bullets(["全部经营数据、对账与结算口径", "协议与授权档案（含下载）",
+            { t: "可查看", c: bullets(["全部经营数据、账目与结算口径", "授权档案（含下载）",
               "团队成员、渠道与获客线索", "税务与开票信息"]) },
-            { t: "不执行", c: bullets(["登记、确认、异议、平账等账务操作", "合作审批、比例配置、协议签署",
+            { t: "不执行", c: bullets(["账目流水的登记、确认与变更", "合作审批、成员权限配置",
               "成员增删与权限变更"]) }
           ]) +
           secHead("事项对接") +
           kv("用印与合同", p.contact || "—") +
           kv("联系电话", p.phone || "—", p.phone) +
           kv("授权撤回", "由企业管理员或平台客户经理发起，撤回后本视角即时失效") +
-          note("本视角用于查看与监督；对外签署与用印以平台电子签及盖章流程为准。")
+          note("本视角用于查看与监督；对外签署与用印以平台盖章及线下流程为准。")
       };
     }
 
     /* —— 经营红线 —— */
     if (key === "norm") {
-      var isSub3 = ctx.mode === "sub";
       return {
         html: clauses([
-          { t: "区域保护", c: (isSub3 ? "以注册经营地址所在行政区域为限" : "四川省（全境）") +
-            "，不得跨区域开展业务或截取他区线索。" },
-          { t: "层级限制", c: "两级封顶：平台 → 省级总代 → 二级合作企业。任何一方不得发展下级。" },
+          { t: "区域保护", c: "四川省（全境），不得跨区域开展业务或截取他区线索。" },
+          { t: "层级限制", c: "层级封顶：平台 → 省级总代 → 团队成员（团队内部协作，不再发展下级代理）。" },
           { t: "价格与返点", c: "不得自行定价，不得向终端用户承诺返点、补贴或保收益。" },
           { t: "资质使用", c: "不得转授权、转租资质，不得冒用平台或上级名义对外签署与承诺。" },
           { t: "线索归属", c: "以平台「绑定」记录为准；线下约定不改变平台归属与分润归属。" },
           { t: "数据处理", c: "用户信息仅用于约定业务，不得转售、导出或用于第三方推广。" },
           { t: "违规处理", c: "核实后暂停合作（页面转为只读）→ 限期整改 → 未整改终止合作。" }
-        ]) + note("红线条款以《合作协议》与平台规则为准；本页为摘要，不替代协议原文。")
+        ]) + note("红线条款以平台规则为准；本页为摘要，不替代正式条款。")
       };
     }
 
@@ -823,10 +616,9 @@
     return {
       html: kv("平台名称", "ENGCHAIN 合作工作台") +
         kv("界面版本", "uni v2026.11") +
-        kv("合作协议模板", "O4 · v2026.10") +
         kv("数据版本", "v" + ver) +
         kv("当前场景", ctx.scenarioKey || "—") +
-        kv("适用范围", ctx.mode === "sub" ? "二级合作企业" : "四川省 · 省级总代") +
+        kv("适用范围", "四川省 · 省级总代") +
         kv("协助与反馈", "请联系上级省代或平台客户经理") +
         note("本工作台展示的数据为业务口径留痕，不构成财务凭证或可提现余额。")
     };
@@ -872,12 +664,13 @@
   function idCardHtml(ctx) {
     var p = ctx.s.profile || {};
     var paused = p.status !== "active";
-    var legal = ctx.identity === "legal_rep" || ctx.identity === "sub_legal";
-    var staff = ctx.identity === "staff" || ctx.identity === "sub_staff";
-    /* 徽标必须与身份一致：员工既非「可管理」也非「只读」，是受限视角 */
+    var legal = ctx.identity === "legal_rep";
+    var staff = ctx.identity === "staff";
+    var partner = ctx.identity === "partner";
+    /* 徽标必须与身份一致：员工/成员既非「可管理」也非「只读」，是受限视角 */
     var badge = paused ? { t: "已暂停", cls: "bad" }
       : legal ? { t: "只读", cls: "mute" }
-        : staff ? { t: "员工视角", cls: "info" }
+        : (staff || partner) ? { t: partner ? "成员视角" : "员工视角", cls: "info" }
           : { t: "可管理", cls: "gold" };
     var ch = String(p.name || "企").slice(0, 1);
     /* 徽标放在身份行内：企业名常在 12–16 字，与徽标同行会把名字挤到第二行断在词中 */
@@ -897,24 +690,18 @@
       '</div></section>';
   }
 
-  /* ══════════ 演示身份切换（全域 6 个身份，按当前域只列 3 个） ══════════
+  /* ══════════ 演示身份切换（省代域 3 个身份） ══════════
      工作台是场景/身份的权威：切换后写回声键（engchain-workbench-echo，带 uid），
-     preview 侧栏与「我的」身份胶囊随之更新；跨域切换另留意图键供账号层补应用。 */
+     preview 侧栏与「我的」身份胶囊随之更新。 */
   var IDENTITY_ORDER = [
     ["admin", "省级总代 · 管理员"],
     ["legal_rep", "省级总代 · 法定代表人"],
     ["staff", "省级总代 · 员工"],
-    ["sub_admin", "二级合作企业 · 管理员"],
-    ["sub_legal", "二级合作企业 · 法定代表人"],
-    ["sub_staff", "二级合作企业 · 员工"]
+    ["partner", "团队成员 · 本人"]
   ];
   function identitySheet(ctx, Uni) {
-    var cur = ctx.identity, curMode = ctx.mode;
-    /* 只列本域 3 个身份（2026-11-02 决策 1A）：工作台不再提供跨域切换，
-       层级由演示场景决定；跨域切换既会让账号与场景分叉，也是越权的入口。 */
-    var list = IDENTITY_ORDER.filter(function (p) {
-      return (p[0].indexOf("sub_") === 0 ? "sub" : "province") === curMode;
-    });
+    var cur = ctx.identity;
+    var list = IDENTITY_ORDER;
     var body = '<div class="uh-padx"><div class="uh-list">' +
       list.map(function (p) {
         var on = p[0] === cur;
@@ -928,7 +715,7 @@
           '</button>';
       }).join('') + '</div>' +
       '<div class="uh-footnote">演示用身份切换，不产生真实业务操作记录。<br>' +
-      '切换省级总代 / 二级合作层级，请到演示场景选择对应账号。</div></div>';
+      '团队成员信息见「团队管理」页。</div></div>';
     var sh = Uni.sheet({ title: "切换演示身份", body: body, footer: [{ t: "关闭", kind: "ghost" }] });
     Array.prototype.forEach.call(sh.querySelectorAll("[data-id]"), function (n) {
       n.addEventListener("click", function () {
@@ -945,7 +732,7 @@
   function lockOf(ctx) {
     if (!ctx.readonly) return null;
     var paused = ((ctx.s.profile || {}).status || "active") !== "active";
-    var legal = ctx.identity === "legal_rep" || ctx.identity === "sub_legal";
+    var legal = ctx.identity === "legal_rep";
     if (legal) {
       return {
         t: "法定代表人视角（只读）",
@@ -953,15 +740,21 @@
           (paused ? "当前合作状态为「已暂停」，请联系上级省代。" : "用印与合同事项请联系企业管理员。")
       };
     }
-    if (ctx.identity === "staff" || ctx.identity === "sub_staff") {
+    if (ctx.identity === "staff") {
       return {
         t: "员工视角（受限）",
-        s: "仅可查看本人渠道码与本人线索；邀请审批、比例配置、对账确认与协议事项由企业管理员执行。"
+        s: "仅可查看本人渠道码与本人线索；成员权限管控由管理员或法定代表人执行。"
+      };
+    }
+    if (ctx.identity === "partner") {
+      return {
+        t: "团队成员视角（受限只读）",
+        s: "仅可查看本人账目、操作记录与本人渠道线索；成员权限管控由管理员或法定代表人执行。"
       };
     }
     return {
       t: "合作已暂停（仅可查看）",
-      s: "暂停期间不可新增业务、签署协议或修改设置；请联系上级省代处理恢复。"
+      s: "暂停期间不可新增业务或修改设置；请联系上级省代处理恢复。"
     };
   }
 
@@ -1053,7 +846,7 @@
   window.Uni.register({
     view: "uni-settings",
     route: "settings.html",
-    modes: ["province", "sub"],
+    modes: ["province"],
     STATE_VARIANTS: STATE_VARIANTS,
     mount: mount
   });

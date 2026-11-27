@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>运营包 · 按身份匹配的经营方案 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <style>
   /* ============================================================
      运营包 v4 — 身份感知的四柱经营方案
@@ -623,10 +623,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/pay-panel.js?v=20261126e"></script>
+<script src="../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -638,7 +640,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     tools: { label: '经营工具', icon: 'tool', desc: '看数据、写文案、管客户、做报价' },
     service: { label: '专属服务', icon: 'headset', desc: '有人跟、有人答、问题有记录' }
   };
-  var TOOL_ORDER = ['dashboard', 'lead', 'aiCopy', 'quote', 'report', 'monitor', 'esign', 'crm', 'team', 'policy', 'api'];
+  var TOOL_ORDER = ['lead', 'aiCopy', 'quote', 'report', 'crm', 'team', 'policy'];
   var GROUP_ORDER = ['personal', 'enterprise', 'agency', 'agent', 'registered', 'guest'];
   var STATUS = { paid: '已支付', trial: '体验中', refund_review: '退款审核中', refunded: '已退款' };
   var state = {
@@ -1035,7 +1037,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     q(lim.leadCredits, '精准线索', ' 条');
     q(lim.aiWords, 'AI 文案', ' 字');
     q(toolKeys.length, '经营工具', ' 项');
-    q(lim.esign, '电子签', ' 份');
     q(lim.seats, '坐席', ' 个');
     var quotaHtml = qs.length ? '<div class="ops-pd-quota">' + qs.slice(0, 4).map(function (x) {
       return '<div class="ops-pd-q"><b>' + x.v + '<small>' + x.s + '</small></b><span>' + esc(x.l) + '</span></div>';
@@ -1145,7 +1146,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (num(lim.topSlots) || top.available) mset.push(meter('置顶名额可用', top.available, Math.max(top.available, num(lim.topSlots)), '个'));
       if (num(lim.leadCredits) || lead) mset.push(meter('精准线索余额', lead, Math.max(lead, num(lim.leadCredits)), '条'));
       if (num(lim.aiWords)) mset.push(meter('AI 文案剩余', ai, num(lim.aiWords), '字'));
-      if (num(lim.esign)) mset.push(meter('电子签剩余', d.active ? Math.max(0, OpsStore.limit('esign') - OpsStore.usage('esign')) : num(lim.esign), num(lim.esign), '份'));
       var cols = mset.length === 4 ? 2 : Math.min(mset.length, 3);
       meters = mset.length ? '<div class="ops-meters" style="grid-template-columns:repeat(' + cols + ',1fr);">' + mset.join('') + '</div>' : '';
     }
@@ -1470,7 +1470,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '<div class="ops-sheet-kv"><span>置顶名额</span><b>' + num(lim.topSlots) + ' 个</b></div>' +
       '<div class="ops-sheet-kv"><span>精准线索</span><b>' + num(lim.leadCredits) + ' 条</b></div>' +
       '<div class="ops-sheet-kv"><span>AI 文案</span><b>' + num(lim.aiWords) + ' 字</b></div>' +
-      '<div class="ops-sheet-kv"><span>电子签</span><b>' + num(lim.esign) + ' 份</b></div>' +
       '<div class="ops-sheet-kv"><span>坐席</span><b>' + num(lim.seats) + ' 个</b></div>' +
       blocks +
       '<div style="margin-top:10px;"><div style="font-size:10px;font-weight:700;color:var(--text-3);margin-bottom:5px;">经营工具</div><div class="ops-sheet-note" style="margin-top:0;">' + esc(tools || '无') + '</div></div>' +
@@ -1499,7 +1498,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       row('置顶名额', function (p) { return num(p.limits.topSlots) + ' 个'; }) +
       row('精准线索', function (p) { return num(p.limits.leadCredits) + ' 条'; }) +
       row('AI 文案', function (p) { return num(p.limits.aiWords) + ' 字'; }) +
-      row('电子签', function (p) { return num(p.limits.esign) + ' 份'; }) +
       row('坐席', function (p) { return num(p.limits.seats) + ' 个'; }) +
       row('经营工具', function (p) { return (p.toolKeys || []).length + ' 项'; }) +
       row('专属顾问', function (p) { return hasFeature(p, 'service.manager') ? '有' : '—'; });
@@ -1546,8 +1544,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var n = coNumbers();
     if (!n) return;
     var bal = BalanceStore.available();
-    var short = Math.max(0, Math.round((n.pay - bal) * 100) / 100);
     var b = state.coBilling;
+    /* 首单限时价（PromoCard 通用组件，人民币定额立减）；续费不参与 */
+    var promoCatKey = 'pack:' + (state.co.key || 'co');
+    var promoOn = !!(window.PromoCard && PromoCard.eligible({ scene: 'pack', mode: 'cash', regular: n.pay, categoryKey: promoCatKey }));
+    var promoCharged = promoOn && PromoCard.remain() > 0;
+    var effPay = promoCharged ? PromoCard.promoCost({ mode: 'cash', regular: n.pay, scene: 'pack' }) : n.pay;
+    state.coPromo = { charged: promoCharged, catKey: promoCatKey };
+    var promoHint = '可用余额 ' + money(bal) + (bal >= effPay ? '' : ' · 还差 ' + money(Math.max(0, effPay - bal)));
+    var promoVoucher = promoOn ? PromoCard.priceHtml({ scene: 'pack', mode: 'cash', regular: n.pay, cost: effPay, statusText: promoHint }) : '';
+    var panel = PayPanel.create({
+      ids: ['balance', 'wechat', 'alipay'], rmb: effPay, balanceAvailable: bal,
+      actionLabel: '立即支付'
+    });
+    state.coPanel = panel;
     var billingBtns = '<div class="ops-co-billing">' +
       '<button class="' + (b === 'monthly' ? 'on' : '') + '" data-act="co-billing" data-val="monthly"><b>月付</b><span>' + money(n.plan.included ? 0 : n.plan.price) + ' / 30 天</span></button>' +
       '<button class="' + (b === 'yearly' ? 'on' : '') + '" data-act="co-billing" data-val="yearly"><b>年付 <span style="color:var(--primary-ink);">省 2 月</span></b><span>' + money(n.plan.included ? 0 : (n.plan.annualPrice || n.plan.price * 10)) + ' / 365 天</span></button>' +
@@ -1559,27 +1569,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       (n.credit > 0 ? '<div class="ops-sheet-kv"><span>原方案剩余价值抵扣</span><b style="color:var(--success);">- ' + money(n.credit) + '</b></div>' : '') +
       '<div class="ops-sheet-kv"><span>可用余额</span><b>' + money(bal) + '</b></div>' +
       '</div>';
-    var recharge = short > 0 ? '<div class="ops-recharge"><span style="font-size:10px;color:var(--text-3);width:100%;">余额不足 ' + money(short) + '，可先充值（演示）：</span>' +
-      '<button data-act="quick-recharge" data-val="100">+¥100</button><button data-act="quick-recharge" data-val="200">+¥200</button><button data-act="quick-recharge" data-val="500">+¥500</button></div>' : '';
-    var payBtn = short > 0 ?
-      '<button class="btn btn-primary btn-block" data-act="co-pay" style="margin-top:12px;">余额不足 · 充值后支付</button>' :
-      '<button class="btn btn-primary btn-block" data-act="co-pay" style="margin-top:12px;">确认支付 ' + money(n.pay) + '</button>';
+    var payBtn = '<button class="btn btn-primary btn-block" data-act="co-pay" style="margin-top:12px;">' + panel.label(panel.defaultId) + '</button>';
     s.html('<div class="ops-sheet-plan"><div><b>' + esc(n.plan.name) + '</b><span>' + esc(n.plan.blurb || '') + '</span></div><span class="price">' + (n.pay > 0 ? money(n.pay) : '免费') + '</span></div>' +
-      billingBtns + lines +
-      '<div class="ops-co-total"><span>应付金额</span><b>' + money(n.pay) + '</b></div>' + recharge +
+      promoVoucher +
+      billingBtns + lines + panel.html +
+      '<div class="ops-co-total"><span>应付金额</span><b>' + money(effPay) + '</b></div>' +
       '<div class="ops-sheet-note">' + (state.co.mode === 'upgrade' ? '升级后剩余周期重新计算，原方案未使用的置顶与线索额度保留。' : '支付成功后立即生效；置顶与线索额度同步发放。开通即生效，不支持退款。') + '</div>' +
       payBtn);
+    panel.bind(s.body());
+    if (promoOn) {
+      var promoRoot = s.body().querySelector('[data-promo-root]');
+      var stopPromo = promoRoot ? PromoCard.mount(promoRoot, {
+        remain: PromoCard.remain, regular: n.pay, cost: effPay, mode: 'cash',
+        btnSelector: '[data-act="co-pay"]',
+        onExpire: promoCharged ? function () { if (toast) toast('首单限时价已结束，按常规价 ' + money(n.pay) + ' 支付', 'warn'); } : null
+      }) : null;
+      var _origClose = s.close;
+      s.close = function () { if (stopPromo) stopPromo.stop(); _origClose(); };
+    }
   }
   function payCheckout() {
     if (!state.co) return;
     var n = coNumbers();
     if (!n) return;
-    if (BalanceStore.available() < n.pay) { toast('余额不足，请先充值', 'err'); return; }
+    var method = state.coPanel ? state.coPanel.current() : 'balance';
     var r;
-    if (state.co.mode === 'upgrade') r = OpsStore.upgrade(state.co.key, state.coBilling);
-    else if (state.co.mode === 'convert') r = OpsStore.convertTrial(state.coBilling);
-    else r = OpsStore.subscribe(state.co.key, state.coBilling);
+    if (state.co.mode === 'upgrade') r = OpsStore.upgrade(state.co.key, state.coBilling, method);
+    else if (state.co.mode === 'convert') r = OpsStore.convertTrial(state.coBilling, method);
+    else r = OpsStore.subscribe(state.co.key, state.coBilling, method);
     if (r && r.error) { toast(r.error, 'err'); return; }
+    if (state.coPromo && state.coPromo.charged && state.coPromo.catKey && window.PromoCard) PromoCard.markUsed(state.coPromo.catKey);
     var cur = OpsStore.current();
     if (cur) state.planSel = cur.planKey;
     if (state.coSheet) { try { state.coSheet.close(); } catch (e) {} state.coSheet = null; }
@@ -1597,13 +1616,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var plan = planByKey(sub.planKey) || samplePlan();
     if (plan.included) return toast('随身份开通的运营包无需续费', 'warn');
     var price = sub.billing === 'yearly' ? num(plan.annualPrice || plan.price * 10) : num(plan.price);
-    openSheet('续费运营包', '<div class="ops-sheet-plan"><div><b>' + esc(plan.name) + '</b><span>' + billingLabel(sub.billing) + ' · ' + dateStr(sub.expireAt) + ' 到期</span></div><span class="price">' + money(price) + '</span></div>' +
+    var avail = BalanceStore.available();
+    var panel = PayPanel.create({
+      ids: ['balance', 'wechat', 'alipay'], rmb: price, balanceAvailable: avail,
+      actionLabel: '立即支付'
+    });
+    state.renewPanel = panel;
+    var s = openSheet('续费运营包', '');
+    s.html('<div class="ops-sheet-plan"><div><b>' + esc(plan.name) + '</b><span>' + billingLabel(sub.billing) + ' · ' + dateStr(sub.expireAt) + ' 到期</span></div><span class="price">' + money(price) + '</span></div>' +
       '<div class="ops-sheet-kv"><span>续费周期</span><b>' + (sub.days || 30) + ' 天</b></div>' +
       '<div class="ops-sheet-kv"><span>续费后到期</span><b>' + dateStr(Math.max(Date.now(), sub.expireAt) + (sub.days || 30) * 86400000) + '</b></div>' +
-      '<div class="ops-sheet-kv"><span>可用余额</span><b>' + money(BalanceStore.available()) + '</b></div>' +
+      panel.html +
       '<div class="ops-sheet-note">续费在当前到期日基础上顺延，额度同步补充；不会影响已使用的置顶与线索。</div>' +
-      (BalanceStore.available() < price ? '<div class="ops-recharge"><button data-act="quick-recharge" data-val="100">+¥100</button><button data-act="quick-recharge" data-val="200">+¥200</button></div>' : '') +
-      '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="do-renew">确认续费 ' + money(price) + '</button>');
+      '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="do-renew">' + panel.label(panel.defaultId) + '</button>');
+    panel.bind(s.body());
   }
   function paintManage() {
     var s = state.manageSheet;
@@ -1699,6 +1725,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     } catch (e) {}
     function done(r) {
       if (r && r.error) return toast(r.error, 'err');
+      if (state.topPromo && state.topPromo.charged && state.topPromo.catKey && window.PromoCard) PromoCard.markUsed(state.topPromo.catKey);
       toast('已置顶：' + (title || '信息'), 'ok');
       closeSheet();
       renderAll();
@@ -1707,11 +1734,46 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       done(UpgradeStore.applyTop(free.id, targetId));
     } else {
       var price = addonPrice((LEGACY.topListing || {}).price);
-      UI.dialog({
-        title: '购买置顶', text: '将扣减可用余额 <b>' + money(price) + '</b>，为「' + esc(title) + '」置顶 7 天。',
-        ok: '确认支付', cancel: '再想想',
-        onOk: function () { done(UpgradeStore.purchase('topListing', targetId)); }
+      var avail = BalanceStore.available();
+      var promoCatKey = 'addon:top:' + (targetId || 'top');
+      var promoOn = !!(window.PromoCard && PromoCard.eligible({ scene: 'addon', mode: 'cash', regular: price, categoryKey: promoCatKey }));
+      var promoCharged = promoOn && PromoCard.remain() > 0;
+      var effPrice = promoCharged ? PromoCard.promoCost({ mode: 'cash', regular: price, scene: 'addon' }) : price;
+      state.topPromo = { charged: promoCharged, catKey: promoCatKey };
+      var promoHint = '可用余额 ' + money(avail) + (avail >= effPrice ? '' : ' · 还差 ' + money(Math.max(0, effPrice - avail)));
+      var headerHtml = promoOn
+        ? PromoCard.priceHtml({ scene: 'addon', mode: 'cash', regular: price, cost: effPrice, statusText: promoHint })
+        : '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">服务置顶 7 天</div>' +
+          '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:4px;">' + money(price) + '</div></div>';
+      var panel = PayPanel.create({
+        ids: ['balance', 'wechat', 'alipay'], rmb: effPrice, balanceAvailable: avail,
+        actionLabel: '立即支付'
       });
+      var topSheet = UI.sheet();
+      topSheet.setText('购买置顶');
+      topSheet.html('<div class="unlock-sheet">' +
+        headerHtml +
+        '<div class="text-3 fs-11" style="margin-top:2px;">为「' + esc(title || '信息') + '」置顶 7 天</div>' +
+        panel.html +
+        '<button class="btn btn-primary btn-block btn-lg" id="top-pay-go">' + panel.label(panel.defaultId) + '</button></div>');
+      var topBtn = topSheet.body().querySelector('#top-pay-go');
+      if (topBtn) topBtn.addEventListener('click', function () {
+        var method = panel.current();
+        var r = UpgradeStore.purchase('topListing', targetId, method);
+        if (r && r.error) { toast(r.error, 'err'); return; }
+        topSheet.close(); done(r);
+      });
+      panel.bind(topSheet.body());
+      topSheet.show();
+      if (promoOn) {
+        var promoRoot = topSheet.body().querySelector('[data-promo-root]');
+        var stopPromo = promoRoot ? PromoCard.mount(promoRoot, {
+          remain: PromoCard.remain, regular: price, cost: effPrice, mode: 'cash', btnSelector: '#top-pay-go',
+          onExpire: promoCharged ? function () { if (toast) toast('首单限时价已结束，按常规价 ' + money(price) + ' 支付', 'warn'); } : null
+        }) : null;
+        var _origClose = topSheet.close;
+        topSheet.close = function () { if (stopPromo) stopPromo.stop(); _origClose(); };
+      }
     }
   }
   function openAddonSheet(type) {
@@ -1722,16 +1784,42 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var price = addonPrice(c.price);
     var name = c.label || type;
     var desc = c.desc || '';
-    openSheet('加购确认', '<div class="ops-sheet-plan"><div><b>' + esc(name) + '</b><span>' + esc(desc) + '</span></div><span class="price">' + money(price) + '</span></div>' +
-      '<div class="ops-sheet-kv"><span>可用余额</span><b>' + money(BalanceStore.available()) + '</b></div>' +
+    var avail = BalanceStore.available();
+    var promoCatKey = 'addon:' + type;
+    var promoOn = !!(window.PromoCard && PromoCard.eligible({ scene: 'addon', mode: 'cash', regular: price, categoryKey: promoCatKey }));
+    var promoCharged = promoOn && PromoCard.remain() > 0;
+    var effPrice = promoCharged ? PromoCard.promoCost({ mode: 'cash', regular: price, scene: 'addon' }) : price;
+    state.addonPromo = { charged: promoCharged, catKey: promoCatKey };
+    var promoHint = '可用余额 ' + money(avail) + (avail >= effPrice ? '' : ' · 还差 ' + money(Math.max(0, effPrice - avail)));
+    var promoVoucher = promoOn ? PromoCard.priceHtml({ scene: 'addon', mode: 'cash', regular: price, cost: effPrice, statusText: promoHint }) : '';
+    var panel = PayPanel.create({
+      ids: ['balance', 'wechat', 'alipay'], rmb: effPrice, balanceAvailable: avail,
+      actionLabel: '立即支付'
+    });
+    state.addonPanel = panel;
+    var s = openSheet('加购确认', '');
+    s.html('<div class="ops-sheet-plan"><div><b>' + esc(name) + '</b><span>' + esc(desc) + '</span></div><span class="price">' + money(price) + '</span></div>' +
+      promoVoucher +
+      panel.html +
       '<div class="ops-sheet-kv"><span>额度合并</span><b>与运营包额度合并</b></div>' +
       '<div class="ops-sheet-note">加购为单项权益，不改变当前运营包方案。已消耗的额度不支持退款。</div>' +
-      (BalanceStore.available() < price ? '<div class="ops-recharge"><button data-act="quick-recharge" data-val="100">+¥100</button><button data-act="quick-recharge" data-val="200">+¥200</button></div>' : '') +
-      '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="do-addon" data-val="' + type + '">确认购买 ' + money(price) + '</button>');
+      '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="do-addon" data-val="' + type + '">' + panel.label(panel.defaultId) + '</button>');
+    panel.bind(s.body());
+    if (promoOn) {
+      var promoRoot = s.body().querySelector('[data-promo-root]');
+      var stopPromo = promoRoot ? PromoCard.mount(promoRoot, {
+        remain: PromoCard.remain, regular: price, cost: effPrice, mode: 'cash', btnSelector: '[data-act="do-addon"]',
+        onExpire: promoCharged ? function () { if (toast) toast('首单限时价已结束，按常规价 ' + money(price) + ' 支付', 'warn'); } : null
+      }) : null;
+      var _origClose = s.close;
+      s.close = function () { if (stopPromo) stopPromo.stop(); _origClose(); };
+    }
   }
   function doAddon(type) {
-    var r = UpgradeStore.purchase(type, '');
+    var method = state.addonPanel ? state.addonPanel.current() : 'balance';
+    var r = UpgradeStore.purchase(type, '', method);
     if (r && r.error) return toast(r.error, 'err');
+    if (state.addonPromo && state.addonPromo.charged && state.addonPromo.catKey && window.PromoCard) PromoCard.markUsed(state.addonPromo.catKey);
     toast('权益已到账，与当前额度合并', 'ok');
     closeSheet();
     renderAll();
@@ -1802,7 +1890,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       return;
     } else {
       html = '<div class="ops-sheet-note">该工具在主页面中使用，点击下方按钮前往。</div>' +
-        '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="go" data-val="' + esc(t.href || '../vendor/dashboard.html') + '">打开工具</button>';
+        '<button class="btn btn-primary btn-block" style="margin-top:12px;" data-act="go" data-val="' + esc(t.href || '') + '">打开工具</button>';
     }
     state.toolSheet = openSheet(t.name || '经营工具', html);
   }
@@ -2079,15 +2167,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       case 'toggle-auto': upgradeAuto(); break;
       case 'co-billing': state.coBilling = val; paintCheckout(); break;
       case 'co-pay': payCheckout(); break;
-      case 'quick-recharge': {
-        BalanceStore.recharge(num(val), 'wechat', { remark: '演示充值 · 运营包' });
-        toast('余额已充值 ' + money(val), 'ok');
-        renderAll();
-        if (state.coSheet) paintCheckout();
-        break;
-      }
       case 'do-renew': {
-        var r = OpsStore.renew();
+        var rmethod = state.renewPanel ? state.renewPanel.current() : 'balance';
+        var r = OpsStore.renew(rmethod);
         if (r && r.error) return toast(r.error, 'err');
         toast('已续费，有效期顺延 ' + ((OpsStore.current() || {}).days || 30) + ' 天', 'ok');
         closeSheet();

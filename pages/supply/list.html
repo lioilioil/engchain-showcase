@@ -21,12 +21,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>发现 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611222130">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/supply-list.css">
 <link rel="stylesheet" href="../../css/supply-cards.css?v=202611221800">
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/liquid-dock.css">
+<link rel="stylesheet" href="../../css/ec-search-state.css?v=202611271000">
 <style>
 /* 发现页一级分类：横向滚动 seg，右侧挂刷新 / 筛选 / 排序操作簇 */
 .discover-bar { display: flex; align-items: center; gap: 8px; padding: 0 16px; }
@@ -84,7 +85,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .tb-refresh { padding: 0; cursor: pointer; font: inherit; -webkit-tap-highlight-color: transparent; }
 .tb-refresh.loading svg { animation: ptr-spin .8s linear infinite; }
 
-/* 发现页工具条：条数 + 今日额度 + 刷新 / 筛选 / 排序（常驻页头，筛选不再随列表滚走） */
+/* 发现页工具条：刷新 / 筛选 / 排序（常驻页头，筛选不再随列表滚走） */
 /* 滚动区顶部柔化：卡片划过工具条下沿时做 12px 渐隐，避免生硬切断 */
 .page-header { position: relative; z-index: 6; }
 .page-header::after {
@@ -93,12 +94,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   pointer-events: none;
 }
 
-/* 条数 / 额度：收成一行浅灰说明，不再单独占一条工具条 */
-.ec-meta { display: flex; align-items: center; gap: 6px; padding: 5px 16px 0; font-size: 11px; color: var(--text-3); white-space: nowrap; min-width: 0; }
-.ec-meta #count { color: var(--text-2); }
-.ec-meta #count b { font-family: var(--font-num); font-size: 12px; font-weight: 800; color: var(--text-1); }
-.ec-meta .em-sep { color: var(--text-4); }
-.ec-meta b { color: var(--primary-dim); font-weight: 700; }
 .ec-tool {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
   height: 26px; padding: 0 9px; border-radius: 999px;
@@ -147,8 +142,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <button type="button" id="ptr-bar" class="tb-ic tb-refresh" aria-label="刷新列表" title="刷新列表">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         </button>
-        <!-- 搜索入口收回右上角图标：点击进入「发现搜索页」（热词 / 最近搜索 / 分类直达 + 实时结果） -->
-        <a id="tb-search" class="tb-ic" href="search.html" aria-label="搜索发现" title="搜索">
+        <!-- 搜索入口：点击打开本页自有蒙版搜索态（不跳首页蒙版、不继承当前 tab） -->
+        <a id="tb-search" class="tb-ic" href="list.html?search=1" aria-label="搜索发现" title="搜索">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>
         </a>
       </div>
@@ -181,12 +176,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
     <!-- 二级分类：资源/供需/服务 各自的分项（全部+子类） -->
     <div class="discover-sub" id="discover-sub" style="display:none;"></div>
-    <!-- 条数 / 今日额度：一行浅灰说明（原工具条整行让位给上方操作簇） -->
-    <div class="ec-meta">
-      <span id="count">共 0 条</span>
-      <span class="em-sep">·</span>
-      <span title="今日免费浏览摘要剩余条数 · 查看详情自动扣减">今日剩余 <b id="dq-remain">5</b> 条</span>
-    </div>
     <!-- 关键词深链（?q=，来自发现搜索页「查看全部」）：一条可清除的窄条 -->
     <div class="ec-kwchip" id="d-kw">
       <span>搜索「<b id="d-kw-text"></b>」</span>
@@ -222,11 +211,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/ranking.js"></script>
+<script src="../../js/ec-search-state.js?v=202611231300"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -268,13 +258,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var u = 'list.html?type=' + type;
     if (searchKw) u += '&q=' + encodeURIComponent(searchKw);
     try { history.replaceState({}, '', u); } catch (e) {}
-  }
-
-  /* ---- 右上角搜索入口：带着当前一级分类进发现搜索页，搜索范围与所在 tab 一致 ---- */
-  function syncSearchEntry() {
-    var a = document.getElementById('tb-search');
-    if (!a) return;
-    a.href = 'search.html' + (type && type !== 'all' ? '?type=' + encodeURIComponent(type) : '');
   }
 
   /* ---- 供需方向 + 资源分类 统一映射 ---- */
@@ -444,7 +427,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var m = {};
     try {
       (MOCK.companies || []).forEach(function (c) {
-        m[c.name] = { grade: c.grade || (c.score && c.score.grade), riskFlag: c.riskFlag || '' };
+        m[c.name] = { riskFlag: c.riskFlag || '' };
       });
     } catch (e) {}
     return m;
@@ -521,7 +504,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       updateFilterBadge();
       render();
       setUrl();
-      syncSearchEntry();
     });
   });
 
@@ -770,7 +752,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 本人审核中卡置顶（绕过 Ranking hardFilter 的 pending_review 丢弃） */
     list = pendingSelf.concat(list);
 
-    document.getElementById('count').innerHTML = '共 <b>' + list.length + '</b> 条';
     var emptyTitle = searchKw ? '没有找到「' + escKw(searchKw) + '」相关的供需' : '暂无匹配';
     var emptyDesc = searchKw ? '换个关键词试试，或清除搜索浏览全部供需' : '换个筛选条件试试吧';
     var emptyActions = searchKw
@@ -832,8 +813,37 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   setSeg();
   renderSubs();
-  syncSearchEntry();
   render();
+
+  /* ---- 本页蒙版搜索态接入：ECSearchState 统一组件（数据源同本页列表，结果卡复用 V3 信息卡） ---- */
+  if (window.ECSearchState) {
+    var searchCfg = {
+      dataSource: mergedList,
+      placeholder: '搜索材料、设备、劳务、资质、人才',
+      emptyTitle: '没有找到「{kw}」相关的供需',
+      emptyDesc: '换个关键词试试，或清除搜索浏览全部供需',
+      historyKey: 'engchain-search-history',
+      historyMax: 8,
+      countSuffix: '相关供需',
+      seedWord: '盘扣脚手架',
+      panelTitle: '供需搜索',
+    intro: {
+      image: '../../assets/covers/cover-material-concrete.jpg',
+      title: '全站供需现货直达',
+      sub: '材料、设备、劳务、资质、人才，在线挂牌即时匹配'
+    },
+      resultListId: 'ecss-result',
+      onMore: function (kw) {
+        ECSearchState.close();
+        searchKw = kw;
+        setUrl();
+        paintSearchState();
+        render();
+      }
+    };
+    ECSearchState.bindTrigger('#tb-search', searchCfg);
+    ECSearchState.initFromUrl(searchCfg);
+  }
   window.addEventListener('engchain:supply', function () { render(); });
   window.addEventListener('storage', function (e) { if (e.key === 'engchain-supply') render(); });
   /* 手势优先级：在列表区左右滑 → 先滚一级分类条 → 再滚二级分类条 → 到头才切主页面 */

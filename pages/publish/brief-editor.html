@@ -13,7 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>一句话发布 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <style>
 .phone{--canvas:var(--bg);--world:var(--bg-subtle);--panel:var(--bg-card);--line:var(--line);--line-strong:var(--line-strong);--ink:var(--text-1);--ink-2:var(--text-2);--ink-3:var(--text-3);--gold:var(--primary);--gold-hi:var(--primary);--gold-deep:var(--primary-dim);--gold-soft:var(--primary-soft);--green:var(--success);--green-soft:var(--success-soft);--blue:var(--blue);--blue-soft:var(--info-soft);--danger:var(--error);--danger-soft:var(--error-soft);}
 html[data-theme="dark"] .phone{--canvas:var(--bg);--world:var(--bg-alp);--panel:var(--bg-card);--line:var(--line);--line-strong:var(--line-strong);--ink:var(--text-1);--ink-2:var(--text-2);--ink-3:var(--text-3);--gold:var(--primary);--gold-hi:var(--primary);--gold-deep:var(--primary-dim);--gold-soft:var(--primary-soft);--green:var(--success);--green-soft:var(--success-soft);--blue:var(--blue);--blue-soft:var(--info-soft);--danger:var(--error);--danger-soft:var(--error-soft);}
@@ -128,6 +128,16 @@ textarea.step-input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0
 .cover-pos5 input{flex:1;min-width:0;accent-color:var(--gold);}
 .cover-pos5 span{flex:none;font-size:10px;color:var(--ink-3);}
 .cover-note5{font-size:10.5px;color:var(--ink-3);line-height:1.5;}
+/* ---- 需求池封面图（1:1，可选，中心裁切，无取景滑块） ---- */
+.cover-empty1{aspect-ratio:1/1;border:1px dashed var(--line-strong);border-radius:12px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px;text-align:center;cursor:pointer;}
+.cover-empty1:active{border-color:var(--gold);background:var(--gold-soft);}
+.cover-empty1 .ce1-t{font-size:12.5px;font-weight:600;color:var(--ink);}
+.cover-empty1 .ce1-s{font-size:10px;color:var(--ink-3);}
+.cover-empty1 .ce1-ic svg{width:18px;height:18px;color:var(--ink-3);}
+.cover-prev1{position:relative;aspect-ratio:1/1;border-radius:12px;overflow:hidden;background:var(--world);}
+.cover-prev1 img{width:100%;height:100%;object-fit:cover;display:block;}
+.cover-prev1 .cover-del1{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:13px;cursor:pointer;}
+.cover-note1{font-size:10.5px;color:var(--ink-3);line-height:1.5;}
 /* 添加附件·来源选择底部弹窗（本机 / 历史 / 微信，样式与会话窗口一致） */
 .fp-pick{display:flex;flex-direction:column;margin:2px 0 4px;}
 .fp-pick-item{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);cursor:pointer;}
@@ -232,6 +242,64 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
 .type-name{font-size:15px;font-weight:700;}
 .type-tag{font-size:11.5px;}
 .be-bar .btn-submit{height:48px;font-weight:700;letter-spacing:.02em;box-shadow:var(--btn-lift);}
+
+/* ===== 类型 / 子类（受控词表 + 品名联想，对齐详细类 editor） ===== */
+.be-field{margin-bottom:14px;}
+.be-field:last-child{margin-bottom:0;}
+.be-field-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:7px;}
+.be-field-label .req{color:var(--error);font-size:11px;font-weight:700;}
+.be-field .field-error{font-size:11px;color:var(--error);margin-top:5px;display:none;}
+.be-field .field-error.show{display:block;}
+.be-field .input.error{border-color:var(--error);box-shadow:0 0 0 3px var(--error-soft);}
+.be-field .subcat-request{margin-top:5px;}
+.be-field .subcat-request a{font-size:11px;color:var(--primary-dim);text-decoration:none;cursor:pointer;display:inline-block;padding:6px 4px;margin:-6px -4px;position:relative;}
+.be-field .subcat-request a::after{content:'';position:absolute;inset:-6px;}
+.be-field .subcat-request a:hover{text-decoration:underline;}
+/* 子类前置闸门：类型未设置时灰显、不可输入；点击只给解释气泡 */
+.subname-control{position:relative;}
+.subname-control.is-locked .input{color:var(--text-3);background:var(--bg-card-2,var(--bg-card));border-color:var(--line);cursor:not-allowed;opacity:.76;}
+.subname-control.is-locked .input::placeholder{color:var(--text-3);opacity:1;}
+.subname-control.is-locked .pickx-combo-caret{display:none;}
+.subname-gate{position:absolute;inset:0;z-index:4;width:100%;padding:0;border:0;border-radius:var(--r-m);background:transparent;cursor:not-allowed;}
+.subname-gate:focus-visible{outline:2px solid var(--primary-dim);outline-offset:2px;}
+.subname-lock-bubble{display:none;position:relative;align-items:flex-start;gap:8px;margin-top:9px;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg-card-2,var(--bg-card));color:var(--text-2);font-size:12px;line-height:1.55;box-shadow:0 8px 22px rgba(0,0,0,.07);}
+.subname-lock-bubble.show{display:flex;animation:subnameBubbleIn .18s ease-out;}
+.subname-lock-bubble::before{content:'';position:absolute;top:-5px;left:18px;width:8px;height:8px;transform:rotate(45deg);background:inherit;border-left:1px solid var(--line);border-top:1px solid var(--line);}
+.subname-bubble-ic{flex:none;width:17px;height:17px;margin-top:1px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--primary-soft);color:var(--primary-dim);font-family:var(--font-num);font-size:10.5px;font-weight:800;}
+.subname-bubble-sub{display:block;margin-top:2px;color:var(--text-3);font-size:11px;}
+@keyframes subnameBubbleIn{from{opacity:0;transform:translateY(-3px);}to{opacity:1;transform:none;}}
+/* 待审 chips / 标准状态行 */
+.pending-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+.pending-chips:empty{display:none;}
+.pending-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 6px 4px 9px;border-radius:999px;background:var(--warning-soft);color:var(--warning-ink);font-size:10.5px;font-weight:600;line-height:1;}
+.pending-chip .pc-clock{width:11px;height:11px;flex:none;}
+.pending-chip .pc-name{max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pending-chip .pc-state{font-weight:700;opacity:.85;}
+.pending-chip .pc-cancel{flex:none;width:16px;height:16px;border-radius:50%;border:none;background:transparent;color:var(--warning-ink);opacity:.65;cursor:pointer;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;position:relative;}
+.pending-chip .pc-cancel::after{content:'';position:absolute;inset:-6px;}
+.pending-chip .pc-cancel:hover{opacity:1;background:rgba(192,68,42,.14);}
+.subname-origin{margin-top:5px;display:flex;align-items:center;gap:8px;min-height:22px;opacity:1;transition:opacity .2s;}
+.subname-origin:empty{display:none;}
+.origin-tag{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:999px;line-height:1;}
+.origin-tag svg{width:10px;height:10px;}
+.origin-tag.std{background:var(--success-soft);color:var(--success);}
+.origin-tag.custom{background:var(--bg-card-2);color:var(--text-2);font-weight:600;}
+.origin-apply{font-size:10.5px;color:var(--primary-dim);text-decoration:none;font-weight:600;display:inline-block;padding:6px 4px;margin:-6px -4px;}
+.origin-apply:hover{text-decoration:underline;}
+/* 申请新增弹层 */
+.pd-sheet{padding:4px 2px 0;}
+.pd-crumb{font-size:11px;color:var(--text-3);margin-bottom:12px;}
+.pd-label{display:block;font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:6px;}
+.pd-input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text-1);font-size:13px;outline:none;}
+.pd-input:focus{border-color:var(--primary);box-shadow:var(--shadow-focus);}
+.pd-count{text-align:right;font-size:10.5px;color:var(--text-3);margin-top:4px;font-family:var(--font-num);}
+.pd-note{margin:12px 0;padding:10px 12px;border-radius:10px;background:var(--primary-soft);color:var(--primary-dim);font-size:11.5px;line-height:1.65;}
+.pd-submit{margin-top:6px;}
+.pd-done{text-align:center;padding:18px 8px 8px;}
+.pd-done-ic{width:46px;height:46px;margin:0 auto 10px;border-radius:50%;background:var(--warning-soft);color:var(--warning-ink);display:flex;align-items:center;justify-content:center;}
+.pd-done-ic svg{width:24px;height:24px;}
+.pd-done-t{font-size:15px;font-weight:700;color:var(--text-1);margin-bottom:6px;}
+.pd-done-s{font-size:11.5px;color:var(--text-3);line-height:1.6;margin-bottom:14px;}
 </style>
 </head>
 <body>
@@ -252,7 +320,77 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     <div class="cw">
       <div id="type-head"></div>
 
-      <div class="sec-title">一句话描述<span class="st-req">必填</span></div>
+      <!-- 类型 / 子类（与详细类提交页同一受控词表：类型=受控子类，子类=品名） -->
+      <div class="be-card" style="padding:15px;margin-bottom:14px;">
+        <div class="be-field" id="subcat-field-wrap">
+          <label class="be-field-label" for="f-subcat" id="subcat-label">类型 <span class="req">*</span></label>
+          <select class="input" id="f-subcat"><option value="">请选择类型</option></select>
+          <div class="field-error" id="err-subcat">请选择类型</div>
+          <div class="subcat-request"><a href="javascript:void(0)" id="subcat-request-link">没有合适的类型？申请新增</a></div>
+          <div class="pending-chips" id="pending-subcat-chips"></div>
+        </div>
+        <div class="be-field" id="subname-field-wrap">
+          <label class="be-field-label" for="f-subname">子类 <span class="req">*</span></label>
+          <div class="subname-control is-locked" id="subname-control">
+            <input class="input" id="f-subname" maxlength="30" placeholder="请先选择类型" autocomplete="off" disabled aria-describedby="subname-lock-bubble">
+            <button type="button" class="subname-gate" id="subname-gate" aria-label="请先选择类型，再填写子类"></button>
+          </div>
+          <div class="subname-lock-bubble" id="subname-lock-bubble" role="status" aria-live="polite">
+            <span class="subname-bubble-ic" aria-hidden="true">!</span>
+            <span>请先选择「类型」，再填写「子类」<span class="subname-bubble-sub">选好类型后，会自动给出对应的子类建议</span></span>
+          </div>
+          <div class="subname-origin" id="subname-origin"></div>
+          <div class="pending-chips" id="pending-subname-chips"></div>
+          <div class="field-error" id="err-sub">请填写子类</div>
+        </div>
+      </div>
+
+      <!-- 人才应聘：简历档案只读卡 + 本次求职意向（仅 talent-supply 分支展示） -->
+      <div id="talent-card" style="display:none;"></div>
+      <div id="talent-intent" style="display:none;">
+        <div class="sec-title">本次求职意向<span class="st-req">必填</span></div>
+        <div class="be-card" style="padding:15px;">
+          <div class="be-field">
+            <label class="be-field-label" for="f-intent-position">期望岗位 <span class="req">*</span></label>
+            <input class="input" id="f-intent-position" maxlength="30" placeholder="如：项目经理 / 土建工程师" autocomplete="off">
+          </div>
+          <div class="be-field">
+            <label class="be-field-label" for="f-intent-salary">期望薪资区间</label>
+            <input class="input" id="f-intent-salary" maxlength="30" placeholder="如：20-30万/年 或 15-25K/月" autocomplete="off">
+          </div>
+          <div class="be-field">
+            <label class="be-field-label" for="f-intent-city">意向城市</label>
+            <input class="input" id="f-intent-city" maxlength="30" placeholder="如：成都、重庆" autocomplete="off">
+          </div>
+          <div class="be-field">
+            <label class="be-field-label" for="f-intent-arrival">到岗时间</label>
+            <select class="input" id="f-intent-arrival">
+              <option value="">请选择到岗时间</option>
+              <option value="1周内到岗">1周内到岗</option>
+              <option value="2周内到岗">2周内到岗</option>
+              <option value="1个月内到岗">1个月内到岗</option>
+              <option value="1-3个月到岗">1-3个月到岗</option>
+              <option value="面议">面议</option>
+            </select>
+          </div>
+          <div class="be-field">
+            <label class="be-field-label" for="f-intent-worktype">工作性质</label>
+            <select class="input" id="f-intent-worktype">
+              <option value="">请选择工作性质</option>
+              <option value="全职">全职</option>
+              <option value="兼职">兼职</option>
+              <option value="实习">实习</option>
+              <option value="不限">不限</option>
+            </select>
+          </div>
+          <label class="be-field-label" style="display:flex;align-items:center;gap:8px;font-weight:500;">
+            <input type="checkbox" id="f-sync-profile" style="width:16px;height:16px;"> 将本次意向同步为简历默认意向
+          </label>
+          <div class="input-hint" style="margin-top:6px;">不同步则仅本条求职意向使用；简历档案中的证书、履历、联系方式等仍取自入驻简历，不可在此修改。</div>
+        </div>
+      </div>
+
+      <div class="sec-title" id="desc-title">一句话描述<span class="st-req">必填</span></div>
       <div class="be-card" style="padding:12px;">
         <div class="voice-wrap">
           <textarea class="step-input" id="txt-desc" placeholder="例如：成都天府新区项目 急需C30商品混凝土3000方 预算30万 7天内到货"></textarea>
@@ -266,7 +404,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
           <span class="vs-time" id="voice-time">00:00</span>
           <span class="vs-tip" id="voice-tip">再点一次结束</span>
         </div>
-        <div class="input-hint">尽量说清：品类、地区、数量、预算、时间。点右下角麦克风可语音输入；系统会自动结构化并匹配相关方。</div>
+        <div class="input-hint" id="desc-hint">尽量说清：品类、地区、数量、预算、时间。点右下角麦克风可语音输入；系统会自动结构化并匹配相关方。</div>
       </div>
 
       <div class="sec-title">提交文件<span class="st-opt">（可选）</span></div>
@@ -299,6 +437,23 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
           <div class="cover-note5">不上传则首页显示纯文卡；上传后可拖动滑块调整上下取景，避免主体被裁。</div>
         </div>
         <input type="file" id="cover-file5" accept="image/*" hidden>
+      </div>
+
+      <div class="sec-title">需求池封面图<span class="st-opt">（可选）</span></div>
+      <div class="file-zone">
+        <div class="cover-wrap" id="cover-wrap1">
+          <div class="cover-empty1" id="cover-empty1" role="button" tabindex="0" aria-label="上传需求池封面图">
+            <span class="ce1-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></span>
+            <span class="ce1-t">上传封面图</span>
+            <span class="ce1-s">用于需求池信息卡，1:1 方图，建议 800×800</span>
+          </div>
+          <div class="cover-prev1" id="cover-prev1" hidden>
+            <img id="cover-img1" alt="需求池封面预览">
+            <button type="button" class="cover-del1" id="cover-del1" aria-label="移除封面">×</button>
+          </div>
+          <div class="cover-note1">不上传则需求池显示纯文卡；方图中心裁切。</div>
+        </div>
+        <input type="file" id="cover-file1" accept="image/*" hidden>
       </div>
 
       <div class="sec-title">发布账号信息（简版）</div>
@@ -357,19 +512,22 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     </div>
   </div>
 </div>
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
 <script src="../../js/publish-catalog.js"></script>
-<script src="../../js/stores.js"></script>
+<script src="../../js/pickx.js?v=202611221550"></script>
+<script src="../../js/stores.js?v=20261126"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <!-- M4-1 补接：本省免解锁/本省无限守卫（detail.js 预览渲染器复用同一 UnlockStore 口径） -->
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-region.js"></script>
 <script src="../../js/publish-types.js"></script>
 <script src="../../js/publish-type-sheet.js"></script>
 <script src="../../js/privacy-guard.js"></script>
-<script src="../../js/detail.js?v=17"></script>
+<script src="../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../js/detail.js?v=20261127"></script>
+<script src="../../js/talent-adapter.js"></script>
 <script>
 (function(){
   var params = new URLSearchParams(location.search);
@@ -388,6 +546,21 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   if (!st.loggedIn) { location.href = '../auth/login.html'; return; }
   var auth = (window.AuthStore && AuthStore.read) ? AuthStore.read() : {};
   if (!(auth.realname && auth.realname.ok)) { location.href = '../profile/auth-personal.html'; return; }
+
+  var isTalentSupply = (typeKey === 'talent-supply');
+  /* 人才应聘门控：与岗位投递同一套入驻 / 简历完成度判定；未达标引导到对应补全页 */
+  if (isTalentSupply) {
+    var gate = { can: false, reason: '', userType: '', type: 'entry' };
+    try { if (window.DataBus && DataBus.canDeliverResume) gate = DataBus.canDeliverResume(null); } catch (eGate) { gate = { can:false, reason:'', type:'entry' }; }
+    if (!gate.can) {
+      /* 携带来源参数：补全完成后可回到本发布动作，而非仅依赖浏览器历史 */
+      var gateQuery = '?from=brief&type=' + encodeURIComponent(typeKey);
+      var gateHref = gate.type === 'resume' ? '../profile/resume-edit.html' + gateQuery
+        : gate.type === 'standard' ? '../profile/auth-qualification.html' + gateQuery
+        : '../profile/auth-personal.html' + gateQuery;
+      location.href = gateHref; return;
+    }
+  }
 
   /* ---- 品类配对关系（双向自动推荐）：16 类键与 js/publish-types.js 权威注册表同步维护 ---- */
   var PAIR = {
@@ -436,7 +609,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
 
   /* ---- 顶部类型卡 ---- */
   var head = document.getElementById('type-head');
-  var headSub = (SC && isAgencyDemand) ? ('业务分类：' + SC.label) : TYPE.sub;
+  var headSub = TYPE.sub;
   head.innerHTML = '<div class="type-head"><span class="type-ic">' + icon(TYPE.cat) + '</span>'
     + '<div class="type-bd"><b>' + TYPE.label + '</b><span>' + headSub + '</span></div>'
     + '<button class="type-change" type="button" id="btn-change-type">更换类型</button>'
@@ -466,6 +639,424 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   }
   accountCard();
 
+  /* ===== 人才应聘分支：读取入驻简历档案，预填本次意向 ===== */
+  var pe = auth.personalEntry || auth.personalQual || auth.qual || null;
+  var rt = null;
+  function getResumeTalent(){
+    try {
+      if (!window.TalentAdapter || !window.AuthStore || !AuthStore.read) return null;
+      var a = AuthStore.read();
+      var p = a.personalEntry || a.personalQual || a.qual || null;
+      if (!p || !p.profile) return null;
+      var rn = a.realname || {};
+      return TalentAdapter.profileToTalent(p, rn);
+    } catch (e) { console.warn('getResumeTalent', e); return null; }
+  }
+  function talentAccount(){
+    var cur = null;
+    try { cur = (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch(e){}
+    return (cur && (cur.account || cur.id)) || auth.account || (st.user && st.user.account) || '';
+  }
+  function intentVal(id){ var el = $(id); return el ? el.value.trim() : ''; }
+  function nonEmpty(obj){ var o = {}; Object.keys(obj).forEach(function(k){ if (obj[k] != null && String(obj[k]).trim() !== '') o[k] = obj[k].trim(); }); return o; }
+  /* 联系方式：档案明文手机优先，跳过脱敏串；取不到留空，不写假号码 */
+  function buildContact(){
+    var curUser = null;
+    try { curUser = (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch(e){}
+    var stc = (window.UI && UI.state && UI.state.get) ? UI.state.get() : {};
+    var basic = (auth.personalEntry && auth.personalEntry.profile && auth.personalEntry.profile.basic) || {};
+    var rn = auth.realname || {};
+    var plainMobile = '';
+    [basic.mobile, stc.mobile, curUser && (curUser.mobile || curUser.phone), rn.mobile, stc.phone].forEach(function (v) {
+      if (plainMobile) return;
+      var s = (v == null ? '' : String(v).trim());
+      if (s && s.indexOf('*') === -1) plainMobile = s;
+    });
+    return { name: rn.name || (curUser && curUser.name) || stc.user || '', phone: plainMobile, wechat: basic.wechat || stc.wechat || '' };
+  }
+  /* 本次意向合并进档案副本，经权威适配器产出与详情渲染器同构的人才对象 + 平铺条目 */
+  function buildTalentFromForm(){
+    if (!isTalentSupply || !window.TalentAdapter) return null;
+    if (!rt) rt = getResumeTalent();
+    if (!rt) return null;
+    var ov = nonEmpty({
+      position: intentVal('f-intent-position'),
+      salaryRange: intentVal('f-intent-salary'),
+      location: intentVal('f-intent-city'),
+      arrivalTime: intentVal('f-intent-arrival'),
+      workType: intentVal('f-intent-worktype')
+    });
+    var peCopy;
+    try { peCopy = JSON.parse(JSON.stringify(pe || { profile: {} })); } catch (e) { peCopy = { profile: {} }; }
+    peCopy.profile = peCopy.profile || {};
+    peCopy.profile.jobIntent = Object.assign({}, peCopy.profile.jobIntent, ov);
+    var talent = TalentAdapter.profileToTalent(peCopy, auth.realname || {});
+    var account = talentAccount();
+    var item = TalentAdapter.talentToSupplyItem(talent, account, account);
+    return { talent: talent, item: item, account: account, ov: ov };
+  }
+
+  function initTalentBranch(){
+    if (!isTalentSupply) return;
+    /* 人才分支：岗位大类作为检索分类保留；子类品名与「期望岗位」重叠，隐藏且不参与必填校验 */
+    var subnameWrap = $('subname-field-wrap');
+    if (subnameWrap) subnameWrap.style.display = 'none';
+    var subcatLabel = $('subcat-label');
+    if (subcatLabel) subcatLabel.innerHTML = '求职方向 <span class="req">*</span>';
+    var subcatSel = $('f-subcat');
+    if (subcatSel) subcatSel.placeholder = '选择求职方向';
+    rt = getResumeTalent();
+    var cardBox = $('talent-card');
+    var intentBox = $('talent-intent');
+    if (!rt) {
+      if (cardBox) cardBox.style.display = 'block';
+      if (intentBox) intentBox.style.display = 'none';
+      if (cardBox) cardBox.innerHTML =
+        '<div class="be-card" style="padding:15px;">' +
+          '<div style="font-size:12.5px;color:var(--text-2);line-height:1.7;margin-bottom:10px;">未检测到完整的入驻简历。发布求职后，企业方将无法看到您的证书、工作履历、项目经验与期望薪资等信息，请先完善个人入驻简历。</div>' +
+          '<a class="btn btn-primary" style="display:inline-block;text-decoration:none;" href="../profile/resume-edit.html">去完善简历</a>' +
+        '</div>';
+      return;
+    }
+    var es = rt.expectedSalary || {};
+    var ji = (pe && pe.profile && pe.profile.jobIntent) || {};
+    /* 预填本次意向（默认带入档案值，可在本条记录内修改） */
+    var setVal = function(id, v){ var el = $(id); if (el) el.value = v || ''; };
+    setVal('f-intent-position', rt.expectedPosition || ji.position || '');
+    setVal('f-intent-salary', es.salaryRange || ji.salaryRange || ji.salary || '');
+    setVal('f-intent-city', ji.location || rt.workArea || rt.location || '');
+    setVal('f-intent-arrival', es.arrivalTime || rt.arrivalTime || ji.arrivalTime || '');
+    setVal('f-intent-worktype', ji.workType || '');
+
+    /* 档案只读卡 */
+    function row(k, v){ return '<div><span style="color:var(--text-3);font-size:11.5px;">' + k + '</span><div style="font-weight:600;margin-top:2px;">' + (esc(v) || '—') + '</div></div>'; }
+    var certs = (rt.certPack || []).map(function(c){ return esc((c.certLevel||'') + (c.certType||'')) + (c.certMajor && c.certMajor !== '—' ? ' · ' + esc(c.certMajor) : ''); });
+    var gaps = [];
+    if (!rt.education || !rt.education.school) gaps.push('教育背景');
+    if (!(rt.workHistory || []).length) gaps.push('工作履历');
+    if (!(rt.projectExperience || []).length) gaps.push('项目经验');
+    if (!rt.selfEvaluation) gaps.push('自我介绍');
+    var cardHtml =
+      '<div class="be-card" style="padding:15px;margin-bottom:14px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">' +
+          '<b style="font-size:13.5px;">来自入驻简历 · 只读</b>' +
+          '<span class="tag">' + (rt.certVerified ? '证书已核验' : '资料已带入') + '</span>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;">' +
+          row('姓名（脱敏）', rt.nameMasked) + row('头衔', rt.title) +
+          row('求职状态', rt.currentStatus) + row('工作年限', rt.workYears || rt.experience || '') +
+          row('所在地', rt.location) + row('期望薪资', es.salaryRange) +
+        '</div>' +
+        (certs.length ? '<div style="margin-top:10px;">' + certs.map(function(c){ return '<span class="tag" style="margin:2px 4px 2px 0;">' + c + '</span>'; }).join('') + '</div>' : '') +
+        (gaps.length ? '<div style="margin-top:10px;font-size:12px;color:var(--warn);">简历尚缺：' + esc(gaps.join('、')) + '，<a href="../profile/resume-edit.html" style="color:var(--primary-dim);">去补全</a></div>' : '') +
+      '</div>';
+    if (cardBox) { cardBox.style.display = 'block'; cardBox.innerHTML = cardHtml; }
+    if (intentBox) intentBox.style.display = 'block';
+
+    /* 带出简历附件（只读，可在下方追加） */
+    var rf = (pe && pe.profile && pe.profile.resumeFile) || '';
+    if (rf && !fpHas(rf)) files.unshift({ name: rf, size: '简历附件', fromProfile: true });
+
+    /* 求职场景文案 */
+    var descTitle = $('desc-title');
+    if (descTitle) descTitle.innerHTML = '补充说明<span class="st-req">选填</span>';
+    if (txtEl) txtEl.placeholder = '擅长的方向、带过的代表项目、对下家的期待等，可一句话补充；证书与履历以简历档案为准。';
+    var descHint = $('desc-hint');
+    if (descHint) descHint.textContent = '可补充擅长方向、代表项目或对下家的期待；证书、履历、联系方式以入驻简历为准，无需在此重复。';
+  }
+
+  /* ===== 类型 / 子类（对齐详细类 editor：受控词表 + 品名联想 + 待审申请） ===== */
+  function $(id){ return document.getElementById(id); }
+  var fields = {
+    subcat: $('f-subcat'),
+    sub: $('f-subname')
+  };
+  var CAT = TYPE.cat;
+  /* agency-demand：所选类型 label 反查 serviceCat id（12 类同口径）；非服务商返回空 */
+  function serviceIdByLabel(label) {
+    if (!isAgencyDemand || !label || !window.SERVICE_CATS) return '';
+    var hit = SERVICE_CATS.find(function (c) { return c.label === label; });
+    return hit ? hit.id : '';
+  }
+
+  /* 待审核词库申请池（与详细类同一 localStorage 键；审核前不可作为受控值选择，仅展示审核中） */
+  var PENDING_KEYS = { subcat: 'engchain_subcat_requests', subname: 'engchain_subname_requests' };
+  function pendingRead(kind) { try { var arr = JSON.parse(localStorage.getItem(PENDING_KEYS[kind]) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; } }
+  function pendingWrite(kind, arr) { try { localStorage.setItem(PENDING_KEYS[kind], JSON.stringify(arr)); } catch (e) {} }
+  function pendingNorm(v) { return (window.EngchainCatalog && EngchainCatalog.normalizeName) ? EngchainCatalog.normalizeName(v) : String(v == null ? '' : v).trim(); }
+  function pendingExists(kind, sub, name) {
+    var n = pendingNorm(name); if (!n) return false;
+    return pendingRead(kind).some(function (x) { return x.cat === CAT && (kind === 'subcat' || (x.sub || '') === (sub || '')) && pendingNorm(x.name) === n; });
+  }
+  function pendingAdd(entry) {
+    entry.id = entry.id || ('p' + Date.now().toString(36) + Math.floor(Math.random() * 1e4));
+    entry.at = entry.at || new Date().toISOString();
+    entry.status = 'pending'; entry.cat = CAT;
+    var arr = pendingRead(entry.kind); arr.push(entry); pendingWrite(entry.kind, arr); return entry;
+  }
+  function pendingWithdrawById(kind, id) { pendingWrite(kind, pendingRead(kind).filter(function (x) { return x.id !== id; })); }
+  function pendingForPanel(kind) {
+    var sub = fields.subcat ? fields.subcat.value : '';
+    return pendingRead(kind).filter(function (x) { return x.cat === CAT && (kind === 'subcat' || (x.sub || '') === sub); });
+  }
+
+  /* 申请新增底部弹层（类型 / 子类共用） */
+  function openPendingSheet(kind, prefill) {
+    var sub = fields.subcat ? fields.subcat.value : '';
+    var isSubcat = kind === 'subcat';
+    var title = isSubcat ? '申请新增类型' : '申请收录子类';
+    var maxLen = isSubcat ? 12 : 30;
+    var ex = isSubcat ? '如「铝合金门窗」' : '如「C30 细石商品混凝土」';
+    var sh = UI.sheet();
+    sh.setText(title);
+    var breadcrumb = '当前品类：' + (CAT || '未选择') + (isSubcat ? '' : ' · 当前类型：' + (sub || '未选择'));
+    sh.html(
+      '<div class="pd-sheet">'
+      + '<div class="pd-crumb">' + UI.esc(breadcrumb) + '</div>'
+      + '<label class="pd-label">' + (isSubcat ? '类型名称' : '子类名称') + '</label>'
+      + '<input class="pd-input" id="pd-input" maxlength="' + maxLen + '" placeholder="' + UI.esc(ex) + '" autocomplete="off">'
+      + '<div class="pd-count"><span id="pd-count-num">0</span>/' + maxLen + '</div>'
+      + '<div class="pd-note">提交后进入平台<b>审核</b>，审核通过才会永久加入词库并随 App 更新生效；审核期间为「待定」状态，本次发布仍须先选择现有' + (isSubcat ? '类型' : '子类') + '。</div>'
+      + '<button type="button" class="btn btn-primary btn-block pd-submit" id="pd-submit">提交申请</button>'
+      + '</div>'
+    );
+    sh.show();
+    var input = sh.body().querySelector('#pd-input');
+    var num = sh.body().querySelector('#pd-count-num');
+    if (prefill) input.value = prefill;
+    var syncCount = function () { num.textContent = input.value.trim().length; };
+    input.addEventListener('input', syncCount); syncCount();
+    setTimeout(function () { try { input.focus(); } catch (e) {} }, 260);
+
+    function fail(msg) { UI.toast(msg, 'warn'); }
+    /* 提交按钮可能被通用吸底逻辑提升到 .sheet-foot，故在整张 sheet 内查询 */
+    var submitBtnEl = sh.body().closest('.sheet').querySelector('#pd-submit');
+    submitBtnEl.addEventListener('click', function () {
+      var name = input.value.trim();
+      if (!name) { fail((isSubcat ? '类型' : '子类') + '名称不能为空'); return; }
+      if (name.length > maxLen) { fail('请控制在 ' + maxLen + ' 字以内'); return; }
+      if (isSubcat) {
+        var std = (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(CAT) : [];
+        if (std.some(function (s) { return pendingNorm(s) === pendingNorm(name); })) { fail('该类型已在词库中，直接选择即可'); return; }
+      } else {
+        var hints = (window.EngchainCatalog && EngchainCatalog.nameHints) ? EngchainCatalog.nameHints(CAT, sub) : [];
+        if (hints.some(function (h) { return pendingNorm(h) === pendingNorm(name); })) { fail('该子类已是标准子类，直接选择即可'); return; }
+      }
+      if (pendingExists(kind, sub, name)) { fail('该' + (isSubcat ? '类型' : '子类') + '已在申请队列中，请耐心等待审核'); return; }
+      pendingAdd({ kind: kind, sub: isSubcat ? '' : sub, name: name, by: (window.PV && PV._authCompany) || 'user' });
+      var box = sh.body().querySelector('.pd-sheet');
+      var footBox = box.closest('.sheet') ? box.closest('.sheet').querySelector('.sheet-foot') : null;
+      if (footBox) { footBox.innerHTML = ''; footBox.style.display = 'none'; }
+      box.innerHTML =
+        '<div class="pd-done">'
+        + '<div class="pd-done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>'
+        + '<div class="pd-done-t">申请已提交 · 审核中</div>'
+        + '<div class="pd-done-s">「' + UI.esc(name) + '」已进入平台审核队列，通过后永久加入词库；可在下方字段的「审核中」标签查看进度。</div>'
+        + '</div>'
+        + '<button type="button" class="btn btn-primary btn-block" id="pd-done-btn">完成</button>';
+      sh.body().querySelector('#pd-done-btn').addEventListener('click', function () { UI.closeSheet(); });
+      refreshPendingUI();
+      UI.toast('申请已提交，审核通过后即可使用', 'ok');
+    });
+  }
+
+  function refreshPendingUI() {
+    renderPendingChips('subcat', $('pending-subcat-chips'));
+    renderPendingChips('subname', $('pending-subname-chips'));
+    if (window.__pickx) {
+      if (window.__pickx.subcat) window.__pickx.subcat._render();
+      if (window.__pickx.subname) window.__pickx.subname._render();
+    }
+  }
+  function renderPendingChips(kind, box) {
+    if (!box) return;
+    var items = pendingForPanel(kind);
+    if (!items.length) { box.innerHTML = ''; return; }
+    box.innerHTML = items.map(function (p) {
+      return '<span class="pending-chip" data-id="' + UI.esc(p.id) + '">'
+        + '<svg class="pc-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
+        + '<span class="pc-name">' + UI.esc(p.name) + '</span>'
+        + '<span class="pc-state">审核中</span>'
+        + '<button type="button" class="pc-cancel" aria-label="撤回申请">×</button>'
+        + '</span>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.pending-chip') : null;
+    if (!chip) return;
+    var box = chip.parentElement;
+    var kind = box === $('pending-subcat-chips') ? 'subcat' : 'subname';
+    if (e.target.closest('.pc-cancel')) {
+      pendingWithdrawById(kind, chip.dataset.id);
+      refreshPendingUI();
+      UI.toast('已撤回申请', 'info');
+    }
+  });
+
+  /* 子类标准/自定义状态行 */
+  function refreshSubnameOrigin() {
+    var box = $('subname-origin');
+    if (!box) return;
+    var v = fields.sub.value.trim();
+    var sub = fields.subcat.value;
+    if (!v || !sub) { box.innerHTML = ''; return; }
+    var isStd = !!(window.EngchainCatalog && EngchainCatalog.isStandardName && EngchainCatalog.isStandardName(CAT, sub, v));
+    if (isStd) {
+      box.innerHTML = '<span class="origin-tag std"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>标准子类</span>';
+    } else {
+      box.innerHTML = '<span class="origin-tag custom">自定义子类</span>'
+        + '<a href="javascript:void(0)" class="origin-apply" id="origin-apply-btn">申请收录为标准子类</a>';
+      var btn = box.querySelector('#origin-apply-btn');
+      if (btn) btn.addEventListener('click', function (e) { e.preventDefault(); openPendingSheet('subname', v); });
+    }
+  }
+
+  /* 子类前置闸门：类型未设置时灰显、不可输入；点击只给解释气泡 */
+  var subGateTimer = null;
+  function syncSubnameGate() {
+    var hasType = !!fields.subcat.value;
+    var control = $('subname-control');
+    var gate = $('subname-gate');
+    var bubble = $('subname-lock-bubble');
+    fields.sub.disabled = !hasType;
+    if (control) control.classList.toggle('is-locked', !hasType);
+    if (gate) { gate.hidden = hasType; gate.tabIndex = hasType ? -1 : 0; }
+    if (hasType) {
+      if (bubble) bubble.classList.remove('show');
+      fields.sub.removeAttribute('aria-describedby');
+      var hints = (window.EngchainCatalog && EngchainCatalog.nameHints && fields.subcat.value)
+        ? (EngchainCatalog.nameHints(CAT, fields.subcat.value) || []) : [];
+      fields.sub.placeholder = hints.length ? '选择或输入子类，如 ' + hints[0] : '选择或输入子类';
+      return;
+    }
+    fields.sub.setAttribute('aria-describedby', 'subname-lock-bubble');
+    fields.sub.placeholder = '请先选择类型';
+    fields.sub.classList.remove('error');
+    var _subErr = $('err-sub'); if (_subErr) _subErr.classList.remove('show');
+    if (window.__pickx && window.__pickx.subname && window.__pickx.subname.close) window.__pickx.subname.close();
+    refreshSubnameOrigin();
+  }
+  function showSubnameGateBubble() {
+    var bubble = $('subname-lock-bubble');
+    if (!bubble) return;
+    bubble.classList.remove('show');
+    void bubble.offsetWidth;
+    bubble.classList.add('show');
+    clearTimeout(subGateTimer);
+    subGateTimer = setTimeout(function () { bubble.classList.remove('show'); }, 2800);
+  }
+  var subGate = $('subname-gate');
+  if (subGate) subGate.addEventListener('click', function () {
+    if (fields.sub && fields.sub.disabled) showSubnameGateBubble();
+  });
+
+  /* PickX 自绘下拉接管（词表仍来自 publish-catalog.js） */
+  function ensurePickX() {
+    if (!window.PickX) return;
+    if (!window.__pickx) window.__pickx = {};
+    if (!window.__pickx.subcat && fields.subcat) {
+      window.__pickx.subcat = new PickX.Select({
+        native: fields.subcat,
+        host: fields.subcat.parentElement,
+        placeholder: '请选择类型',
+        searchThreshold: 12,
+        requestLink: true,
+        closeOnScroll: true,
+        data: function () {
+          return (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(CAT) : [];
+        },
+        pendingFn: function () { return pendingForPanel('subcat'); },
+        onWithdraw: function (id) { pendingWithdrawById('subcat', id); refreshPendingUI(); UI.toast('已撤回申请', 'info'); },
+        onRequest: function () { openPendingSheet('subcat'); }
+      });
+    }
+    if (!window.__pickx.subname && fields.sub) {
+      window.__pickx.subname = new PickX.Combo({
+        input: fields.sub,
+        host: fields.sub.parentElement,
+        closeOnScroll: true,
+        guideSubcat: function () { return !fields.subcat.value; },
+        memoryKey: function () { return (CAT || 'x') + '|' + (fields.subcat.value || 'x'); },
+        pendingFn: function () { return pendingForPanel('subname'); },
+        onWithdraw: function (id) { pendingWithdrawById('subname', id); refreshPendingUI(); UI.toast('已撤回申请', 'info'); },
+        onRequestName: function (q) { openPendingSheet('subname', q || ''); },
+        onPickSubcat: function () { if (window.__pickx && window.__pickx.subcat) window.__pickx.subcat.focus(); },
+        groups: function () {
+          var sub = fields.subcat.value;
+          var key = (CAT || 'x') + '|' + (sub || 'x');
+          var out = [];
+          var rec = PickX.helpers.readMemory(key);
+          if (rec.length) out.push({ label: '最近使用', badge: '最近', badgeCls: 'recent', standard: true, items: rec.map(function (x) { return x.name; }) });
+          var std = (window.EngchainCatalog && EngchainCatalog.nameHints) ? EngchainCatalog.nameHints(CAT, sub) : [];
+          if (std.length) out.push({ label: '当前类型 · 标准子类', badge: '标准', badgeCls: 'standard', standard: true, items: std });
+          var q = (fields.sub.value || '').trim();
+          if (q && window.EngchainCatalog && EngchainCatalog.subCats && sub) {
+            var others = [];
+            EngchainCatalog.subCats(CAT).forEach(function (s2) {
+              if (s2 === sub) return;
+              EngchainCatalog.nameHints(CAT, s2).forEach(function (h) { if (others.indexOf(h) === -1) others.push(h); });
+            });
+            if (others.length) out.push({ label: '其他类型 · 相近子类', badge: '相近', badgeCls: 'similar', standard: false, items: others });
+          }
+          return out;
+        },
+        similar: function (v) {
+          if (!window.EngchainCatalog || !EngchainCatalog.similarName || !fields.subcat.value) return null;
+          return EngchainCatalog.similarName(CAT, fields.subcat.value, v);
+        }
+      });
+    }
+  }
+  function renderSubcatOptions() {
+    var sel = fields.subcat;
+    if (!sel) return;
+    ensurePickX();
+    var prev = sel.value;
+    var cats = (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(CAT) : [];
+    sel.innerHTML = '';
+    var opt0 = document.createElement('option');
+    opt0.value = ''; opt0.textContent = '请选择类型';
+    sel.appendChild(opt0);
+    cats.forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s; o.textContent = s;
+      sel.appendChild(o);
+    });
+    if (prev && cats.indexOf(prev) !== -1) sel.value = prev;
+    if (window.__pickx && window.__pickx.subcat) {
+      window.__pickx.subcat.setData(cats);
+      window.__pickx.subcat.setValue(sel.value);
+    }
+  }
+
+  /* 类型切换：清空子类品名、刷新闸门与状态行 */
+  fields.subcat.addEventListener('change', function () {
+    fields.sub.value = '';
+    if (window.__pickx && window.__pickx.subname) window.__pickx.subname.input.value = '';
+    syncSubnameGate();
+    refreshSubnameOrigin();
+    refreshPendingUI();
+    renderAnalysis();
+  });
+  fields.sub.addEventListener('input', function () {
+    refreshSubnameOrigin();
+    renderAnalysis();
+  });
+  var reqLink = $('subcat-request-link');
+  if (reqLink) reqLink.addEventListener('click', function (e) { e.preventDefault(); openPendingSheet('subcat'); });
+
+  renderSubcatOptions();
+  /* agency-demand：URL serviceCat 回显到类型下拉（与 12 类同口径）；须在词表重建后回写 */
+  if (SC && isAgencyDemand) {
+    var cats0 = (window.EngchainCatalog && EngchainCatalog.subCats) ? EngchainCatalog.subCats(CAT) : [];
+    if (SC.label && cats0.indexOf(SC.label) !== -1) {
+      fields.subcat.value = SC.label;
+      if (window.__pickx && window.__pickx.subcat) window.__pickx.subcat.setValue(SC.label);
+    }
+  }
+  syncSubnameGate();
+  refreshPendingUI();
+
   /* ---- 结构化解析（规则模拟：品类/地区/数量/预算/时间） ---- */
   var REGIONS = ['北京','上海','广州','深圳','成都','重庆','西安','武汉','杭州','南京','苏州','郑州','长沙','昆明','贵阳','乌鲁木齐','兰州','西宁','银川','拉萨','四川','广东','江苏','浙江','湖北','陕西','云南','贵州','甘肃','新疆','青海','西藏','河北','河南','山东','山西','湖南','安徽','福建','江西','广西','海南','天津','重庆','辽宁','吉林','黑龙江','内蒙古','宁夏','香港','澳门','台湾','台北','高雄'];
   function analyze(text){
@@ -480,9 +1071,9 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     if (mP) tags.push({ k: '预算', v: (mP[1]||mP[2]) + (mP[1] ? '万' : '元') });
     var mT = text.match(/(\d+)\s*天|(\d+)\s*日内|尽快|急/);
     if (mT) tags.push({ k: '时效', v: mT[1] ? mT[1] + '天' : (mT[0].indexOf('急')>=0 ? '紧急' : '尽快') });
-    if (SC && isAgencyDemand) tags.push({ k: '业务分类', v: SC.label });
-    var summary = '系统判定为「' + TYPE.label + (SC && isAgencyDemand ? ('·' + SC.label) : '') + '」意向，' + (region ? '目标区域 ' + region + '，' : '') + '已自动匹配同品类' + (TYPE.cat==='求职'?'招聘方':'供应方') + '，解锁后可查看联系方式与完整文件。';
-    return { tags: tags, summary: summary };
+    if (fields.subcat.value) tags.push({ k: '类型', v: fields.subcat.value });
+    if (fields.sub.value.trim()) tags.push({ k: '子类', v: fields.sub.value.trim() });
+    return { tags: tags };
   }
   function matches(limit){
     var pair = PAIR[typeKey] || '';
@@ -490,13 +1081,16 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var pool = [];
     try {
       var cat = (window.MOCK && MOCK.catalog) ? MOCK.catalog.slice() : [];
-      /* 「我要找服务」：优先按业务分类过滤服务方（服务记录的 cats 含分类 label），
+      /* 「我要找服务」：优先按所选业务分类过滤服务方（服务记录的 cats 含分类 label），
          不满足分类则不混入同品类其它服务，保证匹配方向正确 */
-      if (SC && isAgencyDemand) {
+      var agencyLabel = fields.subcat.value || (SC && SC.label) || '';
+      var agencyId = (SC && SC.id) || '';
+      if (isAgencyDemand) {
         pool = pool.concat(cat.filter(function (x) {
           if (x.bizKey !== 'agency' && x.cat !== '服务商') return false;
+          if (!agencyLabel) return true;
           var cs = (x.cats || []).concat([x.subCate || '', x.sub || '', x.serveType || '']);
-          return cs.indexOf(SC.label) >= 0;
+          return cs.indexOf(agencyLabel) >= 0;
         }));
       } else {
         pool = pool.concat(cat.filter(function(x){ return x.bizKey === biz || x.cat === (TYPE.cat==='求职'?'招聘':pairCat(pair)); }));
@@ -504,10 +1098,11 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       if (window.SupplyStore) {
         var items = (SupplyStore.read().items || []);
         var live = items.filter(function(x){ return (x.bizKey === biz) && x.status === 'active'; });
-        if (SC && isAgencyDemand) {
+        if (isAgencyDemand) {
           live = live.filter(function (x) {
+            if (!agencyLabel) return true;
             var cs = (x.cats || []).concat([x.serviceCat || '', x.subCate || '', x.sub || '']);
-            return cs.indexOf(SC.id) >= 0 || cs.indexOf(SC.label) >= 0;
+            return cs.indexOf(agencyId) >= 0 || cs.indexOf(agencyLabel) >= 0;
           });
         }
         pool = pool.concat(live);
@@ -519,7 +1114,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       if (out.length >= limit) return;
       var t = x.title || x.name || '';
       if (!t) return;
-      out.push({ id: x.id, title: t, bizKey: biz, meta: (x.location || x.city || '') + (x.price ? ' · ' + x.price : ''), match: 82 + (out.length % 3) * 5 });
+      out.push({ id: x.id, title: t, bizKey: biz, meta: (x.location || x.city || '') + (x.price ? ' · ' + x.price : '') });
     });
     return out;
   }
@@ -531,18 +1126,45 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var loc = 'pages/supply/detail.html?id=' + encodeURIComponent(m.id);
     return '<a class="match-item" href="' + (clickable ? loc : 'javascript:;') + '">'
       + '<span class="match-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></span>'
-      + '<span class="match-bd"><b>' + esc((m.title||'').substring(0,26)) + '</b><span>' + esc(m.meta||'') + '</span></span>'
-      + '<span class="match-score">' + (m.match||'') + '% 匹配</span></a>';
+      + '<span class="match-bd"><b>' + esc((m.title||'').substring(0,26)) + '</b><span>' + esc(m.meta||'') + '</span></span></a>';
   }
   var txtEl = document.getElementById('txt-desc');
   var submitBtn = document.getElementById('btn-submit');
+  /* 字段错误态标记：subcat→err-subcat，sub→err-sub */
+  function markErr(key, hasErr) {
+    var f = fields[key];
+    var errEl = $(key === 'subcat' ? 'err-subcat' : 'err-sub');
+    if (f) f.classList.toggle('error', !!hasErr);
+    if (errEl) errEl.classList.toggle('show', !!hasErr);
+  }
+  function validateTypeSub() {
+    var subcatV = fields.subcat.value.trim();
+    var subV = fields.sub.value.trim();
+    markErr('subcat', !subcatV);
+    if (isTalentSupply) {
+      /* 人才分支子类已隐藏，仅校验求职方向大类 */
+      markErr('sub', false);
+      return !!subcatV;
+    }
+    if (subcatV) markErr('sub', !subV); else markErr('sub', false);
+    return !!subcatV && !!subV;
+  }
   /* 页内“结构化预览”面板已下线（发布预览统一走右上角眼睛入口）；
-     这里仅依据一句话描述长度启停发布按钮。analyze()/matches() 仍用于发布预览与提交 payload，保留。 */
+     发布按钮依据一句话描述长度 + 类型/子类已选启停。analyze()/matches() 仍用于发布预览与提交 payload，保留。 */
   function renderAnalysis(){
     var txt = (txtEl.value || '').trim();
-    submitBtn.disabled = txt.length < 6;
+    var typeOk = isTalentSupply
+      ? !!fields.subcat.value.trim()
+      : (fields.subcat.value.trim() && fields.sub.value.trim());
+    var txtOk = isTalentSupply ? true : txt.length >= 6;
+    var intentOk = !isTalentSupply || !!intentVal('f-intent-position');
+    submitBtn.disabled = !txtOk || !intentOk || !typeOk;
   }
   txtEl.addEventListener('input', renderAnalysis);
+  if (isTalentSupply) {
+    var intentPositionEl = $('f-intent-position');
+    if (intentPositionEl) intentPositionEl.addEventListener('input', renderAnalysis);
+  }
   txtEl.addEventListener('blur', function(){ if ((this.value||'').trim().length >= 6) renderAnalysis(); });
 
   /* ================= 语音输入 =================
@@ -647,12 +1269,21 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   var files = [];
   var coverUrl = '';
   var coverPos = 48;
+  var coverUrl1 = ''; /* 1:1 需求池封面（中心裁切，无取景位） */
   /* 演示封面图：SVG dataURL，无外链依赖 */
   function demoCoverImage() {
     var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="360">' +
       '<defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f9d6e"/><stop offset="1" stop-color="#2b6b4f"/></linearGradient></defs>' +
       '<rect width="1800" height="360" fill="url(#cg)"/>' +
       '<text x="900" y="196" text-anchor="middle" font-size="64" font-weight="700" fill="rgba(255,255,255,.94)" font-family="system-ui,sans-serif">工程链 · 封面图（演示）</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  /* 演示方图（1:1）：SVG dataURL，无外链依赖 */
+  function demoCoverImageSquare() {
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800">' +
+      '<defs><linearGradient id="cg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f9d6e"/><stop offset="1" stop-color="#2b6b4f"/></linearGradient></defs>' +
+      '<rect width="800" height="800" fill="url(#cg1)"/>' +
+      '<text x="400" y="410" text-anchor="middle" font-size="56" font-weight="700" fill="rgba(255,255,255,.94)" font-family="system-ui,sans-serif">工程链 · 封面图（演示）</text></svg>';
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   /* 允许类型（与详细类编辑器、会话窗口口径一致） */
@@ -694,6 +1325,8 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       });
     });
   }
+  /* 人才分支：档案读取 / 意向预填（files、txtEl 就绪后执行） */
+  if (isTalentSupply) { initTalentBranch(); renderFiles(); }
   /* ===== 首页封面图（5:1，可选） ===== */
   function renderCover5(){
     var empty = document.getElementById('cover-empty5');
@@ -770,6 +1403,68 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     renderCover5();
   }
   bindCover5();
+
+  /* ===== 需求池封面图（1:1，可选，中心裁切，无取景滑块） ===== */
+  function renderCover1(){
+    var empty = document.getElementById('cover-empty1');
+    var prev = document.getElementById('cover-prev1');
+    var img = document.getElementById('cover-img1');
+    if (!empty || !prev || !img) return;
+    if (coverUrl1) {
+      empty.hidden = true; prev.hidden = false;
+      if (img.getAttribute('src') !== coverUrl1) img.src = coverUrl1;
+    } else {
+      empty.hidden = false; prev.hidden = true;
+      img.removeAttribute('src');
+    }
+  }
+  function coverAccept1(file){
+    if (!file) return;
+    if (!/^image\//.test(file.type || '')) { if (window.UI && UI.toast) UI.toast('请选择图片文件', 'warn'); return; }
+    var reader = new FileReader();
+    reader.onload = function(){
+      var image = new Image();
+      image.onload = function(){
+        try {
+          var scale = Math.min(1, 800 / Math.max(image.width, image.height));
+          var c = document.createElement('canvas');
+          c.width = Math.round(image.width * scale);
+          c.height = Math.round(image.height * scale);
+          c.getContext('2d').drawImage(image, 0, 0, c.width, c.height);
+          coverUrl1 = c.toDataURL('image/jpeg', 0.82);
+        } catch (e) { coverUrl1 = reader.result; }
+        renderCover1();
+        if (window.UI && UI.toast) UI.toast('需求池封面已添加', 'ok');
+      };
+      image.onerror = function(){ coverUrl1 = reader.result; renderCover1(); };
+      image.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  function bindCover1(){
+    var file = document.getElementById('cover-file1');
+    var empty = document.getElementById('cover-empty1');
+    function openFile(){
+      if (window.ImageSourceSheet) {
+        ImageSourceSheet.open({
+          title: '上传需求池封面图',
+          note: '封面图按 <b>1:1</b> 用于需求池信息卡，建议 800×800；支持 <b>JPG / PNG / WebP</b>，单张不超过 <b>10MB</b>，中心裁切。',
+          namePrefix: '需求池封面', source: '一句话发布', sourceKey: 'brief-cover1',
+          onLocal: function(){ coverUrl1 = demoCoverImageSquare(); renderCover1(); UI.toast('需求池封面已添加', 'ok'); }
+        });
+      } else if (file) { file.click(); }
+    }
+    if (empty) {
+      empty.addEventListener('click', openFile);
+      empty.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFile(); } });
+    }
+    if (file) file.addEventListener('change', function(){ coverAccept1(this.files && this.files[0]); this.value = ''; });
+    var del = document.getElementById('cover-del1');
+    if (del) del.addEventListener('click', function(){ coverUrl1 = ''; renderCover1(); });
+    renderCover1();
+  }
+  bindCover1();
+
   function syncSummary(){
     var el = document.getElementById('file-summary');
     var val = el ? el.value.trim() : '';
@@ -885,16 +1580,23 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     try { curUser = (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch(e){}
     var region = (a.tags.filter(function(t){return t.k==='地区';})[0]||{}).v || '';
     var budget = (a.tags.filter(function(t){return t.k==='预算';})[0]||{}).v || '';
-    return {
+    var subcatV = fields.subcat.value.trim();
+    /* 人才分支子类品名已隐藏，不取页面子类；身份标签由适配器按证书类型写入 */
+    var subRaw = isTalentSupply ? '' : fields.sub.value.trim();
+    var subNorm = (window.EngchainCatalog && EngchainCatalog.normalizeName) ? EngchainCatalog.normalizeName(subRaw) : subRaw;
+    var subOrigin = (!subRaw || !subcatV) ? '' : (window.EngchainCatalog && EngchainCatalog.isStandardName && EngchainCatalog.isStandardName(CAT, subcatV, subRaw) ? 'standard' : 'custom');
+    var built = isTalentSupply ? buildTalentFromForm() : null;
+    var base = {
       id: 'pv-' + Date.now(),
       bizKey: BIZ[typeKey] || 'material',
       detailLevel: 'brief',
       dir: TYPE.role, type: TYPE.role, role: TYPE.role,
-      cat: TYPE.cat, category: TYPE.cat, sub: (SC && isAgencyDemand) ? SC.label : '',
-      serviceCat: (SC && isAgencyDemand) ? SC.id : '',
-      subCate: (SC && isAgencyDemand) ? SC.label : '',
+      cat: TYPE.cat, category: TYPE.cat,
+      sub: subRaw, subType: subNorm, subOrigin: subOrigin, subRaw: subRaw, subNorm: subNorm,
+      serviceCat: serviceIdByLabel(subcatV),
+      subCate: subcatV,
       title: txt.substring(0, 24),
-      desc: txt, detail: txt,
+      intro: txt, desc: txt, detail: txt,
       city: region, location: region,
       price: budget, budget: budget, unit: '', amount: budget || '',
       publisher: curUser ? curUser.id : '', publisherName: curUser ? curUser.name : '',
@@ -902,12 +1604,29 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       contact: { name: '发布方', phone: '13800005678', wechat: 'EngChain_1888' },
       phone: '13800005678', wechat: 'EngChain_1888',
       source: 'user_publish',
-      aiAnalysis: { text: txt, tags: a.tags, summary: a.summary, matchCount: ms.length },
+      aiAnalysis: { tags: a.tags },
       files: files.map(function (f){ return { name: f.name }; }),
       coverUrl: coverUrl || '', coverPos: coverPos,
-      match: ms.length ? Math.max(88, 80 + ms.length * 3) : 72,
-      verified: false, status: 'active', hot: false, ts: Date.now(), views: 0, tags: []
+      coverUrl1: coverUrl1 || '',
+      verified: false, status: 'active', hot: false, ts: Date.now(), tags: []
     };
+    if (built) {
+      var t = built.talent;
+      var esT = t.expectedSalary || {};
+      Object.assign(base, built.item, {
+        id: 'pv-' + Date.now(),
+        typeKey: typeKey, pubType: typeKey,
+        title: (t.expectedPosition || t.title || txt).substring(0, 24),
+        intro: txt || t.selfEvaluation || '', desc: txt || t.desc || '', detail: txt || t.desc || '',
+        location: t.location || base.location, city: t.city || base.city,
+        price: esT.salaryRange || base.price, budget: esT.salaryRange || base.budget,
+        contact: t.contact || buildContact(),
+        talentDetail: t,
+        verified: !!t.verified,
+        tags: t.tags || []
+      });
+    }
+    return base;
   }
   /* 未解锁 / 已解锁：仅切换 .phone.is-unlocked（与真实详情页解锁后的 DOM 状态一致，不扣积分不写存储） */
   function pvSetUnlock(on){
@@ -944,12 +1663,14 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var gaps = document.getElementById('pv-gaps');
     if (gaps) gaps.innerHTML = '';
     if (!wrap) return;
-    if (!txt) {
-      wrap.innerHTML = '<div style="padding:44px 22px;text-align:center;color:var(--text-3);font-size:12.5px;line-height:1.9;">先在上方「一句话描述」里说清你的需求，<br>再回来预览发布后的详情页效果。</div>';
+    var builtPrev = isTalentSupply ? buildTalentFromForm() : null;
+    var hasContent = isTalentSupply ? !!builtPrev : !!txt;
+    if (!hasContent) {
+      wrap.innerHTML = '<div style="padding:44px 22px;text-align:center;color:var(--text-3);font-size:12.5px;line-height:1.9;">先在上方补充需求信息，<br>再回来预览发布后的详情页效果。</div>';
       pvSubmit.disabled = true;
       return;
     }
-    pvSubmit.disabled = false;
+    pvSubmit.disabled = !(!isTalentSupply || (builtPrev && intentVal('f-intent-position')));
     wrap.innerHTML = '<div id="hero"></div><div id="cert"></div><div id="body"></div><div id="lock"></div>';
     /* 隔离真实副作用：BalanceStore 桩（跳过余额冻结清扫）、身份桩（预览视为已实名，避免游客全打码） */
     var stubs = PV._stubs;
@@ -994,7 +1715,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   pvMask.addEventListener('click', closePreview);
   document.getElementById('pv-switch').querySelectorAll('.pv-opt').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (!(txtEl.value || '').trim()) { UI.toast('先填写一句话描述再预览', 'warn'); return; }
+      if (!isTalentSupply && !(txtEl.value || '').trim()) { UI.toast('先填写一句话描述再预览', 'warn'); return; }
       pvSetUnlock(b.getAttribute('data-lock') === '1');
     });
   });
@@ -1002,57 +1723,97 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   /* ---- 发布（简要类：即时上架 status=active） ---- */
   function doSubmit(){
     var txt = txtEl.value.trim();
-    if (txt.length < 6) { if (window.UI && UI.toast) UI.toast('请至少输入一句完整描述', 'warn'); return; }
+    if (isTalentSupply) {
+      if (!intentVal('f-intent-position')) { if (window.UI && UI.toast) UI.toast('请填写期望岗位', 'warn'); var ip = $('f-intent-position'); if (ip) ip.focus(); return; }
+    } else if (txt.length < 6) { if (window.UI && UI.toast) UI.toast('请至少输入一句完整描述', 'warn'); return; }
+    if (!validateTypeSub()) {
+      if (!fields.subcat.value.trim()) { if (window.UI && UI.toast) UI.toast(isTalentSupply ? '请选择求职方向' : '请选择类型', 'warn'); if (window.__pickx && window.__pickx.subcat) window.__pickx.subcat.focus(); }
+      else if (!isTalentSupply) { if (window.UI && UI.toast) UI.toast('请填写子类', 'warn'); if (window.__pickx && window.__pickx.subname) window.__pickx.subname.focus(); }
+      return;
+    }
     var a = analyze(txt);
     var ms = matches(5);
     var curUser = null;
     try { curUser = (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch(e){}
-    /* G-P5：从账号/认证档案注入 contact{name,phone,wechat}；取不到留空字符串，不写假号码。
-       明文手机优先级：个人入驻档案 basic.mobile → 登录账号 st.mobile → 当前账号 mobile/phone；
-       realname.mobile 为脱敏串（含*）自动跳过。微信取 basic.wechat → st.wechat。 */
-    var st = (window.UI && UI.state && UI.state.get) ? UI.state.get() : {};
-    var basic = (auth.personalEntry && auth.personalEntry.profile && auth.personalEntry.profile.basic) || {};
-    var rn = auth.realname || {};
-    var plainMobile = '';
-    [basic.mobile, st.mobile, curUser && (curUser.mobile || curUser.phone), rn.mobile, st.phone].forEach(function (v) {
-      if (plainMobile) return;
-      var s = (v == null ? '' : String(v).trim());
-      if (s && s.indexOf('*') === -1) plainMobile = s;
-    });
-    var contact = { name: rn.name || (curUser && curUser.name) || st.user || '', phone: plainMobile, wechat: basic.wechat || st.wechat || '' };
+    /* G-P5：联系方式取自档案/账号，明文手机优先并跳过脱敏串；人才分支由 buildTalentFromForm 复用同口径 */
+    var contact = buildContact();
+    var subcatV = fields.subcat.value.trim();
+    /* 人才分支子类品名已隐藏，不取页面子类；身份标签由适配器按证书类型写入 */
+    var subRaw = isTalentSupply ? '' : fields.sub.value.trim();
+    var subNorm = (window.EngchainCatalog && EngchainCatalog.normalizeName) ? EngchainCatalog.normalizeName(subRaw) : subRaw;
+    var subOrigin = (!subRaw || !subcatV) ? '' : (window.EngchainCatalog && EngchainCatalog.isStandardName && EngchainCatalog.isStandardName(CAT, subcatV, subRaw) ? 'standard' : 'custom');
     var payload = {
       title: txt.substring(0, 24),
       type: TYPE.role, cat: TYPE.cat,
-      sub: (SC && isAgencyDemand) ? SC.label : '',
-      serviceCat: (SC && isAgencyDemand) ? SC.id : '',
+      sub: subRaw,
+      serviceCat: serviceIdByLabel(subcatV),
       /* G-P4：brief 六键——detailLevel/typeKey/pubType/role/cat/bizKey；pubType 兼容旧读 */
       role: TYPE.role, typeKey: typeKey, pubType: typeKey, contact: contact,
-      /* 简要类轻量归类：发布时对标题做受控子类猜测（guess 不上则为空，详情页显示「未分类」）；
-         「我要找服务」直接采用二级选择的业务分类，不再靠标题猜测 */
-      subCate: (SC && isAgencyDemand) ? SC.label : (function () {
-        if (!window.EngchainCatalog || !EngchainCatalog.guessRecord) return '';
-        try {
-          var g = EngchainCatalog.guessRecord({ category: TYPE.cat, subType: '', title: txt });
-          return g && g.subCate ? g.subCate : '';
-        } catch (e) { return ''; }
-      })(),
-      subNorm: '', subOrigin: '', subRaw: '',
-      desc: txt,
+      /* 类型（受控子类）/ 子类（品名）来自页面选择，字段形状对齐详细类提交页 */
+      subCate: subcatV,
+      subType: subNorm,
+      subOrigin: subOrigin,
+      subRaw: subRaw, subNorm: subNorm,
+      intro: txt, desc: txt,
       location: (a.tags.filter(function(t){return t.k==='地区';})[0]||{}).v || '',
       city: (a.tags.filter(function(t){return t.k==='地区';})[0]||{}).v || '',
       price: (a.tags.filter(function(t){return t.k==='预算';})[0]||{}).v || '',
       dir: TYPE.role, amount: 0,
       publisher: curUser ? curUser.id : '', publisherName: curUser ? curUser.name : '',
       source: 'user_publish', bizKey: BIZ[typeKey] || 'material', detailLevel: 'brief',
-      aiAnalysis: { text: txt, tags: a.tags, summary: a.summary, matchCount: ms.length },
+      aiAnalysis: { tags: a.tags },
       files: files.map(function (f){ var o = { name: f.name, size: f.size }; if (f.summary) o.summary = f.summary; return o; }),
       coverUrl: coverUrl || '', coverPos: coverPos,
-      match: ms.length ? Math.max(88, 80 + ms.length * 3) : 72,
-      verified: false, status: 'active', tags: [], expireDays: 30, privacyContact: true
+      coverUrl1: coverUrl1 || '',
+      verified: false, status: 'active', tags: [], expireDays: isTalentSupply ? 7 : 30, privacyContact: true
     };
-    var saved;
-    try { saved = DataBus.publishSupply ? DataBus.publishSupply(payload) : null; }
-    catch(e){ saved = null; }
+    /* 人才应聘：复用权威适配器产出富记录（平铺顶层 + talentDetail 嵌套），命中人才专属详情模板 */
+    var built = isTalentSupply ? buildTalentFromForm() : null;
+    if (isTalentSupply && !built) {
+      if (window.UI && UI.toast) UI.toast('简历信息不完整，请先完善简历', 'warn');
+      location.href = '../profile/resume-edit.html'; return;
+    }
+    if (built) {
+      var t = built.talent, esT = t.expectedSalary || {};
+      Object.assign(payload, built.item, {
+        typeKey: typeKey, pubType: typeKey,
+        title: (t.expectedPosition || t.title || txt).substring(0, 24),
+        intro: txt || t.selfEvaluation || '', desc: txt || t.desc || '', detail: txt || t.desc || '',
+        contact: t.contact || contact,
+        location: t.location || payload.location, city: t.city || payload.city,
+        price: esT.salaryRange || payload.price, budget: esT.salaryRange || payload.budget,
+        talentDetail: t,
+        verified: !!t.verified,
+        tags: t.tags || [],
+        sourceProfile: 'personalEntry'
+      });
+      /* 勾选同步：把本次意向写回简历默认意向；未勾选仅本条生效 */
+      var syncEl = $('f-sync-profile');
+      if (syncEl && syncEl.checked && built.ov && Object.keys(built.ov).length) {
+        try {
+          var a2 = AuthStore.read();
+          var pe2 = a2.personalEntry || {};
+          pe2.profile = pe2.profile || {};
+          pe2.profile.jobIntent = Object.assign({}, pe2.profile.jobIntent, built.ov);
+          AuthStore.write(a2);
+        } catch (eSync) {}
+      }
+    }
+    /* 幂等：本人人才条目 talent-u{account} 存在则更新，否则新增 */
+    var saved = null;
+    if (built) {
+      var tid = TalentAdapter.talentIdFor(built.account);
+      var existing = (window.SupplyStore && SupplyStore.byId) ? SupplyStore.byId(tid) : null;
+      payload.id = tid;
+      if (existing) {
+        Object.assign(existing, payload, { status: 'active', ts: Date.now(), updatedAt: Date.now() });
+        try { SupplyStore.write(SupplyStore.read()); saved = existing; } catch (eUpd) { saved = null; }
+      } else {
+        try { saved = DataBus.publishSupply ? DataBus.publishSupply(payload) : null; } catch (ePub) { saved = null; }
+      }
+    } else {
+      try { saved = DataBus.publishSupply ? DataBus.publishSupply(payload) : null; } catch (e) { saved = null; }
+    }
     if (!saved) { if (window.UI && UI.toast) UI.toast('发布失败，请重试', 'err'); return; }
     /* G-P6：对齐 editor L3841 形状写 engchain-last-publish，供 guide「上次发布」快捷卡 */
     try { localStorage.setItem('engchain-last-publish', JSON.stringify({ type: typeKey, title: payload.title || '', t: Date.now() })); } catch (e) {}
@@ -1061,7 +1822,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var sucM = document.getElementById('suc-matches');
     if (ms.length) sucM.innerHTML = '<div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:6px;text-align:left;">已匹配 ' + ms.length + ' 个相关' + (TYPE.cat==='求职'?'招聘':'供应') + '方</div>' + ms.map(function(m){ return matchItemHtml(m, true); }).join('');
     else sucM.innerHTML = '<div class="struct-empty" style="padding:0;text-align:left;">当前暂无同品类活跃信息，发布后平台将持续为您推荐。</div>';
-    document.getElementById('suc-desc').textContent = '您的「' + TYPE.label + (SC && isAgencyDemand ? ('·' + SC.label) : '') + '」已即时上架，供需双方可立即看到。浏览方解锁后可查看联系方式与文件。';
+    document.getElementById('suc-desc').textContent = '您的「' + TYPE.label + (subcatV ? ('·' + subcatV) : '') + '」已即时上架，供需双方可立即看到。浏览方解锁后可查看联系方式与文件。';
     renderSucActions(typeKey);
     document.getElementById('success-page').classList.add('show');
   }

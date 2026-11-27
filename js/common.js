@@ -557,6 +557,45 @@ window.UI = (function () {
   /* ---- HTML 转义 ---- */
   function esc(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
 
+  /* ---- 企业/机构名掩码（未解锁防识别）：保留组织形式后缀，专名前缀打码；无后缀整体打码 ---- */
+  function companyMaskText(name) {
+    name = String(name == null ? '' : name).trim();
+    if (!name) return '';
+    var m = name.match(/(股份有限公司|有限责任公司|集团有限公司|有限公司|集团|工程局|建工局|建设局)$/);
+    return m ? '***' + m[1] : '***';
+  }
+  /* 企业名双份渲染：未解锁显掩码+锁标，.phone.is-unlocked 下原地还原明文（复用 .pwp/.pwp-mask/.pwp-real 显隐规则） */
+  function pwpCompany(name, locked) {
+    var plain = esc(name);
+    if (!locked) return plain;
+    var mask = esc(companyMaskText(name));
+    return '<span class="pwp"><span class="pw-val pwp-mask">' + mask +
+      '<span class="pw-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg></span></span>' +
+      '<span class="pwp-real">' + plain + '</span></span>';
+  }
+
+  /* 姓名掩码（对齐详情页 G4 / A-25 收严口径，纯文本）：
+     - 剥离尾部部门/岗位括注；带称呼后缀（工/经理/总/师傅/顾问/负责人/主管/总监/主任/老板/队长/会计）保留「姓+*+后缀」；
+     - 全名 / 女士·先生一律「姓+*」，不留名字末字。 */
+  function nameMaskText(plain) {
+    plain = String(plain == null ? '' : plain).trim();
+    if (!plain) return '';
+    var core = plain.replace(/[（(].*?[）)]/g, '').trim();
+    var suffix = core.match(/(负责人|经理|师傅|顾问|主管|总监|主任|老板|队长|会计|工|总)$/);
+    if (suffix) {
+      var pre = core.slice(0, core.length - suffix[1].length);
+      return (pre ? pre.slice(0, 1) : '') + '*' + suffix[1];
+    }
+    return core.slice(0, 1) + '*';
+  }
+  /* 证件 / 信用代码部分掩码（纯文本）：前 4 后 4，中间 *；短串整体打码。 */
+  function codeMaskText(raw) {
+    raw = String(raw == null ? '' : raw);
+    if (!raw) return '';
+    if (raw.length <= 8) return '****';
+    return raw.slice(0, 4) + '****' + raw.slice(-4);
+  }
+
   /* 主题切换（明/暗）。默认明色（对齐参考 V3.3），尊重系统偏好与本地记忆 */
   const theme = {
     get() { return document.documentElement.dataset.theme || 'light'; },
@@ -600,14 +639,14 @@ window.UI = (function () {
       { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',             icon: '<path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>' },
     ];
     /* [E3 FIX] 消息badge动态化：优先读消息页写入的 engchain-msg-badge（P0/P1 未读口径）；
-       读不到该键时保持原 MOCK.conversations 未读求和兜底，不影响仍使用会话的页面。 */
+       读不到该键时以系统通知未读数兜底（站内私信会话已下线，不再统计会话未读）。 */
     var _msgBadge = 0;
     try {
       var _badgeStored = localStorage.getItem('engchain-msg-badge');
       if (_badgeStored != null && _badgeStored !== '') {
         _msgBadge = parseInt(_badgeStored, 10) || 0;
-      } else if (window.MOCK && MOCK.conversations) {
-        for (var _mi=0;_mi<MOCK.conversations.length;_mi++) { _msgBadge += (MOCK.conversations[_mi].unread||0); }
+      } else if (window.MOCK && MOCK.systemMessages) {
+        for (var _mi=0;_mi<MOCK.systemMessages.length;_mi++) { if (MOCK.systemMessages[_mi].unread) _msgBadge += 1; }
       }
     } catch(_e){}
     if (_msgBadge > 0) TABS[2].badge = _msgBadge > 99 ? '99+' : _msgBadge;
@@ -771,62 +810,83 @@ window.UI = (function () {
   // V4.0 变更：移除弹窗、移除与详情页重复的企业基本信息、新增 Tab 分段(认证概览/资质清单/评分明细)、新增状态摘要行
   const DIM_ICON = { 资质: 'shield', 经营: 'buil', 信用: 'star', 服务: 'sparkle' };
   function dimIcon(k) { for (const key in DIM_ICON) { if ((k || '').indexOf(key) > -1) return DIM_ICON[key]; } return 'check'; }
+  /* [阶段3] 平台综合评分：企业/个人统一走 CompositeScore，无有效信号返回 null（不出默认分） */
+  function scoreOf(c, type) {
+    try {
+      if (!window.CompositeScore) return null;
+      return type === 'person' ? CompositeScore.ofPerson(c || {}) : CompositeScore.ofCompany(c || {});
+    } catch (e) { return null; }
+  }
+  /* 引擎信号 → 展示名 */
+  function signalLabel(s) {
+    if (!s) return '平台评分';
+    if (s.count != null && s.summary) return '平台口碑';
+    if (s.items != null && s.notes) return '资质完备度';
+    if (s.standard != null) return '认证完备度';
+    if (s.filled != null) return '简历完整度';
+    if (s.count != null) return '信息完整度';
+    return '平台评分';
+  }
   // —— 共享片段构建器 ——
   function certHeader(c, opts) {
     opts = opts || {};
     var goldV = opts.goldV ? '<span class="cert-goldv-badge">金V</span>' : '';
-    var nameHtml = c.name || '平台认证企业';
-    if (c.id && !opts.noLink) {
+    /* [掩码优化 G1] 未解锁企业全称就近打码（保留组织形式后缀），且不挂企业主页跳转，避免绕过；解锁后原地还原并恢复链接 */
+    var rawName = c.name || '平台认证企业';
+    var nameHtml = pwpCompany(rawName, opts.locked);
+    if (c.id && !opts.noLink && !opts.locked) {
       var url = homeUrl(c.id);
       nameHtml = '<span class="cert-name-link" data-home-url="' + url + '" style="cursor:pointer;">' + nameHtml + '</span>';
     }
-    /* [P0-1] locked：隐藏 GEO 综合评分/等级块（评分数值不进锁定态 DOM），仅保留名称+官方认证徽章+存续行业 */
-    var scoreHtml = opts.locked ? '' :
-      '<div class="cert-score"><div class="cert-score-row"><span class="cert-score-num">' + (c.score && c.score.value) + '</span><span class="cert-score-max">/10</span></div>' +
-        '<div class="cert-score-label">GEO 综合评分</div>' +
-        '<div class="cert-score-grade">✦ ' + ((c.score && c.score.grade) || '—') + '</div></div>';
+    /* [阶段3] locked：隐藏平台评分/等级块（评分数值不进锁定态 DOM）；分数取自引擎，无信号不占位 */
+    var _agg = opts.locked ? null : scoreOf(c, opts.type);
+    var scoreHtml = _agg
+      ? '<div class="cert-score"><div class="cert-score-row"><span class="cert-score-num">' + _agg.score.toFixed(1) + '</span><span class="cert-score-max">/100</span></div>' +
+        '<div class="cert-score-label">平台综合评分</div>' +
+        '<div class="cert-score-grade">✦ ' + _agg.level + '</div></div>'
+      : '';
     return '<div class="cert-header">' +
       '<div class="cert-badge-wrap"><div class="cert-seal">' + icon('shield', '') + '</div>' +
         '<div class="cert-badge-text"><div class="cert-badge-title">' + nameHtml +
           '<svg class="verified-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div>' +
-        '<div class="cert-badge-sub">ENGCHAIN 官方认证 · 信息已核验</div>' +
-        '<div class="cert-badge-meta">' + (c.industry || '工程服务') + ' · 工商存续 · 平台年度核验</div></div></div>' +
+        '<div class="cert-badge-sub">ENGCHAIN 平台认证 · 材料平台内留存</div>' +
+        '<div class="cert-badge-meta">' + (c.industry || '工程服务') + (c.address ? ' · ' + c.address : '') + '</div></div></div>' +
       scoreHtml +
     '</div>';
   }
   /* [P0-1] 锁定态就近解锁胶囊（与 detail.js Lock.inline 同构；点击行为由宿主页面/详情页委托绑定） */
   function certLockInline() {
-    return '<div class="pw-inline" data-pw-unlock><div class="pw-inline-l"><div class="pw-inline-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg></div><div><div class="pw-inline-t">解锁查看完整认证档案</div><div class="pw-inline-s">资质清单 · 评分明细 · 核验记录</div></div></div></div>';
+    return '<div class="pw-inline" data-pw-unlock><div class="pw-inline-l"><div class="pw-inline-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg></div><div><div class="pw-inline-t">解锁查看完整认证档案</div><div class="pw-inline-s">资质清单 · 评分明细 · 材料留存</div></div></div></div>';
   }
-  function certTags(c) {
+  function certTags(c, locked) {
     const tags = c.tags || [];
+    /* 企业评价条数：取已通过评价聚合数；锁定态与无评价均不展示，不回退静态 reviewCount */
+    var _rvc = (!locked && window.ReviewStore && c.id) ? (window.ReviewStore.companySummary(c.id).count || 0) : 0;
     return '<div class="cert-tags">' + tags.map(t => '<span class="cert-tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-' + (t.ic || 'check') + '"/></svg>' + t.t + '</span>').join('') +
-      (c.reviewCount ? '<span class="cert-tag review">' + c.reviewCount + '条企业评价</span>' : '') + '</div>';
+      (_rvc ? '<span class="cert-tag review">' + _rvc + '条企业评价</span>' : '') + '</div>';
   }
   // V4.0 状态摘要行：一行传达核心信任信号（已认证项数/最高资质/信用档位）
   // [P0-1] locked：隐藏已认证项数/信用档位等数值摘要
   function certSummary(c, opts) {
     if (opts && opts.locked) return '';
     const certs = c.certs || [];
-    const dims = c.dims || [];
-    const topQual = c.emphasis || (c.tags && c.tags.length ? c.tags[0].t : '资质完备');
-    const creditDim = dims.find(function (d) { return d.k.indexOf('信用') > -1; });
-    return '<div class="cert-summary">' +
-      '<span class="cert-summary-item cs-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>已认证 <span class="cs-num">' + certs.length + '</span> 项</span>' +
-      '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + topQual + '</span>' +
-      (creditDim ? '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>信用 <span class="cs-num">' + creditDim.v + '</span></span>' : '') +
-      '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' + (c.status || '存续') + '</span>' +
-    '</div>';
+    const topQual = c.emphasis || (c.tags && c.tags.length ? c.tags[0].t : '');
+    var summaryHtml = '<div class="cert-summary">' +
+      '<span class="cert-summary-item cs-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>已认证 <span class="cs-num">' + certs.length + '</span> 项</span>';
+    if (topQual) summaryHtml += '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + topQual + '</span>';
+    if (c.status) summaryHtml += '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' + c.status + '</span>';
+    return summaryHtml + '</div>';
   }
   // V4.0 概览维度网格（替代原 .cert-mid）
   // [P0-1] locked：隐藏分项数值与进度条
   function certOverviewDims(c, opts) {
     if (opts && opts.locked) return '';
-    const dims = c.dims || [];
+    const agg = scoreOf(c, opts && opts.type);
+    if (!agg || !agg.signals || !agg.signals.length) return '<div class="cert-score-note" style="padding:8px 2px;">暂未形成平台评分</div>';
     return '<div class="cert-overview-dims">' +
-      dims.map(function (d) {
-        return '<div class="cert-dim"><div class="cert-dim-top"><span class="cert-dim-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-' + dimIcon(d.k) + '"/></svg>' + d.k + '</span><span class="cert-dim-val">' + d.v + '</span></div>' +
-          '<div class="cert-dim-bar"><div class="cert-dim-fill" style="width:' + (d.s || 0) + '%"></div></div></div>';
+      agg.signals.map(function (s) {
+        return '<div class="cert-dim"><div class="cert-dim-top"><span class="cert-dim-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-' + dimIcon(signalLabel(s)) + '"/></svg>' + signalLabel(s) + '</span><span class="cert-dim-val">' + Number(s.value).toFixed(0) + '</span></div>' +
+          '<div class="cert-dim-bar"><div class="cert-dim-fill" style="width:' + Number(s.value) + '%"></div></div></div>';
       }).join('') + '</div>';
   }
   // V4.0 Tab 栏
@@ -841,28 +901,34 @@ window.UI = (function () {
   // [P0-1] locked：整块隐藏（资质清单条目、评分公式/权重/数值均不进 DOM）
   function certPanels(c, opts) {
     if (opts && opts.locked) return '';
-    const dims = c.dims || [];
     const certs = c.certs || [];
-    const gw = (dims.length ? (100 / dims.length) : 25);
-    const formula = dims.map(d => d.k + '(' + Math.round(gw) + '%)×' + d.v).join(' + ');
-    const avg = dims.length ? (dims.reduce((a, d) => a + parseFloat(d.v), 0) / dims.length) : 0;
+    const agg = scoreOf(c, opts && opts.type);
+    var scorePanel;
+    if (agg) {
+      scorePanel = '<div class="cert-panel" data-panel="score">' +
+        '<div class="cert-score-formula"><p class="cert-score-result">综合分 <strong>' + agg.score.toFixed(1) + '</strong>（' + agg.level + '）</p>' +
+        '<p class="cert-score-note">基于平台内认证材料与用户评价计算，仅供参考</p></div>' +
+        '<div class="cert-score-dims">' +
+          agg.signals.map(function (s) {
+            return '<div class="cert-score-dim"><div class="cert-score-dim-top"><span class="cert-score-dim-name">' + signalLabel(s) + '</span><span class="cert-score-dim-weight">权重 ' + Math.round(s.weight) + '%</span><span class="cert-score-dim-val">' + Number(s.value).toFixed(1) + '</span></div><div class="cert-score-dim-bar"><div class="cert-score-dim-fill" style="width:' + Number(s.value) + '%"></div></div></div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
+    } else {
+      scorePanel = '<div class="cert-panel" data-panel="score"><div class="cert-score-formula"><p class="cert-score-note">暂未形成平台评分：待认证材料与发布信息积累后计算</p></div></div>';
+    }
     return '<div class="cert-panels">' +
       '<div class="cert-panel active" data-panel="overview">' + certSummary(c, opts) + certOverviewDims(c, opts) + '</div>' +
       '<div class="cert-panel" data-panel="certs"><div class="cert-cert-list">' +
         certs.map(function (ct) { return '<div class="cert-cert-item"><span class="cci-icon">✓</span><span class="cci-name">' + ct.name + '</span><span class="cci-date">' + ct.date + '</span></div>'; }).join('') +
       '</div></div>' +
-      '<div class="cert-panel" data-panel="score">' +
-        '<div class="cert-score-formula"><p>综合评分 = ' + formula + '</p><p class="cert-score-result">≈ <strong>' + avg.toFixed(1) + '</strong>' + ((c.score && c.score.grade) ? '（' + c.score.grade + '）' : '') + '</p><p class="cert-score-note">数据来源：国家企业信用信息公示系统、中国执行信息公开网、平台交易数据，每日更新</p></div>' +
-        '<div class="cert-score-dims">' +
-          dims.map(function (d) { return '<div class="cert-score-dim"><div class="cert-score-dim-top"><span class="cert-score-dim-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-' + dimIcon(d.k) + '"/></svg>' + d.k + '</span><span class="cert-score-dim-weight">权重 ' + Math.round(gw) + '%</span><span class="cert-score-dim-val">' + d.v + '</span></div><div class="cert-score-dim-bar"><div class="cert-score-dim-fill" style="width:' + (d.s || 0) + '%"></div></div></div>'; }).join('') +
-        '</div>' +
-      '</div>' +
+      scorePanel +
     '</div>';
   }
   function certFooter(c, opts) {
-    /* [P0-1] locked：隐藏 certId 编号，保留「区块链存证 · 可在线验证」文案 */
+    /* [阶段3] 不再宣称区块链存证/在线可验证；locked 隐藏 certId 编号 */
     return '<div class="cert-footer">' +
-      '<div class="cert-verify">' + icon('shield', '') + '区块链存证 · 可在线验证</div>' +
+      '<div class="cert-verify">' + icon('shield', '') + '平台认证 · 信息以平台内材料为准</div>' +
       (opts && opts.home ? '<a class="cert-home" href="' + opts.home + '">企业主页 ›</a>' : ((opts && opts.locked) ? '' : '<div class="cert-id">' + (c.certId || '') + '</div>')) +
     '</div>';
   }
@@ -879,7 +945,7 @@ window.UI = (function () {
     if (opts.home) {
       return '<div class="cert-card cert-card--home">' + panelsHtml + certFooter(c, opts) + lockHtml + '</div>';
     }
-    return '<div class="cert-card fold-0">' + certHeader(c, opts) + certTags(c) + panelsHtml + certFooter(c, opts) + lockHtml +
+    return '<div class="cert-card fold-0">' + certHeader(c, opts) + certTags(c, opts.locked) + panelsHtml + certFooter(c, opts) + lockHtml +
       (opts.locked ? '' : '<div class="cert-toggle"><span>展开认证详情</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>') +
     '</div>';
   }
@@ -888,12 +954,12 @@ window.UI = (function () {
     c = c || {};
     /* [P0-1] 同步支持 locked（deprecated 保留兼容，不改签名） */
     var panelsHtml = opts.locked ? '' : (certTabs() + certPanels(c, opts));
-    return '<div class="cert-card cert-card--full">' + certHeader(c, opts) + certTags(c) + panelsHtml + certFooter(c, opts) + (opts.locked ? certLockInline() : '') + '</div>';
+    return '<div class="cert-card cert-card--full">' + certHeader(c, opts) + certTags(c, opts.locked) + panelsHtml + certFooter(c, opts) + (opts.locked ? certLockInline() : '') + '</div>';
   }
 
   /* ============================================================================
      认证档案卡 V3.1 · 非对称高端风格（Asymmetric Luxury Archive Card）
-     头像64px + GEO内嵌横向条 + 摘要2+1布局 + 胶囊Tab + 装饰细节
+     头像64px + 平台评分内嵌横向条 + 摘要2+1布局 + 胶囊Tab + 装饰细节
   ============================================================================ */
   function certArchive(c, opts) {
     opts = opts || {};
@@ -901,22 +967,13 @@ window.UI = (function () {
     var type = opts.type || 'company';
     var isPerson = type === 'person';
     var certs = c.certs || [];
-    var dims = c.dims || [];
-    var creditDim = dims.find(function (d) { return d.k.indexOf('信用') > -1; });
-    var geoScore = (c.score && c.score.value) || '—';
-    var geoGrade = (c.score && c.score.grade) || '—';
-    var topQual = c.emphasis || '资质完备';
+    var agg = scoreOf(c, type);
+    var topQual = c.emphasis || (c.tags && c.tags.length ? c.tags[0].t : '');
     var avatarChar = isPerson ? (c.avatar || '个') : (c.avatar || '企');
     var verifyLabel = isPerson ? '实名认证' : '官方认证';
-    var statusLabel = isPerson ? ('在职 · ' + (c.experience || '')) : (c.status || '工商存续');
-    var creditVal = creditDim ? creditDim.v : '—';
-    /* 星级可视化：信用评分 0-10 映射为 5 颗星 */
-    var starCount = 0;
-    if (creditDim && !isNaN(parseFloat(creditVal))) {
-      starCount = Math.round(parseFloat(creditVal) / 2);
-      if (starCount > 5) starCount = 5;
-      if (starCount < 0) starCount = 0;
-    }
+    var statusLabel = isPerson ? ('在职 · ' + (c.experience || '')) : (c.status || '');
+    /* 星级可视化：平台评分 0–100 映射 5 星；无信号不出星 */
+    var starCount = agg ? agg.stars : 0;
     var starsHtml = '';
     for (var si = 0; si < 5; si++) {
       starsHtml += '<svg class="' + (si < starCount ? 'filled' : 'empty') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
@@ -929,23 +986,26 @@ window.UI = (function () {
       card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
       shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>'
     };
-    /* 头部：非对称布局（头像 + 信息区 + GEO内嵌横向条） */
+    /* 头部：非对称布局（头像 + 信息区 + 平台评分内嵌横向条） */
     var header = '<div class="ca-header">' +
       '<div class="ca-header-top">' +
         '<div class="ca-avatar">' + avatarChar + '</div>' +
         '<div class="ca-info">' +
           '<div class="ca-name">' + (function() {
             var nm = c.name || (isPerson ? '平台认证用户' : '平台认证企业');
-            if (c.id && !opts.noLink) {
-              return '<span class="ca-name-link" data-home-url="' + homeUrl(c.id) + '" style="cursor:pointer;">' + nm + '</span>';
+            var locked = !!opts.locked;
+            /* [掩码优化 G1] 企业主体未解锁就近打码且不挂主页跳转；人才姓名分支不在此打码 */
+            var inner = isPerson ? esc(nm) : pwpCompany(nm, locked);
+            if (c.id && !opts.noLink && !locked) {
+              return '<span class="ca-name-link" data-home-url="' + homeUrl(c.id) + '" style="cursor:pointer;">' + inner + '</span>';
             }
-            return nm;
+            return inner;
           })() + '</div>' +
           '<div class="ca-name-line"></div>' +
           '<div class="ca-tags">' +
             '<span class="ca-tag verify">' + _ic.verify + verifyLabel + '</span>' +
             '<span class="ca-tag industry">' + (c.industry || '工程服务') + '</span>' +
-            '<span class="ca-tag status">' + statusLabel + '</span>' +
+            (statusLabel ? '<span class="ca-tag status">' + statusLabel + '</span>' : '') +
           '</div>' +
           '<div class="ca-meta">' +
             '<span class="ca-meta-item">' + _ic.pin + (c.location || '') + '</span>' +
@@ -954,16 +1014,24 @@ window.UI = (function () {
         '</div>' +
       '</div>' +
       '<div class="ca-geo-inline">' +
-        '<div class="cgi-score-group"><span class="cgi-score">' + geoScore + '</span><span class="cgi-max">/10</span></div>' +
+        '<div class="cgi-score-group"><span class="cgi-score">' + (agg ? agg.score.toFixed(1) : '—') + '</span><span class="cgi-max">/100</span></div>' +
         '<div class="cgi-divider"></div>' +
         '<div class="cgi-info">' +
-          '<div class="cgi-label">GEO评分</div>' +
-          '<div class="cgi-grade">' + _ic.star + geoGrade + '</div>' +
+          '<div class="cgi-label">平台评分</div>' +
+          '<div class="cgi-grade">' + _ic.star + (agg ? agg.level : '暂未评分') + '</div>' +
         '</div>' +
         '<div class="cgi-badge">' + verifyLabel + '</div>' +
       '</div>' +
     '</div>';
     /* 认证摘要区：2+1 非对称布局 */
+    var awardRow = (isPerson || topQual)
+      ? '<div class="csl-row">' +
+          '<div class="csl-icon award">' + _ic.award + '</div>' +
+          '<div class="csl-text">' +
+            '<div class="csl-value">' + (isPerson ? (certs.length + ' 项执业资格') : topQual) + '</div>' +
+            '<div class="csl-label">' + (isPerson ? '执业资格' : '最高资质') + '</div>' +
+          '</div>' +
+        '</div>' : '';
     var summary = '<div class="ca-summary">' +
       '<div class="ca-summary-left">' +
         '<div class="csl-row">' +
@@ -973,17 +1041,11 @@ window.UI = (function () {
             '<div class="csl-label">' + (isPerson ? '实名认证' : '已认证') + '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="csl-row">' +
-          '<div class="csl-icon award">' + _ic.award + '</div>' +
-          '<div class="csl-text">' +
-            '<div class="csl-value">' + (isPerson ? (certs.length + ' 项执业资格') : topQual) + '</div>' +
-            '<div class="csl-label">' + (isPerson ? '执业资格' : '最高资质') + '</div>' +
-          '</div>' +
-        '</div>' +
+        awardRow +
       '</div>' +
       '<div class="ca-summary-right">' +
-        '<div class="csr-value">' + creditVal + '</div>' +
-        '<div class="csr-label">信用评分</div>' +
+        '<div class="csr-value">' + (agg ? agg.level : '—') + '</div>' +
+        '<div class="csr-label">平台等级</div>' +
         '<div class="ca-stars">' + starsHtml + '</div>' +
       '</div>' +
     '</div>';
@@ -994,10 +1056,10 @@ window.UI = (function () {
       '<button class="ca-tab" data-panel="score"><svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>评分明细</button>' +
     '</div>';
     var footer = '<div class="ca-footer">' +
-      '<div class="ca-verify">' + _ic.shield + '区块链存证 · 可在线验证</div>' +
+      '<div class="ca-verify">' + _ic.shield + '平台认证 · 信息以平台内材料为准</div>' +
       '<div class="ca-id">' + (c.certId || '') + '</div>' +
     '</div>';
-    return '<div class="cert-archive"><div class="ca-corner"></div>' + header + summary + tabs + certPanels(c) + footer + '</div>';
+    return '<div class="cert-archive"><div class="ca-corner"></div>' + header + summary + tabs + certPanels(c, opts) + footer + '</div>';
   }
   // 企业/个人主页「展开式」认证：不折叠成详情页紧凑卡，把认证内容直接展开显示
   function certExpanded(c, opts) {
@@ -1006,30 +1068,29 @@ window.UI = (function () {
     /* [P0-1] locked：仅展示名称+官方认证徽章+标签，隐藏状态摘要数值/分项数值/资质清单/评分明细/certId，尾部解锁胶囊 */
     if (opts.locked) {
       return '<div class="cert-card cert-card--expanded">' +
-        certHeader(c, o) + certTags(c) + certLockInline() + certFooter(c, o) +
+        certHeader(c, o) + certTags(c, o.locked) + certLockInline() + certFooter(c, o) +
       '</div>';
     }
     var certs = c.certs || [];
-    var dims = c.dims || [];
-    var gw = dims.length ? (100 / dims.length) : 25;
-    var formula = dims.map(function(d){ return d.k + '(' + Math.round(gw) + '%)×' + d.v; }).join(' + ');
-    var avg = dims.length ? (dims.reduce(function(a,d){ return a + parseFloat(d.v); }, 0) / dims.length) : 0;
+    var agg = scoreOf(c, o.type);
     var html = '<div class="cert-card cert-card--expanded">' +
       certHeader(c, o) +
       certSummary(c, o) +
-      certTags(c) +
+      certTags(c, o.locked) +
       certOverviewDims(c, o);
     if (certs.length) {
       html += '<div class="cert-panel-title">资质清单</div><div class="cert-cert-list">' +
         certs.map(function(ct){ return '<div class="cert-cert-item"><span class="cci-icon">✓</span><span class="cci-name">' + ct.name + '</span><span class="cci-date">' + ct.date + '</span></div>'; }).join('') +
         '</div>';
     }
-    if (dims.length) {
-      html += '<div class="cert-panel-title">评分明细</div>' +
-        '<div class="cert-score-formula"><p>综合评分 = ' + formula + '</p><p class="cert-score-result">≈ <strong>' + avg.toFixed(1) + '</strong>' + ((c.score && c.score.grade) ? '（' + c.score.grade + '）' : '') + '</p></div>' +
+    html += '<div class="cert-panel-title">评分明细</div>';
+    if (agg) {
+      html += '<div class="cert-score-formula"><p class="cert-score-result">综合分 <strong>' + agg.score.toFixed(1) + '</strong>（' + agg.level + '）</p><p class="cert-score-note">基于平台内认证材料与用户评价计算，仅供参考</p></div>' +
         '<div class="cert-score-dims">' +
-          dims.map(function(d){ return '<div class="cert-score-dim"><div class="cert-score-dim-top"><span class="cert-score-dim-name"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-' + dimIcon(d.k) + '"/></svg>' + d.k + '</span><span class="cert-score-dim-weight">权重 ' + Math.round(gw) + '%</span><span class="cert-score-dim-val">' + d.v + '</span></div><div class="cert-score-dim-bar"><div class="cert-score-dim-fill" style="width:' + (d.s || 0) + '%"></div></div></div>'; }).join('') +
+          agg.signals.map(function(s){ return '<div class="cert-score-dim"><div class="cert-score-dim-top"><span class="cert-score-dim-name">' + signalLabel(s) + '</span><span class="cert-score-dim-weight">权重 ' + Math.round(s.weight) + '%</span><span class="cert-score-dim-val">' + Number(s.value).toFixed(1) + '</span></div><div class="cert-score-dim-bar"><div class="cert-score-dim-fill" style="width:' + Number(s.value) + '%"></div></div></div>'; }).join('') +
         '</div>';
+    } else {
+      html += '<div class="cert-score-formula"><p class="cert-score-note">暂未形成平台评分：待认证材料与发布信息积累后计算</p></div>';
     }
     html += certFooter(c, o) + '</div>';
     return html;
@@ -1380,17 +1441,16 @@ window.UI = (function () {
     pay:      { t: '支付与充值', s: '充值未到账、重复扣款、发票信息填错，可直接联系客服核对流水。' },
     withdraw: { t: '提现到账', s: '提现超过 3 个工作日未到账、到账金额不符，请提供提现单号由客服核查。' },
     auth:     { t: '实名与认证', s: '认证被驳回、材料不符、审核长时间无进度，客服可代为查询审核节点。' },
-    esign:    { t: '电子签', s: '签署失败、签章无效、对方长时间未签，客服可重置签署流程。' },
     refund:   { t: '退款与售后', s: '退款被驳回、退款金额与订单不符，请带上订单号联系客服。' },
     publish:  { t: '发布协助', s: '发布不通过、类目受限、内容被下架，客服可协助核对驳回原因。' },
     message:  { t: '沟通与举报', s: '会话异常、投诉与举报受理进度，可联系客服查询处理记录。' },
     invoice:  { t: '发票重发', s: '同一张发票的重发次数已达上限，客服可协助核对接收邮箱或手工补发。' }
   };
   /* A 轨顶栏常驻入口的投放范围：只投「卡点域」页面，不按页面总数铺 */
-  var KEFU_ENTRY_PREFIX = ['wallet/', 'order/', 'refund/', 'auth/', 'profile/auth', 'profile/entry', 'esign/', 'publish/', 'message/', 'vendor/'];
+  var KEFU_ENTRY_PREFIX = ['wallet/', 'order/', 'refund/', 'auth/', 'profile/auth', 'profile/entry', 'publish/', 'message/', 'vendor/'];
   var KEFU_ENTRY_SKIP = ['profile/index.html', 'message/index.html', 'home.html', 'supply/list.html'];
   /* B 轨页面：同样给顶栏常驻入口，但点击直达商务顾问，而不是客服中心 */
-  var KEFU_BIZ_PAGES = ['profile/entry.html', 'franchise/index.html', 'co-create/index.html', 'trade/broker.html', 'distribution/index.html', 'api/index.html', 'agency/seller-board.html'];
+  var KEFU_BIZ_PAGES = ['profile/entry.html', 'franchise/index.html', 'trade/broker.html', 'distribution/index.html', 'agency/seller-board.html'];
   /* 顶栏图标注入在另一个 IIFE 里执行，这里把「该不该投 / 投哪条轨」的判断挂到 window 上 */
   window.__kefuEntryTrack = function () {
     var seg = '';
@@ -1814,20 +1874,19 @@ window.UI = (function () {
 
   /* ---- 工作台准入（栈 A 权威） ----------------------------------------------------------
      工作台只认账号身份：engchain-state.account → engchain-users（精确匹配，绝不回退 u1）
-     → engchain-province-agents / engchain-sub-agents。工作台场景键（栈 B）只决定视角与数据，
+     → engchain-province-agents。工作台场景键（栈 B）只决定视角与数据，
      不再具备准入效力。状态白名单与 AgentStore.bitsFor 严格同口径：
-       省代 active|suspended；二级 approved|suspended。
+       省代 active|suspended。
      其余（pending / rejected / terminated / revoked / 无记录 / 游客）一律拒绝进入。 */
   var WB_ENTER_PROVINCE = { active: 1, suspended: 1 };
-  var WB_ENTER_SUB = { approved: 1, suspended: 1 };
   function wbRead(key, def) {
     try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : def; } catch (e) { return def; }
   }
-  function wbSceneMode(key) { return (key && String(key).indexOf('sub-') === 0) ? 'sub' : 'province'; }
+  function wbSceneMode(key) { return 'province'; }
   function workbenchAccess() {
     var st = stateStore.get();
     var out = { ok: false, uid: '', name: st.user || '', account: st.account || '',
-      canProvince: false, canSub: false, provinceStatus: '', subStatus: '', reason: 'none' };
+      canProvince: false, provinceStatus: '', reason: 'none' };
     if (st.loggedIn === false || st.status === 'guest') { out.reason = 'guest'; return out; }
     var acct = String(st.account || '').trim();
     if (!acct) { out.reason = 'nologin'; return out; }
@@ -1840,19 +1899,14 @@ window.UI = (function () {
     if (!u) { out.reason = 'nouser'; return out; }
     out.uid = u.id || ''; out.name = u.name || out.name; out.account = acct;
     var pa = wbRead('engchain-province-agents', []);
-    var sb = wbRead('engchain-sub-agents', []);
-    var paStatus = '', sbStatus = '';
+    var paStatus = '';
     if (Array.isArray(pa)) for (var j = 0; j < pa.length; j++) {
       if (pa[j] && pa[j].uid === u.id) { paStatus = String(pa[j].status || ''); break; }
     }
-    if (Array.isArray(sb)) for (var k = 0; k < sb.length; k++) {
-      if (sb[k] && sb[k].uid === u.id) { sbStatus = String(sb[k].status || ''); break; }
-    }
-    out.provinceStatus = paStatus; out.subStatus = sbStatus;
+    out.provinceStatus = paStatus;
     out.canProvince = !!WB_ENTER_PROVINCE[paStatus];
-    out.canSub = !!WB_ENTER_SUB[sbStatus];
-    if (out.canProvince || out.canSub) { out.ok = true; return out; }
-    var states = [paStatus, sbStatus];
+    if (out.canProvince) { out.ok = true; return out; }
+    var states = [paStatus];
     var byReason = ['pending', 'rejected', 'terminated', 'revoked'];
     for (var r = 0; r < byReason.length; r++) {
       if (states.indexOf(byReason[r]) > -1) {
@@ -1869,31 +1923,25 @@ window.UI = (function () {
     }
     return out;
   }
-  /* 场景收敛：把 URL/残留场景键锁到账号可用域；暂停/终止强制只读场景，
+  /* 场景收敛：把 URL/残留场景键锁到省代域；暂停/终止强制只读场景，
      防止 ?scenario=active 绕过只读。 */
   function pinWorkbenchScene(access, requestedKey) {
     access = access || workbenchAccess();
     var req = String(requestedKey || '');
-    var mode;
-    if (access.canProvince && access.canSub) mode = req ? wbSceneMode(req) : 'province';
-    else mode = access.canProvince ? 'province' : 'sub';
-    var key = (req && wbSceneMode(req) === mode) ? req : (mode === 'sub' ? 'sub-active' : 'active');
-    var status = mode === 'sub' ? access.subStatus : access.provinceStatus;
-    if (status === 'suspended' || status === 'terminated') key = mode === 'sub' ? 'sub-readonly' : 'suspended';
+    var key = req || 'active';
+    var status = access.provinceStatus;
+    if (status === 'suspended' || status === 'terminated') key = 'suspended';
     return key;
   }
 
   /* ---- 工作台入口 URL（全站唯一实现 · 身份联动权威） ----------------------------------
      背景：工作台（pages/province-agent/uni/pages/home.html）有独立的身份栈
      （engchain-v3-demo-scenario / engchain-v3-demo-state-v1），与账号/演示场景栈
-     （engchain-state）并行。历史做法是在各页用 ?role=sub_owner 之类的字面量硬编码，
-     会导致「用户在工作台切成了二级员工 → 从分销/消息中心点进入工作台 → 身份被静默
-     改回二级管理员」。
+     （engchain-state）并行。历史做法是在各页用 ?role= 字面量硬编码角色，
+     会导致身份被从其他入口静默改回默认管理员。
      决策优先级：①账号实际拥有的层级（栈 A，最高权威）
-                → ②工作台回声（仅当账号确实拥有回声所属层级时采用）
-                → ③调用方按账号判定的默认域（isSub）
-     这样残留的跨域回声不会再把人送进没有权限的工作台。
-     opts.isSub  账号侧判定的默认域（可缺省）
+                → ②工作台回声（仅当账号确实拥有回声所属身份时采用）
+                → ③调用方默认管理员身份。
      opts.base   工作台页相对路径（缺省为 pages/ 下一层的 ../province-agent/...）
      返回值可直接拼接 hash（如 + '#/home'）。 */
   function workbenchHref(opts) {
@@ -1901,26 +1949,20 @@ window.UI = (function () {
     var access = workbenchAccess();
     var echo = wbRead('engchain-workbench-echo', null);
     var echoScene = (echo && echo.scene) ? String(echo.scene) : '';
-    var echoSub = echoScene ? wbSceneMode(echoScene) === 'sub' : false;
     /* 回声必须属于当前账号（writeEcho 会带 uid）；旧版无 uid 的回声按"不可信"处理，
        回落到账号默认身份，避免把上一个账号的法代/员工后缀带进新账号。 */
-    var echoAllowed = !!(echoScene && access.ok && (echoSub ? access.canSub : access.canProvince)
+    var echoAllowed = !!(echoScene && access.ok && access.canProvince
       && String(echo.uid || '') === String(access.uid || ''));
-    var isSub;
-    if (!access.ok) isSub = !!opts.isSub;
-    else if (echoAllowed) isSub = echoSub;
-    else if (access.canProvince && access.canSub) isSub = !!opts.isSub;
-    else isSub = !!access.canSub;
-    var scene = isSub ? 'sub-active' : 'active';
-    var role = isSub ? 'sub_admin' : 'admin';
-    if (echoAllowed && echoScene && (wbSceneMode(echoScene) === 'sub') === isSub) {
+    var scene = 'active';
+    var role = 'admin';
+    if (echoAllowed && echoScene) {
       scene = echoScene;
       if (echo.identity) role = echo.identity;
     }
-    var status = isSub ? access.subStatus : access.provinceStatus;
+    var status = access.provinceStatus;
     if (access.ok && (status === 'suspended' || status === 'terminated')) {
-      scene = isSub ? 'sub-readonly' : 'suspended';
-      role = isSub ? 'sub_admin' : 'admin';
+      scene = 'suspended';
+      role = 'admin';
     }
     var base = opts.base || '../province-agent/uni/pages/home.html';
     return base + '?scenario=' + encodeURIComponent(scene) + '&role=' + encodeURIComponent(role);
@@ -1977,7 +2019,7 @@ window.UI = (function () {
     }
   }
 
-  return { base, toast, sheet, dialog, dropdown, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel };
+  return { base, toast, sheet, dialog, dropdown, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel, companyMaskText: companyMaskText, pwpCompany: pwpCompany, nameMaskText: nameMaskText, codeMaskText: codeMaskText };
 })();
 
 /* ============================================================================
@@ -2230,14 +2272,14 @@ window.ViewHistory = ViewHistory;
           { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',     icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' }
         ];
 
-        /* 消息badge动态化：优先读 engchain-msg-badge；读不到保持 MOCK.conversations 求和兜底，与底部tabbar一致 */
+        /* 消息badge动态化：优先读 engchain-msg-badge；读不到以系统通知未读数兜底，与底部tabbar一致 */
         var _sidebarMsgBadge = 0;
         try {
           var _sbBadgeStored = localStorage.getItem('engchain-msg-badge');
           if (_sbBadgeStored != null && _sbBadgeStored !== '') {
             _sidebarMsgBadge = parseInt(_sbBadgeStored, 10) || 0;
-          } else if (window.MOCK && MOCK.conversations) {
-            for (var _smi=0;_smi<MOCK.conversations.length;_smi++) { _sidebarMsgBadge += (MOCK.conversations[_smi].unread||0); }
+          } else if (window.MOCK && MOCK.systemMessages) {
+            for (var _smi=0;_smi<MOCK.systemMessages.length;_smi++) { if (MOCK.systemMessages[_smi].unread) _sidebarMsgBadge += 1; }
           }
         } catch(_se){}
         if (_sidebarMsgBadge > 0) SIDEBAR_TABS[2].badge = _sidebarMsgBadge > 99 ? '99+' : _sidebarMsgBadge;
@@ -3286,7 +3328,7 @@ window.ListFooter = (function () {
     if (window.PromoCards) return;
     var root = window.__ROOT__ || '';
     var s = document.createElement('script');
-    s.src = root + 'js/promo-cards.js';
+    s.src = root + 'js/promo-cards.js?v=20261126d';
     s.async = true;
     document.head.appendChild(s);
   }

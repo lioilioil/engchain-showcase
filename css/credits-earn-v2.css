@@ -1,0 +1,540 @@
+/* ══════════════════════════════════════════════════════════
+   赚积分页 · 副本 V2 专属样式
+   pages/wallet/credits-earn-v2.html
+   ──────────────────────────────────────────────────────────
+   视觉权威：app.css V4.1（墨金双轨 Ink & Gold）
+     · 金色退出"按钮底"，专做品牌签名：数字 / 指示线 / 已获得
+     · 主操作面交暖墨 --action；面部不涂金
+   家族断面：深绿 hero 与 credits.html .cc-hero 同族，只重排信息
+   数字口径来自 js/credits-core.js，本文件不含业务数字
+
+   结构（按重构阶段划分）：
+     §1 私有令牌     —— 派生自 app.css，不自造品牌色      [P1]
+     §2 段头与节奏   —— 1px 签名线取代 3px 金条           [P1]
+     §3 原子件       —— 卡片断面 / 数字 / 触达 / 焦点     [P1]
+     §4 ① Hero       —— 待 P2 替换
+     §5 ② 三件事     —— 待 P3 替换
+     §6 ③ 签到       —— 待 P4 替换
+     §7 ④ 邀请       —— 待 P6 替换
+     §8 ⑤ 徽章墙     —— 待 P5 替换
+   ══════════════════════════════════════════════════════════ */
+
+/* ═══════════════ §1 私有令牌 ═══════════════
+   作用域挂在 body[data-page]，让追加到 body 的 sheet 也能继承。
+   所有值最终都指向 app.css token —— 改主题只需改 app.css。 */
+body[data-page="credits-earn-v2"] {
+  /* ── 节奏：段落间距分三档，不是全页 18px 常量 ── */
+  --pe2-gap-hero: 24px;   /* hero → 首个行动区（衔接紧） */
+  --pe2-gap-sec: 28px;    /* 行动区之间 */
+  --pe2-gap-min: 22px;    /* 次要区之间 */
+  --pe2-gap-archive: 34px;/* 行动区 → 归档区（大断点） */
+  --pe2-card-pad: 14px;
+
+  /* ── 金面积配额：面部交墨，金色只落在数字/指示/已获得 ── */
+  --pe2-gold: var(--primary);
+  --pe2-gold-ink: var(--primary-dim);
+  --pe2-gold-wash: var(--primary-soft);
+  --pe2-gold-edge: var(--accent-line);
+
+  /* ── 深绿 hero（与 .cc-hero 同族，扁平为可复用的两层背景） ── */
+  --pe2-hero-ink: linear-gradient(155deg, #1F332C 0%, #0F201B 52%, #07110E 100%);
+  --pe2-hero-hl: radial-gradient(120% 130% at 88% -18%, rgba(238,214,151,.24) 0%, transparent 55%);
+  --pe2-hero-hl-2: radial-gradient(90% 90% at 6% 118%, rgba(82,183,136,.20) 0%, transparent 60%);
+  --pe2-hero-edge: rgba(240,226,190,.22);
+  --pe2-hero-sheen: rgba(255,235,190,.16);
+  --pe2-on-hero: #F1E3BE;                  /* 主数字 */
+  --pe2-on-hero-2: rgba(232,213,163,.78);  /* 次字（AA on 深绿） */
+  --pe2-on-hero-3: rgba(232,213,163,.62);  /* 三级字（深绿底 5.5:1） */
+  --pe2-on-hero-line: rgba(232,213,163,.14);
+
+  /* ── 运动语法：入场 / 反馈 / 仪式，三条曲线一线 ── */
+  --pe2-t-in: 320ms;
+  --pe2-t-fb: 180ms;
+  --pe2-t-rite: 620ms;
+  --pe2-e-in: var(--e-emph);
+  --pe2-e-fb: var(--e-out);
+}
+
+.pe2-pane { padding-top: 10px; }
+
+/* ═══════════════ §2 段头与节奏 ═══════════════
+   手法取自 app.css `.hero-card .h-tag`：1px 金线 + 标签，
+   取代原来的 3px 实心金条（金面积过重、五段同构）。 */
+.pe2-sec { margin-top: var(--pe2-gap-sec); }
+.pe2-hero + .pe2-sec { margin-top: var(--pe2-gap-hero); }
+.pe2-sec[data-pe2-sec="invite"] { margin-top: var(--pe2-gap-min); }
+.pe2-sec[data-pe2-sec="invite"] + .pe2-sec[data-pe2-sec="badges"] { margin-top: var(--pe2-gap-archive); }
+
+.pe2-sec-head { display: flex; align-items: center; gap: 8px; margin: 0 2px 10px; }
+.pe2-sec-head::before {
+  content: ''; flex: none; width: 16px; height: 1px;
+  background: var(--pe2-gold); opacity: .5;
+}
+.pe2-sec-t {
+  font-size: 15px; font-weight: 600; line-height: 1.25;
+  letter-spacing: -.005em; color: var(--text-1);
+}
+/* 右侧数字：Barlow 表格数字，金色签名；纯计数（如 3/5 已获得）降为中性 */
+.pe2-sec-hint {
+  margin-left: auto; font-family: var(--font-num); font-size: 11px; font-weight: 700;
+  letter-spacing: .02em; color: var(--pe2-gold-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pe2-sec-hint.is-mute { color: var(--text-3); font-weight: 500; letter-spacing: .04em; }
+
+.pe2-sub { margin: 7px 2px 10px; font-size: var(--fs-xs); letter-spacing: .02em; color: var(--text-3); }
+/* 副说明紧贴段头：段头已自带 10px 底距，避免叠成 17px 空洞 */
+.pe2-sec-head + .pe2-sub { margin-top: 0; }
+
+/* ═══════════════ §3 原子件 ═══════════════ */
+
+/* ── 数字：全站 Barlow 表格数字，等宽对齐不跳动 ── */
+.pe2-num {
+  font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1; letter-spacing: -.01em;
+}
+
+/* ── 卡片断面 A：素面（归档、说明） ── */
+.pe2-card {
+  position: relative;
+  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-l);
+  box-shadow: var(--shadow-xs); overflow: hidden;
+}
+
+/* ── 卡片断面 B：票券（邀请码等"可撕"件） ── */
+.pe2-card--ticket { background: var(--bg-elev); border-color: var(--pe2-gold-edge); }
+
+/* ── 触达与焦点：可点件最小 44px，键盘焦点用系统 focus 环 ── */
+.pe2-pane button, .pe2-pane a, .pe2-pane [tabindex] { -webkit-tap-highlight-color: transparent; }
+.pe2-pane button:focus-visible,
+.pe2-pane a:focus-visible,
+.pe2-pane [tabindex]:focus-visible {
+  outline: none; box-shadow: var(--shadow-focus); border-radius: inherit;
+}
+
+/* ═══════════════ §4 ① Hero ═══════════════
+   四行结构：我是谁 → 我有多少 / 能换什么 → 今日进度 → 下一步。
+   深绿卡是家族断面（与 credits.html .cc-hero 同族）；金色在这里只做
+   "数字"与"进度点"，面部交给系统暗色主操作用的象牙白。 */
+.pe2-hero {
+  position: relative; overflow: hidden; border-radius: var(--r-xl); padding: 14px 16px;
+  background: var(--pe2-hero-hl), var(--pe2-hero-hl-2), var(--pe2-hero-ink);
+  border: 1px solid var(--pe2-hero-edge); color: var(--pe2-on-hero);
+  box-shadow: 0 18px 40px -22px rgba(7,17,14,.66), inset 0 1px 0 var(--pe2-hero-sheen);
+}
+.pe2-hero::before {
+  content: ''; position: absolute; left: 14px; right: 14px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(244,231,200,.55), transparent);
+}
+
+/* ── 行一：眉标 + 等级 ── */
+.pe2-hero-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pe2-hero-eyebrow {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .16em; color: var(--pe2-on-hero-3);
+}
+.pe2-hero-eyebrow::before { content: ''; flex: none; width: 14px; height: 1px; background: rgba(238,214,151,.5); }
+.pe2-hero-rank {
+  flex: none; padding: 3px 9px; border-radius: var(--r-full); white-space: nowrap;
+  border: 1px solid rgba(232,213,163,.26); background: rgba(232,213,163,.08);
+  font-size: 9.5px; line-height: 1.4; letter-spacing: .04em; color: var(--pe2-on-hero-2);
+}
+
+/* ── 行二：主数字（全屏唯一锚点）+ 换算 ── */
+.pe2-hero-main {
+  position: relative; z-index: 1; display: flex; align-items: flex-end;
+  justify-content: space-between; gap: 12px; margin-top: 13px;
+}
+.pe2-hero-bal { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+.pe2-hero-num {
+  font-size: 42px; font-weight: 800; line-height: .92; letter-spacing: -.02em;
+  color: var(--pe2-on-hero); text-shadow: 0 2px 16px rgba(232,213,163,.20);
+}
+.pe2-hero-bal small { font-size: 11px; font-weight: 500; color: var(--pe2-on-hero-3); }
+.pe2-hero-num.dash { color: var(--pe2-on-hero-3); text-shadow: none; }
+
+.pe2-hero-eq { flex: none; text-align: right; padding-bottom: 3px; }
+.pe2-hero-eq-num { font-size: 20px; font-weight: 800; line-height: 1; color: var(--pe2-on-hero-2); }
+.pe2-hero-eq-u { font-size: 10px; font-weight: 500; margin-left: 2px; color: var(--pe2-on-hero-3); }
+.pe2-hero-eq-label { display: block; margin-top: 5px; font-size: 9.5px; letter-spacing: .02em; color: var(--pe2-on-hero-3); }
+
+.pe2-bal-hint { margin: 9px 0 0; font-size: var(--fs-xs); letter-spacing: .04em; color: var(--pe2-on-hero-3); }
+
+/* ── 行三：今日进度（刻度点，取代 "今日 10/660" 的重复叙述） ── */
+.pe2-hero-prog {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 9px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--pe2-on-hero-line);
+}
+.pe2-hero-dots { display: flex; gap: 4px; flex: none; }
+.pe2-hero-dot {
+  width: 15px; height: 3px; border-radius: 2px; background: rgba(232,213,163,.20);
+  transition: background var(--pe2-t-fb) var(--pe2-e-fb), box-shadow var(--pe2-t-fb) var(--pe2-e-fb);
+}
+.pe2-hero-dot.is-on { background: var(--primary-strong); box-shadow: 0 0 8px rgba(226,193,120,.55); }
+.pe2-hero-prog-t { font-size: 10.5px; color: var(--pe2-on-hero-3); letter-spacing: .02em; }
+.pe2-hero-prog-t b {
+  font-family: var(--font-num); font-weight: 700; font-size: 11px; margin-left: 3px;
+  color: var(--pe2-on-hero-2); font-variant-numeric: tabular-nums;
+}
+.pe2-hero-prog-r { margin-left: auto; font-size: 10.5px; color: var(--pe2-on-hero-3); letter-spacing: .02em; }
+.pe2-hero-prog-r b {
+  font-family: var(--font-num); font-weight: 700; font-size: 11px; margin-left: 1px;
+  color: var(--primary-strong); font-variant-numeric: tabular-nums;
+}
+.pe2-hero-prog-r[hidden] { display: none; }
+.pe2-hero-prog[hidden] { display: none; }
+
+/* ── 行四：下一步（单主 CTA；深底上的"面"翻为象牙白，仍是同一套非金即墨） ── */
+.pe2-next {
+  position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 13px;
+}
+.pe2-next-txt {
+  font-size: var(--fs-sm); color: var(--pe2-on-hero-2); min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pe2-next-txt b { font-weight: 700; color: var(--pe2-on-hero); }
+.pe2-next-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 3px;
+  height: 44px; padding: 0 17px; border: none; border-radius: var(--r-full);
+  background: #EBE4D6; color: #241A05;
+  font-size: var(--fs-sm); font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+  box-shadow: 0 4px 12px -6px rgba(7,17,14,.55), 0 1px 0 rgba(255,255,255,.5) inset;
+  transition: transform var(--pe2-t-fb) var(--pe2-e-fb), background var(--pe2-t-fb);
+}
+.pe2-next-btn .ic { width: 13px; height: 13px; stroke-width: 2.4; opacity: .5; }
+.pe2-next-btn:active { transform: scale(.96); background: #F6F1E6; }
+
+/* ═══════════════ §5 ② 新人三件事 ═══════════════
+   单主 CTA：全页只有 nextStep 指向的那一行是实心墨按钮，
+   它同时获得左侧 2px 金轨（"你在这条轨上"）。金额只在名字后出现一次。 */
+.pe2-row {
+  display: grid; grid-template-columns: 36px 1fr auto; align-items: center;
+  gap: 12px; min-height: 62px; padding: 12px 14px; cursor: pointer;
+  transition: background var(--pe2-t-fb) var(--pe2-e-fb);
+}
+.pe2-row + .pe2-row { border-top: 1px solid var(--line-hairline); }
+.pe2-row:active { background: var(--bg-card-2); }
+.pe2-row:focus-visible { outline: 2px solid var(--pe2-gold-edge); outline-offset: -2px; }
+
+.pe2-row-ic {
+  flex: none; width: 36px; height: 36px; border-radius: var(--r-m);
+  background: var(--primary-soft); color: var(--primary-dim);
+  display: flex; align-items: center; justify-content: center;
+}
+.pe2-row-ic .ic { width: 18px; height: 18px; }
+
+.pe2-row-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pe2-row-name {
+  display: flex; align-items: baseline; gap: 7px;
+  font-size: var(--fs-md); font-weight: 600; color: var(--text-1);
+}
+.pe2-row-desc { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.45; }
+/* 金额：金色签名位，Barlow 表格数字 */
+.pe2-row-amt {
+  font-size: 12px; font-weight: 700; color: var(--pe2-gold-ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.pe2-row-act { display: flex; justify-content: flex-end; }
+
+/* 行状态：主行动行带金轨 */
+.pe2-row.is-primary { box-shadow: inset 2px 0 0 var(--pe2-gold); }
+.pe2-row.is-primary .pe2-row-ic { background: var(--primary-soft-2); }
+
+/* 行动芯片：只有一枚实心 */
+.pe2-chip {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  height: 32px; padding: 0 13px; border-radius: var(--r-full);
+  font-size: var(--fs-sm); font-weight: 700; letter-spacing: .01em; white-space: nowrap;
+}
+.pe2-chip--quiet { border: 1px solid var(--line-strong); color: var(--text-2); }
+/* 与 app.css §15.1 主 CTA 面同配方：墨面 + 顶边金色发丝线（金是签名不是底色） */
+.pe2-chip--primary {
+  height: 36px; padding: 0 16px; border: none;
+  background: linear-gradient(180deg, var(--action) 0%, var(--action-deep) 100%);
+  color: var(--on-action);
+  box-shadow: inset 0 1px 0 rgba(176,138,60,.55), var(--btn-ring), var(--btn-lift);
+}
+
+.pe2-seal {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; color: var(--success);
+}
+.pe2-seal .ic { width: 13px; height: 13px; }
+
+/* 已完成：整行降权，不留按钮位 */
+.pe2-row.st-done { cursor: default; }
+.pe2-row.st-done:active { background: transparent; }
+.pe2-row.st-done .pe2-row-ic { background: var(--bg-card-2); color: var(--text-4); }
+.pe2-row.st-done .pe2-row-name { color: var(--text-2); }
+.pe2-row.st-done .pe2-row-desc { opacity: .8; }
+.pe2-row.st-done .pe2-row-amt { color: var(--text-4); }
+
+
+/* ═══════════════ §6 ③ 连续签到 ═══════════════
+   由"七块金色板砖"改为一条刻度轨：节点 + 连线，
+   金色只落在已完成节点与已走过的那段连线上。
+   已签后不留死按钮 —— 换成一行状态，卡内唯一动作消失。 */
+.pe2-ck { padding: 18px 14px 13px; }
+
+/* ── 刻度轨 ── */
+.pe2-scale {
+  --pe2-fill: 0;
+  position: relative; display: grid; grid-template-columns: repeat(7, 1fr);
+}
+.pe2-scale::before, .pe2-scale::after {
+  content: ''; position: absolute; top: 5.5px; height: 1px;
+}
+.pe2-scale::before { left: 7.14%; right: 7.14%; background: var(--line-strong); }
+.pe2-scale::after {
+  left: 7.14%; width: calc((100% - 14.28%) * var(--pe2-fill));
+  background: linear-gradient(90deg, var(--pe2-gold), var(--primary-strong));
+  transition: width var(--pe2-t-rite) var(--pe2-e-in);
+}
+
+.pe2-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.pe2-node-dot {
+  width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+  background: var(--bg-card); border: 1.5px solid var(--line-strong);
+  transition: background var(--pe2-t-fb) var(--pe2-e-fb), border-color var(--pe2-t-fb), box-shadow var(--pe2-t-fb);
+}
+.pe2-node-d { font-family: var(--font-num); font-size: 9.5px; font-weight: 600; color: var(--text-4); }
+.pe2-node.is-done .pe2-node-dot { background: var(--pe2-gold); border-color: var(--pe2-gold); }
+.pe2-node.is-done .pe2-node-d { color: var(--pe2-gold-ink); font-weight: 700; }
+.pe2-node.is-next .pe2-node-dot { border-color: var(--pe2-gold); box-shadow: 0 0 0 3px var(--pe2-gold-wash); }
+.pe2-node.is-next .pe2-node-d { color: var(--text-2); font-weight: 700; }
+
+/* 第 7 天是开箱节点：同一 12px 盒内旋转成菱形，不破坏轨线对齐 */
+.pe2-node.is-reward .pe2-node-dot { border-radius: 2px; transform: rotate(45deg); border-color: var(--pe2-gold-edge); }
+.pe2-node.is-reward .pe2-node-d { color: var(--pe2-gold-ink); }
+.pe2-node.is-reward.is-done .pe2-node-dot { box-shadow: 0 0 10px rgba(201,164,92,.45); }
+
+/* ── 动作区：签到按钮 / 已签状态（二选一，不同时出现） ── */
+.pe2-ck-actions { margin-top: 18px; }
+.pe2-ck-btn { width: 100%; height: 44px; font-size: var(--fs-md); }
+/* .btn 自带 display:flex，会压过 [hidden] 的 display:none */
+.pe2-ck-btn[hidden] { display: none; }
+.pe2-ck-btn.is-quiet {
+  width: auto; min-width: 168px; margin-inline: auto; padding-inline: 22px;
+  background: transparent; color: var(--text-2);
+  border: 1px solid var(--line-strong); box-shadow: none;
+}
+.pe2-ck-status {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 44px; padding: 0 2px;
+}
+.pe2-ck-status[hidden] { display: none; }
+.pe2-ck-ok {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: var(--fs-md); font-weight: 700; letter-spacing: .01em; color: var(--success);
+}
+.pe2-ck-ok .ic { width: 14px; height: 14px; stroke-width: 2.4; }
+.pe2-ck-tip {
+  font-size: var(--fs-xs); color: var(--text-2); letter-spacing: .02em; text-align: right;
+}
+.pe2-ck-tip b {
+  font-family: var(--font-num); font-weight: 700; color: var(--pe2-gold-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 页脚说明 ── */
+.pe2-ck-foot {
+  margin: 6px 0 0; padding-top: 11px; border-top: 1px solid var(--line-hairline);
+  font-size: var(--fs-xs); letter-spacing: .02em; color: var(--text-2); line-height: 1.55;
+}
+.pe2-ck-foot b { font-family: var(--font-num); font-weight: 700; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* ═══════════════ §7 ④ 邀请同行 ═══════════════
+   票券断面：上半是说明，虚线撕线两侧各咬掉一个半圆，
+   下半是可完整摘走的"邀请码联"。 */
+.pe2-invite { padding: 15px 14px 0; }
+.pe2-invite-top { display: flex; align-items: flex-start; gap: 11px; }
+.pe2-invite-ic {
+  flex: none; width: 34px; height: 34px; border-radius: var(--r-m);
+  background: var(--primary-soft); color: var(--primary-dim);
+  display: flex; align-items: center; justify-content: center;
+}
+.pe2-invite-ic .ic { width: 18px; height: 18px; }
+.pe2-invite-t { margin: 0; font-size: var(--fs-sm); line-height: 1.55; color: var(--text-2); padding-top: 6px; }
+
+/* 撕线：两侧半圆缺口靠 page 底色挖出 */
+.pe2-invite-code-row {
+  position: relative; margin-top: 13px; padding: 13px 0 14px;
+  border-top: 1px dashed var(--pe2-gold-edge);
+}
+.pe2-invite-code-row::before, .pe2-invite-code-row::after {
+  content: ''; position: absolute; top: -8px; width: 16px; height: 16px;
+  border-radius: 50%; background: var(--bg);
+}
+.pe2-invite-code-row::before { left: -22px; }
+.pe2-invite-code-row::after  { right: -22px; }
+
+.pe2-invite-label {
+  display: block; margin-bottom: 6px; font-size: 9.5px; font-weight: 600;
+  letter-spacing: .14em; color: var(--text-2);
+}
+.pe2-invite-stub { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pe2-code {
+  font-family: var(--font-mono, var(--font-num)); font-size: var(--fs-md); font-weight: 600;
+  letter-spacing: .02em; color: var(--text-1);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.pe2-copy {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  height: 44px; padding: 0 15px; border-radius: var(--r-full);
+  border: 1px solid var(--pe2-gold-edge); background: var(--pe2-gold-wash);
+  color: var(--pe2-gold-ink); font-size: var(--fs-sm); font-weight: 700; white-space: nowrap;
+  transition: transform var(--pe2-t-fb) var(--pe2-e-fb), background var(--pe2-t-fb), border-color var(--pe2-t-fb), color var(--pe2-t-fb);
+}
+.pe2-copy .ic { width: 14px; height: 14px; stroke-width: 2; }
+.pe2-copy:active { transform: scale(.96); }
+/* 落定态：复制 → 已复制 */
+.pe2-copy.is-done { background: var(--success-soft); border-color: transparent; color: var(--success); }
+
+/* ═══════════════ §8 ⑤ 徽章墙 ═══════════════
+   由"5 行 × 104px 说明列表 + 顶部 56px 重复缩略带"改为一面奖章架：
+   5 枚一排，获得的原图 + 名字，未获得的是虚线圈空槽。
+   描述与"去完成"收进点开的 sheet —— 归档区不需要 520px 的明文。 */
+.pe2-bd-card { padding: 16px 10px 15px; }
+.pe2-medal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+
+.pe2-medal {
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  min-height: 82px; padding: 4px 0 2px;
+  background: none; border: 0; border-radius: var(--r-m); cursor: pointer;
+  font: inherit; color: inherit;
+  transition: transform var(--pe2-t-fb) var(--pe2-e-fb);
+}
+.pe2-medal:active { transform: scale(.94); }
+.pe2-medal:focus-visible { outline: 2px solid var(--pe2-gold-edge); outline-offset: 1px; }
+
+.pe2-medal-art {
+  width: 100%; max-width: 54px; aspect-ratio: 1 / 1;
+  display: flex; align-items: center; justify-content: center;
+}
+.pe2-medal-img { width: 100%; height: 100%; display: block; border-radius: var(--r-full); }
+.pe2-medal-slot {
+  width: 100%; height: 100%; border-radius: var(--r-full);
+  border: 1px dashed var(--line-strong); background: var(--bg-card-2);
+  display: flex; align-items: center; justify-content: center; color: var(--text-4);
+}
+.pe2-medal-slot .ic { width: 40%; height: 40%; opacity: .75; }
+
+.pe2-medal-name {
+  font-size: 10.5px; font-weight: 500; line-height: 1.3; letter-spacing: .01em;
+  text-align: center; color: var(--text-2);
+}
+.pe2-medal.is-on .pe2-medal-name { font-weight: 600; color: var(--text-1); }
+
+/* 已获得：落定轻投影（入场可见性由全局 intro 统一负责，徽章自身不设初始透明态） */
+.pe2-medal.is-on .pe2-medal-img { filter: drop-shadow(0 3px 6px rgba(22,22,22,.18)); }
+[data-theme="dark"] .pe2-medal.is-on .pe2-medal-img { filter: drop-shadow(0 3px 8px rgba(0,0,0,.5)); }
+
+/* ── 徽章详情 sheet ── */
+.pe2-bd-sheet { text-align: center; padding: 2px 2px 6px; }
+.pe2-bd-sheet-img {
+  width: 132px; height: 132px; margin: 4px auto 14px; display: block;
+  filter: drop-shadow(0 10px 22px rgba(22,22,22,.22));
+}
+.pe2-bd-sheet-slot {
+  width: 132px; height: 132px; margin: 4px auto 14px; border-radius: var(--r-full);
+  border: 1px dashed var(--line-strong); background: var(--bg-card-2);
+  display: flex; align-items: center; justify-content: center; color: var(--text-4);
+}
+.pe2-bd-sheet-slot .ic { width: 52px; height: 52px; }
+.pe2-bd-sheet-state {
+  margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .1em;
+  color: var(--pe2-gold-ink);
+}
+.pe2-bd-sheet-state.is-off { color: var(--text-3); }
+.pe2-bd-sheet-desc { margin: 9px 0 18px; font-size: var(--fs-md); line-height: 1.6; color: var(--text-2); }
+
+/* 达成进度：key-value + 细进度条，回答"还差多少" */
+.pe2-bd-sheet-meta {
+  margin: 0 0 20px; padding: 12px 14px;
+  border: 1px solid var(--line); border-radius: var(--r-m); background: var(--bg-elev);
+  text-align: left;
+}
+.pe2-bd-sheet-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.pe2-bd-sheet-row span { font-size: var(--fs-xs); color: var(--text-3); letter-spacing: .02em; }
+.pe2-bd-sheet-row b { font-size: var(--fs-md); font-weight: 700; color: var(--text-1); }
+.pe2-bd-sheet-bar {
+  margin-top: 9px; height: 4px; border-radius: 2px; overflow: hidden;
+  background: var(--bg-inset);
+}
+.pe2-bd-sheet-bar i {
+  display: block; height: 100%; border-radius: 2px;
+  background: linear-gradient(90deg, var(--pe2-gold), var(--primary-strong));
+  transition: width var(--pe2-t-rite) var(--pe2-e-in);
+}
+
+/* ── 页脚链接 ── */
+.pe2-foot-link { margin-top: 10px; }
+/* 页脚三链：给足 44px 触达，视觉上仍是轻量文字 */
+.pe2-foot-link a {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px;
+}
+
+/* ═══════════════ §9 动效 ═══════════════
+   三条语法，全部走 §1 的时间令牌：
+     入场 320ms --e-emph · 反馈 180ms --e-out · 仪式 620ms
+   每个动效都只在"状态真的变了"时触发，不做整页 stagger。 */
+
+/* ① 领取到账：金额从任务行飞到 hero 大数字 */
+.pe2-fly {
+  position: fixed; z-index: 9000; pointer-events: none;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-num); font-size: 14px; font-weight: 800; letter-spacing: -.01em;
+  color: var(--primary);
+  text-shadow: 0 2px 10px rgba(0,0,0,.28);
+  transition: transform var(--pe2-t-rite) var(--pe2-e-in), opacity var(--pe2-t-rite) var(--pe2-e-in);
+  will-change: transform, opacity;
+}
+
+/* hero 大数字落定时的轻鼓包 */
+@keyframes pe2Bump { 0% { transform: scale(1); } 34% { transform: scale(1.075); } 100% { transform: scale(1); } }
+.pe2-hero-num.is-bump { animation: pe2Bump 420ms var(--pe2-e-in); }
+
+/* ② 签到：今天这一格点亮 + 金环扩散 */
+@keyframes pe2Pop { 0% { transform: scale(.35); opacity: .15; } 55% { transform: scale(1.4); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pe2Ring {
+  0%   { transform: scale(.45); opacity: .85; }
+  100% { transform: scale(2.5); opacity: 0; }
+}
+.pe2-node.is-pop .pe2-node-dot { animation: pe2Pop var(--pe2-t-rite) var(--pe2-e-in) both; }
+.pe2-node.is-pop::after {
+  content: ''; position: absolute; top: -3px; left: 50%; margin-left: -9px;
+  width: 18px; height: 18px; border-radius: 50%;
+  border: 1.5px solid var(--pe2-gold); pointer-events: none;
+  animation: pe2Ring var(--pe2-t-rite) var(--pe2-e-out) both;
+}
+
+/* ③ 徽章解锁：倾斜入场 + 金环扩散 */
+@keyframes pe2Unlock {
+  0%   { transform: scale(.86) rotate(-7deg); opacity: 0; }
+  42%  { transform: scale(1.07) rotate(2deg); opacity: 1; }
+  72%  { transform: scale(.99) rotate(0deg); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+.pe2-medal-art { position: relative; }
+.pe2-medal.is-unlock .pe2-medal-art { animation: pe2Unlock var(--pe2-t-rite) var(--pe2-e-in) both; }
+.pe2-medal.is-unlock .pe2-medal-art::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 50%;
+  border: 1.5px solid var(--pe2-gold); pointer-events: none;
+  animation: pe2Ring var(--pe2-t-rite) var(--pe2-e-out) 140ms both;
+}
+
+/* ── 降级：减弱动效偏好 —— 位移/缩放/发光全部归零，只留状态色 ── */
+@media (prefers-reduced-motion: reduce) {
+  .pe2-fly { display: none; }
+  .pe2-hero-num.is-bump,
+  .pe2-node.is-pop .pe2-node-dot,
+  .pe2-medal.is-unlock .pe2-medal-art { animation: none; }
+  .pe2-node.is-pop::after,
+  .pe2-medal.is-unlock .pe2-medal-art::after { display: none; }
+  .pe2-scale::after { transition: none; }
+  .pe2-row,
+  .pe2-next-btn, .pe2-copy, .pe2-medal, .pe2-node-dot { transition: none; }
+  .pe2-medal:active { transform: none; }
+}

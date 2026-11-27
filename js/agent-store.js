@@ -1,10 +1,9 @@
 /* ============================================================================
-   js/agent-store.js —— M1-1 新代理存储读写模块（四键 + 清理日志）
+   js/agent-store.js —— M1-1 代理存储读写模块（三键 + 清理日志）
    ----------------------------------------------------------------------------
    键（localStorage，纯 Mock，按执行文档 v0.5 §5.1 schema）：
      engchain-province-agents   省级总代记录（数组）
-     engchain-sub-agents        二级合作分代理商记录（数组）
-     engchain-agent-ledger      逐笔台账 + 两线月汇总版本化缓存（对象包裹，兼容旧数组）
+     engchain-agent-ledger      逐笔台账 + 月汇总版本化缓存（对象包裹，兼容旧数组）
      engchain-agent-behavior    行为记录（数组，长期保留 D30）
      engchain-behavior-cleanup-log  手动清理日志（数组）
    约束：
@@ -18,7 +17,6 @@
 
   var KEYS = {
     provinces: 'engchain-province-agents',
-    subs: 'engchain-sub-agents',
     ledger: 'engchain-agent-ledger',
     behavior: 'engchain-agent-behavior',
     cleanupLog: 'engchain-behavior-cleanup-log'
@@ -81,39 +79,7 @@
     return { ok: true, record: rec };
   }
 
-  /* ---------------- 二级 ---------------- */
-  function listSubs(filter) {
-    var l = read(KEYS.subs, []);
-    l = Array.isArray(l) ? l : [];
-    if (!filter) return l;
-    return l.filter(function (s) {
-      if (filter.parentUid && s.parentUid !== filter.parentUid) return false;
-      if (filter.uscc && rules().normalizeUscc(s.company && s.company.uscc) !== rules().normalizeUscc(filter.uscc)) return false;
-      return true;
-    });
-  }
-  function getSub(id) {
-    var l = listSubs();
-    for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i];
-    return null;
-  }
-  function saveSub(rec) {
-    if (!rec || !rec.id) return { error: 'E_RECORD_ID_MISSING' };
-    var existing = getSub(rec.id);
-    if (existing && existing.sealedAt) return { error: 'E_SEALED_READONLY', msg: '封存记录只读，不可改' };
-    var l = listSubs();
-    var idx = -1;
-    for (var i = 0; i < l.length; i++) if (l[i].id === rec.id) { idx = i; break; }
-    rec.statusLog = Array.isArray(rec.statusLog) ? rec.statusLog : [];
-    rec.rejects = Array.isArray(rec.rejects) ? rec.rejects : [];
-    rec.ratioLog = Array.isArray(rec.ratioLog) ? rec.ratioLog : [];
-    rec.signature = rec.signature || {};
-    if (idx >= 0) l[idx] = rec; else l.push(rec);
-    write(KEYS.subs, l);
-    return { ok: true, record: rec };
-  }
-
-  /* ---------------- 台账（两分区 subLedger/selfLedger；月汇总版本化缓存） ---------------- */
+  /* ---------------- 台账（自营线 selfLine；月汇总版本化缓存） ---------------- */
   function readLedgerStore() {
     var raw = read(KEYS.ledger, { entries: [], summaries: {}, version: 0 });
     /* 旧记录兼容：早期可能直接存数组 */
@@ -131,7 +97,7 @@
     entry = entry || {};
     entry.serialNo = entry.serialNo || ('ALG-' + (s.entries.length + 1) + '-' + Date.now().toString(36));
     entry.month = entry.month || monthKey(entry.at || Date.now());
-    entry.line = (entry.line === 'selfLine') ? 'selfLine' : 'subLedger';
+    entry.line = 'selfLine';
     entry.frozenStatus = entry.frozenStatus || 'frozen';
     entry.at = entry.at || Date.now();
     s.entries.push(entry);
@@ -236,14 +202,14 @@
   }
 
   /* ---------------- M1-7 终止态状态机编排（合法边校验 + statusLog + sealedAt） ---------------- */
-  function transition(kind, id, toStatus, opts) {
+  function transition(id, toStatus, opts) {
     opts = opts || {};
     var R = rules();
-    var rec = kind === 'province' ? getProvince(id) : getSub(id);
+    var rec = getProvince(id);
     if (!rec) return { error: 'E_RECORD_NOT_FOUND' };
     var from = rec.status;
     if (from === toStatus) return { error: 'E_SAME_STATUS', msg: '目标状态与当前状态相同' };
-    if (!R || !R.canTransition(kind, from, toStatus)) {
+    if (!R || !R.canTransition('province', from, toStatus)) {
       return { error: 'E_ILLEGAL_EDGE', msg: '非法状态流转：' + from + ' → ' + toStatus };
     }
     if (rec.sealedAt) return { error: 'E_SEALED_READONLY', msg: '封存记录只读，状态不可再变' };
@@ -253,27 +219,26 @@
       operator: opts.operator || 'system', at: Date.now(), reason: opts.reason || '',
       fromStatus: from, toStatus: toStatus
     });
-    /* 封存只标记不删：terminated/revoked/removed 置 sealedAt，台账封存只读 */
-    if (R.isTerminal(kind, toStatus)) rec.sealedAt = Date.now();
-    var saved = kind === 'province' ? saveProvince(rec) : saveSub(rec);
+    /* 封存只标记不删：terminated/revoked 置 sealedAt，台账封存只读 */
+    if (R.isTerminal('province', toStatus)) rec.sealedAt = Date.now();
+    var saved = saveProvince(rec);
     if (saved.error) return saved;
-    return { ok: true, record: rec, released: R.releasesOnTermination(kind, toStatus) };
+    return { ok: true, record: rec, released: R.releasesOnTermination('province', toStatus) };
   }
 
-  /* ---------------- M1-9 orgId 关联（台账/协议/收益归企业主体） ---------------- */
-  function linkOrg(kind, id, orgId) {
-    var rec = kind === 'province' ? getProvince(id) : getSub(id);
+  /* ---------------- M1-9 orgId 关联（台账/收益归企业主体） ---------------- */
+  function linkOrg(id, orgId) {
+    var rec = getProvince(id);
     if (!rec) return { error: 'E_RECORD_NOT_FOUND' };
     rec.orgId = orgId || '';
-    var saved = kind === 'province' ? saveProvince(rec) : saveSub(rec);
+    var saved = saveProvince(rec);
     return saved.error ? saved : { ok: true, record: rec };
   }
 
   /* ---------------- M1-2/M1-11 资格位读取（只读叠加；终止态即时失效） ---------------- */
   function bitsFor(uid) {
-    var R = rules();
     var out = {
-      isProvinceAgent: false, isSubAgent: false,
+      isProvinceAgent: false,
       agentProvince: '', agentQuotaUsed: 0, agentQuotaCap: null,
       status: null, orgId: ''
     };
@@ -287,28 +252,16 @@
         out.agentProvince = a.province || '';
         out.status = a.status;
         out.orgId = a.orgId || '';
-        if (R) out.agentQuotaUsed = R.countActiveSubAgents(uid, listSubs());
-      }
-      break;
-    }
-    var subs = listSubs();
-    for (var j = 0; j < subs.length; j++) {
-      var s = subs[j];
-      if (s.uid !== uid) continue;
-      if (s.status === 'approved' || s.status === 'suspended') {
-        out.isSubAgent = true;
-        if (!out.agentProvince) out.agentProvince = s.province || '';
-        out.status = out.status || s.status;
-        out.orgId = s.orgId || '';
       }
       break;
     }
     return out;
   }
 
-  /* 测试/重置骨架：清空四键+清理日志（仅脚本调用，不在页面暴露一键清空） */
+  /* 测试/重置骨架：清空四键+清理日志；顺带清掉已下线的二级身份旧键（仅脚本调用，不在页面暴露一键清空） */
   function reset() {
-    [KEYS.provinces, KEYS.subs, KEYS.ledger, KEYS.behavior, KEYS.cleanupLog].forEach(function (k) {
+    [KEYS.provinces, KEYS.ledger, KEYS.behavior, KEYS.cleanupLog,
+      'engchain-sub-agents', 'engchain-agent-invites', 'agent-invite-logs'].forEach(function (k) {
       var s = storage(); if (s) { try { s.removeItem(k); } catch (e) {} }
     });
     return { ok: true };
@@ -320,7 +273,6 @@
     KEYS: KEYS,
     init: init, reset: reset,
     listProvinces: listProvinces, getProvince: getProvince, saveProvince: saveProvince,
-    listSubs: listSubs, getSub: getSub, saveSub: saveSub,
     appendEntry: appendEntry, listLedger: listLedger, monthlySummary: monthlySummary, sealEntry: sealEntry,
     listBehavior: listBehavior, appendBehavior: appendBehavior,
     listCleanupLog: listCleanupLog, appendCleanupLog: appendCleanupLog, cleanupBehaviorRange: cleanupBehaviorRange,

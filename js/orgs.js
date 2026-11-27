@@ -447,8 +447,8 @@ window.OrgsStore = (function () {
       exists: true, orgId: orgId, role: role,
       legalRep: { name: org.legal || '', readonly: true },
       canManage: canMgmt,        /* admin / 存量 owner：操作位（迁移期兼容） */
-      canSeeFinance: canMgmt,    /* 台账/测算/比例/协议：仅 canManage 可见可操作 */
-      canOperate: canMgmt,       /* 发起二级/录比例/协议/解约解绑：仅 admin（M3 细化） */
+      canSeeFinance: canMgmt,    /* 台账/测算：仅 canManage 可见可操作 */
+      canOperate: canMgmt,       /* 邀请成员/协议/解约解绑：仅 admin（M3 细化） */
       isLegalRep: !!m && role === 'legalRep',
       isMember: !!m && role === 'member',
       legacyOwner: !!org.legacyOwner

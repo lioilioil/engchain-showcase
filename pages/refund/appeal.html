@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>申请退款 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 <style>
   /* 售后须知：一行说明积分 / 现金两种去向，替代原来的模式分段条 */
@@ -111,11 +111,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="fixed-cta" data-lg-cta="bar"><button class="btn btn-primary btn-block btn-lg" onclick="submitRefund()">提交退款申请</button></div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/unlock-rights.js?v=2026112121"></script>
 <script src="../../js/domain.js"></script>
 <script>
@@ -205,14 +205,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     else if (s === 'cancelled') it.block = '订单已取消';
     else if (s === 'pending' || s === 'draft') { it.block = '订单未支付'; it.payLabel = ''; }
     else if (o.type === 'unlock') {
-      if (!s || s === 'settled') it.refundable = true;
+      var ust = (window.DataBus && DataBus.unlockOrderState) ? DataBus.unlockOrderState(o) : s;
+      if (ust === 'active') it.refundable = true;
+      else if (ust === 'expired') it.block = '权益已过期，不可申请退款';
+      else if (ust === 'terminated') it.block = '订单已终止，不可申请退款';
       else it.block = '当前状态不可申请';
-    } else if (['serving', 'escrowed', 'await_accept', 'await_confirm', 'disputed'].indexOf(s) > -1) {
-      it.refundable = true;
-    } else if (s === 'settled') {
-      it.block = '订单已验收完成';
     } else {
-      it.block = '当前状态不可申请';
+      /* demo 仅信息解锁订单：撮合类订单不支持退款 */
+      it.block = '该订单不支持退款';
     }
     if (it.refundable && !it.amount) { it.refundable = false; it.block = '订单金额为 0，无需退款'; }
     if (it.block) it.refundable = false;
@@ -230,7 +230,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (!o) return false;
       var whoPay = o.payer || o.owner;
       if (whoPay !== uid) return false;
-      /* 未支付 / 已取消的订单没有可退的钱，不进退款列表，避免"不可退"噪音 */
+      /* 仅信息解锁单进入申诉退款；撮合类订单不支持退款，未支付 / 已取消也不进列表 */
+      if (o.type !== 'unlock') return false;
       return !(o.status === 'pending' || o.status === 'draft' || o.status === 'cancelled');
     }).map(build).sort(function (a, b) {
       if (a.refundable !== b.refundable) return a.refundable ? -1 : 1;

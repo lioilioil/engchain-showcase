@@ -108,10 +108,30 @@
     absorption: 0.22,
     rim: 0.12
   };
+  /* 详情坞中性图标方钮：薄玻璃收敛——压低色散/折射，略提霜层与吸收，
+     避免压在照片/复杂背景上出现 RGB 彩虹 fringe；仅命中 .dab-icon，不改全局材质 */
+  var DAB_ICON_MATERIAL = {
+    refraction: 44,
+    edgeReach: 0.08,
+    edgeWidth: 0.16,
+    dispersion: 0.8,
+    frost: 0.34,
+    absorption: 0.26,
+    rim: 0.12,
+    reflection: 0.36,
+    highlight: 0.42,
+    echo: 0.28,
+    hairline: 0.80
+  };
   function materialFor(btn) {
-    var base = (btn && btn.classList.contains('btn-draft'))
-      ? Object.assign({}, GLASS_MATERIAL, SMALL_CAPSULE_MATERIAL)
-      : Object.assign({}, GLASS_MATERIAL);
+    var base;
+    if (btn && btn.classList.contains('btn-draft')) {
+      base = Object.assign({}, GLASS_MATERIAL, SMALL_CAPSULE_MATERIAL);
+    } else if (btn && btn.classList.contains('dab-icon')) {
+      base = Object.assign({}, GLASS_MATERIAL, DAB_ICON_MATERIAL);
+    } else {
+      base = Object.assign({}, GLASS_MATERIAL);
+    }
     base.tintColor = colorFor(btn);
     return base;
   }
@@ -192,6 +212,13 @@
   /* ---- 单按钮挂载（幂等） ---- */
   function mountButton(btn) {
     if (!btn || btn.getAttribute('data-lg-mounted')) return null;
+    /* 实面主 CTA 不挂 WebGL 玻璃：暖墨/象牙实面由 CSS 15.1 与 liquid-cta.css 承担，
+       避免霜层洗白实面、文字图标保持 DOM 实色（与信息工作台主钮同一规则）。
+       标记 skip 防止 scanDynamic 重复尝试挂载。 */
+    if (btn.classList.contains('dab-cta')) {
+      btn.setAttribute('data-lg-mounted', 'skip');
+      return null;
+    }
     if (!supportsLG() || reducedTransparency()) {
       btn.setAttribute('data-liquid-glass', 'fallback');
       return null;

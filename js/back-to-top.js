@@ -27,7 +27,7 @@
     '.engchain-backtop{',
     '  position: fixed;',
     '  left: 50%;',
-    '  z-index: 60;',
+    '  z-index: var(--fa-z-pay);',
     '  width: 52px; height: 52px;',
     '  border-radius: 50%;',
     '  display: flex; align-items: center; justify-content: center;',

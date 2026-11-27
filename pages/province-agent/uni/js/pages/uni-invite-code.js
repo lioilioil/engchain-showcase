@@ -5,10 +5,10 @@
    - 按成员组织：六身份统一成员卡模型（每成员一张卡，自己置顶 + （我）标记）
    - 成员卡：头像 / 姓名 / 身份标签（法定代表人·管理员·企业成员）/ 主码 / 状态 / 已注册人数
    - 点击成员卡 → 自下而上详情弹窗：该成员全部码与详情（编码/链接/状态/注册数/创建/有效期）
-   - 作废/恢复：对成员名下码执行，仅 admin/sub_admin（行内操作，底部操作区常驻）
-   - 复制链接弹窗（居中）：话术库（内置 3 条省代/二级口径 + 换一换 + 自定义持久化）
+   - 作废/恢复：对成员名下码执行，仅管理员（行内操作，底部操作区常驻）
+   - 复制链接弹窗（居中）：话术库（内置 3 条省代口径 + 换一换 + 自定义持久化）
      + 推广渠道选项（微信好友/朋友圈/短信，链接带 ch 参数）
-   - 海报弹窗（自下而上）：商用级省代/二级获客海报卡 + canvas 保存（750×1334）
+   - 海报弹窗（自下而上）：商用级省代获客海报卡 + canvas 保存（750×1334）
      20261102uni12：footer 由 [复制链接][保存海报] 收拢为单个 [分享]，点开分享面板
      （朋友圈 / 微信好友 / 保存）。海报弹窗内的「复制链接」与海报语境无关，删除。
      平台限制：浏览器无法程序化调起微信，朋友圈/好友优先走 Web Share API
@@ -50,10 +50,10 @@
     return "企业成员";
   }
 
-  /* ---------- 成员名下渠道码（省代=direct 桶 / 二级=school 桶；agent 已合并删除） ---------- */
+  /* ---------- 成员名下渠道码（direct 桶归集） ---------- */
   function codesOfMember(s, name) {
     var out = [];
-    ["direct", "school"].forEach(function (ch) {
+    ["direct"].forEach(function (ch) {
       (s.channels[ch] || []).forEach(function (c) { if (c.ownerName === name) out.push(c); });
     });
     return out;
@@ -70,16 +70,16 @@
     return (codes || []).reduce(function (s, c) { return s + (c.users || 0); }, 0);
   }
 
-  /* ---------- 我：员工视角取 staffName，其余取企业联系人（法定代表人/管理员） ---------- */
+  /* ---------- 我：员工 / 成员本人视角取 staffName，其余取企业联系人（法定代表人/管理员） ---------- */
   function myNameOf(ctx) {
-    return (ctx.identity === "staff" || ctx.identity === "sub_staff")
+    return (ctx.identity === "staff" || ctx.identity === "partner")
       ? ctx.staffName : (ctx.s.profile.contact || "");
   }
   /* 可分享（复制/海报）：分享属非写操作，暂停态锁定，角色只读（法代）保留 */
   function canShare(ctx) { return ctx.s.profile.status === "active"; }
-  /* 可作废/恢复：仅 admin/sub_admin，且非暂停态 */
+  /* 可作废/恢复：仅管理员，且非暂停态 */
   function canVoidOf(ctx) {
-    return (ctx.identity === "admin" || ctx.identity === "sub_admin") && ctx.s.profile.status === "active";
+    return ctx.identity === "admin" && ctx.s.profile.status === "active";
   }
   /* 可生成渠道码：权限矩阵 genCode 且非暂停态 */
   function canGenOf(ctx) {
@@ -108,15 +108,10 @@
     } else fallback();
   }
 
-  /* ---------- 推广话术库（内置 3 条省代/二级口径 + 用户自定义持久化） ---------- */
+  /* ---------- 推广话术库（内置 3 条省代口径 + 用户自定义持久化） ---------- */
   function scriptsOf(ctx) {
     var my = myNameOf(ctx);
-    var isSub = ctx.mode === "sub";
-    var builtin = isSub ? [
-      { label: "朋友圈 · 专业版", body: "我是工程链「二级合作企业」的渠道伙伴" + my + "。平台做工程供需精准匹配，认证企业、防跳单。扫码或填码注册即绑定本企业归属，之后认证、入驻、成交都计入本企业。邀请码 {{CODE}}，工程同行可以试试。" },
-      { label: "微信群 · 简洁版", body: "推荐工程链平台：认证企业、供需精准匹配、服务商不跳单。扫码或填码注册即绑定本企业归属。找项目/找施工队/找建材都能用，平台注册免费。邀请码 {{CODE}}。——" + my },
-      { label: "线下 · 名片版", body: "这是我的工程链渠道码 {{CODE}}。扫码或填码注册即归属本企业；平台上有企业认证、供需解锁、撮合成交。工程同行需要可以联系我。" }
-    ] : [
+    var builtin = [
       { label: "朋友圈 · 专业版", body: "我是工程链「省级总代」的渠道合作伙伴" + my + "。平台做工程供需精准匹配，认证企业、防跳单。扫码或填码注册即绑定合作渠道，之后认证、入驻、成交都计入咱们的合作。邀请码 {{CODE}}，工程同行可以试试。" },
       { label: "微信群 · 简洁版", body: "推荐工程链平台：认证企业、供需精准匹配、服务商不跳单。扫码或填码注册即绑定合作渠道。找项目/找施工队/找建材都能用，平台注册免费。邀请码 {{CODE}}。——" + my },
       { label: "线下 · 名片版", body: "这是我的工程链合作渠道码 {{CODE}}。扫码或填码注册即绑定合作渠道；平台上有企业认证、供需解锁、撮合成交。工程同行需要可以联系我。" }
@@ -132,7 +127,7 @@
     try { localStorage.setItem(SCRIPTS_KEY, JSON.stringify(list)); } catch (e) {}
   }
 
-  /* ---------- 六身份视图：data 仅构建当前身份可见成员（员工/二级员工仅本人） ---------- */
+  /* ---------- 身份视图：data 仅构建当前身份可见成员（员工仅本人） ---------- */
   function baseVm(ctx, scope) {
     var s = ctx.s, my = myNameOf(ctx);
     var members = (s.team || []).map(function (m) {
@@ -159,7 +154,7 @@
       /* 2026-11-01 审计修复：原三元两个分支同值（无意义），且只读有两种来源——
          企业合作状态非 active（真暂停）与当前身份本身只读（法定代表人） */
       lockedTitle: ctx.s.profile.status !== "active"
-        ? (ctx.mode === "sub" ? "合作已暂停" : "合作权限已暂停")
+        ? "合作权限已暂停"
         : "只读视图"
     };
   }
@@ -183,20 +178,8 @@
       entries: [], perms: {}, badges: {}, empty: {},
       lockedNote: "发码与作废均已锁定，仅可查看"
     },
-    sub_admin: {
-      label: "二级合作企业 · 管理员",
-      data: function (ctx) { return baseVm(ctx, "all"); },
-      entries: [], perms: {}, badges: {}, empty: {},
-      lockedNote: "发码、复制与作废均已锁定，仅可查看"
-    },
-    sub_legal: {
-      label: "二级合作企业 · 法定代表人",
-      data: function (ctx) { return baseVm(ctx, "all"); },
-      entries: [], perms: {}, badges: {}, empty: {},
-      lockedNote: "法定代表人角色为只读视图，可查看全部信息，不执行任何操作"
-    },
-    sub_staff: {
-      label: "二级合作企业 · 员工",
+    partner: {
+      label: "团队成员 · 本人",
       data: function (ctx) { return baseVm(ctx, "mine"); },
       entries: [], perms: {}, badges: {}, empty: {},
       lockedNote: "发码与作废均已锁定，仅可查看"
@@ -244,11 +227,7 @@
 
   /* ---------- 帮助/说明 sheet ---------- */
   function helpSheet(vm, ctx) {
-    var clauses = ctx.mode === "sub" ? [
-      { no: "成员归属", c: "本企业成员按各自渠道码（CH-S）获客；注册用户永久归属本企业。" },
-      { no: "单层绑定", c: "CH-S 渠道码仅可直接邀请终端用户注册；注册后用户即归属本企业，用户再邀请不归属、不分佣、不传递。" },
-      { no: "作废规则", c: "作废后旧码立即失效，已绑定用户不受影响；恢复后重新生效。" }
-    ] : [
+    var clauses = [
       { no: "成员渠道码", c: "每位成员名下渠道码独立计注册；管理员/法定代表人可查看全部成员，员工仅见本人。" },
       { no: "作废与恢复", c: "管理员可作废/恢复成员名下渠道码；作废后旧码立即失效，已绑定用户不受影响。" },
       { no: "分享口径", c: "分享请复制链接或码后转发；用户通过链接注册即自动绑定该渠道码。" }
@@ -433,9 +412,8 @@
   /* ---------- 海报弹窗（自下而上）：商用级获客海报卡 ---------- */
   function posterSheet(code, ctx) {
     var my = myNameOf(ctx);
-    var isSub = ctx.mode === "sub";
-    var slogan = isSub ? "扫码注册，<br>绑定本企业归属" : "扫码注册，<br>绑定合作渠道";
-    var hint = isSub ? "注册即归属本企业 · 认证入驻成交计入本企业" : "注册即绑定合作渠道 · 认证入驻成交计入合作";
+    var slogan = "扫码注册，<br>绑定合作渠道";
+    var hint = "注册即绑定合作渠道 · 认证入驻成交计入合作";
     var sh = Uni.sheet({
       title: "渠道海报",
       body: '<div class="uc-pcard" id="uc-poster">' +
@@ -582,8 +560,7 @@
      纯绘制无副作用：保存与分享共用，避免两套画法走样 */
   function buildPosterCanvas(code, ctx) {
     var my = myNameOf(ctx);
-    var isSub = ctx.mode === "sub";
-    var hint = isSub ? "注册即归属本企业 · 认证入驻成交计入本企业" : "注册即绑定合作渠道 · 认证入驻成交计入合作";
+    var hint = "注册即绑定合作渠道 · 认证入驻成交计入合作";
     var TH = {
       bg: ["#0b0f1a", "#101a2e", "#0f2418"],
       glow: "rgba(238,214,151,.35)",
@@ -630,7 +607,7 @@
     x.fillStyle = TH.accent; x.font = "13px sans-serif"; x.fillText("· 专属推荐", 128, 232);
     /* Slogan */
     x.fillStyle = TH.text; x.font = "bold 46px sans-serif";
-    (isSub ? "扫码注册，\n绑定本企业归属" : "扫码注册，\n绑定合作渠道").split("\n").forEach(function (L, i) { x.fillText(L, 48, 320 + i * 60); });
+    "扫码注册，\n绑定合作渠道".split("\n").forEach(function (L, i) { x.fillText(L, 48, 320 + i * 60); });
     /* 信任状 */
     var pw = (W - 96) / 3;
     PROOF.forEach(function (p, i) {
@@ -699,7 +676,7 @@
 
   /* ---------- 生成新渠道码（填写码名称/应用发布场景后创建） ---------- */
   function genNew(ctx) {
-    var ch = ctx.mode === "sub" ? "school" : "direct";
+    var ch = "direct";
     var ov = Uni.center({
       title: "生成新渠道码",
       body: '<div class="uc-genbox">' +
@@ -767,7 +744,7 @@
   window.Uni.register({
     view: "uni-invite-code",
     route: "invite-code.html",
-    modes: ["province", "sub"],
+    modes: ["province"],
     STATE_VARIANTS: STATE_VARIANTS,
     mount: mount
   });

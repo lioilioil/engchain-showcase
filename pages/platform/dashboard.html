@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>平台运营台 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="stylesheet" href="../../css/iphone-frame.css">
 </head>
 <body>
@@ -44,11 +44,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/unlock-pricing.js?v=20261126b"></script>
 <script src="../../js/agent-ledger.js"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
@@ -122,11 +123,10 @@ function renderSettleRule(){
   var share=Math.round((D.grossShare||0.5)*100);
   var elig=(D.eligibleTypes||[]).map(function(t){return SETTLE_LABEL.eligible[t]||t;}).join(' · ');
   var excl=(D.excludedTypes||[]).map(function(t){return SETTLE_LABEL.excluded[t]||t;}).join(' · ');
-  var maxR=Math.round(((D.ratioRange&&D.ratioRange.max)||0.5)*100);
   el.innerHTML='<div class="pf-sec">结算规则（平台执行 · 只读）</div>'+
     '<div class="pf-card" style="border-color:rgba(176, 138, 60, .35);">'+
     '<div class="pf-top"><b>代理分账规则常量</b><span class="pf-st" style="color:var(--primary-dim);">后台执行比例</span></div>'+
-    '<div class="pf-meta">省代分账盘 = 平台合格消费 × '+share+'%；自营线（省代直营获客）×'+share+'% 全额归省代；二级约定比例 0–'+maxR+'% 逐家配置。</div>'+
+    '<div class="pf-meta">省代分账盘 = 平台合格消费 × '+share+'%；省代团队成员渠道获客统一归集省代单盘结算。</div>'+
     '<div class="pf-meta">T+'+((D.frozenDays||0))+' 冻结转 settled；冻结期内退款剔除，当月红字冲减、跨月等额回冲。</div>'+
     '<div class="pf-meta">计入合格消费：'+elig+'。</div>'+
     '<div class="pf-meta">不计入：'+excl+'。</div>'+
@@ -208,6 +208,45 @@ window.pfConfirm=function(title,desc,cb){
 };
 window.pfConfirmOk=function(){var p=window._pfConfirm;if(!p)return;p.sh.close();window._pfConfirm=null;if(p.cb)p.cb();};
 window.pfConfirmCancel=function(){var p=window._pfConfirm;if(!p)return;p.sh.close();window._pfConfirm=null;};
+/* 审核定价弹窗：基于系统默认原价/划线价/次数，可覆盖该条记录；留空沿用系统默认。不留存改前快照。 */
+window.pfPricingSheet=function(rec,sys,cb){
+  sys=sys||{price:0,original:null,unlockLimit:-1};
+  var sh=UI.sheet(); sh.setText('审核 · 解锁定价');
+  var origDefault=sys.original==null?'':sys.original;
+  var inputStyle='width:100%;box-sizing:border-box;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg-card-2);color:var(--text-1);outline:none;margin-bottom:12px;';
+  var labelStyle='display:block;font-size:12px;color:var(--text-2);margin:0 0 4px;';
+  sh.html('<div style="padding:2px 2px 6px;">'+
+    '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.7;">系统默认：原价 ¥'+sys.price+' · 划线 '+(sys.original==null?'无':'¥'+sys.original)+' · 次数 '+(sys.unlockLimit===-1?'无限制':sys.unlockLimit+' 人次')+'。留空沿用系统默认；划线价不得高于原价，可留空表示无划线。</div>'+
+    '<label style="'+labelStyle+'">原价（元）</label>'+
+    '<input id="pf-price" type="number" min="0" step="1" style="'+inputStyle+'" value="'+sys.price+'">'+
+    '<label style="'+labelStyle+'">划线价（元，可空）</label>'+
+    '<input id="pf-original" type="number" min="0" step="1" style="'+inputStyle+'" value="'+origDefault+'">'+
+    '<label style="'+labelStyle+'">解锁次数上限（人次，-1 为无限制）</label>'+
+    '<input id="pf-limit" type="number" step="1" style="'+inputStyle+'" value="'+sys.unlockLimit+'">'+
+    '<div style="display:flex;gap:10px;">'+
+    '<button class="pf-btn" style="flex:1;text-align:center;justify-content:center;" onclick="window.pfPricingCancel()">取消</button>'+
+    '<button class="pf-btn gold" style="flex:1;text-align:center;justify-content:center;" onclick="window.pfPricingOk()">上架并应用定价</button>'+
+    '</div></div>');
+  sh.show();
+  window._pfPricing={cb:cb,sh:sh,sys:sys};
+};
+window.pfPricingOk=function(){
+  var p=window._pfPricing;if(!p)return;
+  var sys=p.sys;
+  var priceEl=p.sh.body().querySelector('#pf-price');
+  var origEl=p.sh.body().querySelector('#pf-original');
+  var limEl=p.sh.body().querySelector('#pf-limit');
+  var price=priceEl&&priceEl.value!==''?Number(priceEl.value):sys.price;
+  if(isNaN(price)||price<0)price=sys.price;
+  var original=(origEl&&origEl.value!=='')?Number(origEl.value):null;
+  if(original!=null&&(isNaN(original)||original<0))original=null;
+  if(original!=null&&original>price)original=price; /* 划线 ≤ 原价 */
+  var unlockLimit=(limEl&&limEl.value!=='')?Number(limEl.value):sys.unlockLimit;
+  if(isNaN(unlockLimit)||unlockLimit<-1)unlockLimit=sys.unlockLimit;
+  p.sh.close();window._pfPricing=null;
+  if(p.cb)p.cb({price:price,original:original,unlockLimit:unlockLimit});
+};
+window.pfPricingCancel=function(){var p=window._pfPricing;if(!p)return;p.sh.close();window._pfPricing=null;};
 window.entryAct=function(id,act){
   var u=DataBus.byId(id);if(!u)return;
   var type=u.entry&&(u.entry.type||(u.entry.types&&u.entry.types[0])||'');
@@ -251,22 +290,58 @@ window.entryAct=function(id,act){
 
 /* ========== 发布审核 ========== */
 function renderSupply(){
-  var list=window.SupplyStore?SupplyStore.listPending():[];
+  var all=window.SupplyStore?SupplyStore.read().items:[];
+  var pend=all.filter(function(i){return i.status==='pending_review';});
+  var off=all.filter(function(i){return i.status==='off';});
   var body=document.getElementById('pf-body');if(!body)return;
-  if(!list.length){body.innerHTML='<div class="pf-empty">暂无待审核的服务/招聘发布</div>';return;}
-  body.innerHTML=list.map(function(s){
-    var pub=bname(s.publisher||s.sellerId||'');
-    return '<div class="pf-card">'+
-      '<div class="pf-top"><b>'+(s.title||s.name||'未命名服务')+'</b><span class="pf-st" style="color:var(--warning);">待审核</span></div>'+
-      '<div class="pf-meta">发布方：'+pub+' · 品类：'+(s.bizKey||s.cat||'—')+' · 提交于 '+ftime(s.createdAt)+'</div>'+
-      '<div class="pf-meta">报价：'+(s.budget||s.price||'面议')+' · '+(s.serveType||'')+'</div>'+
-      '<div class="pf-acts"><button class="pf-btn gold" onclick="window.supplyAct(\''+s.id+'\',1)">上架</button><button class="pf-btn ghost" onclick="window.supplyAct(\''+s.id+'\',0)">驳回</button></div></div>';
-  }).join('');
+  if(!pend.length&&!off.length){body.innerHTML='<div class="pf-empty">暂无待审核的服务/招聘发布</div>';return;}
+  var html='';
+  if(pend.length){
+    html+=pend.map(function(s){
+      var pub=bname(s.publisher||s.sellerId||'');
+      return '<div class="pf-card">'+
+        '<div class="pf-top"><b>'+(s.title||s.name||'未命名服务')+'</b><span class="pf-st" style="color:var(--warning);">待审核</span></div>'+
+        '<div class="pf-meta">发布方：'+pub+' · 品类：'+(s.bizKey||s.cat||'—')+' · 提交于 '+ftime(s.createdAt)+'</div>'+
+        '<div class="pf-meta">报价：'+(s.budget||s.price||'面议')+' · '+(s.serveType||'')+'</div>'+
+        '<div class="pf-acts"><button class="pf-btn gold" onclick="window.supplyAct(\''+s.id+'\',1)">上架</button><button class="pf-btn ghost" onclick="window.supplyAct(\''+s.id+'\',0)">驳回</button></div></div>';
+    }).join('');
+  }
+  if(off.length){
+    html+='<div class="pf-sec">已下线（达限 / 手动）</div>';
+    html+=off.map(function(s){
+      var pub=bname(s.publisher||s.sellerId||'');
+      var cnt=window.UnlockCounter?UnlockCounter.count(s):0;
+      var lim=window.UnlockCounter?UnlockCounter.limitOf(s):-1;
+      var limText=lim===-1?'无限制':(cnt+'/'+lim+' 人次');
+      return '<div class="pf-card">'+
+        '<div class="pf-top"><b>'+(s.title||s.name||'未命名服务')+'</b><span class="pf-st" style="color:var(--text-3);">已下线</span></div>'+
+        '<div class="pf-meta">发布方：'+pub+' · 品类：'+(s.bizKey||s.cat||'—')+' · 解锁计数 '+limText+'</div>'+
+        '<div class="pf-meta" style="color:var(--text-3);">达限后整条下架；已解锁账号在有效期内保留查看权，过期后隐藏联系方式。</div>'+
+        '<div class="pf-acts"><button class="pf-btn" onclick="window.supplyRestore(\''+s.id+'\')">重置次数并恢复上架</button></div></div>';
+    }).join('');
+  }
+  body.innerHTML=html;
 }
+window.supplyRestore=function(id){
+  var s=null;try{s=(window.SupplyStore&&SupplyStore.read)?SupplyStore.read().items.find(function(x){return x.id===id;}):null;}catch(e){}
+  pfConfirm('恢复上架','确认重置该条解锁次数并恢复上架？已解锁账号在有效期内保留查看权。',function(){
+    if(window.UnlockCounter)UnlockCounter.reset(s||{id:id});
+    SupplyStore.on(id);
+    if(s){try{DataBus.pushDirectMessage(s.publisher||s.sellerId,'信息已恢复上架','您发布的「'+(s.title||s.name||'该信息')+'」已由平台恢复上架。');}catch(e){}
+      try{DataBus.audit('发布恢复','平台运营台',s.title||id,'');}catch(e){}}
+    UI.toast('已重置次数并恢复上架','ok');renderStats();renderBody();renderAudit();
+  });
+};
 window.supplyAct=function(id,ok){
   var s=null;try{s=(window.SupplyStore&&SupplyStore.read)?SupplyStore.read().items.find(function(x){return x.id===id;}):null;}catch(e){}
   if(ok){
-    pfConfirm('上架服务发布','确认将该服务/招聘上架至市场？上架后所有用户可见。',function(){
+    var sys=window.UnlockPricing?UnlockPricing.resolve(s||{}):{price:0,original:null,unlockLimit:-1};
+    pfPricingSheet(s,sys,function(ov){
+      if(s){
+        var st=SupplyStore.read();
+        st.items.forEach(function(x){if(x.id===id){x.unlock={price:ov.price,original:ov.original,unlockLimit:ov.unlockLimit};}});
+        SupplyStore.write(st);
+      }
       SupplyStore.approve(id);
       if(s){try{DataBus.pushDirectMessage(s.publisher||s.sellerId,'发布已通过审核','您发布的「'+(s.title||s.name||'该服务')+'」已通过审核，现已上架。');}catch(e){}
         try{DataBus.audit('发布上架','平台运营台',s.title||id,'');}catch(e){}}
@@ -329,22 +404,28 @@ window.demandRestore=function(id){
 /* ========== 认证年审：企业认证首次核验与年度年审（与入驻费分开核算） ========== */
 function renderCert(){
   var body=document.getElementById('pf-body');if(!body)return;
-  /* 认证费只读 certification.enterprise（¥999 首次核验，成熟期标准价），当期实付走 ModeStore.certFee()；
-     年度年审单列 certification.annualReview（¥599/年），当期实付走 ModeStore.reviewFee()。
-     入驻费（建筑 ¥3,999 / 服务商 ¥2,999）是另一笔钱，在「入驻审核」模块按申请记录展示，本模块不读取、不摊分。 */
-  var certStd=0,certNow=0,revStd=0,revNow=0,endAt='';
-  try{certStd=Number((window.MOCK&&MOCK.business&&MOCK.business.certification&&MOCK.business.certification.enterprise)||0)||0;}catch(e){}
-  try{revStd=Number((window.MOCK&&MOCK.business&&MOCK.business.certification&&MOCK.business.certification.annualReview)||0)||0;}catch(e){}
-  try{endAt=(window.MOCK&&MOCK.business&&MOCK.business.breakin&&MOCK.business.breakin.endAt)||'';}catch(e){}
-  try{certNow=(window.ModeStore&&ModeStore.certFee)?(Number(ModeStore.certFee())||0):certStd;}catch(e){certNow=certStd;}
-  try{revNow=(window.ModeStore&&ModeStore.reviewFee)?(Number(ModeStore.reviewFee())||0):revStd;}catch(e){revNow=revStd;}
+  /* 平台规费：入驻费 / 认证费 / 年审费，取值优先 FeeConfigStore 后台覆盖，回落 MOCK 标准价。
+     破冰期减免已取消。认证收主体核验与背书，入驻费收发布与经营权益，两笔独立、互不抵扣。 */
+  var con={fee:2998,original:6998,yearly:2698},age={fee:2998,original:6998,yearly:2698},cf={enterprise:498,annualReview:599};
+  try{if(window.FeeConfigStore){con=FeeConfigStore.entry('construction');age=FeeConfigStore.entry('agency');cf=FeeConfigStore.cert();}}catch(e){}
+  var certStd=cf.enterprise||0,revStd=cf.annualReview||0;
+  function numInput(id,val){return '<input id="'+id+'" type="number" min="0" step="1" value="'+(val!=null?val:'')+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  var feeConfigHtml='<div class="pf-card" style="border-color:rgba(176, 138, 60, .35);">'+
+    '<div class="pf-top"><b>平台收费标准配置</b><span class="pf-st" style="color:var(--primary-dim);">后台可调</span></div>'+
+    '<div class="pf-meta">入驻费：实付价 + 挂牌原价（划线展示）+ 年度订阅价；建筑企业与服务商企业统一档，可分别调整。认证费无划线价。修改即时生效，不留改前快照。</div>'+
+    '<div class="pf-meta" style="margin-top:6px;"><b>建筑企业入驻</b>（实付 / 挂牌原价 / 年费）</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-c-con',con.fee)+numInput('fee-o-con',con.original)+numInput('fee-y-con',con.yearly)+'</div>'+
+    '<div class="pf-meta"><b>服务商企业入驻</b>（实付 / 挂牌原价 / 年费）</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-c-age',age.fee)+numInput('fee-o-age',age.original)+numInput('fee-y-age',age.yearly)+'</div>'+
+    '<div class="pf-meta"><b>企业认证</b>（首次核验 / 年度年审）</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:12px;">'+numInput('fee-cert-ent',certStd)+numInput('fee-cert-rev',revStd)+'</div>'+
+    '<div class="pf-acts"><button class="pf-btn gold" onclick="window.feeConfigSave()">保存收费标准</button></div></div>';
   var feeLine='企业认证首次核验 '+fmt(certStd)+' · 年度年审 '+fmt(revStd)+'/年 · 个人实名与个人资质免费';
-  if(certNow!==certStd||revNow!==revStd){feeLine+=' · 破冰期以权益赠送全免，本期实付 首次核验 '+fmt(certNow)+' / 年审 '+fmt(revNow)+(endAt?('（截止 '+endAt+'）'):'');}
   var html='<div class="pf-card" style="border-color:rgba(176, 138, 60, .35);">'+
     '<div class="pf-top"><b>企业认证（首次核验 + 年度年审）</b><span class="pf-st" style="color:var(--primary-dim);">平台信任规则</span></div>'+
     '<div class="pf-meta">'+feeLine+'</div>'+
-    '<div class="pf-meta">认证与入驻是两笔独立收费：认证收的是主体核验与背书（本模块），入驻费收的是发布与经营权益（见「入驻审核」模块，建筑 ¥3,999 / 服务商 ¥2,999），两者不互相包含、不互相抵扣。</div>'+
-    '<div class="pf-meta">首次核验与年度年审也是两笔：首次 ¥'+Number(certStd).toLocaleString()+'（含当年年审），次年起按 ¥'+Number(revStd).toLocaleString()+'/年 收取，分开列账、分别退。</div>'+
+    '<div class="pf-meta">认证与入驻是两笔独立收费：认证收的是主体核验与背书（本模块），入驻费收的是发布与经营权益（见「入驻审核」模块，实付 '+fmt(con.fee)+'，挂牌 '+fmt(con.original)+'），两者不互相包含、不互相抵扣。</div>'+
+    '<div class="pf-meta">首次核验与年度年审也是两笔：首次 '+fmt(certStd)+'（含当年年审），次年起按 '+fmt(revStd)+'/年 收取，分开列账、分别退。</div>'+
     '<div class="pf-meta">年度年审内容：人工能力评估 / 征信评估 / 案例核验；年审不合格清退，取消认证标识并下架服务。</div></div>';
   var sellers=[],seen={};
   try{
@@ -353,9 +434,9 @@ function renderCert(){
       if((s.bizKey||'')==='agency'&&s.publisher&&!seen[s.publisher]){seen[s.publisher]=1;sellers.push(s.publisher);}
     });
   }catch(e){}
-  if(!sellers.length){body.innerHTML=html+'<div class="pf-empty">暂无企业认证服务商，入驻并发布服务后展示</div>';return;}
+  if(!sellers.length){body.innerHTML=feeConfigHtml+html+'<div class="pf-empty">暂无企业认证服务商，入驻并发布服务后展示</div>';return;}
   var renews={};try{renews=JSON.parse(localStorage.getItem('engchain-cert-renew')||'{}');}catch(e){}
-  body.innerHTML=html+sellers.map(function(sid){
+  body.innerHTML=feeConfigHtml+html+sellers.map(function(sid){
     var st=renews[sid];
     var stc=st==='passed'?'var(--success)':(st==='removed'?'var(--danger)':'var(--warning)');
     var stt=st==='passed'?'年审通过':(st==='removed'?'已清退':'待年审');
@@ -368,6 +449,20 @@ function renderCert(){
       '<div class="pf-acts">'+acts+'</div></div>';
   }).join('');
 }
+/* 保存平台规费后台配置：入驻两类（实付/挂牌/年费）+ 认证首次核验 + 年审；写入 FeeConfigStore 覆盖层。 */
+window.feeConfigSave=function(){
+  if(!window.FeeConfigStore){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function v(id){var el=document.getElementById(id);return el?Number(el.value):NaN;}
+  function clean(n,fb){return (isNaN(n)||n<0)?fb:n;}
+  var con={fee:clean(v('fee-c-con'),2998),original:clean(v('fee-o-con'),6998),yearly:clean(v('fee-y-con'),2698)};
+  var age={fee:clean(v('fee-c-age'),2998),original:clean(v('fee-o-age'),6998),yearly:clean(v('fee-y-age'),2698)};
+  FeeConfigStore.setEntry('construction',con);
+  FeeConfigStore.setEntry('agency',age);
+  FeeConfigStore.setCert({enterprise:clean(v('fee-cert-ent'),498),annualReview:clean(v('fee-cert-rev'),599)});
+  try{DataBus.audit('收费标准调整','平台运营台','入驻/认证/年审费','');}catch(e){}
+  if(window.UI)UI.toast('收费标准已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
 window.certAct=function(sid,act){
   var doAct=function(){
     try{

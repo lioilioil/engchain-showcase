@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>个人主页 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
@@ -20,6 +20,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* ---- 核心信息付费墙 ---- */
   .core-section { position: relative; }
   .core-section.locked .core-content { filter: blur(5px); -webkit-filter: blur(5px); pointer-events: none; user-select: none; -webkit-user-select: none; }
+  .core-section.contact-flash .contact-row { border-color: var(--success); box-shadow: 0 0 0 3px var(--success-soft); }
+  .core-section.contact-flash .contact-row { transition: border-color .3s ease, box-shadow .3s ease; }
   .core-lock-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 10%, transparent), color-mix(in srgb, var(--bg) 55%, transparent)); z-index: 5; border-radius: var(--r-l); }
   .core-lock-icon { width: 48px; height: 48px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dim); display: flex; align-items: center; justify-content: center; }
   .core-lock-icon svg { width: 22px; height: 22px; stroke-width: 1.8; }
@@ -236,11 +238,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
 <script src="../../js/file-download.js?v=2"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/pay-panel.js?v=20261126e"></script>
+<script src="../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <!-- M4-1 补接：本省免解锁守卫（同 detail.js/company 口径：省名归一、默认拒绝、终止态不放行、不写 engchain-unlocked、排除 trade） -->
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-region.js"></script>
@@ -248,7 +252,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/homepage-editor.js"></script>
 <script src="../../js/privacy-guard.js"></script>
 <script src="../../js/preview-sheet.js"></script>
-<script src="../../js/chat-sheet.js"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
@@ -402,27 +405,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var rp = p;
     var ss = rp.socialSecurity || {};
     var cPack = rp.certPack || [];
+    var agg = (open && window.CompositeScore) ? CompositeScore.ofPerson(rp) : null;
     var scoreBlock = open
-      ? '<div class="cert-score">' +
-          '<div class="cert-score-grade" style="background:var(--primary-soft);border-color:var(--accent-line);color:var(--primary);">✦ 简历已核验</div></div>'
+      ? (agg
+          ? '<div class="cert-score"><div class="cert-score-row"><span class="cert-score-num">' + agg.score.toFixed(1) + '</span><span class="cert-score-max">/100</span></div>' +
+            '<div class="cert-score-label">平台综合评分</div>' +
+            '<div class="cert-score-grade">✦ ' + agg.level + '</div></div>'
+          : '')
       : '';
     var footerBlock = open
-      ? '<div class="cert-footer"><div class="cert-verify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + UI.esc(rp.certVerified || '四库一平台核验一致 · 简历信息真实') + '</div><div class="cert-id">' + UI.esc((rp.certNo ? '证书 ' + rp.certNo : rp.certId || '')) + '</div></div>'
-      : '<div class="cert-footer"><div class="cert-verify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + UI.esc(rp.certVerified || '四库一平台核验一致 · 简历信息真实') + '</div></div>' + lockInlineHtml('解锁查看完整简历', '证书编号 · 持证等级 · 核验记录');
+      ? '<div class="cert-footer"><div class="cert-verify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + UI.esc(rp.certVerified || '证书材料平台内留存') + '</div><div class="cert-id">' + UI.esc((rp.certNo ? '证书 ' + rp.certNo : rp.certId || '')) + '</div></div>'
+      : '<div class="cert-footer"><div class="cert-verify"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + UI.esc(rp.certVerified || '证书材料平台内留存') + '</div></div>' + lockInlineHtml('解锁查看完整简历', '证书编号 · 持证等级 · 材料留存');
     return '<div class="cert-card cert-card--home" style="margin-top:14px;">' +
         '<div class="cert-header">' +
           '<div class="cert-badge-wrap"><div class="cert-seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5L17 22l-5-3-5 3 1.5-8.5"/></svg></div>' +
             '<div class="cert-badge-text"><div class="cert-badge-title">' + UI.esc(open ? (rp.name || '持证人才') : maskName(rp.name || '持证人才')) +
               '<svg class="verified-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg></div>' +
-              '<div class="cert-badge-sub">个人持证人才 · 简历信息已核验</div>' +
-              '<div class="cert-badge-meta">' + UI.esc((rp.certLevel || '') + ' · ' + (rp.certMajor || '') + ' · ' + (rp.workYears || rp.experience || '')) + '</div>' +
+              '<div class="cert-badge-sub">个人持证人才 · 简历材料平台内留存</div>' +
+              (function () {
+                var mp = [rp.certLevel, rp.certMajor, (rp.workYears || rp.experience || '')].filter(Boolean);
+                return mp.length ? '<div class="cert-badge-meta">' + UI.esc(mp.join(' · ')) + '</div>' : '';
+              })() +
             '</div></div>' +
           scoreBlock +
         '</div>' +
         '<div class="cert-summary">' +
           '<span class="cert-summary-item cs-highlight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4L12 14.01l-3-3"/></svg>持证 <span class="cs-num">' + cPack.length + '</span> 本</span>' +
           '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>' + UI.esc(rp.certType || rp.sub || '执业资格') + '</span>' +
-          '<span class="cert-summary-item' + (ss.uniqueSocial ? ' cs-highlight' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + (ss.uniqueSocial ? '唯一社保' : '社保在缴') + '</span>' +
+          (ss.uniqueSocial || ss.status || ss.payUnit
+            ? '<span class="cert-summary-item' + (ss.uniqueSocial ? ' cs-highlight' : '') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>' + (ss.uniqueSocial ? '唯一社保' : (ss.status || '社保已登记')) + '</span>'
+            : '') +
           '<span class="cert-summary-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' + UI.esc(rp.experience || rp.workYears || '—') + '</span>' +
         '</div>' +
         footerBlock +
@@ -438,14 +450,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   /* ---- 个人数据 ---- */
   var pub = (p.published || []).length;
+  /* 成交订单 / 在促合作无订单闭环，删除演示计数；个人评价记 0，不回退静态值 */
   var stats = [
     { n: pub, l: '发布供需' },
-    { n: (pub * 2), l: '成交订单' },
-    { n: (p.reviewCount || 0), l: '个人评价' },
-    { n: 12, l: '在促合作' }
+    { n: 0, l: '个人评价' }
   ];
   document.getElementById('stats').innerHTML = '<div style="display:flex;">' + stats.map(function (s, i) {
-    return '<div style="flex:1;text-align:center;' + (i ? 'border-left:1px solid var(--line);' : '') + '"><div class="mono fw-700" style="font-size:19px;color:var(--primary);">' + s.n + '</div><div class="fs-11 text-2" style="margin-top:2px;">' + s.l + '</div></div>';
+    var label = s.l + (s.demo ? ' <span style="color:var(--text-3);font-weight:400;">·演示</span>' : '');
+    return '<div style="flex:1;text-align:center;' + (i ? 'border-left:1px solid var(--line);' : '') + '"><div class="mono fw-700" style="font-size:19px;color:var(--primary);">' + s.n + '</div><div class="fs-11 text-2" style="margin-top:2px;">' + label + '</div></div>';
   }).join('') + '</div>' + (isResume ? '<div style="padding:10px 14px 2px;">' + resumeBadge + '</div>' : '');
 
   /* ---- 个人介绍（用户自主编辑：Markdown 富文本 + 标签） ---- */
@@ -482,7 +494,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var regStatus = p.registerStatus || {};
     var ss = p.socialSecurity || {};
     var cPack = p.certPack || [];
-    function cell(k, v, cls) { return '<div class="rv-cell' + (cls ? ' ' + cls : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
+    function cell(k, v, cls) { if (!v || v === '—') return ''; return '<div class="rv-cell' + (cls ? ' ' + cls : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; }
     function itemHtml(ic, n, sub, desc) {
       return '<div class="rv-item"><div class="rv-ic">' + ic + '</div><div class="rv-bd">' +
         '<div class="rv-n">' + n + '</div>' +
@@ -519,7 +531,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         cell('期望薪资', (sal.salaryRange || p.salaryRange || '—'), 'hl') +
         cell('到岗时间', (sal.arrivalTime || p.arrivalTime || '—')) +
         cell('工作地点', (p.workArea || p.location || '—')) +
-        cell('简历活跃', (p.resumeActive || '—')) +
       '</div></div>';
     /* 基本信息 */
     html += '<div class="section-title" style="margin-top:16px;"><div class="st-left">基本信息</div></div>' +
@@ -573,7 +584,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         cell('社保状态', (ss.status || '—')) +
         cell('缴纳单位', (ss.payUnitMasked || ss.payUnit || '—')) +
         cell('最近缴纳', (ss.lastPayMonth || '—')) +
-        cell('唯一社保', (ss.uniqueSocial ? '是 ✓' : '否')) +
+        cell('唯一社保', ss.uniqueSocial === true ? '是 ✓' : (ss.uniqueSocial === false ? '否' : '')) +
       '</div></div>';
     /* 求职状态 chips */
     var chips = [];
@@ -593,13 +604,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* ---- 不投简历模式：项目案例 + 资质与业绩（registerNo 按解锁态门控，问题5） ---- */
   function renderBasic() {
     /* ---- 项目案例（不投简历模式） ---- */
+    var open = pwOpen();
     document.getElementById('projects-title').style.display = '';
     document.getElementById('projects-list').style.display = '';
     document.getElementById('projects-list').innerHTML = (p.projects || []).map(function (pr) {
+      /* [P0-隐私] 未解锁：项目名称与业绩描述整段模糊（对齐详情页人才履历口径），点击唤起解锁；解锁后重建还原。角色 / 规模 / 年限属业绩参数保留展示。 */
+      var nameHtml = open ? UI.esc(pr.name) : '<span class="pw-blur" data-pw-unlock>' + UI.esc(pr.name) + '</span>';
+      var descHtml = pr.desc ? (open ? UI.esc(pr.desc) : '<span class="pw-blur" data-pw-unlock>' + UI.esc(pr.desc) + '</span>') : '';
       return '<div class="proj-card">' +
-        '<div class="pc-top"><div class="pc-name">' + pr.name + '</div><span class="pc-role">' + pr.role + '</span></div>' +
-        '<div class="pc-meta"><span>' + pr.scale + '</span><span>' + pr.year + '</span></div>' +
-        '<div class="pc-desc">' + pr.desc + '</div>' +
+        '<div class="pc-top"><div class="pc-name">' + nameHtml + '</div><span class="pc-role">' + UI.esc(pr.role) + '</span></div>' +
+        '<div class="pc-meta"><span>' + UI.esc(pr.scale) + '</span><span>' + UI.esc(pr.year) + '</span></div>' +
+        (descHtml ? '<div class="pc-desc">' + descHtml + '</div>' : '') +
       '</div>';
     }).join('') || '<div class="card" style="text-align:center;font-size:12px;color:var(--text-3);padding:20px;">暂无项目案例</div>';
     /* ---- 资质与业绩 ---- */
@@ -665,6 +680,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         document.getElementById('wechat-action').classList.add('is-locked');
       }
     }
+    refreshContactBtn();
   }
 
   /* ---- 该用户发布的供需；MOCK 未命中经 DataBus.getRecord 三源兜底，缺失剔除（P0-05） ---- */
@@ -684,40 +700,135 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '<div class="sc-foot">' + priceHtml + locHtml + '</div></a>';
   }).join('') || '<div class="empty-state"><div class="e-icon"><svg class="ic" style="width:44px;height:44px;stroke-width:1.2;color:var(--text-3);"><use href="#i-folder"/></svg></div><div class="e-title">暂未发布供需信息</div><div class="e-desc">该用户还没有发布供需内容，可去供需大厅浏览其他商机</div><div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a></div></div>';
 
-  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员 / 省代省内免费 → 积分扣费 → 持久化 ---- */
+  function _cnRate() { var r = (MOCK.business.credits || {}).cnyToCreditRate; return (typeof r === 'number' && r > 0) ? r : 1; }
+
+  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员 / 省代省内免费 → 多方式支付 → 持久化 ---- */
   function openUnlockSheet() {
     var sh = UI.sheet();
     sh.setText(isResume ? '解锁查看完整简历与联系方式' : '解锁查看联系方式');
-    var cost = (MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.material) || 98;
+    var _consume = (MOCK.business.credits && MOCK.business.credits.consume) || {};
+    var cost = _consume[recBizKey] || _consume.material || 98;
     var disc = window.creditDiscount ? creditDiscount() : 1;
     var costP = Math.round(cost * disc);
+    var rmb = Math.round(costP * _cnRate());
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
+    var balCash = window.BalanceStore ? BalanceStore.available() : 0;
     var isMember = !!(window.MemberStore && MemberStore.isActive());
     var isAgentFree = !!(window.AgentRegion && AgentRegion.isProvinceFreeUnlock(pwRec));
     var freeUnlock = isMember || isAgentFree;
-    var btnText = freeUnlock ? '免费解锁' : (bal >= costP ? '扣 ' + costP + ' 积分解锁（余额 ' + bal + '）' : '积分不足 · 去充值');
-    var priceHtml = freeUnlock
-      ? '<div class="fw-600" style="font-size:16px;color:var(--success);margin-top:6px;">免费解锁</div>'
-      : '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:6px;">' + costP + ' 积分' + (disc < 1 ? ' <span style="font-size:11px;color:var(--text-3);">会员' + Math.round(disc * 10) + '折</span>' : '') + '</div>';
+
+    function unlockDone() { saveUnlock(); renderCore(true); refreshPwViews(); }
+
+    /* 免费态（年度会员 / 省代省内）：不出方式面板 */
+    if (freeUnlock) {
+      sh.html(
+        '<div style="padding:4px 4px 16px;">' +
+          '<div style="font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;">解锁后可查看该用户的<b style="color:var(--text-1);">完整联系方式</b>，解锁即获沟通权，平台不售卖联系方式。</div>' +
+          '<div style="text-align:center;"><div class="fw-600" style="font-size:16px;color:var(--success);margin-top:6px;">免费解锁</div></div>' +
+          '<button class="btn btn-primary btn-block btn-lg" id="confirm-unlock" style="margin-top:14px;">免费解锁</button>' +
+        '</div>'
+      );
+      var freeBtn = sh.body().querySelector('#confirm-unlock');
+      if (freeBtn) freeBtn.addEventListener('click', function () {
+        sh.close(); unlockDone();
+        UI.toast(isMember ? '年度会员免费解锁 · 已开放完整信息' : '省内免费解锁', 'ok');
+      });
+      sh.show();
+      return;
+    }
+
+    /* 首单限时价（PromoCard 通用组件） */
+    var promoCatKey = 'personal:' + (displayId || p.id || '');
+    var promoOn = !!(window.PromoCard && PromoCard.eligible({ scene: 'unlock', mode: 'credit', regular: costP, categoryKey: promoCatKey, memberActive: isMember }));
+    var promoCharged = promoOn && PromoCard.remain() > 0;
+    var effCost = promoCharged ? PromoCard.promoCost({ mode: 'credit', regular: costP, scene: 'unlock' }) : costP;
+    var effRmb = Math.round(effCost * _cnRate());
+    var headerHtml = promoOn
+      ? PromoCard.priceHtml({ scene: 'unlock', mode: 'credit', regular: costP, cost: effCost, original: null, cashCost: effRmb, cashRegular: rmb, cny: effRmb })
+      : '<div class="us-header"><div class="mono fw-700" style="font-size:22px;color:var(--primary);">' + costP + ' 积分' +
+          (disc < 1 ? ' <span style="font-size:11px;color:var(--text-3);">会员' + Math.round(disc * 10) + '折</span>' : '') +
+          ' <span style="font-size:12px;color:var(--text-3);font-weight:400;">约 ' + UI.money(rmb) + '</span></div></div>';
+
+    var panel = PayPanel.create({
+      ids: ['credit', 'balance', 'wechat', 'alipay'],
+      rmb: effRmb, creditCost: effCost, creditBalance: bal, balanceAvailable: balCash,
+      actionLabel: '立即解锁',
+      onSelect: function () {
+        if (promoHandle && promoHandle.setMode) promoHandle.setMode(panel.current() === 'credit' ? 'credit' : 'cash');
+      }
+    });
+
+    var unlockChips = isResume ? '完整简历 · 联系电话 · 微信号' : '联系电话 · 微信号';
     sh.html(
-      '<div style="padding:4px 4px 16px;">' +
-        '<div style="font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;">解锁后可查看该用户的<b style="color:var(--text-1);">完整联系方式</b>，解锁即获沟通权，平台不售卖联系方式。</div>' +
-        '<div style="text-align:center;">' + priceHtml +
-          '<div style="font-size:11px;color:var(--text-3);margin-top:8px;">账户余额 ' + bal + ' 积分</div>' +
-        '</div>' +
-        '<div class="unlock-note">积分用于解锁供需详情，可在「钱包 · 积分」充值<br>积分一经充值到账不可退款，请按需购买 · 客服 400-888-6688</div>' +
-        '<button class="btn btn-primary btn-block btn-lg" id="confirm-unlock" style="margin-top:14px;">' + btnText + '</button>' +
+      '<div class="unlock-sheet">' +
+        headerHtml +
+        '<div style="font-size:11px;color:var(--text-3);margin:2px 0 0;">解锁内容：' + unlockChips + '</div>' +
+        panel.html +
+        '<label class="pay-agree" id="unlockAgree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a></span></label>' +
+        '<button class="btn btn-primary btn-block btn-lg" id="confirm-unlock">' + panel.label(panel.defaultId) + '</button>' +
+        '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>材料平台内留存 · 未对接可退 · 即时解锁</div>' +
       '</div>'
     );
-    sh.show();
-    sh.body().querySelector('#confirm-unlock').addEventListener('click', function () {
-      sh.close();
-      if (isMember) { saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok'); return; }
-      if (isAgentFree) { saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('省内免费解锁', 'ok'); return; }
-      if (bal >= costP) { CreditStore.consume(costP, '解锁' + (p.name || '')); saveUnlock(); renderCore(true); refreshPwViews(); UI.toast('已扣 ' + costP + ' 积分解锁', 'ok'); return; }
-      UI.toast('积分不足，请先充值', 'warn');
-      setTimeout(function () { location.href = '../../pages/wallet/credits.html'; }, 700);
+
+    var agreed = false;
+    var agreeRow = sh.body().querySelector('#unlockAgree');
+    if (agreeRow) agreeRow.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A') return;
+      agreed = !agreed; agreeRow.classList.toggle('on', agreed);
     });
+
+    function doPay() {
+      var method = panel.current();
+      var payName = method === 'alipay' ? '支付宝' : method === 'balance' ? '余额支付' : method === 'wechat' ? '微信支付' : '积分支付';
+      if (method === 'credit') {
+        if (!(window.CreditStore && CreditStore.read().balance >= effCost)) { UI.toast('积分不足，请改用其他方式', 'warn'); return; }
+        CreditStore.consume(effCost, '解锁' + (p.name || ''));
+      } else if (method === 'balance') {
+        if (!window.BalanceStore) { UI.toast('余额账户暂不可用', 'err'); return; }
+        var paid = BalanceStore.consume(effRmb, 'unlock', { method: 'balance', remark: '余额支付 · 联系方式解锁 · ' + (p.name || '').slice(0, 16) });
+        if (!paid) { UI.toast('余额不足，请改用其他方式', 'warn'); return; }
+      } else {
+        /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不碰积分账本（不双扣） */
+        if (window.BalanceStore) {
+          var s = BalanceStore.read();
+          s.balance = Math.round((s.balance - effRmb) * 100) / 100;
+          s.logs.unshift({ type: 'unlock_sim_pay', amount: -effRmb, method: method, reason: payName + ' · 联系方式解锁（模拟）', ts: Date.now(), ref: displayId });
+          s.logs.unshift({ type: 'platform_income', amount: effRmb, method: method, reason: '联系方式解锁平台收入（模拟）', ts: Date.now(), ref: displayId });
+          BalanceStore.write(s);
+        }
+      }
+      unlockDone();
+      if (promoCharged && promoCatKey && window.PromoCard) PromoCard.markUsed(promoCatKey);
+      UI.toast(payName + '支付成功，已解锁完整信息', 'ok');
+    }
+
+    var payBtn = sh.body().querySelector('#confirm-unlock');
+    if (payBtn) payBtn.addEventListener('click', function () {
+      if (!agreed) {
+        UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+          agreed = true; if (agreeRow) agreeRow.classList.add('on'); doPay();
+        }});
+        return;
+      }
+      doPay();
+    });
+    panel.bind(sh.body());
+    sh.show();
+    /* 促销倒计时挂载；关闭弹层后自动清理 */
+    var promoHandle = null;
+    if (promoOn) {
+      var promoRoot = sh.body().querySelector('[data-promo-root]');
+      var stopPromo = promoRoot ? PromoCard.mount(promoRoot, {
+        remain: PromoCard.remain, regular: costP, cost: effCost,
+        mode: panel.defaultId === 'credit' ? 'credit' : 'cash',
+        cashCost: effRmb, cashRegular: rmb,
+        original: null, regularCny: rmb, btnSelector: '#confirm-unlock',
+        onExpire: promoCharged ? function () { if (UI.toast) UI.toast('首单限时价已结束，按常规价 ' + costP + ' 积分解锁', 'warn'); } : null
+      }) : null;
+      promoHandle = stopPromo;
+      var _origClose = sh.close;
+      sh.close = function () { if (stopPromo) stopPromo.stop(); _origClose(); };
+    }
   }
 
   /* ---- 简介文件（不投简历模式） ---- */
@@ -738,25 +849,37 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var el = e.target && e.target.closest ? e.target.closest('[data-pw-unlock]') : null;
     if (el) openUnlockSheet();
   });
-  document.getElementById('contact-btn').addEventListener('click', function () {
-    if (!pwOpen()) {
-      UI.dialog({
-        title: '需要解锁',
-        text: '联系该用户需要先解锁核心信息（含完整联系方式）。是否前往解锁？',
-        ok: '前往解锁',
-        cancel: '取消',
-        onOk: openUnlockSheet
-      });
-      return;
+  /* 联系TA：站内私信会话功能已下线。未解锁 → 唤起解锁支付弹窗；
+     已解锁（含本人）→ 定位到联系方式卡片，由用户自行拨打 / 复制对接。 */
+  var contactBtn = document.getElementById('contact-btn');
+  var _ctaChatIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
+  var _ctaPhoneIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+  function refreshContactBtn() {
+    if (pwOpen()) {
+      contactBtn.classList.add('is-unlocked');
+      contactBtn.innerHTML = _ctaPhoneIcon + '查看联系方式';
+    } else {
+      contactBtn.classList.remove('is-unlocked');
+      contactBtn.innerHTML = _ctaChatIcon + '联系TA';
     }
-    ChatSheet.open({
-      convId: 'c1',
-      name: p.name || '对方',
-      role: p.title || p.expectedPosition || '',
-      cert: isResume ? '实名认证' : '资质展示',
-      ctx: { title: '正在沟通 · ' + (p.name || '个人'), sub: (p.title || p.expectedPosition || '个人主页沟通') }
-    });
+  }
+  function scrollToCore() {
+    var sec = document.getElementById('core-section');
+    var sc = document.querySelector('.scroll');
+    if (sc && sec) {
+      var top = Math.max(0, sec.offsetTop - 16);
+      try { sc.scrollTo({ top: top, behavior: 'smooth' }); } catch (e) { sc.scrollTop = top; }
+    }
+    if (!sec) { UI.toast('请在联系方式中查看', 'ok'); return; }
+    sec.classList.add('contact-flash');
+    setTimeout(function () { sec.classList.remove('contact-flash'); }, 1600);
+  }
+  contactBtn.addEventListener('click', function () {
+    if (!pwOpen()) { openUnlockSheet(); return; }
+    scrollToCore();
+    UI.toast('联系方式已在下方，可直接拨打或复制', 'ok');
   });
+  refreshContactBtn();
   /* 联系卡操作：拨打 / 复制 */
   document.getElementById('core-content').addEventListener('click', function (e) {
     var act = e.target.closest && e.target.closest('[data-cc-action]');

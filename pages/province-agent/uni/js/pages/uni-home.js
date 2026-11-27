@@ -1,7 +1,7 @@
 /* ============================================================
    uni-home.js · 工作台（独立页种子 1 · 全组视觉模式基线）
    模板节奏（三身份同构，数据驱动填充）：
-     暂停封条 → 身份条 → 财务卡 → 待办列表 → 合作档案块 → 宫格 → 动态流
+     暂停封条 → 身份条 → 财务卡 → 待办列表 → 团队成员块 → 宫格 → 动态流
    组件视觉全部为系统类（.card/.btn/.seg/.app-section-head/.empty-state/
    .app-tabbar…）；页面级排版类（uh-）定义在 css/pages/uni-home.css。
    弹窗/Toast 一律经 Uni.sheet / Uni.center / Uni.toast（系统视觉）。
@@ -11,19 +11,17 @@
   "use strict";
   var store = window.V3.store, ui = window.V3.ui;
 
-  /* 账号状态词（定稿词表）：省代 active=已开通，二级 approved=已绑定；其余状态两域共用。
-     统一走这里，避免页面里再写死「生效中」这类与预览/我的不一致的说法。 */
+  /* 账号状态词（定稿词表）：省代 active=已开通；统一走这里，避免页面里再写死「生效中」这类说法。 */
   function acctTxt(ctx, st) {
-    var sub = ctx && ctx.mode === "sub";
-    var d = sub ? (ui.ACCT_SUB || ui.ACCT) : ui.ACCT;
-    return (d && d[st]) || (sub ? "已绑定" : "已开通");
+    var d = ui.ACCT;
+    return (d && d[st]) || "已开通";
   }
 
-  /* 员工视角动态脱敏：付款/对账类通知带企业级金额，不对员工下发。
-     员工只保留协议、合作进展这类非财务通知。 */
+  /* 员工视角动态脱敏：付款/账目类通知带企业级金额，不对员工下发。
+     员工只保留合作进展这类非财务通知。 */
   function feedForStaff(state) {
     return store.activitiesOf(state).filter(function (m) {
-      return m.tag !== "付款" && m.tag !== "对账";
+      return m.tag !== "付款" && m.tag !== "账目";
     });
   }
 
@@ -32,12 +30,9 @@
     "invite-code.html":    { icon: "qr",      label: "经营与渠道" },
     "invite-records.html": { icon: "user",    label: "获客记录" },
     "invite-stats.html":   { icon: "chart",   label: "获客转化" },
-    "reconcile.html":      { icon: "receipt", label: "对账中心" },
-    "ledger.html":         { icon: "history", label: "经营台账" },
-    "subs.html":           { icon: "building", label: "二级合作" },
+    "reconcile.html":      { icon: "receipt", label: "账目中心" },
     "team.html":           { icon: "users",   label: "团队管理" },
-    "agreement.html":      { icon: "file",    label: "合作协议" },
-    "reconcile-hub-sub.html": { icon: "receipt", label: "对账中心" }
+    "reconcile.html":      { icon: "receipt", label: "账目中心" }
   };
 
   var STATE_VARIANTS = {
@@ -45,10 +40,9 @@
       label: "省级总代 · 管理员",
       data: function (ctx) {
         var state = store.getState(), s = ctx.s;
-        var fin = window.Uni.financeSplit(s);          // T3 统一口径：二级线 50% 盘 + 自营线 50% 全额
+        var fin = window.Uni.financeSplit(s);          // T3 统一口径：省代单盘 50% 收益
         var funnel = store.funnelOf(s.leads || {});
-        var activeSubs = (s.subs || []).filter(function (x) { return x.status === "active"; });
-        var total = fin.total, agreedAll = fin.sub.agreed, retained = fin.sub.retained, selfAmt = fin.self.amount;
+        var total = fin.total;
         return {
           company: s.profile.name,
           roleLine: "省级总代 · 编号 " + s.profile.authNo,
@@ -60,37 +54,32 @@
           fin: {
             variant: "boss",
             mark: "ENGCHAIN · 省代总盘",
-            seg: ["总盘", "自留"],
+            seg: [],
             views: [
-              { hero: ui.moneyD(total), tag: "总盘收入",
-                sub: "二级线盘 " + ui.money(fin.sub.pool) + " + 自营线全额 " + ui.money(selfAmt) + " · 给二级 " + ui.money(agreedAll) },
-              { hero: ui.moneyD(retained), tag: "二级线自留",
-                sub: "自营线全额 " + ui.money(selfAmt) + "（独立分区，不与自留相加）" }
+              { hero: ui.moneyD(total), tag: "经营所得（全口径）",
+                sub: "省代单盘 = 合格消费 × 50%" }
             ],
             metrics: [
               { k: "平台合格消费", v: ui.money(fin.gross) },
-              { k: "二级线盘（×50%）", v: ui.money(fin.sub.pool) },
-              { k: "自营线收益（×50%）", v: ui.money(selfAmt) },
+              { k: "省代收益（×50%）", v: ui.money(total) },
               { k: "本月付费（省代渠道）", v: funnel.paid + " 人" }
             ]
           },
           todo: store.todoOf(state),
           feed: store.activitiesOf(state),
-          /* 合作档案已收敛：入口统一由「常用功能 → 二级合作」承担（原合作档案块删除） */
+          /* 合作档案已收敛：团队成员统一由「团队管理」承担 */
           partner: null,
-          emptyState: !fin || (fin.gross === 0 && !s.subs.length && !s.subApps.length),
+          emptyState: !fin || fin.gross === 0,
           permNote: ""
         };
       },
-      /* P0-4：对账单改为「对账中心 → 明细 → 单据」二级承载。
-         2026-11-01：协议中心补入口，紧邻「二级合作」——协议是按二级企业发的，
-         两者必须能互相跳转（二级合作档案 → 该企业协议，协议 → 该企业对账单）。 */
+      /* P0-4：账单改为「账目中心 → 明细 → 凭证」二级承载。 */
       entries: ["invite-code.html", "invite-records.html", "invite-stats.html", "reconcile.html",
-        "ledger.html", "subs.html", "agreement.html", "team.html"],
-      perms: { invite: true, createSub: true },
+        "team.html"],
+      perms: { invite: true },
       badges: {},
-      empty: { feed: { title: "暂无动态", desc: "合作申请、对账与付款进展将出现在这里" } },
-      lockedNote: "数据、审批、发码与对账登记均已锁定"
+      empty: { feed: { title: "暂无动态", desc: "合作申请与账目流水进展将出现在这里" } },
+      lockedNote: "数据、审批与发码均已锁定"
     },
     staff: {
       label: "省级总代 · 员工",
@@ -108,11 +97,6 @@
         });
         var paid = myLeads.filter(function (l) { return l.stage === "paid" || l.stage === "repaid"; });
         var amount = paid.reduce(function (sum, l) { return sum + (l.amount || 0); }, 0);
-        var activeSubs = s.subs.filter(function (x) { return x.status === "active"; });
-        var pRows = activeSubs.slice(0, 2).map(function (p) {
-          return { id: p.id, icon: "building", t: p.name, s: "合作自 " + p.since,
-                   amt: Math.round(p.ratioToSub * 100) + "%", badge: "生效中", badgeCls: "ok", act: "sub-open" };
-        });
         return {
           company: s.profile.name,
           roleLine: "员工 · " + my + "（渠道专员）",
@@ -135,93 +119,44 @@
           },
           todo: store.todoOf(state),
           feed: feedForStaff(state),
-          partner: { layout: "list", eyebrow: "合作档案", more: { text: "全部合作", go: "subs.html" }, rows: pRows },
+          partner: null,
           emptyState: false,
-          permNote: "员工权限：仅可管理本人渠道码与本人线索；登记付款、合作审批、比例配置、协议与月度平账仅管理员可操作。"
+          permNote: "员工权限：仅可管理本人渠道码与本人线索；成员权限管控由管理员或法定代表人操作。"
         };
       },
       entries: ["invite-code.html", "invite-records.html", "invite-stats.html", "team.html"],
-      perms: { invite: true, createSub: false },
+      perms: { invite: true },
       badges: { fin: "员工 · 仅本人渠道" },
       empty: { feed: { title: "暂无动态", desc: "完成本人渠道推广后，动态将出现在这里" } },
       lockedNote: "经营动作均已锁定，仅可查看"
     },
-    sub_admin: {
-      label: "二级合作企业 · 管理员",
-      data: function (ctx) {
-        var state = store.getState(), s = ctx.s;
-        var cur = (s.calc && s.calc[0]) || null;
-        var st = store.subSettle(cur);
-        var funnel = store.funnelOf(s.leads || {});
-        return {
-          company: s.profile.name,
-          roleLine: "上级总代 · " + (s.parent ? s.parent.name.replace(/（.*）/, "") : "—"),
-          badge: acctTxt(ctx, s.profile.status),
-          badgeCls: "ok",
-          metaL: "约定比例 " + Math.round((s.parent ? s.parent.ratioToSub : 0) * 100) + "%",
-          metaR: "合作自 " + (s.parent ? s.parent.since : s.profile.since),
-          finance: st, finTitle: "本月经营所得",
-          fin: {
-            variant: "sub",
-            mark: "SECONDARY · 二级所得",
-            seg: [],
-            views: [{ hero: ui.moneyD(st.agreed), tag: "约定所得", sub: "约定比例 " + Math.round(st.ratioToSub * 100) + "% · 在途冻结 " + ui.money(st.frozen) }],
-            metrics: [
-              { k: "名下合格消费", v: ui.money(st.eligible) },
-              { k: "总盘（合格消费×50%）", v: ui.money(st.gross) },
-              { k: "本月付费（本企渠道）", v: funnel.paid + " 人" },
-              { k: "已注册用户", v: funnel.registered + " 人" }
-            ]
-          },
-          seg: [],
-          todo: store.todoOf(state),
-          feed: store.activitiesOf(state),
-          /* 合作协议档案块已下线：协议状态/签署动作由「待办事项」承载，
-             已签署的全文与双方信息见 设置 → 合作协议（含下载），首页不再重复一遍 */
-          partner: null,
-          funnel: funnel,
-          emptyState: false,
-          finNote: "约定所得为只读台账口径，不构成可提现金额",
-          permNote: ""
-        };
-      },
-      entries: ["invite-code.html", "invite-records.html", "agreement.html", "reconcile-hub-sub.html", "team.html"],
-      perms: { invite: true, createSub: false, signAgreement: true },
-      badges: {},
-      empty: { feed: { title: "暂无动态", desc: "与上级省代的对账、协议动态将出现在这里" } },
-      lockedNote: "邀请与确认到账均已锁定，台账与协议仍可查阅"
-    },
-    sub_staff: {
-      /* 2026-11-01 数据级脱敏：此前无本变体，回退 sub_admin 后被 stateVariantFor
-         强制只读且数据仍是全企业口径——员工能看到陈志远名下全部 8 条线索与
-         全盘对账金额。现按员工身份重算：只统计本人（ctx.staffName）名下渠道码
-         与名下线索，企业盘（finance/subSettle）、对账、协议与团队一律不下发。 */
-      label: "二级合作企业 · 员工",
+    partner: {
+      label: "团队成员 · 本人",
       data: function (ctx) {
         var state = store.getState(), s = ctx.s, my = ctx.staffName;
-        var par = s.parent || {};
-        /* 二级域线索/渠道统一挂 school 桶 */
         var myLeads = [];
-        (s.leads.school || []).forEach(function (l) { if (l.owner === my) myLeads.push(l); });
+        ["direct"].forEach(function (ch) {
+          (s.leads[ch] || []).forEach(function (l) { if (l.owner === my) myLeads.push(l); });
+        });
         var users = 0, myCode = "尚未生成";
-        (s.channels.school || []).forEach(function (c) {
-          if (c.ownerName === my) {
-            if (c.status === "active") { users += c.users || 0; if (myCode === "尚未生成") myCode = c.code; }
-          }
+        ["direct"].forEach(function (ch) {
+          (s.channels[ch] || []).forEach(function (c) {
+            if (c.ownerName === my && c.status === "active") { users += c.users || 0; if (myCode === "尚未生成") myCode = c.code; }
+          });
         });
         var paid = myLeads.filter(function (l) { return l.stage === "paid" || l.stage === "repaid"; });
         var amount = paid.reduce(function (sum, l) { return sum + (l.amount || 0); }, 0);
         return {
           company: s.profile.name,
-          roleLine: "企业成员 · " + my + "（渠道专员）",
+          roleLine: "团队成员 · " + my,
           badge: acctTxt(ctx, s.profile.status),
           badgeCls: "ok",
-          metaL: "约定比例 " + Math.round((par.ratioToSub || 0) * 100) + "%",
-          metaR: "合作自 " + (par.since || s.profile.since),
+          metaL: "授权编号 " + s.profile.authNo,
+          metaR: "合作自 " + s.profile.since,
           finTitle: "我的获客概览",
           fin: {
             variant: "staff",
-            mark: "SECONDARY · 员工渠道",
+            mark: "ENGCHAIN · 成员渠道",
             seg: [],
             views: [{ hero: ui.moneyD(amount), tag: "已消费金额（本人渠道）", sub: "名下渠道 · 本月累计" }],
             metrics: [
@@ -231,21 +166,19 @@
               { k: "我的渠道码", v: myCode }
             ]
           },
-          /* 二级员工无付款确认/异议/协议签署职责：待办由 store.todoOf 的
-             sub_staff 分支直接返回空集，这里不再做二次过滤 */
           todo: store.todoOf(state),
           feed: feedForStaff(state),
           partner: null,
           emptyState: false,
-          permNote: "员工权限：仅可管理本人渠道码与本人线索；付款确认、异议处理、比例配置、团队管理与对账平账仅企业管理员可执行。"
+          permNote: "成员权限：仅可查看本人渠道线索与操作记录；成员权限管控由管理员或法定代表人执行。"
         };
       },
-      entries: ["invite-code.html", "invite-records.html"],
-      perms: { invite: true, genCode: true, createSub: false, signAgreement: false },
-      badges: { fin: "员工 · 仅本人渠道" },
+      entries: ["invite-code.html", "invite-records.html", "invite-stats.html", "team.html"],
+      perms: { invite: false },
+      badges: { fin: "成员 · 仅本人渠道" },
       empty: { feed: { title: "暂无动态", desc: "完成本人渠道推广后，动态将出现在这里" } },
-      lockedNote: "付款确认、异议与团队管理仅企业管理员可操作"
-    }
+      lockedNote: "经营动作均已锁定，仅可查看"
+    },
   };
 
   /* ---------- 子渲染：底部公司信息区（文字展开 · 点击查看详情） ---------- */
@@ -289,25 +222,27 @@
     var items = all.slice(0, 5);
     var countBadge = vm.todo.total ? '<span class="uh-badge uh-badge--mute">' + vm.todo.total + '</span>' : "";
     var more = all.length > 5
-      ? '<button class="more" data-go="messages.html?tab=todo">查看全部 ' + ui.icon("chev", 13) + '</button>'
+      ? '<button class="more" data-go="../../../message/index.html">查看全部 ' + ui.icon("chev", 13) + '</button>'
       : "";
     var body = items.length
       ? items.map(function (it) {
         var cat = Uni.catOf(it.type);
         return '<div class="nm-item" data-todo="' + ui.esc(it.key) + "::" + ui.esc(it.id || "") + '">' +
-          '<div class="nm-head"><span class="nm-cat" ' + cat.style + '>' + cat.t + '</span>' +
+          '<span class="nt-dot" style="background:' + cat.c + '" aria-label="' + ui.esc(cat.t) + '"></span>' +
+          '<div class="nt-main">' +
+          '<div class="nm-head">' +
           '<span class="nm-title">' + ui.esc(it.t) + '</span>' +
           '<span class="nm-time">今天</span></div>' +
           '<div class="nm-body"><span class="nm-body__tx">' + ui.esc(it.s || "") + '</span>' +
           '<span class="nm-go">前往处理 ' + ui.icon("chev", 13) + '</span></div>' +
-          '</div>';
+          '</div></div>';
       }).join("")
       : '<div class="empty-state">' + ui.emptyHtml("暂无待办事项", "", "tray") + '</div>';
     return '<section class="uh-sec"><div class="uh-sechead"><span class="lbl">待办事项</span>' + countBadge + more + '</div>' +
-      '<div class="nm-list">' + body + '</div></section>';
+      '<div class="nm-list uh-todo">' + body + '</div></section>';
   }
 
-  /* ---------- 子渲染：合作档案块（省代员工视角；二级协议档案已并入「待办事项」与设置页弹窗） ---------- */
+  /* ---------- 子渲染：团队成员块（省代员工视角） ---------- */
   function partnerHtml(vm) {
     var p = vm.partner;
     if (!p) return "";
@@ -331,8 +266,7 @@
     var todo = vm.todo || {};
     var tiles = V.entries.map(function (route) {
       var m = ENTRY_META[route] || { icon: "file", label: route };
-      var dot = (route === "subs.html" && todo.subs > 0) ? '<span class="dot"></span>' :
-        (route === "reconcile-hub-sub.html" && todo.payments > 0 ? '<span class="dot"></span>' : "");
+      var dot = "";
       return '<button class="uh-tile" data-go="' + route + '">' + dot +
         '<span class="ic">' + ui.icon(m.icon, 18) + '</span><span>' + ui.esc(m.label) + '</span></button>';
     }).join("");
@@ -356,38 +290,21 @@
       '<div class="uh-ticker__track" data-track>' + one + '</div></div></section>';
   }
 
-  /* ---------- 企业信息 sheet ----------
-     2026-11-01 审计修复：原实现用 `else` 兜底承接二级管理员，
-     legal_rep（省代法定代表人）走同一分支时 s.parent 不存在 → TypeError、sheet 打不开。
-     改为按 mode + 身份显式分派，并对 s.parent 统一取 {} 兜底。 */
+  /* ---------- 企业信息 sheet ---------- */
   function identitySheet(ctx, vm) {
-    var s = ctx.s, par = s.parent || {}, rows = [];
+    var s = ctx.s, rows = [];
     var id = ctx.identity;
-    if (ctx.mode === "province") {
-      if (id === "staff") {
-        rows = [["姓名", ctx.staffName], ["职务", "渠道专员"], ["所属企业", s.profile.name],
-        ["合作状态", acctTxt(ctx, s.profile.status)], ["授权编号", s.profile.authNo],
-        ["权限说明", "仅本人渠道码与本人线索；对账/审批/比例/协议仅管理员"]];
-      } else {
-        /* admin / legal_rep：省代企业档案（法代只读，仅多一行身份标注） */
-        rows = [["企业名称", s.profile.name], ["联系人", s.profile.contact], ["合作状态", acctTxt(ctx, s.profile.status)],
-        ["授权编号", s.profile.authNo], ["统一社会信用代码", s.profile.uscc], ["法定代表人", s.profile.legalPerson],
-        ["合作起始", s.profile.since], ["地址", s.profile.address]];
-        if (id === "legal_rep") rows.push(["当前身份", "法定代表人 · 只读视图"]);
-      }
+    if (id === "staff" || id === "partner") {
+      var title = id === "partner" ? "团队成员" : "渠道专员";
+      rows = [["姓名", ctx.staffName], ["职务", title], ["所属企业", s.profile.name],
+      ["合作状态", acctTxt(ctx, s.profile.status)], ["授权编号", s.profile.authNo],
+      ["权限说明", "仅本人渠道码与本人线索；成员权限管控由管理员或法定代表人操作"]];
     } else {
-      if (id === "sub_staff") {
-        rows = [["姓名", ctx.staffName], ["职务", "渠道专员"], ["所属企业", s.profile.name],
-        ["合作状态", acctTxt(ctx, s.profile.status)], ["合作编号", s.profile.authNo],
-        ["上级总代", par.name || "—"], ["权限说明", "仅本人渠道码与本人线索；对账/异议/团队仅企业管理员"]];
-      } else {
-        /* sub_admin / sub_legal */
-        rows = [["企业名称", s.profile.name], ["合作编号", s.profile.authNo], ["统一社会信用代码", s.profile.uscc],
-        ["负责人", s.profile.contact], ["上级总代", par.name || "—"],
-        ["约定比例", Math.round((par.ratioToSub || 0) * 100) + "%（只读）"],
-        ["合作起始", par.since || s.profile.since]];
-        if (id === "sub_legal") rows.push(["当前身份", "法定代表人 · 只读视图"]);
-      }
+      /* admin / legal_rep：省代企业档案（法代只读，仅多一行身份标注） */
+      rows = [["企业名称", s.profile.name], ["联系人", s.profile.contact], ["合作状态", acctTxt(ctx, s.profile.status)],
+      ["授权编号", s.profile.authNo], ["统一社会信用代码", s.profile.uscc], ["法定代表人", s.profile.legalPerson],
+      ["合作起始", s.profile.since], ["地址", s.profile.address]];
+      if (id === "legal_rep") rows.push(["当前身份", "法定代表人 · 只读视图"]);
     }
     Uni.sheet({
       title: "企业信息",
@@ -398,17 +315,17 @@
     });
   }
 
-  /* 协议与待办操作闭环（确认到账 / 线下核实 / 审批 / 签署 / 驳回）：
-     共享实现见 ..\uni-todo-ops.js —— 工作台首页与消息中心复用同一套操作弹窗。 */
+  /* 待办操作闭环（已空壳，共享实现见 ..\uni-todo-ops.js）：
+     工作台首页与消息中心复用同一套操作弹窗；合作申请审批闭环已随二级身份下线。 */
 
   /* 唯一渲染路径 */
   function mount(el, ctx, Uni) {
     var V = Uni.stateVariantFor(STATE_VARIANTS, ctx.identity);
     var vm = V.data(ctx);
-    /* 2026-11-01 审计修复：法代（legal_rep / sub_legal）没有页内变体，回退时复用管理员
+    /* 2026-11-01 审计修复：法代（legal_rep）没有页内变体，回退时复用管理员
        data()，页脚身份行会原样显示管理员那句「省级总代 · 编号 …」。这里换成身份全称，
        与顶部身份胶囊、锁定条保持同一口径。 */
-    if ((ctx.identity === "legal_rep" || ctx.identity === "sub_legal") && vm) {
+    if (ctx.identity === "legal_rep" && vm) {
       vm.roleLine = ctx.identityLabel;
     }
 
@@ -419,9 +336,7 @@
        合作中断。改为按来源取标题：状态暂停 → 合作暂停；身份只读 → V.lockedTitle。 */
     if (ctx.readonly) {
       var paused = ctx.s.profile.status !== "active";
-      var lockT = paused
-        ? (ctx.mode === "sub" ? "合作已暂停" : "合作权限已暂停")
-        : (V.lockedTitle || "只读视图");
+      var lockT = paused ? "合作权限已暂停" : (V.lockedTitle || "只读视图");
       html += '<section class="uh-sec"><div class="uh-lockbar">' + ui.icon("lock", 18) +
         '<div><span class="lb-t">' + ui.esc(lockT) + '（仅可查看）</span>' +
         '<span class="lb-s">' + ui.esc(V.lockedNote || "") + '</span></div></div></section>';
@@ -432,8 +347,8 @@
     if (vm.emptyState) {
       /* E017 空态 hero：无经营数据 */
       html += '<section class="uh-sec"><div class="card" style="padding:30px 18px">' +
-        ui.emptyHtml("暂无经营数据", "发起新二级合作后，经营总盘与对账数据将出现在这里", "crown") +
-        '<button class="btn btn-primary" data-act="new-sub" style="margin-top:6px">发起新二级合作</button></div></section>';
+        ui.emptyHtml("暂无经营数据", "邀请团队成员后，经营总盘与账目数据将出现在这里", "crown") +
+        '<button class="btn btn-primary" data-act="new-member" style="margin-top:6px">邀请成员</button></div></section>';
     } else {
       /* 段2 财务卡 */
       html += finHtml(vm, V);
@@ -443,7 +358,7 @@
       /* 段3 待办 */
       html += todoHtml(vm, V);
     }
-    /* 段4 合作档案块 */
+    /* 段4 团队成员块 */
     html += partnerHtml(vm);
     /* 段5 宫格 */
     html += gridHtml(vm, V, Uni);
@@ -472,7 +387,8 @@
       });
     }
 
-    /* 卡内分段：总盘/自留 切换（纯数据口径切换，重渲染 hero / 标签 / 副行） */
+    /* 卡内分段切换预留：仅当某卡片提供多个口径（seg 非空）时才渲染分段按钮；
+       当前管理者卡片已收口为单一口径，员工 / 成员卡片为单 view，此分支不触发。 */
     var segBtn = el.querySelector("[data-seg]");
     if (segBtn) {
       var finCard = el.querySelector("[data-fin]");
@@ -493,7 +409,7 @@
     el.querySelectorAll("[data-go]").forEach(function (n) {
       n.addEventListener("click", function () { Uni.navTo(n.getAttribute("data-go")); });
     });
-    /* 待办条目 → 操作分支弹窗（不直接跳页；弹窗右上角放大 = 切换功能页） */
+    /* 待办条目：提醒 / 关注类，点击跳转对应查看页（不承载审批 / 确认操作闭环） */
     el.querySelectorAll("[data-todo]").forEach(function (n) {
       n.addEventListener("click", function () {
         var v = (n.getAttribute("data-todo") || "").split("::");
@@ -502,24 +418,24 @@
         (vm.todo.items || []).forEach(function (x) {
           if (x.key === key && (id === "" || x.id === id)) it = x;
         });
-        if (it) window.UniTodoOps.open(ctx, it, Uni);
+        if (it) {
+          window.UniTodoOps.open(ctx, it, Uni);
+          if (it.to) Uni.navTo(it.to);
+        }
       });
     });
     /* 身份条 */
     var idb = el.querySelector('[data-act="identity"]');
     if (idb) idb.addEventListener("click", function () { identitySheet(ctx, vm); });
 
-    /* 协议动作（签署/查看/拒签）已随首页协议档案块下线：签署走「待办事项」，
-       全文与留痕走 设置 → 合作协议（uni-settings.js 内绑定下载） */
-
-    var newSub = el.querySelector('[data-act="new-sub"]');
-    if (newSub) newSub.addEventListener("click", function () { Uni.navTo("subs.html"); });
+    var newMember = el.querySelector('[data-act="new-member"]');
+    if (newMember) newMember.addEventListener("click", function () { Uni.navTo("team.html"); });
   }
 
   window.Uni.register({
     view: "uni-home",
     route: "home.html",
-    modes: ["province", "sub"],
+    modes: ["province"],
     STATE_VARIANTS: STATE_VARIANTS,
     mount: mount
   });

@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>入驻资料 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
 <link rel="stylesheet" href="../../css/agent.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
@@ -60,10 +60,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/pay-panel.js?v=20261126e"></script>
+<script src="../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
@@ -92,12 +94,13 @@ var STEP_NAMES=['联系与经营','建筑资质','企业介绍','企业案例','
 var QUAL_LEVELS=['特级','一级','二级','三级'];
 var CASE_TYPES=['房屋建筑','市政公用','公路工程','水利水电','其他'];
 var STAFF_SIZES=['1-20人','21-50人','51-100人','101-500人','500人以上'];
+var INDUSTRIES=['房屋建筑业','市政公用工程','建筑装饰装修','建筑劳务分包','专业技术服务业','房地产经营','软件和信息技术服务业','其他'];
 
 /* ============ 状态 ============ */
 var type=new URLSearchParams(location.search).get('type')||'construction';
 var t=MOCK.entryTypeById(type);
-var bi=MOCK.business.breakin.entry;
-var fee=0;
+var fc=window.FeeConfigStore?FeeConfigStore.entry(type):t;
+var fee=0, orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
 /* [FEAT 9.2-2] 付费模式：once=一次性入驻 / yearly=年度订阅 */
 var cycle='once';
 var currentStep=0;
@@ -106,7 +109,8 @@ var form=loadDraft();
 /* ============ 草稿 ============ */
 function defaultForm(){
   return {
-    contact:'',tel:'',scope:'',
+    contact:'',tel:'',scope:'',industry:'',
+    controller:{name:'',title:'',shareRatio:'',phone:'',wechat:''},
     address:{province:'',city:'',district:'',detail:''},
     website:'',
     qualifications:[],
@@ -130,25 +134,20 @@ function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
 
 /* ============ 费用 ============ */
 function renderFee(){
-  var breakin=ModeStore.isBreakIn();
-  /* [FEAT 9.2-2] 年度订阅模式：年费=入驻费*0.9 */
-  if(cycle==='yearly' && t && t.yearly){
-    fee=t.yearly.price;
+  /* 年度订阅模式：年费取 FeeConfigStore/entryTypes.yearly；一次性取实付 fee。破冰期减免已取消。 */
+  if(cycle==='yearly'){
+    fee=(fc&&fc.yearly!=null)?fc.yearly:(t&&t.yearly?t.yearly.price:0);
   } else {
-    fee=breakin?(type==='construction'?bi.construction:bi.agency):t.fee;
+    fee=(fc&&fc.fee!=null)?fc.fee:(t?t.fee:0);
   }
+  orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
 }
 function feeText(){
   if(fee===0)return '<span class="green">¥0 · 免费审核制</span>';
-  return '¥'+Number(fee).toLocaleString();
+  var line=(orig&&orig>fee)?' <span style="font-size:12px;color:var(--text-3);text-decoration:line-through;margin-left:6px;">¥'+Number(orig).toLocaleString()+'</span>':'';
+  return '¥'+Number(fee).toLocaleString()+line;
 }
 function feeNote(){
-  var breakin=ModeStore.isBreakIn();
-  /* 成熟期标准价联动数据源（entryTypes.*.fee），不写死文案 */
-  var mature=(t&&typeof t.fee==='number')?t.fee:2999;
-  if(breakin)return type==='construction'
-    ?'破冰期建筑企业限免入驻（成熟期 ¥'+Number(mature).toLocaleString()+'/次），提交后进入两级审核。'
-    :'破冰期服务商企业 5 折（成熟期 ¥'+Number(mature).toLocaleString()+'/次），提交后进入两级审核。';
   return '入驻费按次收取，支付成功仅代表提交申请，需经平台初审、终审通过后正式生效。';
 }
 
@@ -256,9 +255,14 @@ function renderStep1(){
     +'<div class="ef-field"><label>联系电话 <span class="ef-req">*</span></label>'
       +'<input id="f-tel" class="ap-input mono ef-input" type="tel" placeholder="用于平台审核对接" maxlength="11" value="'+esc(form.tel)+'">'
       +'<div class="ef-err"></div></div>'
-    +'<div class="ef-field ef-field-ta"><label>经营范围 <span class="ef-req">*</span></label>'
+    +'<div class="ef-field"><label>经营范围 <span class="ef-req">*</span></label>'
       +'<textarea id="f-scope" class="ap-textarea ef-input" placeholder="主营业务 / 服务范围（至少10字）" rows="3">'+esc(form.scope)+'</textarea>'
       +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>所属行业 <span class="ef-req">*</span></label>'
+      +'<select id="f-industry" class="ap-input ef-input ef-select">'
+      +'<option value="">请选择所属行业</option>'
+      +INDUSTRIES.map(function(ind){return '<option value="'+ind+'"'+(form.industry===ind?' selected':'')+'>'+ind+'</option>';}).join('')
+      +'</select><div class="ef-err"></div></div>'
   +'</div>'
   +'<div class="group-title">办公地址</div>'
   +'<div class="group ap-group">'
@@ -280,10 +284,23 @@ function renderStep1(){
     +'<div class="ef-field"><label>官网地址</label>'
       +'<input id="f-website" class="ap-input ef-input" placeholder="https://example.com" value="'+esc(form.website)+'">'
       +'<div class="ef-err"></div></div>'
+  +'</div>'
+  +'<div class="group-title">实际控制人（选填）</div>'
+  +'<div class="ef-note" style="margin-bottom:10px;">信息由企业入驻填报，仅用于商业合作对接，以平台内留存材料为准。</div>'
+  +'<div class="group ap-group">'
+    +'<div style="display:flex;gap:10px;">'
+      +'<div class="ef-field" style="flex:1;"><label>姓名</label><input id="f-ctrl-name" class="ap-input ef-input" placeholder="实控人姓名" value="'+esc(form.controller.name)+'"><div class="ef-err"></div></div>'
+      +'<div class="ef-field" style="flex:1;"><label>职务</label><input id="f-ctrl-title" class="ap-input ef-input" placeholder="如：董事长" value="'+esc(form.controller.title)+'"><div class="ef-err"></div></div>'
+    +'</div>'
+    +'<div class="ef-field"><label>持股比例</label><input id="f-ctrl-ratio" class="ap-input mono ef-input" placeholder="如：65%" value="'+esc(form.controller.shareRatio)+'"><div class="ef-err"></div></div>'
+    +'<div style="display:flex;gap:10px;">'
+      +'<div class="ef-field" style="flex:1;"><label>联系电话</label><input id="f-ctrl-phone" class="ap-input mono ef-input" type="tel" maxlength="11" placeholder="选填" value="'+esc(form.controller.phone)+'"><div class="ef-err"></div></div>'
+      +'<div class="ef-field" style="flex:1;"><label>微信号</label><input id="f-ctrl-wechat" class="ap-input ef-input" placeholder="选填" value="'+esc(form.controller.wechat)+'"><div class="ef-err"></div></div>'
+    +'</div>'
   +'</div>';
 }
 function bindStep1(){
-  var ids=['f-contact','f-tel','f-scope','f-province','f-city','f-district','f-detail','f-website'];
+  var ids=['f-contact','f-tel','f-scope','f-industry','f-province','f-city','f-district','f-detail','f-website','f-ctrl-name','f-ctrl-title','f-ctrl-ratio','f-ctrl-phone','f-ctrl-wechat'];
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(!el)return;
@@ -293,16 +310,23 @@ function bindStep1(){
       saveDraft();
     });
   });
+  var ind=document.getElementById('f-industry');
+  if(ind)ind.addEventListener('change',function(){clearErr('f-industry');collectStep1();saveDraft();});
 }
 function collectStep1(){
   form.contact=val('f-contact');
   form.tel=val('f-tel');
   form.scope=val('f-scope');
+  form.industry=val('f-industry');
   form.address.province=val('f-province');
   form.address.city=val('f-city');
   form.address.district=val('f-district');
   form.address.detail=val('f-detail');
   form.website=val('f-website');
+  form.controller={
+    name:val('f-ctrl-name'),title:val('f-ctrl-title'),shareRatio:val('f-ctrl-ratio'),
+    phone:val('f-ctrl-phone'),wechat:val('f-ctrl-wechat')
+  };
 }
 function validateStep1(){
   collectStep1();
@@ -313,11 +337,13 @@ function validateStep1(){
   else if(!/^1[3-9]\d{9}$/.test(form.tel)){showErr('f-tel','请填写正确的11位手机号');ok=false;}
   if(!form.scope){showErr('f-scope','请填写经营范围');ok=false;}
   else if(form.scope.length<10){showErr('f-scope','经营范围至少10个字');ok=false;}
+  if(!form.industry){showErr('f-industry','请选择所属行业');ok=false;}
   if(!form.address.province){showErr('f-province','请填写省份');ok=false;}
   if(!form.address.city){showErr('f-city','请填写城市');ok=false;}
   if(!form.address.district){showErr('f-district','请填写区/县');ok=false;}
   if(!form.address.detail){showErr('f-detail','请填写详细地址');ok=false;}
   if(form.website&&!/^https?:\/\/.+\..+/.test(form.website)){showErr('f-website','请填写正确的网址（以 http:// 或 https:// 开头）');ok=false;}
+  if(form.controller.phone&&!/^1[3-9]\d{9}$/.test(form.controller.phone)){showErr('f-ctrl-phone','请填写正确的11位手机号');ok=false;}
   if(!ok)scrollToFirstErr();
   return ok;
 }
@@ -640,10 +666,20 @@ function renderStep5(){
     +'<div class="ef-sum-head"><span>联系与经营</span><a class="ef-sum-edit" onclick="window.__goStep(0)">返回修改</a></div>'
     +'<div class="ef-sum-item"><b>联系人</b><span>'+esc(form.contact)+'</span></div>'
     +'<div class="ef-sum-item"><b>联系电话</b><span>'+esc(form.tel)+'</span></div>'
+    +'<div class="ef-sum-item"><b>所属行业</b><span>'+esc(form.industry||'—')+'</span></div>'
     +'<div class="ef-sum-item ef-sum-desc"><b>经营范围</b><span>'+esc(form.scope)+'</span></div>'
     +'<div class="ef-sum-item ef-sum-desc"><b>办公地址</b><span>'+esc(addr)+'</span></div>'
     +(form.website?'<div class="ef-sum-item"><b>企业官网</b><span>'+esc(form.website)+'</span></div>':'')
   +'</div>'
+  +(form.controller.name||form.controller.title||form.controller.shareRatio||form.controller.phone||form.controller.wechat
+    ?'<div class="ef-sum-card">'
+      +'<div class="ef-sum-head"><span>实际控制人</span><a class="ef-sum-edit" onclick="window.__goStep(0)">返回修改</a></div>'
+      +'<div class="ef-sum-item"><b>姓名</b><span>'+esc(form.controller.name||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>职务</b><span>'+esc(form.controller.title||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>持股比例</b><span>'+esc(form.controller.shareRatio||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>联系电话</b><span>'+esc(form.controller.phone||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>微信号</b><span>'+esc(form.controller.wechat||'—')+'</span></div>'
+    +'</div>':'')
   +'<div class="ef-sum-card">'
     +'<div class="ef-sum-head"><span>建筑资质（'+form.qualifications.length+'项）</span><a class="ef-sum-edit" onclick="window.__goStep(1)">返回修改</a></div>'
     +qualHtml
@@ -662,11 +698,11 @@ function renderStep5(){
     +'<div style="display:flex;gap:8px;margin-bottom:12px;">'
     +'<label style="flex:1;border:2px solid '+(cycle==='once'?'var(--primary)':'var(--line)')+';border-radius:10px;padding:10px;cursor:pointer;" onclick="window.__setCycle(\'once\')">'
     +'<div style="font-size:13px;font-weight:600;">一次性入驻</div>'
-    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(t?'¥'+Number(t.fee||0).toLocaleString():'')+' · 永久有效</div>'
+    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(fc&&fc.fee!=null?'¥'+Number(fc.fee).toLocaleString():'')+' · 永久有效</div>'
     +'</label>'
     +'<label style="flex:1;border:2px solid '+(cycle==='yearly'?'var(--primary)':'var(--line)')+';border-radius:10px;padding:10px;cursor:pointer;" onclick="window.__setCycle(\'yearly\')">'
     +'<div style="font-size:13px;font-weight:600;">年度订阅 <span style="font-size:10px;color:var(--danger);background:var(--error-soft);padding:1px 4px;border-radius:3px;">省10%</span></div>'
-    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(t&&t.yearly?'¥'+Number(t.yearly.price||0).toLocaleString():'')+' / 年 · 到期续费提醒</div>'
+    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(fc&&fc.yearly!=null?'¥'+Number(fc.yearly).toLocaleString():'')+' / 年 · 到期续费提醒</div>'
     +'</label></div>'
     +'<div class="fb-between" style="margin-bottom:7px;"><span class="fw-600 fs-14">'+(cycle==='yearly'?'年度订阅费':'入驻费（按次）')+'</span><span class="fw-700 fs-17" style="color:var(--primary);">'+feeText()+'</span></div>'
     +'<div class="text-3 fs-12" style="line-height:1.7;">'+feeNote()+'</div>'
@@ -775,9 +811,10 @@ function checkPending(){
   if(e.status==='pending'||e.status==='first_ok'){showResult(e);return true;}
   return false;
 }
-function doApply(){
+function doApply(payMethod){
   var payload={
-    contact:form.contact,tel:form.tel,scope:form.scope,
+    contact:form.contact,tel:form.tel,scope:form.scope,industry:form.industry,
+    controller:form.controller,
     qualifications:form.qualifications,
     intro:form.intro,
     cases:form.cases,
@@ -787,9 +824,11 @@ function doApply(){
     /* [FEAT 9.2-2] 付费模式 */
     cycle:cycle
   };
-  var r=DataBus.entryApply(type,payload,fee);
+  var _effFee=(window._entryPromo&&_entryPromo.effFee)||fee;
+  var r=DataBus.entryApply(type,payload,_effFee,payMethod||'balance');
   if(r&&r.error){UI.toast(r.error,'warn');return;}
   clearDraft();
+  if(window._entryPromo&&_entryPromo.charged&&_entryPromo.catKey&&window.PromoCard)PromoCard.markUsed(_entryPromo.catKey);
   UI.toast(fee===0?'申请已提交，等待平台审核':'支付成功，申请已进入审核','ok');
   /* 提交成功后不立即跳转，当前页展示审核中结果态 */
   showResult(EntryStore.read());
@@ -813,21 +852,65 @@ function handleSubmit(){
   renderAll();
   if(fee===0){doApply();return;}
   var avail=window.BalanceStore?BalanceStore.available():0;
-  var canPay=avail>=fee;
-  UI.sheet().html(
-    '<div style="padding:6px 2px 14px;">'+
-    '<div class="fw-700 fs-16" style="margin-bottom:12px;">'+(t?t.label:'')+' · 入驻支付</div>'+
-    '<div class="fb-between" style="font-size:13px;padding:7px 0;"><span class="text-2">入驻费（按次）</span><b>¥'+Number(fee).toLocaleString()+'</b></div>'+
-    '<div class="fb-between" style="font-size:13px;padding:7px 0;"><span class="text-2">账户余额</span><b style="color:'+(canPay?'var(--success)':'var(--danger)')+';">¥'+avail.toLocaleString()+'</b></div>'+
-    '<div class="fb-between" style="font-size:13px;padding:7px 0 12px;"><span class="text-2">生效方式</span><b>两级审核通过后生效</b></div>'+
-    (canPay?'':'<div style="font-size:11.5px;color:var(--warning);background:rgba(176,138,60,.1);border:1px solid rgba(176,138,60,.22);border-radius:9px;padding:8px 10px;margin-bottom:10px;line-height:1.6;">可用余额不足，还差 <b>¥'+Number(fee-avail).toLocaleString()+'</b>。充值后即可提交入驻申请。</div>')+
-    '<label class="pay-agree" id="ef-agree" style="margin:2px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="auth.html">《入驻服务协议》</a></span></label>'+
-    (canPay
-      ? '<button class="btn btn-primary btn-block" id="ef-cfm">确认支付并提交</button>'
-      : '<button class="btn btn-primary btn-block" id="ef-cfm" disabled style="opacity:.55;cursor:not-allowed;">余额不足 · 暂不可支付</button>'+
-        '<button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="location.href=\'../wallet/recharge.html\'">去充值</button>')+
-    '<button class="btn btn-ghost btn-block" style="margin-top:8px;" onclick="UI.closeSheet()">取消</button></div>').show();
-  setTimeout(function(){var ag=document.getElementById('ef-agree');if(ag)ag.addEventListener('click',function(e){if(e.target.tagName==='A')return;this.classList.toggle('on');});var b=document.getElementById('ef-cfm');if(b)b.onclick=function(){if(!canPay){UI.toast('可用余额不足，请先充值','warn');return;}var ag=document.getElementById('ef-agree');if(ag&&!ag.classList.contains('on')){UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="auth.html">《入驻服务协议》</a>',ok:'确认并继续支付',cancel:'取消',onOk:function(){ag.classList.add('on');UI.closeSheet();doApply();}});return;}UI.closeSheet();doApply();};},60);
+  /* 首单限时价（PromoCard 通用组件，人民币定额立减） */
+  var promoCatKey='entry:'+(type||'');
+  var promoOn=!!(window.PromoCard&&PromoCard.eligible({scene:'entry',mode:'cash',regular:fee,categoryKey:promoCatKey}));
+  var promoCharged=promoOn&&PromoCard.remain()>0;
+  var effFee=promoCharged?PromoCard.promoCost({mode:'cash',regular:fee,scene:'entry'}):fee;
+  var promoHint='可用余额 '+UI.money(avail)+(avail>=effFee?'':' · 还差 '+UI.money(Math.max(0,effFee-avail)));
+  var headerHtml=promoOn
+    ? PromoCard.priceHtml({scene:'entry',mode:'cash',regular:fee,cost:effFee,statusText:promoHint})
+    : '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">'+(t?t.label:'入驻')+'</div>'+
+        '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:4px;">'+UI.money(fee)+'</div>'+
+        '<div class="text-3 fs-11" style="margin-top:2px;">入驻费（按次）· 两级审核通过后生效</div></div>';
+  window._entryPromo={charged:promoCharged,catKey:promoCatKey,effFee:effFee};
+  var feeSheet=UI.sheet();
+  feeSheet.setText((t?t.label:'')+' · 入驻支付');
+  var panel=PayPanel.create({
+    ids:['balance','wechat','alipay'], rmb:effFee,
+    balanceAvailable:avail,
+    actionLabel:'立即支付'
+  });
+  feeSheet.html(
+    '<div class="unlock-sheet">'+
+      headerHtml+
+      '<div class="text-3 fs-11" style="margin-top:2px;">入驻费（按次）· 两级审核通过后生效</div>'+
+      panel.html+
+      '<label class="pay-agree" id="ef-agree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="auth.html">《入驻服务协议》</a></span></label>'+
+      '<button class="btn btn-primary btn-block btn-lg" id="ef-cfm">'+panel.label(panel.defaultId)+'</button>'+
+      '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>平台审核通过后身份正式生效</div>'+
+    '</div>'
+  );
+  var agreed=false;
+  var agreeRow=feeSheet.body().querySelector('#ef-agree');
+  if(agreeRow) agreeRow.addEventListener('click',function(e){ if(e.target.tagName==='A')return; agreed=!agreed; agreeRow.classList.toggle('on',agreed); });
+
+  function confirmApply(){
+    var method=panel.current();
+    feeSheet.close();
+    doApply(method);
+  }
+  var cfm=feeSheet.body().querySelector('#ef-cfm');
+  if(cfm) cfm.addEventListener('click',function(){
+    if(!agreed){
+      UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="auth.html">《入驻服务协议》</a>',ok:'确认并继续提交',cancel:'取消',onOk:function(){ agreed=true; if(agreeRow)agreeRow.classList.add('on'); confirmApply(); }});
+      return;
+    }
+    confirmApply();
+  });
+  panel.bind(feeSheet.body());
+  feeSheet.show();
+  /* 促销倒计时挂载；关闭弹层后自动清理 */
+  if(promoOn){
+    var promoRoot=feeSheet.body().querySelector('[data-promo-root]');
+    var stopPromo=promoRoot?PromoCard.mount(promoRoot,{
+      remain:PromoCard.remain,regular:fee,cost:effFee,mode:'cash',
+      btnSelector:'#ef-cfm',
+      onExpire:promoCharged?function(){ if(UI.toast)UI.toast('首单限时价已结束，按常规价 '+UI.money(fee)+' 支付','warn'); }:null
+    }):null;
+    var _origClose=feeSheet.close;
+    feeSheet.close=function(){ if(stopPromo)stopPromo.stop(); _origClose(); };
+  }
 }
 
 /* ============ 事件绑定 ============ */

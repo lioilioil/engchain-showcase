@@ -87,25 +87,6 @@
       countRule: rec.countRule || '' , remark: rec.remark || ''};
   }
 
-  /* ------------------------------------------------------------------
-     M1-3 名额计数：只数签约二级公司记录，不数团队成员（D7/D33）。
-     已释放态 removed/terminated 不占名额；rejected 不占；含其余在册状态。
-     ------------------------------------------------------------------ */
-  var SUB_OCCUPIED = ['approved', 'pending', 'suspended'];
-  /* 只数签约二级公司记录，不数公司内团队成员（D7/D33）：
-     isTeamMember 标记或缺公司/uscc 身份的记录一律不计入。 */
-  function countActiveSubAgents(parentUid, subAgents) {
-    var n = 0;
-    (subAgents || []).forEach(function (s) {
-      if (!s || s.parentUid !== parentUid) return;
-      if (s.isTeamMember === true) return;
-      if (SUB_OCCUPIED.indexOf(s.status) < 0) return;
-      if (!s.company && !s.uscc) return;
-      n++;
-    });
-    return n;
-  }
-
   /* uscc 归一：去空白、大写，便于唯一绑定去重 */
   function normalizeUscc(uscc) {
     return trim(uscc).toUpperCase().replace(/\s+/g, '');
@@ -113,7 +94,7 @@
 
   /* ------------------------------------------------------------------
      M1-3 校验纯函数集（提交/后台通过两处调用；各拦截返回错误码，不写死 10）
-     ctx: { provinceAgents:[], subAgents:[], quotaCfg:{} }
+     ctx: { provinceAgents:[], quotaCfg:{} }
      ------------------------------------------------------------------ */
 
   /* 总代申请校验 */
@@ -147,57 +128,10 @@
     return { ok: true, code: 'OK', province: province, quota: q };
   }
 
-  /* 二级申请校验 */
-  function validateSubAgent(input, ctx) {
-    ctx = ctx || {};
-    var pa = ctx.provinceAgents || [];
-    var subs = ctx.subAgents || [];
-    var parent = input && input.parent;
-    if (input && input.isNaturalPerson) return { ok: false, code: 'E_NATURAL_PERSON_FORBIDDEN', msg: '自然人不能登记为二级公司主体' };
-    if (!parent || (parent.status !== 'active' && parent.status !== 'suspended')) {
-      return { ok: false, code: 'E_PARENT_NOT_ACTIVE', msg: '上级总代不在册或已终止，不可发起二级' };
-    }
-    /* 自指拦截：不能绑定自己（uid 相同或 uscc 相同） */
-    var uscc = normalizeUscc(input && input.uscc);
-    var parentUscc = normalizeUscc(parent.branchCompany && parent.branchCompany.uscc);
-    if ((input && input.uid && parent.uid === input.uid) || (uscc && uscc === parentUscc)) {
-      return { ok: false, code: 'E_SELF_REF', msg: '不可自指绑定为自己的二级' };
-    }
-    /* 一公司不可同时为总代+二级（省独家/唯一绑定/自指互斥，D31） */
-    for (var i = 0; i < pa.length; i++) {
-      var a = pa[i];
-      if (a.status !== 'active' && a.status !== 'suspended') continue;
-      if (uscc && normalizeUscc(a.branchCompany && a.branchCompany.uscc) === uscc) {
-        return { ok: false, code: 'E_COMPANY_DUAL_ROLE', msg: '该公司已是在册省级总代，不可同时登记为二级' };
-      }
-    }
-    /* 同省归一：二级必须与总代同省（D6，省内可跨市） */
-    var province = normalizeProvince(input && input.province, ctx.quotaCfg && ctx.quotaCfg.aliases);
-    var parentProvince = normalizeProvince(parent.province, ctx.quotaCfg && ctx.quotaCfg.aliases);
-    if (!province) return { ok: false, code: 'E_PROVINCE_EMPTY', msg: '请选择省份' };
-    if (province !== parentProvince) return { ok: false, code: 'E_PROVINCE_MISMATCH', msg: '二级必须与总代同省，跨省禁止' };
-    /* uscc 唯一绑定：一公司绑一总代（D8），removed/terminated 已释放 */
-    for (var j = 0; j < subs.length; j++) {
-      var s = subs[j];
-      if (s.status === 'removed' || s.status === 'terminated' || s.status === 'rejected') continue;
-      if (uscc && normalizeUscc(s.company && s.company.uscc) === uscc) {
-        return { ok: false, code: 'E_USCC_DUPLICATE', msg: '该公司已绑定其他总代（uscc 唯一绑定）' };
-      }
-    }
-    /* 名额：读省表 quotaCap，只数签约二级公司不数成员（D7） */
-    var q = quotaCapOf(parentProvince, ctx.quotaCfg);
-    var used = countActiveSubAgents(parent.uid, subs);
-    if (q.ok && used >= q.quotaCap) {
-      return { ok: false, code: 'E_QUOTA_EXCEEDED', msg: '该省二级名额已满（' + used + '/' + q.quotaCap + '）' };
-    }
-    return { ok: true, code: 'OK', province: province, quota: q, used: used };
-  }
-
   /* ------------------------------------------------------------------
      M1-7 终止态状态机骨架（D28/§3.9）
-     总代 active/suspended/terminated/revoked；二级 approved/removed/terminated。
-     合法边：suspended↔active 可恢复；terminated/revoked 不可逆；
-     removed/terminated 释放名额与绑定；封存只标记不删。
+     省代 active/suspended/terminated/revoked。
+     合法边：suspended↔active 可恢复；terminated/revoked 不可逆；封存只标记不删。
      ------------------------------------------------------------------ */
   var PROVINCE_EDGES = {
     active: ['suspended', 'terminated', 'revoked'],
@@ -205,36 +139,24 @@
     terminated: [],
     revoked: []
   };
-  var SUB_EDGES = {
-    pending: ['approved', 'rejected'],
-    approved: ['removed', 'terminated'],
-    suspended: ['approved', 'removed', 'terminated'],
-    removed: [],
-    terminated: [],
-    rejected: ['pending']
-  };
 
   function canTransition(kind, from, to) {
-    var edges = kind === 'province' ? PROVINCE_EDGES : SUB_EDGES;
-    var list = edges[from];
+    var list = PROVINCE_EDGES[from];
     return !!(list && list.indexOf(to) >= 0);
   }
   function isTerminal(kind, status) {
-    return kind === 'province'
-      ? (status === 'terminated' || status === 'revoked')
-      : (status === 'removed' || status === 'terminated');
+    return status === 'terminated' || status === 'revoked';
   }
-  /* 终止/封存态是否释放省或名额绑定 */
+  /* 终止/封存态是否释放省绑定 */
   function releasesOnTermination(kind, status) {
-    if (kind === 'province') return status === 'terminated' || status === 'revoked';
-    return status === 'removed' || status === 'terminated';
+    return status === 'terminated' || status === 'revoked';
   }
 
   /* ------------------------------------------------------------------
      M1-11 兼任并集骨架（D31）
      各资格位独立布尔并存、不互关；收益线独立标识；hasAny 并集门控。
      ------------------------------------------------------------------ */
-  var REVENUE_LINES = ['individualPartner', 'agentSubLedger', 'selfLine', 'legacyRebate', 'franchise'];
+  var REVENUE_LINES = ['individualPartner', 'selfLine', 'legacyRebate', 'franchise'];
 
   /* 并集门控：任一命中即放行对应既有入口；不新增公司主体资格 */
   function hasAny(bits, flags) {
@@ -252,10 +174,8 @@
       individualPartner: !!parts.individualPartner,
       legacyRebate: !!parts.legacyRebate,
       isProvinceAgent: !!parts.isProvinceAgent,
-      isSubAgent: !!parts.isSubAgent,
       franchise: !!parts.franchise,
       revenueLines: REVENUE_LINES.filter(function (ln) {
-        if (ln === 'agentSubLedger') return !!parts.isProvinceAgent || !!parts.isSubAgent;
         if (ln === 'selfLine') return !!parts.isProvinceAgent;
         return !!parts[ln];
       })
@@ -269,11 +189,8 @@
     normalizeUscc: normalizeUscc,
     findQuotaRecord: findQuotaRecord,
     quotaCapOf: quotaCapOf,
-    countActiveSubAgents: countActiveSubAgents,
     validateProvinceAgent: validateProvinceAgent,
-    validateSubAgent: validateSubAgent,
     PROVINCE_EDGES: PROVINCE_EDGES,
-    SUB_EDGES: SUB_EDGES,
     canTransition: canTransition,
     isTerminal: isTerminal,
     releasesOnTermination: releasesOnTermination,

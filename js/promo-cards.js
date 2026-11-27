@@ -92,21 +92,6 @@
       bg: 'gold'
     },
     {
-      id: 'breakin-promo',
-      type: 'promo',
-      icon: 'star',
-      title: '破冰期限时优惠',
-      subtitle: '建筑 0 元入驻 · 服务商 5 折',
-      shortText: '限时优惠 · 建筑0元入驻 · 服务商5折',
-      cta: '立即入驻',
-      ctaHref: 'pages/profile/entry.html',
-      targetIdentity: ['guest', 'unverified', 'verified', 'resident'],
-      weight: 120,
-      regions: ['home', 'list', 'detail', 'me'],
-      bg: 'gold',
-      breakInOnly: true
-    },
-    {
       id: 'resident-workbench',
       type: 'tool',
       icon: 'grid',
@@ -361,6 +346,9 @@
      再按固定位置一次性插入。 */
   function injectIntoList(listEl, itemSelector, interval) {
     if (!listEl) return;
+    /* 搜索态结果流（ECSearchState 组件 #list 位于 .ecss-root 内）不注入促销旗：
+       搜索结果是过滤视图，只出结果卡，营销旗属于列表浏览流。 */
+    if (listEl.closest && listEl.closest('.ecss-root')) return;
     interval = interval || 10;
     /* 移除之前注入的小旗帜 */
     var old = listEl.querySelectorAll('.promo-flag.injected');
@@ -493,6 +481,7 @@
       if (document.getElementById('ms-list')) return false;                    /* 服务商工作台 */
       var listEl = document.getElementById('list');
       if (listEl && listEl.className && String(listEl.className).indexOf('er-list') >= 0) return false; /* 返佣记录 */
+      if (listEl && listEl.closest && listEl.closest('.ecss-root')) return false; /* 搜索态结果流 */
     } catch (e) {}
     return true;
   }

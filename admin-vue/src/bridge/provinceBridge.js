@@ -19,14 +19,6 @@ const PROVINCE_EDGES = {
   terminated: [],
   revoked: []
 }
-const SUB_EDGES = {
-  pending: ['approved', 'rejected'],
-  approved: ['removed', 'terminated'],
-  suspended: ['approved', 'removed', 'terminated'],
-  removed: [],
-  terminated: [],
-  rejected: ['pending']
-}
 
 const queue = []
 
@@ -84,10 +76,9 @@ export function validateDirectGrant(form, existing = []) {
   return { ok: true }
 }
 
-/** M2-7 终止态合法边校验（镜像 M1-7） */
-export function canTransition(kind, from, to) {
-  const edges = kind === 'province' ? PROVINCE_EDGES : SUB_EDGES
-  return Array.isArray(edges[from]) && edges[from].includes(to)
+/** M2-7 终止态合法边校验（镜像 M1-7，仅省代主体） */
+export function canTransition(from, to) {
+  return Array.isArray(PROVINCE_EDGES[from]) && PROVINCE_EDGES[from].includes(to)
 }
 
-export { SCHEMA, PROVINCE_EDGES, SUB_EDGES }
+export { SCHEMA, PROVINCE_EDGES }

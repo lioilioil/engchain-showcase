@@ -14,6 +14,7 @@
 
   var KEY = 'engchain_delegates';
   var LEGACY_KEY = 'franchise_delegate_v1';
+  var _activeCheckout = null; /* 当前结账上下文（含促销价与核销键） */
 
   /* ---------- 基础工具 ---------- */
   function fmtNow() {
@@ -734,6 +735,8 @@
   }
   /* 积分价口径：¥1 = 1 积分（与钱包积分充值 1:1 一致），四舍五入取整 */
   function creditCostOf(order) { return Math.max(1, Math.round(Number(order && order.amount) || 0)); }
+  /* 积分→现金直付折算：1 积分 = ¥1（1:1），取 MOCK.business.credits.cnyToCreditRate，兜底 1 */
+  function cnyRate() { var r = (window.MOCK && MOCK.business && MOCK.business.credits || {}).cnyToCreditRate; return (typeof r === 'number' && r > 0) ? r : 1; }
   /* 遮蔽工具（对齐详情页 Lock.partial / Lock.price：掩码文本 + 小锁标，类名复用 app.css .pw-*） */
   var _dgLockIc = '<span class="pw-lock-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg></span>';
   function dgMaskContact(s) {
@@ -745,42 +748,43 @@
     var bal = (window.CreditStore && CreditStore.read()) ? CreditStore.read().balance : 0;
     var creditCost = creditCostOf(order);
     var rmb = Number(order.amount) || 0;
-    var creditEnough = bal >= creditCost;
-    /* 积分不足 → 选购套餐（复用详情页 .unlock-pkg / .up-card 组件） */
-    var pkgs = (window.MOCK && MOCK.business && MOCK.business.credits && MOCK.business.credits.packages) || [];
-    var pkgHtml = creditEnough || !pkgs.length ? '' : '<div class="unlock-pkg"><div class="up-label">积分不足？选购套餐更优惠</div><div class="up-grid">' +
-      pkgs.map(function (p, i) {
-        var gain = p.price >= 580 ? '多送' + Math.round((p.credits - p.price) / p.price * 100) + '%' : '';
-        return '<div class="up-card' + (i === 1 ? ' selected' : '') + '" data-pkg="' + i + '">' +
-          '<div class="up-price">¥' + p.price + '</div>' +
-          '<div class="up-credits">' + p.credits + ' 积分</div>' +
-          (gain ? '<div class="up-gain">' + gain + '</div>' : '<div class="up-gain empty"></div>') +
-          '<div class="up-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' +
-        '</div>';
-      }).join('') + '</div></div>';
+    /* 首单限时价（PromoCard 通用组件）：仅积分通道参与折扣，现金方式按同口径折算 */
+    var _memberActive = !!(window.MemberStore && MemberStore.isActive());
+    var promoCatKey = 'delegate:' + (order.delegateId || order.orderNo || order.id || '');
+    var promoOn = !!(window.PromoCard && PromoCard.eligible({ scene: 'delegate', mode: 'credit', regular: creditCost, categoryKey: promoCatKey, memberActive: _memberActive }));
+    var promoCharged = promoOn && PromoCard.remain() > 0;
+    var effCredit = promoCharged ? PromoCard.promoCost({ mode: 'credit', regular: creditCost, scene: 'delegate' }) : creditCost;
+    var effRmb = promoCharged ? PromoCard.promoCost({ mode: 'cash', regular: rmb, scene: 'delegate' }) : rmb;
+    var creditEnough = bal >= effCredit;
+    var _checkoutCtx = { credit: effCredit, rmb: effRmb, catKey: promoCatKey, charged: promoCharged };
+    _activeCheckout = _checkoutCtx;
     /* 支付方式（对齐详情页解锁弹窗：积分 / 余额 / 微信 / 支付宝；顺序统一走 PayOrder：积分优先 → 优先扣款方式 → 其他）
        【V2.2】积分或余额不足的方式置灰不可选，默认落到第一个可用方式 */
     var balCash = (window.BalanceStore ? BalanceStore.available() : 0);
-    var creditGap = Math.max(0, creditCost - bal);
-    var balanceGap = Math.max(0, rmb - balCash);
+    var creditGap = Math.max(0, effCredit - bal);
+    var balanceGap = Math.max(0, effRmb - balCash);
     var baseMethods = [
       { id: 'credit', name: '积分支付', icon: 'i-star', color: '#D2B169', ok: creditEnough,
         desc: creditEnough ? ('余额 ' + bal + ' 积分') : ('差 ' + creditGap + ' 积分'), gap: '',
-        tip: '积分不足，还需 ' + creditGap + ' 积分，可选购套餐或改用其他方式' },
-      { id: 'balance', name: '余额支付', icon: 'i-wallet', color: '#B08A3C', ok: balCash >= rmb,
-        desc: balCash >= rmb ? ('可用 ' + (window.UI && UI.money ? UI.money(balCash) : '¥' + balCash)) : ('差 ' + (window.UI && UI.money ? UI.money(balanceGap) : '¥' + balanceGap)), gap: '',
+        tip: '积分不足，还需 ' + creditGap + ' 积分，可改用其他方式' },
+      { id: 'balance', name: '余额支付', icon: 'i-wallet', color: '#B08A3C', ok: balCash >= effRmb,
+        desc: balCash >= effRmb ? ('可用 ' + (window.UI && UI.money ? UI.money(balCash) : '¥' + balCash)) : ('差 ' + (window.UI && UI.money ? UI.money(balanceGap) : '¥' + balanceGap)), gap: '',
         tip: '可用余额不足，还需 ' + (window.UI && UI.money ? UI.money(balanceGap) : '¥' + balanceGap) + '，请先充值或改用其他方式' },
-      { id: 'wechat', name: '微信支付', icon: 'i-chat', color: '#07C160', ok: true, desc: '单次 ¥' + rmb.toFixed(2) },
-      { id: 'alipay', name: '支付宝', icon: 'i-box', color: '#1677FF', ok: true, desc: '单次 ¥' + rmb.toFixed(2) }
+      { id: 'wechat', name: '微信支付', icon: 'i-chat', color: '#07C160', ok: true, desc: '单次 ¥' + effRmb.toFixed(2) },
+      { id: 'alipay', name: '支付宝', icon: 'i-box', color: '#1677FF', ok: true, desc: '单次 ¥' + effRmb.toFixed(2) }
     ];
     var methods = (window.PayOrder ? PayOrder.sort(baseMethods) : baseMethods);
     var usableM = methods.filter(function (m) { return m.ok; });
     var payDefault = (usableM[0] || methods[0]).id;
     var dgLabel = function (pay) {
-      return pay === 'credit' ? '确认支付 · ' + creditCost + '积分'
-        : (pay === 'balance' ? '余额支付 ' + (window.UI && UI.money ? UI.money(rmb) : '¥' + rmb.toFixed(2))
-        : (pay === 'wechat' ? '微信支付 ¥' + rmb.toFixed(2) : '支付宝 ¥' + rmb.toFixed(2)));
+      /* 付费态按钮固定文案：金额 / 方式名仅出现在顶部促销卡、商品概览卡与方式行，按钮不再拼接 */
+      return '立即支付';
     };
+    /* 促销凭证卡（资格不满足时返回空串，回退原商品卡价格）；卡片不展示账户余额，余额/差额仅在方式行体现 */
+    var promoVoucher = promoOn ? PromoCard.priceHtml({
+      scene: 'delegate', mode: 'credit', regular: creditCost, cost: effCredit,
+      original: null, cashCost: effRmb, cashRegular: rmb, cny: Math.round(effCredit * cnyRate())
+    }) : '';
     var payMethodHtml = '<div class="unlock-paymethods"><div class="pm-label">选择支付方式</div><div class="pm-grid">' +
       methods.map(function (pm) {
         var dis = pm.ok ? '' : ' is-disabled';
@@ -810,9 +814,9 @@
         /* ② 订单信息 */
         '<div class="dg-pay-row"><span class="dg-pay-row-label">订单号</span><span class="dg-pay-row-val">' + UI.esc(order.orderNo) + '</span></div>' +
         '<div class="dg-pay-row"><span class="dg-pay-row-label">服务来源</span><span class="dg-pay-row-val">' + UI.esc(order.bizLabel) + ' · 委托服务</span></div>' +
+        promoVoucher +
         /* ③ 支付方式 */
         payMethodHtml +
-        pkgHtml +
         /* ④ 底部置底支付区（协议 + 支付按钮 + 平台保障说明） */
         '<div class="dg-pay-footer">' +
           '<label class="pay-agree" id="dgPayAgree" style="margin:0 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>支付即视为同意《委托服务协议》与《退款规则》</span></label>' +
@@ -824,6 +828,20 @@
     s.show();
     var body = s.body();
     if (!body) return;
+    /* 促销倒计时挂载；关闭弹层或节点移除后自动清理 */
+    var stopPromo = null;
+    if (promoOn) {
+      var promoRoot = body.querySelector('[data-promo-root]');
+      stopPromo = promoRoot ? PromoCard.mount(promoRoot, {
+        remain: PromoCard.remain, regular: creditCost, cost: effCredit,
+        mode: payDefault === 'credit' ? 'credit' : 'cash',
+        cashCost: effRmb, cashRegular: rmb,
+        original: null, regularCny: Math.round(creditCost * cnyRate()), btnSelector: '#dgPayGo',
+        onExpire: promoCharged ? function () { if (UI.toast) UI.toast('首单限时价已结束，按常规价 ' + creditCost + ' 积分解锁', 'warn'); } : null
+      }) : null;
+      var _origClose = s.close;
+      s.close = function () { if (stopPromo) stopPromo.stop(); _origClose(); };
+    }
     /* 对齐详情页解锁弹窗：协议行 + 平台保障说明移入底部 foot 区，与支付按钮同处吸底栏（.sheet-foot-inner 纵向排列） */
     setTimeout(function () {
       var footInner = document.querySelector('.sheet.show .sheet-foot-inner');
@@ -856,17 +874,11 @@
         body.querySelectorAll('.pm-item').forEach(function (i) { i.classList.remove('selected'); });
         item.classList.add('selected');
         var pay = item.getAttribute('data-pay');
+        if (stopPromo && stopPromo.setMode) stopPromo.setMode(pay === 'credit' ? 'credit' : 'cash');
         if (btn) {
           btn.setAttribute('data-method', pay);
           btn.textContent = dgLabel(pay);
         }
-      });
-    });
-    /* 积分套餐选中态（视觉反馈） */
-    body.querySelectorAll('.up-card').forEach(function (card) {
-      card.addEventListener('click', function () {
-        body.querySelectorAll('.up-card').forEach(function (c) { c.classList.remove('selected'); });
-        card.classList.add('selected');
       });
     });
     /* 协议勾选 */
@@ -911,6 +923,8 @@
         return;
       }
       markPaid(o.orderNo);
+      if (_activeCheckout && _activeCheckout.charged && _activeCheckout.catKey && window.PromoCard) PromoCard.markUsed(_activeCheckout.catKey);
+      _activeCheckout = null;
       btn._paying = false;
       var s = document.querySelector('.sheet.show');
       if (s) {
@@ -925,8 +939,8 @@
   }
   /* 按支付方式执行扣款：积分支付只扣积分；微信/支付宝只走人民币流水（严禁双扣），对齐详情页 simulatePayUnlock */
   function executePay(order, method) {
-    var cost = creditCostOf(order);
-    var rmb = Number(order.amount) || 0;
+    var cost = _activeCheckout ? _activeCheckout.credit : creditCostOf(order);
+    var rmb = _activeCheckout ? _activeCheckout.rmb : Number(order.amount) || 0;
     var payName = method === 'alipay' ? '支付宝' : (method === 'balance' ? '余额支付' : (method === 'credit' ? '积分支付' : '微信支付'));
     if (method === 'credit') {
       if (!window.CreditStore) return { ok: false, msg: '积分账户暂不可用' };
@@ -942,7 +956,7 @@
       return { ok: true };
     }
     if (!window.BalanceStore) return { ok: false, msg: '支付账户暂不可用' };
-    if (BalanceStore.available() < rmb) return { ok: false, msg: '余额不足，需 ¥' + rmb.toFixed(2) + '，请先充值', recharge: 'wallet' };
+    /* 微信/支付宝为保底方式：是否可选与余额足额无关（余额足额仅作用于余额支付），不再前置拦截 */
     var s = BalanceStore.read();
     s.balance = Math.round((s.balance - rmb) * 100) / 100;
     s.logs.unshift({ type: 'unlock_cny_pay', amount: -rmb, method: method, reason: payName + '扣款 · 委托信息解锁', ts: Date.now(), ref: order.orderNo });

@@ -10,9 +10,9 @@ const permStore = usePermissionStore()
 // 以 ROLE_GROUP_MAP 为唯一数据源渲染（与实际生效权限一致），补 viewer
 const DESC = {
   super: '拥有全部权限，可管理所有模块',
-  ops: '负责日常运营、营销、分销、电子签与系统设置',
-  finance: '负责资金、分销、电子签与系统设置',
-  risk: '负责合规审核、举报处理、风险监控与电子签',
+  ops: '负责日常运营、营销、分销与系统设置',
+  finance: '负责资金、分销与系统设置',
+  risk: '负责合规审核、举报处理、风险监控',
   viewer: '只读，仅可查看总览与用户与认证'
 }
 const roles = Object.keys(ROLE_GROUP_MAP).map(key => ({
@@ -30,7 +30,7 @@ const editVisible = ref(false)
 const currentRole = ref(null)
 const selectedGroups = ref([])
 
-const allGroups = ['总览', '运营中心', '营销中心', '撮合中心', '用户与认证', '会员中心', '资金中心', '分销中心', '电子签', '风控合规', '数据分析', '系统设置']
+const allGroups = ['总览', '运营中心', '营销中心', '撮合中心', '用户与认证', '会员中心', '资金中心', '分销中心', '风控合规', '数据分析', '系统设置']
 
 function handleEditPermission(row) {
   currentRole.value = row

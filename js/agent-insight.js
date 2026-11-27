@@ -1,5 +1,5 @@
 /* ============================================================================
-   js/agent-insight.js —— T4 省代经营数据中心聚合模块（总代 / 二级双视角）
+   js/agent-insight.js —— T4 省代经营数据中心聚合模块
    ----------------------------------------------------------------------------
    口径铁律（执行计划 §0.3/T4-3）：全部聚合复用 AgentLedger 纯函数
    （partitionSubtotals / selfLineAmount / monthKey / isEligibleConsumption），
@@ -33,7 +33,7 @@
     }, d, over || {});
   }
 
-  /* ---------- T4-1 月度趋势：近 N 月两分区聚合（按月切片 → 复用 partitionSubtotals） ---------- */
+  /* ---------- T4-1 月度趋势：近 N 月自营线聚合（按月切片 → 复用 partitionSubtotals） ---------- */
   function monthlyTrend(entries, cfg, opts) {
     opts = opts || {};
     var months = opts.months || 12;
@@ -49,45 +49,19 @@
       if (!e || !e.month) return;
       (monthSlice[e.month] = monthSlice[e.month] || []).push(e);
     });
-    var ratio = (c && typeof c._ratio === 'number') ? c._ratio : 0;
     return list.map(function (m) {
       var slice = monthSlice[m.month] || [];
       var pt = L() && L().partitionSubtotals
-        ? L().partitionSubtotals(slice, Object.assign({}, c, { _ratio: ratio }))
-        : { subLedger: { settledGross: 0, pool: 0, agreed: 0, retained: 0, count: 0 }, selfLine: { settledBase: 0, amount: 0, count: 0 } };
+        ? L().partitionSubtotals(slice, c)
+        : { selfLine: { settledBase: 0, amount: 0, count: 0 } };
       var self = L() && L().selfLineAmount ? L().selfLineAmount(slice, c) : { base: 0, amount: 0 };
       return {
         month: m.month,
-        gross: r2(pt.subLedger.settledGross),
-        pool: r2(pt.subLedger.pool),
-        agreed: r2(pt.subLedger.agreed),
-        retained: r2(pt.subLedger.retained),
-        subCount: pt.subLedger.count,
         selfBase: r2(pt.selfLine.settledBase || self.base),
-        selfAmount: r2(pt.selfLine.amount || self.amount)
+        selfAmount: r2(pt.selfLine.amount || self.amount),
+        count: pt.selfLine.count
       };
     });
-  }
-
-  /* ---------- T4-1 二级贡献排行：按累计约定所得降序（每二级切片复用 partitionSubtotals） ---------- */
-  function subRank(entries, subs, cfg) {
-    var c = cfgOf(cfg);
-    return (subs || []).map(function (s) {
-      var mine = (entries || []).filter(function (e) {
-        return e && e.subject === s.uid && e.line === 'subLedger';
-      });
-      var pt = L() && L().partitionSubtotals
-        ? L().partitionSubtotals(mine, Object.assign({}, c, { _ratio: Number(s.ratioToSub) || 0 }))
-        : { subLedger: { settledGross: 0, pool: 0, agreed: 0, retained: 0, count: 0 } };
-      var lastAt = mine.reduce(function (mx, e) { return Math.max(mx, Number(e.at) || 0); }, 0);
-      return {
-        uid: s.uid, name: (s.company && s.company.name) || s.id, status: s.status,
-        ratioToSub: Number(s.ratioToSub) || 0,
-        gross: r2(pt.subLedger.settledGross), pool: r2(pt.subLedger.pool),
-        agreed: r2(pt.subLedger.agreed), retained: r2(pt.subLedger.retained),
-        count: pt.subLedger.count, lastAt: lastAt
-      };
-    }).sort(function (a, b) { return b.agreed - a.agreed || b.gross - a.gross; });
   }
 
   /* ---------- T4-1 退款 / 冲减统计（冻结期剔除 / 红字 / 特殊冲减） ---------- */
@@ -102,26 +76,24 @@
     return out;
   }
 
-  /* ---------- T4-1 月度对账单：两分区 + 税列 + 汇总（复用 partitionSubtotals/selfLineAmount） ---------- */
+  /* ---------- T4-1 月度对账单：自营线 + 税列 + 汇总（复用 partitionSubtotals/selfLineAmount） ---------- */
   function monthStatement(entries, month, cfg) {
     var c = cfgOf(cfg);
     var slice = (entries || []).filter(function (e) { return e && e.month === month; });
-    var ratio = (c && typeof c._ratio === 'number') ? c._ratio : 0;
     var pt = L() && L().partitionSubtotals
-      ? L().partitionSubtotals(slice, Object.assign({}, c, { _ratio: ratio }))
-      : { subLedger: { settledGross: 0, pool: 0, agreed: 0, retained: 0, count: 0 }, selfLine: { settledBase: 0, amount: 0, count: 0 } };
+      ? L().partitionSubtotals(slice, c)
+      : { selfLine: { settledBase: 0, amount: 0, count: 0 } };
     var self = L() && L().selfLineAmount ? L().selfLineAmount(slice, c) : { base: 0, amount: 0 };
     var taxes = slice.filter(function (e) { return e.tax; }).map(function (e) { return e.tax; });
     var taxTotal = taxes.reduce(function (s, t) { return s + (Number(t && t.tax) || 0); }, 0);
     return {
       month: month,
-      subLedger: { settledGross: r2(pt.subLedger.settledGross), pool: r2(pt.subLedger.pool), agreed: r2(pt.subLedger.agreed), retained: r2(pt.subLedger.retained), count: pt.subLedger.count },
       selfLine: { settledBase: r2(pt.selfLine.settledBase || self.base), amount: r2(pt.selfLine.amount || self.amount), count: pt.selfLine.count },
       taxes: taxes, taxTotal: r2(taxTotal)
     };
   }
 
-  /* ---------- T4-2 二级本人：冻结到期列表（frozen 且冻结期满将结算） ---------- */
+  /* ---------- T4-2 冻结到期列表（frozen 且冻结期满将结算） ---------- */
   function frozenDue(entries, cfg, opts) {
     opts = opts || {};
     var now = opts.now || Date.now();
@@ -136,7 +108,6 @@
   var api = {
     init: init,
     monthlyTrend: monthlyTrend,
-    subRank: subRank,
     refundStats: refundStats,
     monthStatement: monthStatement,
     frozenDue: frozenDue

@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的团队 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=202611221525"><link rel="stylesheet" href="../../css/guest-gate.css">
+<link rel="stylesheet" href="../../css/app.css?v=20261126d"><link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/iphone-frame.css">
 </head>
 <body>
@@ -56,17 +56,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=202611221530"></script>
-<script src="../../js/common.js?v=2026112126"></script>
-<script src="../../js/stores.js"></script>
-<script src="../../js/databus.js?v=2026112128"></script>
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
 function money(n){return (Number(n||0)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 var acc=window.entryAccess?entryAccess():{isResident:false,statusId:'registered',distTier:'base',isIndividualPartner:false};
-/* [M4 收口] 旧团队树仅向 legacy 企业入驻（base/limited）开放；新代理（总代/二级）、个人合伙人、游客/普通用户直达 URL 一律拒绝 */
-var isLegacy = !!(acc.isResident && (acc.distTier==='base'||acc.distTier==='limited') && !acc.isProvinceAgent && !acc.isSubAgent);
+/* [M4 收口] 旧团队树仅向 legacy 企业入驻（base/limited）开放；省代/代理、个人合伙人、游客/普通用户直达 URL 一律拒绝 */
+var isLegacy = !!(acc.isResident && (acc.distTier==='base'||acc.distTier==='limited') && !acc.isProvinceAgent);
 function blockedView(title,note,btnHref,btnText){
   var overviewEl=document.querySelector('.team-overview'); if(overviewEl)overviewEl.style.display='none';
   var toggleEl=document.getElementById('view-toggle'); if(toggleEl)toggleEl.style.display='none';
@@ -98,9 +98,15 @@ if(acc.isIndividualPartner){
   blockedView('个人合伙人无团队管理功能','个人合伙人享有专属返佣（一级8% / 二级2%），可通过推广海报邀请伙伴消费并获得返佣；团队树为 legacy 企业入驻功能，个人合伙人不开放。','index.html','返回分销中心');
   return;
 }
-/* 新代理（总代/二级）：团队走代理体系团队页，旧分销团队树拒绝直达 */
-if(acc.isProvinceAgent || acc.isSubAgent){
-  blockedView('旧分销团队树不可用','省级总代/二级合作公司的成员管理走代理体系团队页，不使用旧分销团队树。','../province-agent/uni/pages/team.html','前往代理团队');
+/* 省代/代理：团队走合作工作台团队页，旧分销团队树拒绝直达 */
+if(acc.isProvinceAgent){
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'users', badge:'代理身份',
+    title:'旧分销团队树不可用',
+    note:'省代的成员管理走合作工作台团队页，不使用旧分销团队树。',
+    btnText:'前往合作工作台团队', btnHref:'../province-agent/uni/pages/team.html',
+    altText:'返回分销中心 ›', altHref:'index.html'
+  });
   return;
 }
 if(!isLegacy){

@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/wallet/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>赚积分 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/credits.css?v=2026112222">
+<link rel="stylesheet" href="../../css/credits-earn-v2.css?v=20261126p9">
+</head>
+<body data-page="credits-earn-v2">
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">赚积分</div>
+    <div class="nav-right"><a href="credits-rules.html" class="nav-text-btn">规则</a></div>
+  </div>
+
+  <div class="scroll cc-pane pe2-pane">
+
+    <!-- ① hero · 账户主角：我有多少 → 能换什么 → 下一步做什么（三问，别的不放） -->
+    <section class="pe2-hero" data-pe2-sec="hero">
+      <div class="cc-hero-orb"></div>
+      <div class="pe2-hero-top">
+        <div class="pe2-hero-eyebrow">我的积分</div>
+        <div class="pe2-hero-rank" id="ce-rank">游客</div>
+      </div>
+      <div class="pe2-hero-main">
+        <div class="pe2-hero-bal"><span class="pe2-hero-num pe2-num" data-pe2="balance" id="ce-bal">—</span><small>分</small></div>
+        <div class="pe2-hero-eq">
+          <span class="pe2-hero-eq-num pe2-num" id="ce-eq">—</span><span class="pe2-hero-eq-u">条</span>
+          <span class="pe2-hero-eq-label">可解锁供需详情</span>
+        </div>
+      </div>
+      <p class="pe2-bal-hint" id="ce-bal-hint" hidden>登录后查看积分</p>
+
+      <div class="pe2-hero-prog" id="ce-prog">
+        <span class="pe2-hero-dots" id="ce-dots" aria-hidden="true"></span>
+        <span class="pe2-hero-prog-t">今日完成 <b id="ce-frac">—</b></span>
+        <span class="pe2-hero-prog-r" id="ce-left-wrap" hidden>还可 <b id="ce-left">—</b></span>
+      </div>
+
+      <div class="pe2-next">
+        <span class="pe2-next-txt">下一步 · <b id="ce-next">—</b></span>
+        <button class="pe2-next-btn" id="ce-next-btn" type="button">
+          <span id="ce-next-label">去登录</span>
+          <svg class="ic" aria-hidden="true"><use href="#i-chev-r"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ② 新人三件事 -->
+    <section class="pe2-sec" data-pe2-sec="tasks">
+      <div class="pe2-sec-head">
+        <span class="pe2-sec-t">新人三件事</span>
+        <span class="pe2-sec-hint" id="nw-total">+0 分</span>
+      </div>
+      <p class="pe2-sub" id="nw-sub">三件做完，可解锁详情</p>
+      <div class="pe2-card" id="nw-steps"></div>
+    </section>
+
+    <!-- ③ 连续签到 -->
+    <section class="pe2-sec" data-pe2-sec="checkin">
+      <div class="pe2-sec-head">
+        <span class="pe2-sec-t">连续签到</span>
+        <span class="pe2-sec-hint is-mute" id="ck-ring">未开始</span>
+      </div>
+      <div class="pe2-card pe2-ck">
+        <div class="pe2-scale" id="ck-week"></div>
+        <div class="pe2-ck-actions">
+          <div class="pe2-ck-status" id="ck-status" hidden>
+            <span class="pe2-ck-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>今日已签</span>
+            <span class="pe2-ck-tip" id="ck-tip"></span>
+          </div>
+          <button class="btn btn-primary pe2-ck-btn" id="ck-btn" data-pe2="checkin-btn" type="button">签到</button>
+        </div>
+        <p class="pe2-ck-foot" id="ck-sub"></p>
+      </div>
+    </section>
+
+    <!-- ④ 邀请同行 -->
+    <section class="pe2-sec" data-pe2-sec="invite">
+      <div class="pe2-sec-head">
+        <span class="pe2-sec-t">邀请同行</span>
+        <span class="pe2-sec-hint" id="iv-total">+0 分/人</span>
+      </div>
+      <div class="pe2-card pe2-card--ticket pe2-invite">
+        <div class="pe2-invite-top">
+          <span class="pe2-invite-ic"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg></span>
+          <p class="pe2-invite-t">好友注册时填写你的邀请码，积分双双到账。</p>
+        </div>
+        <div class="pe2-invite-code-row">
+          <span class="pe2-invite-label">我的邀请码</span>
+          <div class="pe2-invite-stub">
+            <span class="pe2-code" data-pe2="invite-code" id="iv-code">—</span>
+            <button class="pe2-copy" data-pe2="invite-copy" id="iv-copy" type="button" aria-label="复制邀请码">
+              <svg class="ic" aria-hidden="true"><use href="#i-clip"/></svg><span id="iv-copy-label">复制</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 徽章墙 -->
+    <section class="pe2-sec" data-pe2-sec="badges">
+      <div class="pe2-sec-head">
+        <span class="pe2-sec-t">徽章墙</span>
+        <span class="pe2-sec-hint is-mute"><span class="pe2-num" id="bd-num">0/5</span> 已获得</span>
+      </div>
+      <div class="pe2-card pe2-bd-card">
+        <div class="pe2-medal-grid" id="bd-grid"></div>
+      </div>
+    </section>
+
+    <div class="cc-foot-link pe2-foot-link">
+      <a href="credits.html">去充值</a><i>·</i><a href="credits-logs.html">积分明细</a><i>·</i><a href="credits-rules.html">积分规则</a>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261126"></script>
+<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/credits-core.js"></script>
+<script>
+(function(){
+window.__ROOT__='../../';
+
+/* 口径与工具统一取自 CC（js/credits-core.js），不在此重复定义 */
+var RW=CC.RW, loggedIn=CC.loggedIn, fmt=CC.fmt, esc=CC.esc, unlocksOf=CC.unlocksOf;
+var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ─────────── 状态读取（与原页同一套 store 口径） ─────────── */
+function readClaimed(){
+  var c = { register:false, realname:false, entry:false };
+  try {
+    c.register = CreditStore.claimed('register');
+    c.realname = CreditStore.claimed('realname');
+    c.entry    = CreditStore.claimed('entry');
+  } catch(e){}
+  return c;
+}
+function readRealDone(){ try { return !!(AuthStore.read().realname && AuthStore.read().realname.ok); } catch(e){ return false; } }
+function readEntryDone(){ try { var en=EntryStore.read(); return !!(en.type && en.active); } catch(e){ return false; } }
+function readCheckin(){ try { return CheckinStore.read(); } catch(e){ return { last:'', count:0 }; } }
+function checkedToday(){ try { return CheckinStore.checkedToday(); } catch(e){ return false; } }
+
+function todayPlan(claimed, realDone, entryDone){
+  var left=0, done=0, possible=0;
+  [['register',Number(RW.register),claimed.register],
+   ['realname', Number(RW.realname), claimed.realname],
+   ['entry',    Number(RW.entry),    claimed.entry]].forEach(function(t){
+    possible += t[1];
+    if (t[2]) done += t[1]; else left += t[1];
+  });
+  possible += Number(RW.checkin);
+  if (checkedToday()) done += Number(RW.checkin); else left += Number(RW.checkin);
+  return { left:left, done:done, possible:possible };
+}
+
+/* ─────────── ① hero ─────────── */
+function rankOf(bal){
+  if (bal >= 1500) return { lv:4, name:'积分大亨' };
+  if (bal >= 500)  return { lv:3, name:'小收藏家' };
+  if (bal >= 100)  return { lv:2, name:'收集家' };
+  return { lv:1, name:'新手玩家' };
+}
+var balShown = -1;
+function animateBalance(el, target){
+  if (reduceMotion) { el.textContent = fmt(target); balShown = target; return; }
+  if (balShown === target) { el.textContent = fmt(target); return; }
+  var from = balShown < 0 ? 0 : balShown;
+  balShown = target;
+  el.textContent = fmt(target);           /* 先落目标值：rAF 被节流/后台时不留白 */
+  var start = null, dur = 320;
+  function easeOutCubic(t){ return 1-Math.pow(1-t,3); }
+  function step(ts){
+    if (!start) start = ts;
+    var p = Math.min(1, (ts-start)/dur);
+    el.textContent = fmt(Math.round(from + (target-from)*easeOutCubic(p)));
+    if (p < 1) requestAnimationFrame(step); else el.textContent = fmt(target);
+  }
+  requestAnimationFrame(step);
+}
+
+/* 下一步：key 同时决定"哪一行是主 CTA"。
+   顺序原则 —— 已达成待领取 > 未达成的办理 > 其他；
+   旧版把"已达成的奖励"排到了"未办理的任务"之后，会让可领的分白白沉底。 */
+function nextStep(claimed, realDone, entryDone){
+  if (!loggedIn()) {
+    return { label:'登录后领取 ' + fmt(Number(RW.register)+Number(RW.realname)+Number(RW.entry)) + ' 分',
+             act:'login', target:null, key:null };
+  }
+  if (!claimed.register)               return { label:'领取注册礼 +' + fmt(RW.register),   act:'claim', target:'tasks', key:'register' };
+  if (realDone && !claimed.realname)   return { label:'领取实名奖励 +' + fmt(RW.realname), act:'claim', target:'tasks', key:'realname' };
+  if (entryDone && !claimed.entry)     return { label:'领取入驻奖励 +' + fmt(RW.entry),    act:'claim', target:'tasks', key:'entry' };
+  if (!realDone)                       return { label:'完成实名认证 +' + fmt(RW.realname), act:'go', target:'tasks', key:'realname' };
+  if (!entryDone)                      return { label:'完成企业入驻 +' + fmt(RW.entry),    act:'go', target:'tasks', key:'entry' };
+  if (!checkedToday()) return { label:'签到 +' + fmt(RW.checkin) + ' 分', act:'checkin', target:'checkin', key:null };
+  return { label:'邀请同行 +' + fmt(RW.invite) + ' 分/人', act:'invite', target:'invite', key:null };
+}
+
+/* 今日进度刻度：4 格 = 注册礼 / 实名 / 入驻 / 签到，已领取即点亮 */
+function renderDots(n){
+  var h = '';
+  for (var i = 0; i < 4; i++) h += '<span class="pe2-hero-dot' + (i < n ? ' is-on' : '') + '"></span>';
+  document.getElementById('ce-dots').innerHTML = h;
+}
+
+function renderStrip(){
+  var claimed = readClaimed(), realDone=readRealDone(), entryDone=readEntryDone();
+  var bal = 0;
+  try { bal = CreditStore.read().balance || 0; } catch(e){}
+  var el = document.getElementById('ce-bal');
+  var plan = todayPlan(claimed, realDone, entryDone);
+  var doneUnits = (claimed.register?1:0) + (claimed.realname?1:0) + (claimed.entry?1:0) + (checkedToday()?1:0);
+
+  if (!loggedIn()) {
+    el.textContent='—'; el.classList.add('dash');
+    document.getElementById('ce-eq').textContent='—';
+    document.getElementById('ce-frac').textContent='—';
+    document.getElementById('ce-rank').textContent='游客';
+    document.getElementById('ce-bal-hint').hidden = false;
+    document.getElementById('ce-left-wrap').hidden = true;
+    document.getElementById('ce-prog').hidden = true;   /* 游客没有"今日完成"，整行隐去 */
+    renderDots(0);
+    balShown=-1;
+  } else {
+    el.classList.remove('dash');
+    document.getElementById('ce-bal-hint').hidden = true;
+    document.getElementById('ce-prog').hidden = false;
+    document.getElementById('ce-eq').textContent = fmt(unlocksOf(bal));
+    document.getElementById('ce-frac').textContent = doneUnits + '/4';
+    document.getElementById('ce-left-wrap').hidden = plan.left <= 0;
+    document.getElementById('ce-left').textContent = '+' + fmt(plan.left);
+    renderDots(doneUnits);
+    var rk = rankOf(bal);
+    document.getElementById('ce-rank').textContent = 'Lv.' + rk.lv + ' ' + rk.name;
+    animateBalance(el, bal);
+  }
+
+  var nx = nextStep(claimed, realDone, entryDone);
+  document.getElementById('ce-next').textContent = nx.label;
+  var btn = document.getElementById('ce-next-btn');
+  var btnLabel = { login:'去登录', claim:'去领取', go:'去办理', checkin:'去签到', invite:'去邀请' };
+  document.getElementById('ce-next-label').textContent = btnLabel[nx.act] || '去办理';
+  btn.dataset.act = nx.act;
+  btn.dataset.target = nx.target || '';
+}
+
+document.getElementById('ce-next-btn').addEventListener('click', function(){
+  var act = this.dataset.act, target = this.dataset.target;
+  if (act === 'login') { location.href='../auth/login.html'; return; }
+  if (target) {
+    var sec = document.querySelector('[data-pe2-sec="'+target+'"]');
+    if (sec) sec.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block:'start' });
+  }
+});
+
+/* ─────────── ② 新人三件事 ───────────
+   三行不再并列三颗主按钮：全页只有一行是实心主 CTA（等于 nextStep 指向的那件），
+   其余为描边/弱化；金额只在行内出现一次（名字后），不再和按钮文案重复。
+   整行是一个可聚焦目标（role=button），避免 button 套 button，触达也更宽。 */
+function renderQuest(){
+  var claimed = readClaimed(), realDone=readRealDone(), entryDone=readEntryDone();
+  var guest = !loggedIn();
+  var amt = { register:Number(RW.register), realname:Number(RW.realname), entry:Number(RW.entry) };
+  var total = amt.register + amt.realname + amt.entry;
+  var primaryKey = nextStep(claimed, realDone, entryDone).key;
+
+  document.getElementById('nw-total').textContent = '+' + fmt(total) + ' 分';
+  document.getElementById('nw-sub').textContent = '三件做完，可解锁 ' + unlocksOf(total) + ' 条供需详情';
+
+  var steps = [
+    { key:'register', name:'注册礼',   desc:'注册即送积分',      icon:'badge',   amount:amt.register,
+      state: claimed.register ? 'done' : 'claim' },
+    { key:'realname', name:'实名认证', desc:'实名后解锁完整权益', icon:'shield',  amount:amt.realname,
+      state: claimed.realname ? 'done' : (realDone ? 'claim' : 'go') },
+    { key:'entry',    name:'企业入驻', desc:'入驻后开始接单经营', icon:'company', amount:amt.entry,
+      state: claimed.entry ? 'done' : (entryDone ? 'claim' : 'go') }
+  ];
+
+  var html = steps.map(function(s){
+    var act, chip, label;
+
+    if (guest) {
+      act = 'login'; label = '登录后领取';
+      chip = '<span class="pe2-chip pe2-chip--quiet">' + label + '</span>';
+    } else if (s.state === 'done') {
+      act = 'done'; label = '已发放';
+      chip = '<span class="pe2-seal"><svg class="ic"><use href="#i-check"/></svg>已发放</span>';
+    } else {
+      var isPrimary = s.key === primaryKey;
+      var cls = isPrimary ? 'pe2-chip pe2-chip--primary' : 'pe2-chip pe2-chip--quiet';
+      if (s.state === 'claim') { act = 'claim'; label = '领取'; }
+      else { act = 'go'; label = s.key === 'realname' ? '去认证' : '去入驻'; }
+      chip = '<span class="' + cls + '">' + label + '</span>';
+    }
+
+    var isDone = act === 'done';
+    var attrs = isDone
+      ? ' class="pe2-row st-done"'
+      : ' class="pe2-row st-' + s.state + (s.key === primaryKey ? ' is-primary' : '') + '"' +
+        ' role="button" tabindex="0" aria-label="' + esc(s.name) + ' +' + fmt(s.amount) + '，' + esc(label) + '"';
+    var data = ' data-pe2-task="' + s.key + '"' + (isDone ? '' : ' data-pe2-act="' + act + '"');
+
+    return '<div' + attrs + data + '>' +
+      '<span class="pe2-row-ic"><svg class="ic"><use href="#i-' + s.icon + '"/></svg></span>' +
+      '<span class="pe2-row-main">' +
+        '<span class="pe2-row-name">' + esc(s.name) + '<span class="pe2-row-amt pe2-num">+' + fmt(s.amount) + '</span></span>' +
+        '<span class="pe2-row-desc">' + esc(s.desc) + '</span>' +
+      '</span>' +
+      '<span class="pe2-row-act">' + chip + '</span>' +
+    '</div>';
+  }).join('');
+  document.getElementById('nw-steps').innerHTML = html;
+
+  var rows = document.querySelectorAll('#nw-steps .pe2-row:not(.st-done)');
+  Array.prototype.forEach.call(rows, function(n){
+    function fire(){ earnAct(n.dataset.pe2Task, n.dataset.pe2Act, n); }
+    n.addEventListener('click', fire);
+    n.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); fire(); }
+    });
+  });
+}
+
+window.earnAct = function(key, act, fromEl){
+  if (!loggedIn()) { location.href='../auth/login.html'; return; }
+  if (act === 'go') {
+    if (key === 'realname') location.href='../profile/auth-personal.html';
+    else if (key === 'entry') location.href='../profile/entry.html';
+    else location.href='../auth/login.html';
+    return;
+  }
+  if (act !== 'claim') return;
+  var label = key==='register'?'注册礼':key==='realname'?'实名认证奖励':'企业入驻奖励';
+
+  /* 必须先量：CreditStore.claim 会同步派发 store 事件，CC.onData 当场重绘，
+     源行随即脱离文档，事后再取矩形只会得到 0。 */
+  var rowAmt = fromEl && fromEl.querySelector ? fromEl.querySelector('.pe2-row-amt') : null;
+  var fromRect = rowAmt ? rowAmt.getBoundingClientRect() : null;
+
+  var ok = false;
+  try { ok = CreditStore.claim(key, null, label); } catch(e){}
+  if (ok) {
+    flyNumber(fromRect, document.getElementById('ce-bal'), '+' + fmt(RW[key]||0));
+    UI.toast('已到账 +' + fmt(RW[key]||0) + ' 分', 'ok');
+  } else {
+    UI.toast('这项奖励已经领取过了', 'warn');
+  }
+  renderAll();
+  if (ok) bumpHero();
+};
+
+/* 金额从领取行飞入 hero 大数字 —— 呼应"账户在长大"。
+   接受 DOMRect（已量的）或元素本身。 */
+function flyNumber(from, toEl, text){
+  if (reduceMotion || !from || !toEl) return;
+  var a = from.getBoundingClientRect ? from.getBoundingClientRect() : from;
+  var b = toEl.getBoundingClientRect();
+  if (!a || !a.width || !b.width) return;
+  var el = document.createElement('span');
+  el.className = 'pe2-fly';
+  el.textContent = text;
+  el.style.left = (a.left + a.width / 2) + 'px';
+  el.style.top  = (a.top + a.height / 2) + 'px';
+  document.body.appendChild(el);
+  var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+  var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+  var scale = Math.min(2.4, (b.height / Math.max(a.height, 1)) * 0.85);
+  requestAnimationFrame(function(){
+    el.style.transform = 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')';
+    el.style.opacity = '0';
+  });
+  setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 720);
+}
+
+/* hero 大数字落定：轻鼓包 */
+function bumpHero(){
+  var el = document.getElementById('ce-bal');
+  if (reduceMotion || !el) return;
+  el.classList.remove('is-bump');
+  void el.offsetWidth;
+  el.classList.add('is-bump');
+}
+
+/* ─────────── ③ 连续签到 ─────────── */
+function renderStreak(){
+  var st = readCheckin();
+  var checked = checkedToday();
+  var count = Number(st.count) || 0;
+  var base = Number(RW.checkin), bonus = Number(RW.checkinStreak), cycle = Number(RW.checkinStreakDays);
+  var filled = checked ? (((count-1)%cycle)+1) : (count%cycle);
+  if (count>0 && count%cycle===0 && checked) filled = cycle;
+  var guest = !loggedIn();
+
+  /* 段头：说"已连签几天"，不再报与轨道重复的 x/7 */
+  document.getElementById('ck-ring').textContent = count > 0 ? ('已连签 ' + count + ' 天') : '未开始';
+
+  /* 刻度轨：节点 + 连线，已走过的段染金 */
+  var html = '';
+  for (var i = 1; i <= cycle; i++) {
+    var cls = 'pe2-node';
+    if (i <= filled) cls += ' is-done';
+    else if (!checked && i === filled + 1) cls += ' is-next';
+    if (i === cycle) cls += ' is-reward';
+    html += '<span class="' + cls + '" data-pe2-day="' + i + '">' +
+      '<i class="pe2-node-dot"></i><b class="pe2-node-d">' + i + '</b></span>';
+  }
+  var wk = document.getElementById('ck-week');
+  wk.innerHTML = html;
+  wk.style.setProperty('--pe2-fill', cycle > 1 ? String(Math.max(0, (filled - 1) / (cycle - 1))) : '0');
+
+  /* 动作区：已签 → 状态行；未签 → 按钮。两者互斥，不留死按钮 */
+  var btn = document.getElementById('ck-btn');
+  var status = document.getElementById('ck-status');
+  var nextDay = filled + 1;
+
+  if (checked) {
+    btn.hidden = true;
+    status.hidden = false;
+    var tip;
+    if (filled >= cycle) tip = '一轮已满，明天重新开始';
+    else if (nextDay === cycle) tip = '明天 <b>+' + fmt(base) + '</b> · 第 ' + cycle + ' 天开箱';
+    else tip = '明天 <b>+' + fmt(base) + '</b>';
+    document.getElementById('ck-tip').innerHTML = tip;
+  } else {
+    status.hidden = true;
+    btn.hidden = false;
+    btn.classList.remove('off');
+    btn.classList.toggle('is-quiet', guest);
+    btn.dataset.act = guest ? 'login' : 'checkin';
+    btn.textContent = guest ? '登录后签到'
+      : ('签到 +' + fmt(base) + (nextDay === cycle ? ' · 开箱' : ''));
+  }
+
+  document.getElementById('ck-sub').innerHTML =
+    '每天 +' + fmt(base) + ' 分，连签第 ' + cycle + ' 天开箱再 <b>+' + fmt(bonus) + '</b> 分';
+}
+
+document.getElementById('ck-btn').addEventListener('click', function(){
+  if (this.dataset.act==='login') { location.href='../auth/login.html'; return; }
+  if (this.dataset.act!=='checkin') return;
+  var r = { ok:false };
+  try { r = CheckinStore.checkin(); } catch(e){}
+  if (r.ok) {
+    UI.toast('签到 +' + r.credits + ' 分', 'ok');
+    if (r.extra) openChest(r);
+  } else {
+    UI.toast('今天已经签过了，明天再来', 'warn');
+  }
+  renderAll(r.ok);
+  if (r.ok) { popLastNode(); bumpHero(); }
+});
+
+/* 今天这一格点亮：缩放落定 + 金环扩散（重绘后再点，保证节点已在文档里） */
+function popLastNode(){
+  if (reduceMotion) return;
+  var done = document.querySelectorAll('#ck-week .pe2-node.is-done');
+  if (!done.length) return;
+  var el = done[done.length - 1];
+  el.classList.add('is-pop');
+  setTimeout(function(){ el.classList.remove('is-pop'); }, 760);
+}
+
+function openChest(r){
+  var sh = UI.sheet();
+  sh.setText('连签 ' + r.count + ' 天');
+  sh.html('<div class="okw">' +
+    '<div class="ok-ring"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+    '<div class="ok-t">签到成功</div>' +
+    '<div class="ok-amt">+' + r.credits + '<small>分</small></div>' +
+    '<div class="ok-d">开出连签奖励 +' + r.extra + ' 分<br>明天再来，继续保持</div>' +
+    '<button class="btn btn-primary btn-block" onclick="UI.closeSheet()">知道了</button></div>').show();
+}
+
+/* ─────────── ④ 邀请同行 ─────────── */
+function renderInvite(){
+  document.getElementById('iv-total').textContent = '+' + fmt(RW.invite) + ' 分/人';
+  var acct = 'demo@engchain.cn';
+  try { var s = UI.state.get(); acct = (s && s.account) || acct; } catch(e){}
+  document.getElementById('iv-code').textContent = loggedIn() ? acct : '—';
+}
+document.getElementById('iv-copy').addEventListener('click', function(){
+  if (!loggedIn()) { location.href='../auth/login.html'; return; }
+  var t = document.getElementById('iv-code').textContent;
+  var ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t); ok = true; }
+  } catch(e){}
+  if (!ok) {
+    var ta = document.createElement('textarea'); ta.value = t;
+    ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch(e){} document.body.removeChild(ta);
+  }
+  var btn = document.getElementById('iv-copy');
+  var label = document.getElementById('iv-copy-label');
+  if (ok) {
+    /* 落定态：图标和文字同时换成"已复制"，1.6s 后复位 */
+    btn.classList.add('is-done');
+    btn.querySelector('use').setAttribute('href', '#i-check');
+    label.textContent = '已复制';
+    clearTimeout(btn._resetT);
+    btn._resetT = setTimeout(function(){
+      btn.classList.remove('is-done');
+      btn.querySelector('use').setAttribute('href', '#i-clip');
+      label.textContent = '复制';
+    }, 1600);
+  }
+  UI.toast(ok ? ('邀请码已复制：' + t) : '复制失败，请长按选择', ok ? 'ok' : 'warn');
+});
+
+/* ─────────── ⑤ 徽章墙（Seedream 插画，浅/暗双套，状态由 data-on 控制） ─────────── */
+var BADGES = [
+  { key:'register', name:'注册礼',   desc:'完成注册流程',  asset:'badge2-register', icon:'badge'  },
+  { key:'realname', name:'实名认证', desc:'完成实名认证',  asset:'badge2-realname', icon:'shield' },
+  { key:'entry',    name:'企业入驻',  desc:'完成企业入驻',  asset:'badge2-entry',    icon:'company'},
+  { key:'streak3',  name:'连签 3 天', desc:'连续签到 3 天', asset:'badge2-streak3',  icon:'bolt'   },
+  { key:'streak7',  name:'连签 7 天', desc:'连续签到 7 天', asset:'badge2-streak7',  icon:'award'  }
+];
+
+function badgeOn(key, claimed, realDone, entryDone, count){
+  switch (key) {
+    case 'register': return claimed.register;
+    case 'realname': return claimed.realname || realDone;
+    case 'entry':    return claimed.entry || entryDone;
+    case 'streak3':  return count >= 3;
+    case 'streak7':  return count >= 7;
+  }
+  return false;
+}
+
+function isDarkTheme(){ return document.documentElement.getAttribute('data-theme') === 'dark'; }
+function badgeSrc(asset){ return '../../assets/credits/' + asset + (isDarkTheme() ? '-ivory.png' : '-ink.png') + '?v=20261126b'; }
+
+/* 徽章媒体：已获得＝原图；未获得＝1px 虚线圈空槽（不再用 84px 实心灰盘压重量） */
+function badgeMedia(b, on){
+  if (on) {
+    return '<img class="pe2-medal-img" data-asset="' + b.asset + '" src="' + badgeSrc(b.asset) +
+           '" decoding="async" alt="' + esc(b.name) + '徽章">';
+  }
+  return '<span class="pe2-medal-slot" aria-hidden="true"><svg class="ic"><use href="#i-' + b.icon + '"/></svg></span>';
+}
+
+/* 未获得徽章的"去完成"落点 */
+var BADGE_GO = {
+  register: { kind:'sec',  to:'tasks' },
+  realname: { kind:'link', to:'../profile/auth-personal.html' },
+  entry:    { kind:'link', to:'../profile/entry.html' },
+  streak3:  { kind:'sec',  to:'checkin' },
+  streak7:  { kind:'sec',  to:'checkin' }
+};
+
+/* 徽章达成进度：让 sheet 回答"我还差多少"，而不是只显示一个灰圈 */
+function badgeProgress(b, claimed, realDone, entryDone, count){
+  switch (b.key) {
+    case 'register': return { cur: claimed.register ? 1 : 0, max: 1, text: claimed.register ? '已完成' : '未完成' };
+    case 'realname': return { cur: (claimed.realname || realDone) ? 1 : 0, max: 1, text: (claimed.realname || realDone) ? '已完成' : '未完成' };
+    case 'entry':    return { cur: (claimed.entry || entryDone) ? 1 : 0, max: 1, text: (claimed.entry || entryDone) ? '已完成' : '未完成' };
+    case 'streak3':  return { cur: Math.min(count, 3), max: 3, text: Math.min(count, 3) + ' / 3 天' };
+    case 'streak7':  return { cur: Math.min(count, 7), max: 7, text: Math.min(count, 7) + ' / 7 天' };
+  }
+  return { cur: 0, max: 1, text: '—' };
+}
+
+function openBadge(key){
+  var b = null;
+  BADGES.forEach(function(x){ if (x.key === key) b = x; });
+  if (!b) return;
+  var claimed = readClaimed(), realDone = readRealDone(), entryDone = readEntryDone();
+  var count = Number(readCheckin().count) || 0;
+  var on = badgeOn(b.key, claimed, realDone, entryDone, count);
+  var pg = badgeProgress(b, claimed, realDone, entryDone, count);
+  var pct = Math.round((pg.cur / pg.max) * 100);
+
+  var sh = UI.sheet();
+  sh.setText(b.name);
+  sh.html('<div class="pe2-bd-sheet">' +
+    (on
+      ? '<img class="pe2-bd-sheet-img" data-asset="' + b.asset + '" src="' + badgeSrc(b.asset) + '" alt="' + esc(b.name) + '">'
+      : '<span class="pe2-bd-sheet-slot" aria-hidden="true"><svg class="ic"><use href="#i-' + b.icon + '"/></svg></span>') +
+    '<p class="pe2-bd-sheet-state' + (on ? '' : ' is-off') + '">' + (on ? '已获得' : '未获得') + '</p>' +
+    '<p class="pe2-bd-sheet-desc">' + esc(b.desc) + '</p>' +
+    '<div class="pe2-bd-sheet-meta">' +
+      '<div class="pe2-bd-sheet-row"><span>当前进度</span><b class="pe2-num">' + esc(pg.text) + '</b></div>' +
+      '<div class="pe2-bd-sheet-bar"><i style="width:' + pct + '%"></i></div>' +
+    '</div>' +
+    (on
+      ? '<button class="btn btn-ghost btn-block" onclick="UI.closeSheet()">知道了</button>'
+      : '<button class="btn btn-primary btn-block" id="pe2-bd-go">去完成</button>') +
+  '</div>').show();
+
+  var goBtn = document.getElementById('pe2-bd-go');
+  if (goBtn) {
+    goBtn.addEventListener('click', function(){
+      UI.closeSheet();
+      var g = BADGE_GO[b.key] || { kind:'sec', to:'tasks' };
+      if (g.kind === 'link') { location.href = g.to; return; }
+      setTimeout(function(){
+        var sec = document.querySelector('[data-pe2-sec="' + g.to + '"]');
+        if (sec) sec.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block:'start' });
+      }, 120);
+    });
+  }
+}
+
+/* 徽章解锁演出：只在"上一次是关、这一次是开"时触发，首屏不演 */
+var bdPrev = {}, bdBooted = false;
+
+function renderBadges(){
+  var claimed = readClaimed(), realDone=readRealDone(), entryDone=readEntryDone();
+  var count = Number(readCheckin().count) || 0;
+  var onCount = 0;
+  var next = {};
+
+  var cells = BADGES.map(function(b){
+    var on = badgeOn(b.key, claimed, realDone, entryDone, count);
+    if (on) onCount++;
+    var fresh = bdBooted && on && !bdPrev[b.key];
+    next[b.key] = on;
+    return '<button class="pe2-medal' + (on ? ' is-on' : '') + (fresh ? ' is-unlock' : '') + '" type="button"' +
+      ' data-pe2-badge="' + b.key + '" data-on="' + (on ? '1' : '0') + '"' +
+      ' aria-label="' + esc(b.name) + '，' + (on ? '已获得' : '未获得') + '">' +
+      '<span class="pe2-medal-art">' + badgeMedia(b, on) + '</span>' +
+      '<span class="pe2-medal-name">' + esc(b.name) + '</span>' +
+    '</button>';
+  }).join('');
+
+  var grid = document.getElementById('bd-grid');
+  grid.innerHTML = cells;
+  document.getElementById('bd-num').textContent = onCount + '/' + BADGES.length;
+
+  bdPrev = next; bdBooted = true;
+
+  Array.prototype.forEach.call(grid.querySelectorAll('.pe2-medal'), function(el){
+    el.addEventListener('click', function(){ openBadge(el.getAttribute('data-pe2-badge')); });
+  });
+  /* 演一次就摘掉，避免重渲染时重复播放 */
+  Array.prototype.forEach.call(grid.querySelectorAll('.pe2-medal.is-unlock'), function(el){
+    setTimeout(function(){ el.classList.remove('is-unlock'); }, 900);
+  });
+}
+
+/* 主题切换：单图换 src，跟随 <html data-theme>，不双份加载 */
+function swapBadgeTheme(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-asset]'), function(img){
+    img.src = badgeSrc(img.getAttribute('data-asset'));
+  });
+}
+if (window.MutationObserver) {
+  new MutationObserver(swapBadgeTheme).observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+}
+
+/* ─────────── 汇总 / 订阅 ─────────── */
+function renderAll(){
+  renderStrip();
+  renderQuest();
+  renderStreak();
+  renderInvite();
+  renderBadges();
+}
+
+renderAll();
+CC.onData(function(){ renderAll(); });
+/* 入场只作用在卡片级（≤9 个共享元素），行与徽章随卡片一起淡入，避免嵌套双动画 */
+CC.intro('.pe2-hero,.pe2-sec-head,.pe2-card');
+})();
+</script>
+</body>
+</html>
