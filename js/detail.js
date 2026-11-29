@@ -127,85 +127,9 @@ window.DETAIL = (function () {
   /* 匹配度与浏览量均已下线：无对应录入与计数闭环，仅保留地点标签 */
   function matchMeta(r) { return [mt('pin', r.location)]; }
   function oppMeta(r) { return [mt('pin', r.location)]; }
-  /* ---- 解锁状态持久化（P0）：localStorage 快速渲染 + 分类有效期（原型无服务端，仅本地模拟持久化） ---- */
-  var UnlockStore = {
-    KEY: 'engchain-unlocked',
-    _read: function () { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}'); } catch (e) { return {}; } },
-    /* [FIX BM-014] _write 后派发 engchain-unlock-changed 事件，其他监听页面/组件可实时联动刷新解锁态 */
-    _write: function (o) {
-      try { localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { }
-      try { window.dispatchEvent(new CustomEvent('engchain-unlock-changed', { detail: o })); } catch (e) { }
-    },
-    _key: function (rec) { return (rec.bizKey || 'unknown') + '_' + rec.id; },
-    /* 有效期（天）：普通供需/合作永久；人才单条 7 天；简要类（含收购意向）7 天；-1 表示永久
-       [FEAT 取消冻结机制] 建企买卖改为积分解锁，与普通供需一致永久有效 */
-    _ttlDays: function (rec) {
-      var bk = rec && rec.bizKey;
-      if (bk === 'talent') return 7;
-      if (rec && rec.detailLevel === 'brief') return 7;
-      return -1;
-    },
-    /* 免费/不设锁类别：企业招聘 personnel（投递流程替代付费墙）、publish。
-       [PHASE 0] 服务商 agency 由「免费留资咨询」改为「积分解锁联系方式」（与其他供需板块一致），
-       解锁消耗积分并记录于 UnlockStore，判定逻辑与主板块相同。 */
-    /* [定价重构] 免费判定以规则表 price=0 为准；publish（发布者自持）仍直接放行。
-       兼容旧调用：传 bizKey 字符串时仅 publish 免费；传记录对象时按解锁价判定。 */
-    isFree: function (x) {
-      if (x && typeof x === 'object') {
-        if (x.bizKey === 'publish') return true;
-        try { return unlockPriceOf(x).mode === 'free'; } catch (e) { return false; }
-      }
-      return x === 'publish';
-    },
-    isUnlocked: function (rec) {
-      if (!rec) return false;
-      /* 订单快照弹窗场景（forceUnlock=1，已购权益）：全量放行，不打码、不出现付费墙 */
-      try { if (new URLSearchParams(location.search).get('forceUnlock') === '1') return true; } catch (eF) {}
-      /* personnel/publish完全免费，直接解锁；agency 积分解锁后按记录判定（与主板块一致） */
-      if (this.isFree(rec)) return true;
-      /* M4-1 本省免解锁：active 代理同省放行，不写 engchain-unlocked；trade/终止态/无省除外 */
-      if (window.AgentRegion && AgentRegion.isProvinceFreeUnlock(rec)) return true;
-      var rec0 = this._read()[this._key(rec)];
-      if (!rec0) return false;
-      var days = this._ttlDays(rec);
-      if (days < 0) return true;
-      return (Date.now() - (rec0.t || 0)) < days * 864e5;
-    },
-    mark: function (rec) { var o = this._read(); o[this._key(rec)] = { t: Date.now() }; this._write(o); },
-    clear: function (rec) { var o = this._read(); delete o[this._key(rec)]; this._write(o); },
-    /* [FIX BM-014] reset：清除全部解锁记录并恢复默认空状态，同时派发事件通知监听方 */
-    reset: function () {
-      try { localStorage.removeItem(this.KEY); } catch (e) { }
-      try { window.dispatchEvent(new CustomEvent('engchain-unlock-changed', { detail: {} })); } catch (e) { }
-    }
-  };
-
-  /* ---- 解锁人次计数（定价重构 2026-11-26）：按记录累计被其他用户解锁的次数；
-     上限由系统侧规则配置（unlockLimit，-1=无限制），达限整条下架。计数独立于本地解锁态 UnlockStore。 */
-  var UnlockCounter = {
-    KEY: 'engchain-unlock-count',
-    _read: function () { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}'); } catch (e) { return {}; } },
-    _write: function (o) { try { localStorage.setItem(this.KEY, JSON.stringify(o)); } catch (e) { } },
-    _key: function (rec) { return (rec.bizKey || 'unknown') + '_' + rec.id; },
-    limitOf: function (rec) {
-      try { var up = unlockPriceOf(rec); return (up && typeof up.unlockLimit === 'number') ? up.unlockLimit : -1; } catch (e) { return -1; }
-    },
-    count: function (rec) { var r = this._read()[this._key(rec)]; return (r && r.count) || 0; },
-    isReached: function (rec) {
-      var lim = this.limitOf(rec);
-      if (lim === -1) return false;
-      return this.count(rec) >= lim;
-    },
-    increment: function (rec) {
-      var o = this._read(); var k = this._key(rec);
-      var cur = (o[k] && o[k].count) || 0;
-      o[k] = { count: cur + 1, lastAt: Date.now() };
-      this._write(o);
-      return o[k].count;
-    },
-    reset: function (rec) { var o = this._read(); delete o[this._key(rec)]; this._write(o); },
-    resetAll: function () { try { localStorage.removeItem(this.KEY); } catch (e) { } }
-  };
+  /* ---- 解锁状态 / 人次计数：共享核心 UnlockCore（js/unlock-core.js），与企业招聘管理页共用 ---- */
+  var UnlockStore = window.UnlockCore ? UnlockCore.store : null;
+  var UnlockCounter = window.UnlockCore ? UnlockCore.counter : null;
   window.UnlockCounter = UnlockCounter;
   /* ---- 就近打码 helper（P0）：locked 时按粒度输出打码 HTML，解锁后输出明文；配合 app.css .pw-* 组件 ---- */
   /* [E3-9] 付费墙类名与设计文档对应关系（仅注释对齐，不修改 CSS 类名）：
@@ -2207,7 +2131,9 @@ window.DETAIL = (function () {
   }
     function talentHero(r) {
     var es = r.expectedSalary || {};
-    var certLabel = cfgText((r.certLevel || '') + r.certType);
+    var _lv = r.certLevel || '';
+    var _lvDup = (_lv === '一级' || _lv === '二级' || _lv === '中级' || _lv === '高级') && r.certType && r.certType.indexOf(_lv) === 0;
+    var certLabel = cfgText((_lv && _lv !== '不分等级' && _lv !== '—' && !_lvDup ? _lv : '') + (r.certType || ''));
     var isLeft = (r.currentStatus || '').indexOf('离职') > -1;
 
     /* 顶部认证行 */
@@ -2357,41 +2283,14 @@ window.DETAIL = (function () {
      按 详略 × 品类 × 类型 × 品名 逐级命中；单条审核改价挂在 rec.unlock 覆盖层，优先于系统规则。
      返回结构兼容旧消费方：{ price, original, tiered, mode, unlockLimit, system }。
      price 单位人民币元；积分支付按 1:1 等额扣减。price=0 → free。 */
-  function unlockPriceOf(rec) {
-    if (!rec) return { price: 19, original: null, tiered: false, mode: 'credit', unlockLimit: 50, system: null };
-    var sys = (window.UnlockPricing ? UnlockPricing.resolve(rec) : null) || { price: 98, original: null, unlockLimit: -1, match: null };
-    var ov = rec.unlock || null;
-    var hasOv = !!ov;
-    var price = (hasOv && typeof ov.price === 'number' && ov.price >= 0) ? ov.price : sys.price;
-    var original = hasOv ? ov.original : sys.original; /* 覆盖层存在时 original=null 即显式无划线，不再回落系统默认 */
-    var unlockLimit = (hasOv && ov.unlockLimit != null) ? ov.unlockLimit : sys.unlockLimit;
-    if (original != null && original > price) original = price; /* 划线价不得高于原价 */
-    return {
-      price: price,
-      original: original,
-      tiered: original != null && original > 0,
-      mode: price === 0 ? 'free' : 'credit',
-      unlockLimit: unlockLimit,
-      system: sys
-    };
-  }
-  function creditDiscountRate() { return window.creditDiscount ? creditDiscount() : 1; }
-  /* 积分↔人民币折算系数：跳过积分直接付现金时 1 积分 = ¥1（1:1）；收敛到 MOCK.business.credits.cnyToCreditRate，未配置时默认 1 */
-  function creditToCnyRate() {
-    var r = (MOCK.business.credits || {}).cnyToCreditRate;
-    return (typeof r === 'number' && r > 0) ? r : 1;
-  }
+  /* 定价 / 折扣 / 折算：委托共享核心 UnlockCore（与企业招聘管理页同一口径） */
+  function unlockPriceOf(rec) { return UnlockCore.priceOf(rec); }
+  function creditDiscountRate() { return UnlockCore.discount(); }
+  function creditToCnyRate() { return UnlockCore.cnyRate(); }
   /* ===== 首单限时价：已下沉至 js/pay-promo.js（window.PromoCard），本文件只保留调用点 ===== */
   /* 转化漏斗前置门（手册§8.2）：游客→登录/注册；注册未实名→免费实名认证；实名及以上直接放行 */
-  function identityGate() {
-    var st = window.deriveStatus ? deriveStatus() : 'registered';
-    var authed = (st === 'realname' || st === 'pro' || st === 'enterprise' || st === 'resident' || st === 'partner');
-    if (authed) return { pass: true };
-    /* P1-1：统一以 deriveIdentity().isGuest 为权威来源，localStorage.status 仅作回退 */
-    var isGuest = false;
-    try { if (window.deriveIdentity) { isGuest = !!deriveIdentity().isGuest; } else { var _d = JSON.parse(localStorage.getItem('engchain-state') || '{}'); isGuest = _d.status === 'guest'; } } catch (e) { try { var _d2 = JSON.parse(localStorage.getItem('engchain-state') || '{}'); isGuest = _d2.status === 'guest'; } catch (e2) {} }
-    return { pass: false, isGuest: isGuest, label: isGuest ? '登录 / 注册后解锁完整信息' : '实名认证后解锁完整信息' };
-  }
+  /* 身份门控：委托共享核心 UnlockCore.gate()（游客→登录；未实名→实名；实名及以上放行） */
+  function identityGate() { return UnlockCore.gate(); }
   function gateAct(g) {
     if (g.pass) return true;
     if (g.isGuest) {
@@ -2555,7 +2454,9 @@ window.DETAIL = (function () {
     // 证书清单
     var certList = '<div class="cert-cert-list">' +
       certPack.map(function (ct) {
-        var label = ct.certType + (ct.certLevel && ct.certLevel !== '不分等级' && ct.certLevel !== '—' ? '·' + ct.certLevel : '');
+        var _lv2 = ct.certLevel || '';
+        var _dup2 = (_lv2 === '一级' || _lv2 === '二级' || _lv2 === '中级' || _lv2 === '高级') && ct.certType && ct.certType.indexOf(_lv2) === 0;
+        var label = ct.certType + (_lv2 && _lv2 !== '不分等级' && _lv2 !== '—' && !_dup2 ? '·' + _lv2 : '');
         return '<div class="cert-cert-item"><span class="cci-icon">✓</span><span class="cci-name">' + label + (ct.certMajor && ct.certMajor !== '—' ? '（' + ct.certMajor + '）' : '') + '</span><span class="cci-date">' + (ct.issueDate || '') + '</span></div>';
       }).join('') + '</div>';
     // 注册与社保
@@ -3455,100 +3356,24 @@ window.DETAIL = (function () {
       });
     }
     function openApply(rec, c) {
-      var sheet = UI.sheet();
-      sheet.setText('投递简历 · ' + rec.title.substring(0, 20));
-      var certOptions = ['一级建造师', '二级建造师', '造价工程师', '监理工程师', '安全工程师', '消防工程师', '结构工程师'];
-      var expOptions = ['1年以下', '1-3年', '3-5年', '5-10年', '10年以上'];
-      sheet.body().innerHTML =
-        '<div style="padding:4px 0 2px;">' +
-          '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;">投递后企业将在24小时内查看，感兴趣后平台为您对接联系方式</div>' +
-          '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">姓名 <span style="color:var(--accent);">*</span></label><input type="text" id="ap-name" placeholder="请输入您的姓名" value="陈建国" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;"></div>' +
-          '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">联系电话 <span style="color:var(--accent);">*</span></label><input type="tel" id="ap-phone" placeholder="请输入您的手机号" value="13800008866" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:13px;background:var(--bg-card);box-sizing:border-box;outline:none;"></div>' +
-          '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">持有证书（可多选）</label><div id="ap-certs" style="display:flex;flex-wrap:wrap;gap:6px;">' + certOptions.map(function(co) { return '<span class="ap-tag" data-val="' + co + '" style="padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-full);font-size:11px;color:var(--text-2);cursor:pointer;transition:all .15s;">' + co + '</span>'; }).join('') + '</div></div>' +
-          '<div style="margin-bottom:12px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">工作年限</label><div id="ap-exps" style="display:flex;flex-wrap:wrap;gap:6px;">' + expOptions.map(function(eo) { return '<span class="ap-tag-single" data-val="' + eo + '" style="padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-full);font-size:11px;color:var(--text-2);cursor:pointer;transition:all .15s;">' + eo + '</span>'; }).join('') + '</div></div>' +
-          '<div style="margin-bottom:14px;"><label style="font-size:11.5px;font-weight:600;color:var(--text-1);display:block;margin-bottom:6px;">自我介绍（选填）</label><textarea id="ap-msg" rows="3" placeholder="简要介绍您的工作经历、项目经验和求职意向" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);font-size:12.5px;background:var(--bg-card);box-sizing:border-box;outline:none;resize:none;font-family:inherit;"></textarea></div>' +
-          '<div style="padding:8px 10px;background:rgba(43,107,79,.06);border:1px solid rgba(43,107,79,.15);border-radius:8px;margin-bottom:12px;"><div style="font-size:10.5px;color:var(--text-2);line-height:1.5;"><b style="color:var(--success);">隐私保护：</b>您的联系方式仅在企业确认感兴趣后由平台对接，企业无法直接查看。</div></div>' +
-        '</div>' +
-        '<button class="btn btn-primary btn-block btn-lg" id="ap-submit" style="margin-top:4px;">提交投递</button>';
-      /* 证书多选 */
-      sheet.body().querySelectorAll('#ap-certs .ap-tag').forEach(function(tag) {
-        tag.addEventListener('click', function() {
-          tag.classList.toggle('selected');
-          if (tag.classList.contains('selected')) {
-            tag.style.background = 'var(--primary-soft)';
-            tag.style.borderColor = 'var(--primary)';
-            tag.style.color = 'var(--primary-dim)';
-            tag.style.fontWeight = '600';
-          } else {
-            tag.style.background = '';
-            tag.style.borderColor = 'var(--line)';
-            tag.style.color = 'var(--text-2)';
-            tag.style.fontWeight = '';
+      /* 统一走共享投递弹窗（EngApplySheet）：列表卡片与详情 CTA 同一组件、同一字段与记录形状；
+         成功后的页面态更新通过 onApplied 回调交还详情页自身处理 */
+      EngApplySheet.open(rec, {
+        onApplied: function () {
+          var applyArea = document.getElementById('apply-area');
+          if (applyArea) {
+            applyArea.innerHTML = '<div class="aa-applied">' +
+              '<div class="aa-applied-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>' +
+              '<div class="aa-applied-text"><div class="aa-applied-title">投递成功，等待企业回复</div><div class="aa-applied-desc">企业将在24小时内查看您的投递，感兴趣后平台将为您对接联系方式</div></div>' +
+              '<div class="aa-applied-status"><span class="aas-dot"></span>待回复</div>' +
+            '</div>';
           }
-        });
-      });
-      /* 工作年限单选 */
-      sheet.body().querySelectorAll('#ap-exps .ap-tag-single').forEach(function(tag) {
-        tag.addEventListener('click', function() {
-          sheet.body().querySelectorAll('#ap-exps .ap-tag-single').forEach(function(t) {
-            t.style.background = '';
-            t.style.borderColor = 'var(--line)';
-            t.style.color = 'var(--text-2)';
-            t.style.fontWeight = '';
-          });
-          tag.style.background = 'var(--primary-soft)';
-          tag.style.borderColor = 'var(--primary)';
-          tag.style.color = 'var(--primary-dim)';
-          tag.style.fontWeight = '600';
-        });
-      });
-      sheet.body().querySelector('#ap-submit').addEventListener('click', function() {
-        var name = sheet.body().querySelector('#ap-name').value.trim();
-        var phone = sheet.body().querySelector('#ap-phone').value.trim();
-        if (!name) { UI.toast('请输入您的姓名', 'warn'); return; }
-        if (!phone || !/^1\d{10}$/.test(phone)) { UI.toast('请输入正确的手机号', 'warn'); return; }
-        var _apCerts = [];
-        sheet.body().querySelectorAll('#ap-certs .ap-tag.selected').forEach(function(t) { _apCerts.push(t.getAttribute('data-val')); });
-        var _apExp = '';
-        var _apExpTag = sheet.body().querySelector('#ap-exps .ap-tag-single[style*="background"]');
-        if (_apExpTag) _apExp = _apExpTag.getAttribute('data-val');
-        var _apMsg = sheet.body().querySelector('#ap-msg').value.trim();
-        sheet.close();
-        try {
-          if (window.ApplyStore) {
-            ApplyStore.add({ jobId: rec.id, jobTitle: rec.title || '', company: rec.company || '',
-              resumeSnapshot: { name: name, phone: phone, certs: _apCerts, experience: _apExp },
-              applyMsg: _apMsg, certsSelected: _apCerts, expSelected: _apExp, status: 'pending' });
+          var ctaBtn = document.getElementById('cta');
+          if (ctaBtn) {
+            ctaBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看投递状态';
           }
-        } catch (eApply) { console.warn('apply store error', eApply); }
-        /* 更新投递状态 */
-        var applyArea = document.getElementById('apply-area');
-        if (applyArea) {
-          applyArea.innerHTML = '<div class="aa-applied">' +
-            '<div class="aa-applied-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>' +
-            '<div class="aa-applied-text"><div class="aa-applied-title">投递成功，等待企业回复</div><div class="aa-applied-desc">企业将在24小时内查看您的投递，感兴趣后平台将为您对接联系方式</div></div>' +
-            '<div class="aa-applied-status"><span class="aas-dot"></span>待回复</div>' +
-          '</div>';
         }
-        var ctaBtn = document.getElementById('cta');
-        if (ctaBtn) {
-          ctaBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>查看投递状态';
-        }
-        UI.toast('投递成功，企业将尽快与您联系', 'ok');
       });
-      sheet.show();
-      /* [FIX] 将协议行 + 安全提示移入底部 foot 区，与按钮在一起 */
-      setTimeout(function(){
-        var footInner=document.querySelector('.sheet-foot-inner');
-        var agree=document.getElementById('unlockAgree');
-        var secure=document.querySelector('.us-secure');
-        if(footInner){
-          if(agree) footInner.insertBefore(agree, footInner.firstChild);
-          if(secure) footInner.appendChild(secure);
-        }
-        var uf=document.querySelector('.us-footer');
-        if(uf) uf.style.display='none';
-      },50);
     }
     /* [FEAT 购买记录] 解锁成功 → 写一条 type='unlock' 购买订单，使「我的订单」可查。
        口径：只记支付面板内确认完成的解锁（会员/积分/余额/微信/支付宝）；
@@ -3674,7 +3499,7 @@ window.DETAIL = (function () {
       UI.toast(payName + '成功，已扣 ¥' + rmb, 'ok');
       unlock();
     }
-    /* 达限整条下架：回写持久化副本（SupplyStore→off；DemandStore→closed），种子/内存记录打标供前端展示下线态 */
+    /* 达限整条下架：回写持久化副本（SupplyStore→off），种子/内存记录打标供前端展示下线态 */
     function lockRecOffline(rec, cnt) {
       try {
         var reason = '已达解锁上限（' + cnt + ' 人次），内容自动下线';
@@ -3684,10 +3509,6 @@ window.DETAIL = (function () {
           var s = SupplyStore.read();
           s.items.forEach(function (x) { if (x.id === rec.id) { x.status = 'off'; x.note = reason; x.limitReachedAt = Date.now(); } });
           SupplyStore.write(s);
-        } else if (window.DemandStore && DemandStore.byId && DemandStore.byId(rec.id)) {
-          var d = DemandStore.read();
-          d.items.forEach(function (x) { if (x.id === rec.id) { x.status = 'closed'; x.note = reason; x.limitReachedAt = Date.now(); } });
-          DemandStore.write(d);
         }
         window.dispatchEvent(new CustomEvent('engchain:supply', { detail: { id: rec.id, status: 'off', reason: reason } }));
       } catch (e) { }

@@ -12,11 +12,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的分享 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <link rel="stylesheet" href="../../css/iphone-frame.css">
 <style>
 /* ===== 分享概览卡 ===== */
-.share-overview{display:flex;align-items:stretch;background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-l);margin:10px 16px 0;padding:16px 6px;box-shadow:var(--shadow-card);position:relative;overflow:hidden;}
+.share-overview{flex:none;display:flex;align-items:stretch;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:var(--r-l);margin:10px 16px 0;padding:16px 6px;box-shadow:var(--shadow-card);position:relative;overflow:hidden;}
 .share-overview::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 0% -20%, rgba(238,214,151,.13) 0%, transparent 55%);}
 .so-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative;}
 .so-ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:3px;}
@@ -30,10 +30,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .so-sep{width:1px;background:var(--line);flex:none;margin:6px 0;}
 
 /* ===== 分享记录列表 ===== */
-.share-list{padding:14px 16px 100px;}
+.share-list{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:14px 16px 100px;}
 .sl-group-label{font-size:12px;font-weight:700;color:var(--text-3);margin:0 0 8px 2px;}
-.sl-card{background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-l);overflow:hidden;box-shadow:var(--shadow-xs);padding:0 14px;}
-.sl-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);position:relative;animation:sl-in .4s var(--e-out) both;}
+.sl-card{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:var(--r-l);overflow:hidden;box-shadow:var(--shadow-xs);padding:0 14px;}
+.sl-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line-hairline);position:relative;animation:sl-in .4s var(--e-out) both;}
 .sl-row:last-child{border-bottom:none;}
 .sl-row:active{background:var(--bg-alp);border-radius:10px;}
 @keyframes sl-in{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
@@ -116,9 +116,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script>
 <script>
@@ -179,6 +179,68 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     return u ? { name: u.name || '用户', company: u.company || '', avatar: (u.name || '友').charAt(0) } : { name: '用户' + id, company: '', avatar: '友' };
   }
 
+  /* ==========================================================================
+     演示种子：当前用户无邀请关系时，注入满态演示数据（展示级）。
+     - 仅写 Referral 关系 + 有效判定所需 Rebate 记录；不写账本、不动余额/积分余额。
+     - 当前用户已有真实绑定 → 整体跳过；关系/返佣按键去重，刷新不重复。
+     - 概览累计积分沿用页面既有公式：关系数 × 邀请单价。
+     ========================================================================== */
+  var SHARE_SEED_VER = '20261129';
+  var SHARE_SEED_OWNER = 'u1';   /* 种子仅服务默认演示账号；其他账号保持空态，不被播种 */
+  function shareSeedRoster(){
+    var DAY = 864e5, now = Date.now();
+    return [
+      { inviteeId:'u3', boundAt: now - 26*DAY, active:true,
+        rebate:{ sourceType:'entry', sourceOrderId:'EN20261115001', baseAmount:2998, rate:12, fee:359.76, status:'paid' } },
+      { inviteeId:'u4', boundAt: now - 18*DAY, active:true,
+        rebate:{ sourceType:'order', sourceOrderId:'OP20261111001', baseAmount:1280, rate:12, fee:153.60, status:'settled' } },
+      { inviteeId:'u9', boundAt: now - 9*DAY, active:true,
+        rebate:{ sourceType:'order', sourceOrderId:'OP20261120002', baseAmount:580, rate:12, fee:69.60, status:'frozen' } },
+      { inviteeId:'u5', boundAt: now - 6*DAY, active:false },
+      { inviteeId:'u6', boundAt: now - 2*DAY, active:false },
+      { inviteeId:'u8', boundAt: now - 1*DAY, active:false }
+    ];
+  }
+  function ensureShareSeed(){
+    if (!uid || !window.Referral || !window.Rebate) return;
+    if (uid !== SHARE_SEED_OWNER) return;               /* 非种子账号不播种，保留空态 */
+    if (Referral.downline(uid).length) return;          /* 已有真实关系，不追加 */
+    var links = Referral.all();
+    var rebates = Rebate.all();
+    var now = Date.now(), DAY = 864e5;
+    var created = 0;
+    shareSeedRoster().forEach(function(item, i){
+      if (item.inviteeId === uid) return;               /* 防御：不可自邀 */
+      var dup = links.some(function(l){ return l.inviterId === uid && l.inviteeId === item.inviteeId; });
+      if (dup) return;
+      var seq = ('0' + (i + 1)).slice(-2);
+      links.push({
+        id: 'RF-SEED-' + seq, inviterId: uid, inviteeId: item.inviteeId, level: 1, rootId: uid,
+        channel: 'register', code: Referral.codeOf(uid), boundAt: item.boundAt, status: 'active'
+      });
+      created++;
+      if (item.active && item.rebate) {
+        var rb = item.rebate;
+        var idem = ['seed', rb.sourceOrderId, uid, item.inviteeId, 1].join('|');
+        if (rebates.some(function(x){ return x.idemKey === idem; })) return;
+        var settled = rb.status === 'settled' || rb.status === 'paid';
+        rebates.push({
+          id: 'RB-SEED-' + seq, beneficiaryId: uid, sourceUserId: item.inviteeId, level: 1, tier: 'base',
+          sourceType: rb.sourceType, sourceOrderId: rb.sourceOrderId, baseAmount: rb.baseAmount, rate: rb.rate, fee: rb.fee,
+          status: rb.status, frozenUntil: rb.status === 'frozen' ? now + DAY : 0,
+          createdAt: item.boundAt, settledAt: settled ? item.boundAt + 5*DAY : 0,
+          paidAt: rb.status === 'paid' ? item.boundAt + 7*DAY : 0,
+          walletTxnId: rb.status === 'paid' ? 'TX-SEED-' + seq : '',
+          clawbackOf: '', idemKey: idem, ruleSnapshot: { tier: 'base', rate: rb.rate }
+        });
+      }
+    });
+    if (!created) return;
+    Referral._write(links);
+    Rebate._write(rebates);
+    try { localStorage.setItem('engchain-share-seed-ver', SHARE_SEED_VER); } catch(e){}
+  }
+
   function recordRow(link, idx){
     var u = uName(link.inviteeId);
     var act = isActive(link.inviteeId);
@@ -237,6 +299,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     location.href = '../distribution/poster.html';
   };
 
+  ensureShareSeed();
   render();
   window.addEventListener('engchain:referral', render);
   window.addEventListener('engchain:rebate', render);

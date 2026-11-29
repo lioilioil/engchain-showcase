@@ -144,10 +144,69 @@
     { id: 'credit', label: '认证信用', sub: 'ISO / AAA 信用 / 高新申报' }
   ];
 
+  /* ================================================================
+   * 发布范围属性 publishScope（2026-11-27 定稿，见方案评审文档）
+   *   l1: '*' = 两类企业均可（需求侧不按类别限制，D6）；数组 = 允许的大类
+   *   l2 / l3: 可空 = 该级不限制；供应侧按经营类别收紧
+   *   个人身份通道不按企业范围判定，仍走现有认证资格闸口。
+   * ================================================================ */
+  var PUBLISH_SCOPES = {
+    'material-supply':  { l1: ['construction'], l2: ['c-material'] },
+    'material-demand':  { l1: '*' },
+    'labor-supply':    { l1: ['construction'], l2: ['c-labor'] },
+    'labor-demand':    { l1: '*' },
+    'equipment-supply': { l1: ['construction'], l2: ['c-equipment'] },
+    'equipment-demand': { l1: '*' },
+    'transport-supply': { l1: ['construction'], l2: ['c-transport'] },
+    'transport-demand': { l1: '*' },
+    'franchise-supply': { l1: ['construction'], l2: ['c-construction'], l3: ['c-general', 'c-specialty'] },
+    'franchise-demand': { l1: '*' },
+    'trade-supply':     { l1: ['construction'], l2: ['c-construction'] },
+    'trade-demand':    { l1: '*' },
+    'personnel-demand': { l1: ['construction', 'agency'] },
+    'talent-supply':   null, /* 个人应聘通道，范围由现有应聘资格闸口处理 */
+    'agency-supply':   { l1: ['agency'] },
+    'agency-demand':   { l1: '*' }
+  };
+  Object.keys(PUBLISH_TYPES).forEach(function (k) {
+    PUBLISH_TYPES[k].publishScope = PUBLISH_SCOPES[k] || null;
+  });
+
+  /* 从账号解析企业多标签 entTypes：优先身份快照，回退入驻记录/旧 L1 数组 */
+  function entTypesOfAccount(acc) {
+    var idy = (acc && acc.identity) || {};
+    if (idy.entTypes && idy.entTypes.length) return idy.entTypes;
+    var entry = acc && acc.entry;
+    if (entry && entry.entTypes && entry.entTypes.length) return entry.entTypes;
+    var types = idy.entryTypes || (acc && acc.types) || (entry && entry.types) || (entry && entry.type ? [entry.type] : []);
+    if (window.ENTERPRISE_TAXONOMY) return window.ENTERPRISE_TAXONOMY.normalizeEntTypes(null, types);
+    return (types || []).map(function (t) { return { l1: t, l2: '', l3: '' }; });
+  }
+
+  /* 企业范围判定：仅企业身份参与；个人通道放行；分类模块缺失时降级放行 */
+  function scopeOkForAccount(key, acc) {
+    var t = PUBLISH_TYPES[key];
+    if (!t) return true;
+    var scope = t.publishScope;
+    if (!scope || !window.ENTERPRISE_TAXONOMY) return true;
+    var idy = (acc && acc.identity) || {};
+    var isEnterprise = idy.enterprise === 'verified' || idy.enterprise === 'resident';
+    if (!isEnterprise) return true;
+    return window.ENTERPRISE_TAXONOMY.scopeAllows(scope, entTypesOfAccount(acc));
+  }
+
+  function scopeDeniedReason(key) {
+    var t = PUBLISH_TYPES[key];
+    if (t && t.publishScope && window.ENTERPRISE_TAXONOMY) {
+      return window.ENTERPRISE_TAXONOMY.scopeReason(t.publishScope);
+    }
+    return '当前企业类型不可发布该信息';
+  }
+
   /* 当前身份可发布的 16 类列表（按新权限口径）：
      - 游客/未认证：不可发布
      - 个人认证（实名）/个人入驻：仅简要类（应聘类个人仅人才应聘-需求）
-     - 企业认证/入驻：详细类 + 简要类
+     - 企业认证/入驻：详细类 + 简要类，并叠加企业经营类别范围判定
      - 单一合伙人身份：仅分销推荐，不直接发布（返回空） */
   function availableTypesByAccount(acc) {
     var out = [];
@@ -166,6 +225,8 @@
         if (t.detailLevel === 'brief' && !isEnterprise && !isPersonal) return;
         /* 人才应聘-需求仅应聘类个人可发（企业侧不代发求职） */
         if (t.cat === '求职' && !isApplicant) return;
+        /* 企业经营类别范围判定（供应侧收紧，需求侧不限） */
+        if (!scopeOkForAccount(k, acc)) return;
         out.push(k);
       });
     } catch (e) { out = []; }
@@ -188,6 +249,23 @@
     return all.filter(function (k) { return !role || PUBLISH_TYPES[k].role === role; });
   }
 
+  /* 单类型发布资格判定：先过现有认证闸口，再叠加企业范围；返回 { ok, reason } */
+  function canPublishType(typeKey, acc) {
+    var t = PUBLISH_TYPES[typeKey];
+    if (!t || t.hide) return { ok: false, reason: '类型不存在或已下架' };
+    var idy = (acc && acc.identity) || {};
+    var isEnterprise = idy.enterprise === 'verified' || idy.enterprise === 'resident';
+    var isPersonal = idy.personal === 'verified' || idy.personal === 'professional' || idy.personal === 'full';
+    var isApplicant = idy.personal === 'professional' || idy.personal === 'full';
+    var isPurePartner = idy.personal === 'partner' && !isEnterprise;
+    if (isPurePartner) return { ok: false, reason: '合伙人仅可分销推荐，不能直接发布' };
+    if (t.detailLevel === 'detail' && !isEnterprise) return { ok: false, reason: '需企业认证' };
+    if (t.detailLevel === 'brief' && !isEnterprise && !isPersonal) return { ok: false, reason: '需认证' };
+    if (t.cat === '求职' && !isApplicant) return { ok: false, reason: '需专业入驻' };
+    if (!scopeOkForAccount(typeKey, acc)) return { ok: false, reason: scopeDeniedReason(typeKey) };
+    return { ok: true };
+  }
+
   global.PUBLISH_TYPES = PUBLISH_TYPES;
   global.SERVICE_CATS = SERVICE_CATS;
   global.serviceCatById = function (id) {
@@ -197,4 +275,7 @@
   global.publishTypeHref = editorHref;
   global.availablePublishTypes = availableTypes;
   global.availableTypesByAccount = availableTypesByAccount;
+  global.canPublishType = canPublishType;
+  global.publishScopeOf = function (key) { var t = PUBLISH_TYPES[key]; return t ? t.publishScope : null; };
+  global.entTypesOfAccount = entTypesOfAccount;
 })(window);

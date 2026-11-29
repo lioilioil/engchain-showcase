@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>企业工商认证 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -149,6 +149,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         </div>
       </div>
 
+      <div class="group-title">授权委托书 <span style="color:var(--danger);font-weight:400;font-size:12px;">*必填</span></div>
+      <div class="ae-license" id="up-authletter" onclick="mockAuthLetter()">
+        <div class="ap-up-ic" id="al-ic"><svg class="ic" style="width:18px;height:18px;"><use href="#i-upload"/></svg></div>
+        <div id="al-txt">
+          <div class="fw-600 fs-13">上传授权委托书（加盖企业公章）</div>
+          <div class="text-3 fs-11" style="margin-top:2px;">支持 JPG/PNG/PDF，单份不超过 10MB；可先<a href="../../assets/templates/enterprise-authorization-template.html" target="_blank" style="color:var(--primary);">下载范本</a>填写签字盖章</div>
+        </div>
+      </div>
+
       <div class="card ae-fee">
         <div class="fb-between" style="margin-bottom:8px;">
           <span class="fw-600 fs-14">认证费（首次核验 · 含当年年审）</span>
@@ -237,6 +246,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <div class="ap-field ap-field-ro"><label>联系电话</label><b class="fs-13 mono text-2" id="d-phone">—</b></div>
         <div class="ap-field ap-field-ro"><label>办公地址</label><b class="fs-13 text-2" id="d-address">—</b></div>
         <div class="ap-field ap-field-ro"><label>注册地址</label><b class="fs-13 text-2" id="d-regaddr">—</b></div>
+        <div class="ap-field ap-field-ro"><label>授权委托书</label><b class="fs-13 text-2" id="d-authletter">—</b></div>
         <div class="ap-field ap-field-ro" style="border:none;"><label>有效期至</label><b class="fs-13" id="d-expire">—</b></div>
       </div>
       <!-- [FEAT 9.2-3] 认证等级与多维核验进度 -->
@@ -261,9 +271,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
@@ -291,6 +301,7 @@ var st=UI.state.get();
 function fmtD(t){if(!t)return '—';var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function cur(){return AuthStore.read();}
 var licenseUploaded=false;
+var authLetterUploaded=false;
 var currentBasis='tradeName';
 var proofUploaded={trademark:false,brand:false};
 
@@ -318,6 +329,7 @@ var _proofInitial={
   brand:{ic:'<svg class="ic" style="width:18px;height:18px;"><use href="#i-upload"/></svg>',txt:'<div class="fw-600 fs-13">上传名称证明材料</div><div class="text-3 fs-11" style="margin-top:2px;">品牌官网截图、App Store 截图、产品包装照片等</div>'}
 };
 var _licInitial={ic:'<svg class="ic" style="width:18px;height:18px;"><use href="#i-upload"/></svg>',txt:'<div class="fw-600 fs-13">上传营业执照彩色扫描件</div><div class="text-3 fs-11" style="margin-top:2px;">支持 JPG/PNG，需清晰加盖公章或原件照片</div>'};
+var _alInitial={ic:'<svg class="ic" style="width:18px;height:18px;"><use href="#i-upload"/></svg>',txt:'<div class="fw-600 fs-13">上传授权委托书（加盖企业公章）</div><div class="text-3 fs-11" style="margin-top:2px;">支持 JPG/PNG/PDF，单份不超过 10MB；可先<a href="../../assets/templates/enterprise-authorization-template.html" target="_blank" style="color:var(--primary);">下载范本</a>填写签字盖章</div>'};
 function _startUpload(box){
   if(box.classList.contains('up-loading'))return false;
   box.classList.add('up-loading');
@@ -385,6 +397,32 @@ window.resetLicense=function(){
   up.classList.remove('on');
   up.innerHTML='<div class="ap-up-ic" id="lic-ic">'+_licInitial.ic+'</div><div id="lic-txt">'+_licInitial.txt+'</div>';
 };
+window.mockAuthLetter=function(){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传授权委托书',
+      note:'支持 <b>JPG / PNG / PDF</b> 格式，单份不超过 <b>10MB</b>；需法定代表人或经办人签字并加盖企业公章，文字清晰、四角完整。',
+      namePrefix:'授权委托书', source:'企业认证', sourceKey:'auth-letter',
+      onLocal:function(){ runAuthLetterUpload(); }
+    });
+  } else {
+    runAuthLetterUpload();
+  }
+};
+function runAuthLetterUpload(){
+  var up=document.getElementById('up-authletter');
+  if(!_startUpload(up))return;
+  setTimeout(function(){
+    authLetterUploaded=true;
+    _showPreview(up,'../../assets/mock-certs/generic-proof.jpg','授权委托书','resetAuthLetter()');
+  },800);
+}
+window.resetAuthLetter=function(){
+  authLetterUploaded=false;
+  var up=document.getElementById('up-authletter');
+  up.classList.remove('on');
+  up.innerHTML='<div class="ap-up-ic" id="al-ic">'+_alInitial.ic+'</div><div id="al-txt">'+_alInitial.txt+'</div>';
+};
 window.fillExample=function(){
   var d=window.mockFormData&&window.mockFormData.enterprise;
   if(!d){UI.toast('示例数据未加载','warn');return;}
@@ -423,6 +461,12 @@ function initForm(a){
   setBasis(a.enterprise.nameBasis||'tradeName');
   document.getElementById('err-short').classList.remove('show');
   resetLicense();
+  resetAuthLetter();
+  if(a.enterprise.authLetter){
+    authLetterUploaded=true;
+    var alUp=document.getElementById('up-authletter');
+    _showPreview(alUp,'../../assets/mock-certs/generic-proof.jpg','授权委托书','resetAuthLetter()');
+  }
   resetProof('trademark');
   resetProof('brand');
 }
@@ -469,6 +513,7 @@ function fillDone(a){
   document.getElementById('d-phone').textContent=a.enterprise.contactPhone||'—';
   document.getElementById('d-address').textContent=a.enterprise.address||'—';
   document.getElementById('d-regaddr').textContent=a.enterprise.registeredAddress||'—';
+  document.getElementById('d-authletter').textContent=a.enterprise.authLetter?'已上传 ✓':'—';
   document.getElementById('d-expire').textContent=fmtD(a.enterprise.expireAt);
   var days=Math.ceil((a.enterprise.expireAt-Date.now())/864e5);
   document.getElementById('expire-note').textContent='当前认证有效期至 '+fmtD(a.enterprise.expireAt)+'（剩余 '+days+' 天），到期后续费即可保持认证企业权益。';
@@ -491,6 +536,7 @@ function entChangeFormHtml(en, pc){
   h += '<div class="ap-field"><label>新注册地址</label><input id="ec-regaddr" class="ap-input" placeholder="营业执照注册地址" value="'+(p.registeredAddress||en.registeredAddress||'')+'"></div>';
   h += '<div id="ec-legal-tip" style="display:none;padding:8px 12px;margin:6px 0;background:rgba(212,76,71,.06);border:1px solid var(--danger);border-radius:8px;font-size:12px;color:var(--danger);line-height:1.6;">法人变更需上传<b>变更核准通知书或股东会决议</b>等佐证材料，并填写变更原因。</div>';
   h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;"><label style="width:auto;">佐证材料 <span id="ec-files-req" style="color:var(--danger);display:none;">*必填</span></label><div id="ec-upload" onclick="uploadEcFile()" style="width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-size:12px;color:var(--text-3);">点击上传佐证材料（PDF/JPG）</div><div id="ec-file-list" style="font-size:12px;color:var(--text-2);line-height:1.8;"></div></div>';
+  h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;"><label style="width:auto;">授权委托书 <span style="color:var(--danger);">*必填</span></label><div id="ec-al-upload" onclick="uploadEcAuthLetter()" style="width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-size:12px;color:var(--text-3);">点击上传授权委托书（PDF/JPG，加盖公章）</div><div id="ec-al-file-list" style="font-size:12px;color:var(--text-2);line-height:1.8;"></div></div>';
   h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;border-bottom:none;"><label style="width:auto;">变更原因 *</label><textarea id="ec-reason" class="ap-input" style="text-align:left;min-height:60px;resize:vertical;" placeholder="请说明变更原因，如：公司更名/法人变更等">'+(p.reason||'')+'</textarea></div>';
   h += '</div>';
   return h;
@@ -541,12 +587,20 @@ window.showEntChangeForm = function(){
   if(s) s.style.display = '';
 };
 window.__ecFiles = window.__ecFiles || [];
+window.__ecAuthLetter = window.__ecAuthLetter || [];
 window.uploadEcFile = function(){
   var name = '佐证材料_' + (window.__ecFiles.length + 1) + '.jpg';
   window.__ecFiles.push({name: name, type: 'support'});
   var list = document.getElementById('ec-file-list');
   if(list) list.textContent = '已上传：' + window.__ecFiles.map(function(f){return f.name;}).join('、');
   UI.toast('已上传 1 份佐证材料','ok');
+};
+window.uploadEcAuthLetter = function(){
+  var name = '授权委托书_' + (window.__ecAuthLetter.length + 1) + '.jpg';
+  window.__ecAuthLetter.push({name: name, type: 'authLetter'});
+  var list = document.getElementById('ec-al-file-list');
+  if(list) list.textContent = '已上传：' + window.__ecAuthLetter.map(function(f){return f.name;}).join('、');
+  UI.toast('已上传授权委托书','ok');
 };
 window.toggleEcLegalTip = function(){
   var legal = ((document.getElementById('ec-legal')||{}).value||'').trim();
@@ -575,11 +629,15 @@ window.submitEntChange = function(){
   if(legalChanged && !reason){
     UI.toast('法人变更需填写变更原因','warn'); return;
   }
+  if(!window.__ecAuthLetter || window.__ecAuthLetter.length < 1){
+    UI.toast('请上传加盖公章的授权委托书','warn'); return;
+  }
   var r;
-  try { r = AuthStore.submitEnterpriseChange({co:co, code:code, legal:legal, shortName:'', registeredAddress:regaddr, reason:reason, files:(window.__ecFiles||[])}); }
+  try { r = AuthStore.submitEnterpriseChange({co:co, code:code, legal:legal, shortName:'', registeredAddress:regaddr, reason:reason, files:(window.__ecFiles||[]), authLetter:window.__ecAuthLetter[0]}); }
   catch(e) { UI.toast('提交失败：'+e.message,'warn'); return; }
   if(r && r.ok === false){ UI.toast(r.msg||'变更提交失败','warn'); return; }
   window.__ecFiles = [];
+  window.__ecAuthLetter = [];
   UI.toast('变更申请已提交，待审核','ok');
   render();
 };
@@ -599,7 +657,8 @@ function annualReviewFormHtml(en){
   h += '<div class="ap-field"><label>法定代表人</label><input id="ar-legal" class="ap-input" value="'+(en.legal||'')+'"></div>';
   h += '<div class="ap-field"><label>注册地址</label><input id="ar-regaddr" class="ap-input" value="'+(en.registeredAddress||'')+'"></div>';
   h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;"><label style="width:auto;">说明 / 变更原因</label><textarea id="ar-reason" class="ap-input" style="text-align:left;min-height:50px;resize:vertical;" placeholder="年度复核说明（选填）"></textarea></div>';
-  h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;border-bottom:none;"><label style="width:auto;">佐证材料 <span style="color:var(--danger);">*必填</span></label><div id="ar-upload" onclick="uploadArFile()" style="width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-size:12px;color:var(--text-3);">点击上传营业执照等（PDF/JPG）</div><div id="ar-file-list" style="font-size:12px;color:var(--text-2);line-height:1.8;"></div></div>';
+  h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;"><label style="width:auto;">佐证材料 <span style="color:var(--danger);">*必填</span></label><div id="ar-upload" onclick="uploadArFile()" style="width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-size:12px;color:var(--text-3);">点击上传营业执照等（PDF/JPG）</div><div id="ar-file-list" style="font-size:12px;color:var(--text-2);line-height:1.8;"></div></div>';
+  h += '<div class="ap-field" style="align-items:flex-start;flex-direction:column;gap:6px;border-bottom:none;"><label style="width:auto;">授权委托书 <span style="color:var(--danger);">*必填</span></label><div id="ar-al-upload" onclick="uploadArAuthLetter()" style="width:100%;border:1.5px dashed var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center;font-size:12px;color:var(--text-3);">点击上传授权委托书（PDF/JPG，加盖公章）</div><div id="ar-al-file-list" style="font-size:12px;color:var(--text-2);line-height:1.8;"></div></div>';
   h += '</div>';
   return h;
 }
@@ -673,12 +732,20 @@ window.showAnnualReviewForm = function(){
   }
 };
 window.__arFiles = window.__arFiles || [];
+window.__arAuthLetter = window.__arAuthLetter || [];
 window.uploadArFile = function(){
   var name = '营业执照_' + (window.__arFiles.length + 1) + '.jpg';
   window.__arFiles.push({name: name, type: 'license'});
   var list = document.getElementById('ar-file-list');
   if(list) list.textContent = '已上传：' + window.__arFiles.map(function(f){return f.name;}).join('、');
   UI.toast('已上传营业执照','ok');
+};
+window.uploadArAuthLetter = function(){
+  var name = '授权委托书_' + (window.__arAuthLetter.length + 1) + '.jpg';
+  window.__arAuthLetter.push({name: name, type: 'authLetter'});
+  var list = document.getElementById('ar-al-file-list');
+  if(list) list.textContent = '已上传：' + window.__arAuthLetter.map(function(f){return f.name;}).join('、');
+  UI.toast('已上传授权委托书','ok');
 };
 window.submitAnnualReview = function(){
   var co = ((document.getElementById('ar-co')||{}).value||'').trim();
@@ -691,11 +758,15 @@ window.submitAnnualReview = function(){
   if(!window.__arFiles || window.__arFiles.length < 1){
     UI.toast('年度复核需上传佐证材料（营业执照等）','warn'); return;
   }
+  if(!window.__arAuthLetter || window.__arAuthLetter.length < 1){
+    UI.toast('年度复核需上传加盖公章的授权委托书','warn'); return;
+  }
   var r;
-  try { r = AuthStore.submitAnnualReview({co:co, code:code, legal:legal, registeredAddress:regaddr, shortName:'', reason:reason||'年度复核', files:window.__arFiles}); }
+  try { r = AuthStore.submitAnnualReview({co:co, code:code, legal:legal, registeredAddress:regaddr, shortName:'', reason:reason||'年度复核', files:window.__arFiles, authLetter:window.__arAuthLetter[0]}); }
   catch(e) { UI.toast('提交失败：'+e.message,'warn'); return; }
   if(r && r.ok === false){ UI.toast(r.msg||'年度复核提交失败','warn'); return; }
   window.__arFiles = [];
+  window.__arAuthLetter = [];
   UI.toast('年度复核已提交，等待审核','ok');
   render();
 };
@@ -719,6 +790,7 @@ window.payEnterprise=function(){
   if(currentBasis==='trademark' && !proofUploaded.trademark){UI.toast('选择「基于商标命名」需先上传商标注册证或授权材料','warn');return;}
   if(currentBasis==='brand' && !proofUploaded.brand){UI.toast('选择「基于品牌/产品命名」需先上传名称证明材料','warn');return;}
   if(!licenseUploaded&&!cur().enterprise.co){UI.toast('请上传营业执照','warn');return;}
+  if(!authLetterUploaded&&!cur().enterprise.authLetter){UI.toast('请上传加盖公章的授权委托书','warn');return;}
   /* [Demo补全] 联系信息与地址校验 */
   var contact=document.getElementById('in-contact').value.trim();
   var phone=document.getElementById('in-phone').value.trim();
@@ -731,7 +803,8 @@ window.payEnterprise=function(){
   if(currentBasis==='trademark'&&proofUploaded.trademark){nameProof.push({type:'trademark',name:'商标注册证书.pdf'});}
   else if(currentBasis==='brand'&&proofUploaded.brand){nameProof.push({type:'brand',name:'名称证明材料.jpg'});}
   var payload={co:co,code:code,legal:legal,shortName:shortName,nameBasis:currentBasis,nameProof:nameProof,
-    contactName:contact,contactPhone:phone,registeredAddress:regaddr,address:office};
+    contactName:contact,contactPhone:phone,registeredAddress:regaddr,address:office,
+    authLetter:authLetterUploaded?{name:'授权委托书.jpg',uploadedAt:Date.now()}:(cur().enterprise.authLetter||null)};
   var prev=cur().enterprise;
   var resubmit=prev&&prev.fee&&!prev.ok;
   function doSubmit(){
@@ -762,7 +835,7 @@ window.payEnterprise=function(){
     var html='<div style="padding:6px 2px 14px;">';
     html+='<div class="fw-700 fs-16" style="margin-bottom:14px;">企业认证 · 支付确认</div>';
     /* 订单信息 */
-    html+='<div style="background:var(--bg-card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px;">';
+    html+='<div style="background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:12px;padding:12px 14px;margin-bottom:14px;">';
     html+='<div class="fb-between" style="font-size:13px;padding:5px 0;"><span class="text-2">认证服务费（首次核验 · 含当年年审）</span><b style="font-family:var(--font-num);">¥'+fee+'</b></div>';
     html+='<div class="fb-between" style="font-size:13px;padding:5px 0;"><span class="text-2">审核时效</span><b>1–3 个工作日人工复核</b></div>';
     html+='<div class="fb-between" style="font-size:13px;padding:5px 0 0;"><span class="text-2">服务内容</span><b>企业认证标识 + 详情页优先展示</b></div>';
@@ -920,7 +993,7 @@ window.addEventListener('engchain:auth',render);
 <style>
 .ae-scroll{padding-top:12px;padding-bottom:28px;}
 .group-title{padding:0 4px 7px;font-size:12px;color:var(--text-3);letter-spacing:.05em;}
-.ap-banner{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-xs);}
+.ap-banner{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-xs);}
 .ap-banner-ic{width:42px;height:42px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none;}
 .ap-banner-ic .ic{width:21px;height:21px;}
 .ap-group{padding:2px 14px;margin-bottom:14px;}
@@ -939,7 +1012,7 @@ window.addEventListener('engchain:auth',render);
 .ae-gate{text-align:center;padding:34px 22px;}
 .ae-gate-ic{width:54px;height:54px;border-radius:50%;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
 .ae-gate-ic .ic{width:26px;height:26px;}
-.ae-review,.ae-reject{background:var(--bg-card);border:1px solid var(--line);border-radius:16px;padding:26px 20px;text-align:center;margin-bottom:14px;box-shadow:var(--shadow-xs);}
+.ae-review,.ae-reject{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:16px;padding:26px 20px;text-align:center;margin-bottom:14px;box-shadow:var(--shadow-xs);}
 .ae-r-ic{width:56px;height:56px;border-radius:50%;background:rgba(214,158,46,.12);color:var(--warning);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
 .ae-r-ic.pulse{animation:ae-pulse 1.5s infinite;}
 @keyframes ae-pulse{0%{box-shadow:0 0 0 0 rgba(214,158,46,.35);}70%{box-shadow:0 0 0 12px rgba(214,158,46,0);}100%{box-shadow:0 0 0 0 rgba(214,158,46,0);}}
@@ -948,7 +1021,7 @@ window.addEventListener('engchain:auth',render);
 .ae-rv-steps{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-3);}
 .ae-rv-steps .ok{color:var(--primary);font-weight:600;}
 .ae-rv-steps .on{color:var(--warning);font-weight:600;}
-.ap-done{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-xs);}
+.ap-done{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow-xs);}
 .ap-done-ic{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 4px 12px rgba(176, 138, 60, .3);}
 .ap-done-ic .ic{width:21px;height:21px;}
 /* 字段级错误提示 */

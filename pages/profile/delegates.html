@@ -12,8 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的委托 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
-<link rel="stylesheet" href="../../css/delegates.css">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/delegates.css?v=20261128b">
 <style>
   body { background: var(--bg); }
 </style>
@@ -27,7 +27,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 
   <div class="scroll no-pad" style="padding-bottom:96px;">
-    <div class="dl-stats" id="dlStats"></div>
     <div class="dl-filters" id="dlFilters"></div>
     <div class="dl-list" id="dlList"></div>
   </div>
@@ -37,11 +36,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/delegates.js?v=20261126e"></script>
+<script src="../../js/delegates.js?v=20261128a"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -61,26 +60,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   function statusOf(d) { return Delegates.normStatus(d.status); }
 
-  /* 统计条 */
-  function renderStats() {
-    var c = Delegates.counts();
-    var box = document.getElementById('dlStats');
-    var rows = [
-      { n: c.all, l: '全部委托', hl: true },
-      { n: c.pending, l: '等待承接' },
-      { n: c.accepted, l: '已承接' },
-      { n: c.rejected, l: '已驳回' }
-    ];
-    box.innerHTML = rows.map(function (r) {
-      return '<div class="dl-stat' + (r.hl ? ' hl' : '') + '"><div class="n">' + r.n + '</div><div class="l">' + r.l + '</div></div>';
-    }).join('');
-  }
-
-  /* 状态筛选 chips */
+  /* 状态筛选 chips（数量紧随标签文字后方） */
   function renderFilters() {
     var box = document.getElementById('dlFilters');
+    var c = Delegates.counts();
+    var counts = { all: c.all, pending: c.pending, accepted: c.accepted, rejected: c.rejected };
     box.innerHTML = FILTERS.map(function (f) {
-      return '<button type="button" class="dl-fchip' + (f.key === current ? ' active' : '') + '" data-key="' + f.key + '">' + f.label + '</button>';
+      return '<button type="button" class="dl-fchip' + (f.key === current ? ' active' : '') + '" data-key="' + f.key + '">' +
+        f.label + ' <span class="dl-fchip-num">' + (counts[f.key] || 0) + '</span></button>';
     }).join('');
     box.querySelectorAll('.dl-fchip').forEach(function (b) {
       b.addEventListener('click', function () { current = b.dataset.key; renderFilters(); renderList(); });
@@ -149,9 +136,121 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     box.innerHTML = list.map(card).join('');
     box.querySelectorAll('.dl-card').forEach(function (el) {
       el.addEventListener('click', function () {
-        location.href = 'delegate-detail.html?id=' + encodeURIComponent(el.dataset.id);
+        openDelegateSheet(el.dataset.id);
       });
     });
+  }
+
+  /* ---------- 委托详情底部弹窗（自下而上；头部：全屏 icon + 关闭 icon） ----------
+     全屏 icon：收起弹窗后进入独立详情页（与全站预览弹窗同一规则）；
+     关闭 icon / 遮罩：收起弹窗回到列表。 */
+  function openDelegateSheet(id) {
+    var d = Delegates.get(id);
+    if (!d) return;
+    var st = Delegates.statusMeta(d.status);
+
+    var rows = [
+      ['委托编号', d.id || '—'],
+      ['委托方向', (d.bizLabel || (d.biz === 'franchise' ? '资质招商' : '—'))],
+      ['需求类型', d.type || '—'],
+      ['期望资质等级', d.qualLevel || '—'],
+      ['合作模式', d.mode || '—'],
+      ['预算区间', d.budget || '—'],
+      ['期望合作地区', Delegates.regionText(d.region)],
+      ['联系人', d.contact || '—'],
+      ['联系电话', d.phone || '—'],
+      ['备用联系人', d.backup ? ((d.backup.name || '—') + (d.backup.phone ? ' / ' + d.backup.phone : '')) : '—'],
+      ['需求说明', d.note || '—'],
+      ['提交时间', d.submitTime || '—'],
+      ['更新时间', d.updateTime || '—']
+    ];
+
+    var html =
+      '<div class="dg-head">' +
+        '<div class="dg-status-row">' +
+          '<span class="dd-status ' + st.cls + '"><span class="dot"></span>' + st.label + '</span>' +
+          '<span class="dg-id">' + UI.esc(d.id || '') + '</span>' +
+        '</div>' +
+        '<div class="dg-tip">' + st.tip + '</div>' +
+      '</div>' +
+      '<div class="dg-card">' + rows.map(function (r) {
+        return '<div class="dg-row"><span class="k">' + r[0] + '</span><span class="v">' + UI.esc(r[1]) + '</span></div>';
+      }).join('') + '</div>';
+
+    /* 已支付订单 → 追加「已解锁 · 顾问匹配信息」卡片（与独立详情页一致） */
+    var paidOrder = Delegates.orderByDelegate(d.id);
+    if (paidOrder && paidOrder.status === 'paid') {
+      html +=
+        '<div class="dg-unlock dg-unlock-page">' +
+          '<div class="dg-unlock-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>已解锁</div>' +
+          '<div class="dg-unlock-title">' + UI.esc(paidOrder.bizLabel || '委托服务') + ' · 服务方匹配信息</div>' +
+          '<div class="dg-unlock-desc">以下为服务方顾问为您匹配的信息详情，可点击电话直接对接。</div>' +
+          '<div class="dg-unlock-list">' + Delegates.unlockItemsHTML(paidOrder) + '</div>' +
+          '<div class="dg-unlock-note">信息已解锁，可通过上方联系方式对接；如需更多信息，请在企业微信中联系服务方顾问。¥29.9 为信息解锁费，服务方后续的服务费由其与您线下约定，平台不代收。</div>' +
+        '</div>';
+    }
+
+    var sh = UI.sheet();
+    sh.classList.add('sheet-expanded');
+    sh.setText('委托详情');
+    sh.html(html);
+
+    /* 头部动作组：全屏切换 + 关闭（与全站预览 / 资讯详情弹窗同一排布） */
+    var head = sh.querySelector('.sheet-head');
+    var closeBtn = head.querySelector('.sheet-close');
+    var grp = document.createElement('div');
+    grp.className = 'sheet-head-actions';
+    var expandBtn = document.createElement('button');
+    expandBtn.type = 'button';
+    expandBtn.className = 'icon-btn sheet-expand';
+    expandBtn.setAttribute('aria-label', '全屏打开');
+    expandBtn.title = '全屏打开';
+    expandBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+    expandBtn.addEventListener('click', function () {
+      sh.close();
+      /* 先播完退场动画再跳转，避免生硬切换（同预览弹窗规则） */
+      setTimeout(function () { location.href = 'delegate-detail.html?id=' + encodeURIComponent(d.id); }, 280);
+    });
+    if (closeBtn) {
+      head.insertBefore(grp, closeBtn);
+      grp.appendChild(expandBtn);
+      grp.appendChild(closeBtn);
+    } else {
+      head.appendChild(grp);
+    }
+
+    /* 底部操作栏：按状态区分（已承接 → 客服；其他 → 修改委托 / 关闭） */
+    var foot = sh.querySelector('.sheet-foot');
+    foot.setAttribute('data-static', '');
+    var actions;
+    if (st.label === '已承接') {
+      actions =
+        '<div class="sheet-foot-inner">' +
+          '<button type="button" class="btn btn-primary" id="dgSheetOnline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-chat"/></svg>在线客服</button>' +
+          '<button type="button" class="btn btn-ghost" id="dgSheetCall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-headset"/></svg>电话客服</button>' +
+        '</div>';
+    } else {
+      actions =
+        '<div class="sheet-foot-inner">' +
+          '<button type="button" class="btn btn-primary" id="dgSheetEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><use href="#i-edit"/></svg>修改委托</button>' +
+          '<button type="button" class="btn btn-ghost" id="dgSheetClose">关闭</button>' +
+        '</div>';
+    }
+    foot.innerHTML = actions;
+    foot.style.display = 'block';
+
+    var onlineBtn = document.getElementById('dgSheetOnline');
+    if (onlineBtn) onlineBtn.addEventListener('click', function () { Delegates.openServiceSheet(); });
+    var callBtn = document.getElementById('dgSheetCall');
+    if (callBtn) callBtn.addEventListener('click', function () { Delegates.openCallDialog(); });
+    var editBtn = document.getElementById('dgSheetEdit');
+    if (editBtn) editBtn.addEventListener('click', function () {
+      location.href = 'delegate-edit.html?id=' + encodeURIComponent(d.id);
+    });
+    var closeSheetBtn = document.getElementById('dgSheetClose');
+    if (closeSheetBtn) closeSheetBtn.addEventListener('click', function () { sh.close(); });
+
+    sh.show();
   }
 
   document.getElementById('dlAddBtn').addEventListener('click', function () {
@@ -159,14 +258,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   });
 
   /* P3-8：跨页/跨标签页新增委托后回到本页自动刷新 */
-  function refreshAll() { renderStats(); renderList(); }
+  function refreshAll() { renderFilters(); renderList(); }
   window.addEventListener('storage', function (e) {
     if (e.key && e.key.indexOf('delegate') !== -1) refreshAll();
   });
   window.addEventListener('engchain:delegate', refreshAll);
   window.addEventListener('engchain:store-change', refreshAll);
 
-  renderStats();
   renderFilters();
   renderList();
 })();

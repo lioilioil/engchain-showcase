@@ -13,7 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>企业成员管理 · 工程链</title>
 <!-- design-intent: system-icons（B 端后台：与全项目统一的手绘 24px stroke 图标，不用通用描边图标集） -->
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <style>
 /* ═══════════════════════════════════════════════════════════════
    企业成员管理 · v2.0 深度改版
@@ -41,7 +41,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 /* ── 机构条（企业信息卡：弱化为背景信息，不做主角） ── */
 .om-comp { position:relative; margin:12px 0 4px; padding:16px 16px 14px; border-radius:var(--r-xl);
-  background:var(--bg-card); border:1px solid var(--line); box-shadow:var(--shadow-card); overflow:hidden; }
+  background:var(--bg-card); border:1px solid var(--card-border, var(--line)); box-shadow:var(--shadow-card); overflow:hidden; }
 .om-comp-hd { display:flex; align-items:center; gap:8px; }
 .om-comp-name { font-size:var(--fs-title); font-weight:700; color:var(--text-1);
   letter-spacing:.01em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -105,7 +105,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .pc-btn[disabled] { opacity:.6; pointer-events:none; }
 
 /* ── 待办区：审批中/移交待确认（次级待办，非主角不抢戏） ── */
-.tr-card { background:var(--bg-card); border:1px solid var(--line); border-radius:var(--r-l);
+.tr-card { background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:var(--r-l);
   margin-bottom:10px; padding:13px 14px; box-shadow:var(--shadow-xs); }
 .tr-card.gold { border-color:var(--accent-line); }
 .tr-head { display:flex; align-items:flex-start; gap:10px; }
@@ -232,7 +232,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 /* 成员卡：同一结构，信息/操作分列 */
 .member-card { display:flex; align-items:center; gap:11px; background:var(--bg-card);
-  border:1px solid var(--line); border-radius:var(--r-l); margin-bottom:10px;
+  border:1px solid var(--card-border, var(--line)); border-radius:var(--r-l); margin-bottom:10px;
   padding:12px 14px; box-shadow:var(--shadow-xs); transition:transform .15s var(--e-out); }
 .member-card:active { transform:scale(.985); background:var(--bg-alp); }
 .mc-ava { flex:none; width:40px; height:40px; border-radius:50%;
@@ -268,7 +268,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 /* ── 底部说明卡 ── */
 .om-tip { margin:18px 0 0; padding:14px 14px 12px; background:var(--bg-card);
-  border:1px solid var(--line); border-radius:var(--r-l); box-shadow:var(--shadow-xs); }
+  border:1px solid var(--card-border, var(--line)); border-radius:var(--r-l); box-shadow:var(--shadow-xs); }
 .om-tip-t { font-size:11.5px; font-weight:800; color:var(--text-2); margin-bottom:9px;
   letter-spacing:.04em; display:flex; align-items:center; gap:6px; }
 .om-tip-t::before { content:""; width:3px; height:11px; border-radius:2px;
@@ -321,7 +321,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .om-users-head span:first-child { font-size:11px; color:var(--text-3); flex:1; }
 .om-sel-count { font-size:11px; font-weight:700; color:var(--primary-dim);
   font-variant-numeric:tabular-nums; }
-.cand { display:flex; align-items:center; gap:11px; padding:11px 4px; border-bottom:1px solid var(--line);
+.cand { display:flex; align-items:center; gap:11px; padding:11px 4px; border-bottom:1px solid var(--line-hairline);
   border-radius:10px; cursor:pointer; transition:background .15s; }
 .cand:last-child { border-bottom:none; }
 .cand:active { background:var(--bg-subtle); }
@@ -398,11 +398,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
-<script src="../../js/orgs.js"></script>
+<script src="../../js/orgs.js?v=20261128c"></script>
 <script>
 (function () {
   var root = document.getElementById('om-root');
@@ -450,7 +450,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var isManager = isOwner || myRole === 'admin';
     document.getElementById('om-invite-btn').style.display = isManager ? '' : 'none';
     var members = OrgsStore.members(org.orgId);
-    var cap = org.memberLimit || OrgsStore.MEMBER_LIMIT;
+    var cap = OrgsStore.effectiveLimit(org);
     var used = OrgsStore.memberCount(org);
     var joins = OrgsStore.pendingJoins(org.orgId);
     var activeTr = null;
@@ -732,7 +732,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   window.openInvite = openInvite;
   function openInvite(fromOwnerEmpty) {
     var org = resolveOrg(); if (!org) return;
-    if (OrgsStore.memberCount(org) >= (org.memberLimit || OrgsStore.MEMBER_LIMIT)) { UI.toast.warn('成员数已达上限，如需扩容请联系平台'); return; }
+    if (OrgsStore.memberCount(org) >= OrgsStore.effectiveLimit(org)) { UI.toast.warn('成员数已达上限，开通运营包可扩容团队席位'); return; }
     var sh = UI.sheet();
     lastSheetRef = sh;
     sh.setText('邀请成员加入「' + (org.shortName || org.co) + '」');

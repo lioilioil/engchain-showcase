@@ -14,7 +14,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="theme-color" content="#F4F1EA" id="metaTheme">
 <title>发布助手 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <style>
 /* ══════════════════════════════════════════════════════════════════
    发布助手 · 对话式发布引导（生产版，全屏 .phone）
@@ -287,10 +287,11 @@ html[data-theme="dark"] .fab-help{color:#FFF0CF;
   转人工客服
 </a>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/enterprise-taxonomy.js"></script>
 <script src="../../js/publish-types.js"></script>
 <script src="../../js/publish-workbench.js"></script>
 <script src="../../js/publish-type-sheet.js"></script>
@@ -431,10 +432,16 @@ html[data-theme="dark"] .fab-help{color:#FFF0CF;
       return n;
     });
   }
-  /* 锁定原因文案：详细类需企业认证；求职类需个人专业入驻 */
+  /* 锁定原因文案：详细类需企业认证；求职类需个人专业入驻；企业已认证但经营类别不符给范围原因 */
   function lockReason(typeKey){
     var t=(window.PUBLISH_TYPES&&PUBLISH_TYPES[typeKey])?PUBLISH_TYPES[typeKey]:null;
     if(!t) return '需认证';
+    if(window.canPublishType && acc){
+      var g=window.canPublishType(typeKey,acc);
+      var idy=acc&&acc.identity;
+      var ent=idy&&(idy.enterprise==='verified'||idy.enterprise==='resident');
+      if(!g.ok && ent) return g.reason||'当前企业类型不可发布';
+    }
     if(t.detailLevel==='detail') return '需企业认证';
     if(t.cat==='求职') return '需专业入驻';
     return '需认证';
@@ -503,8 +510,10 @@ html[data-theme="dark"] .fab-help{color:#FFF0CF;
   function choose(o,qkey){
     /* 锁定入口：当前身份不可发布，提示所需认证并引导至认证中心，不进入编辑器 */
     if(o.type&&o._locked){
-      if(window.UI&&UI.toast) UI.toast('「'+lockReason(o.type)+'」后方可发布','warn');
-      setTimeout(function(){ location.href='../profile/auth.html'; },420);
+      var reason=lockReason(o.type);
+      if(window.UI&&UI.toast) UI.toast('「'+reason+'」后方可发布','warn');
+      var needAuth=['需登录','需实名','需企业认证','需专业入驻','需认证'].indexOf(reason)>=0;
+      if(needAuth) setTimeout(function(){ location.href='../profile/auth.html'; },420);
       return;
     }
     busy=(async function(){

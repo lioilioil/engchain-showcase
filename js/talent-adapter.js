@@ -61,7 +61,7 @@
     return s.slice(0, 2) + '××项目';
   }
 
-  /* ---- 证书名称解析：从 "一级建造师（建筑工程）" 提取等级/类型/专业 ---- */
+  /* ---- 证书名称解析：从 "一级注册建造师（建筑工程）" 提取等级/类型/专业 ---- */
   function parseCertName(name) {
     var s = String(name || '');
     var level = '', type = '', major = '';

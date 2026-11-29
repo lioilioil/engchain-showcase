@@ -6380,7 +6380,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "项目经理"
       },
       "price": 59,
@@ -6394,7 +6394,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "技术负责人"
       },
       "price": 59,
@@ -6408,7 +6408,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "总工"
       },
       "price": 59,
@@ -6422,7 +6422,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "生产经理"
       },
       "price": 59,
@@ -6436,8 +6436,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "注册证书岗",
-        "sub": "一级建造师（房建）"
+        "subCate": "A 准入类执业资格",
+        "sub": "一级注册建造师"
       },
       "price": 59,
       "original": 19,
@@ -6450,8 +6450,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "注册证书岗",
-        "sub": "二级建造师（市政）"
+        "subCate": "A 准入类执业资格",
+        "sub": "二级注册建造师"
       },
       "price": 59,
       "original": 19,
@@ -6464,8 +6464,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "注册证书岗",
-        "sub": "注册监理"
+        "subCate": "A 准入类执业资格",
+        "sub": "注册监理工程师"
       },
       "price": 59,
       "original": 19,
@@ -6478,8 +6478,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "注册证书岗",
-        "sub": "造价工程师"
+        "subCate": "A 准入类执业资格",
+        "sub": "一级造价工程师"
       },
       "price": 59,
       "original": 19,
@@ -6492,7 +6492,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "施工员"
       },
       "price": 39,
@@ -6506,7 +6506,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "质量员"
       },
       "price": 39,
@@ -6520,7 +6520,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "安全员"
       },
       "price": 39,
@@ -6534,7 +6534,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "资料员"
       },
       "price": 39,
@@ -6548,7 +6548,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "测量员"
       },
       "price": 39,
@@ -6562,7 +6562,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "材料员"
       },
       "price": 39,
@@ -6576,7 +6576,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "结构工程师"
       },
       "price": 49,
@@ -6590,7 +6590,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "电气工程师"
       },
       "price": 49,
@@ -6604,7 +6604,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "暖通工程师"
       },
       "price": 49,
@@ -6618,7 +6618,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "设计师"
       },
       "price": 49,
@@ -6632,7 +6632,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "普工"
       },
       "price": 19,
@@ -6646,7 +6646,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "技工"
       },
       "price": 19,
@@ -6660,7 +6660,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "司机"
       },
       "price": 19,
@@ -6674,7 +6674,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "detail",
         "cat": "招聘",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "文员"
       },
       "price": 19,
@@ -6688,7 +6688,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "项目经理"
       },
       "price": 199,
@@ -6702,7 +6702,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "技术负责人"
       },
       "price": 199,
@@ -6716,7 +6716,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "总工"
       },
       "price": 199,
@@ -6730,7 +6730,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "项目管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "生产经理"
       },
       "price": 199,
@@ -6744,8 +6744,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "注册证书岗",
-        "sub": "一级建造师（建筑）"
+        "subCate": "A 准入类执业资格",
+        "sub": "一级注册建造师"
       },
       "price": 199,
       "original": 99,
@@ -6758,8 +6758,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "注册证书岗",
-        "sub": "一级建造师（市政）"
+        "subCate": "A 准入类执业资格",
+        "sub": "一级注册建造师"
       },
       "price": 199,
       "original": 99,
@@ -6772,8 +6772,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "注册证书岗",
-        "sub": "二级建造师"
+        "subCate": "A 准入类执业资格",
+        "sub": "二级注册建造师"
       },
       "price": 199,
       "original": 99,
@@ -6786,8 +6786,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "注册证书岗",
-        "sub": "注册监理"
+        "subCate": "A 准入类执业资格",
+        "sub": "注册监理工程师"
       },
       "price": 199,
       "original": 99,
@@ -6800,8 +6800,8 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "注册证书岗",
-        "sub": "造价工程师"
+        "subCate": "A 准入类执业资格",
+        "sub": "一级造价工程师"
       },
       "price": 199,
       "original": 99,
@@ -6814,7 +6814,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "施工员"
       },
       "price": 99,
@@ -6828,7 +6828,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "质量员"
       },
       "price": 99,
@@ -6842,7 +6842,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "安全员"
       },
       "price": 99,
@@ -6856,7 +6856,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "资料员"
       },
       "price": 99,
@@ -6870,7 +6870,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "施工管理岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "测量员"
       },
       "price": 99,
@@ -6884,7 +6884,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "结构工程师"
       },
       "price": 159,
@@ -6898,7 +6898,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "电气工程师"
       },
       "price": 159,
@@ -6912,7 +6912,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "暖通工程师"
       },
       "price": 159,
@@ -6926,7 +6926,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "专业技术岗",
+        "subCate": "其他岗位（非证书类）",
         "sub": "设计师"
       },
       "price": 159,
@@ -6940,7 +6940,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "普工"
       },
       "price": 49,
@@ -6954,7 +6954,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "技工"
       },
       "price": 49,
@@ -6968,7 +6968,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "司机"
       },
       "price": 49,
@@ -6982,7 +6982,7 @@ window.UnlockPricing = (function () {
       "match": {
         "detailLevel": "brief",
         "cat": "求职",
-        "subCate": "综合岗位",
+        "subCate": "其他岗位（非证书类）",
         "sub": "文员"
       },
       "price": 49,
@@ -7949,7 +7949,7 @@ window.UnlockPricing = (function () {
         "detailLevel": "detail",
         "cat": "服务商",
         "subCate": "人才证照",
-        "sub": "一级建造师猎聘"
+        "sub": "一级注册建造师猎聘"
       },
       "price": 159,
       "original": 79,
@@ -7991,7 +7991,7 @@ window.UnlockPricing = (function () {
         "detailLevel": "detail",
         "cat": "服务商",
         "subCate": "人才证照",
-        "sub": "二级建造师继续教育"
+        "sub": "二级注册建造师继续教育"
       },
       "price": 159,
       "original": 79,
@@ -8019,7 +8019,7 @@ window.UnlockPricing = (function () {
         "detailLevel": "brief",
         "cat": "服务商",
         "subCate": "人才证照",
-        "sub": "一级建造师猎聘"
+        "sub": "一级注册建造师猎聘"
       },
       "price": 49,
       "original": 25,
@@ -8061,7 +8061,7 @@ window.UnlockPricing = (function () {
         "detailLevel": "brief",
         "cat": "服务商",
         "subCate": "人才证照",
-        "sub": "二级建造师继续教育"
+        "sub": "二级注册建造师继续教育"
       },
       "price": 49,
       "original": 25,

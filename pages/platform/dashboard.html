@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>平台运营台 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <link rel="stylesheet" href="../../css/iphone-frame.css">
 </head>
 <body>
@@ -40,15 +40,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div id="pf-audit"></div>
 
     <!-- 平台角色说明 -->
-    <div class="pf-note">平台运营台为演示视图：入驻审核 / 发布审核 / 需求管理 / 认证年审，均调用与 App 同一数据层与规则函数；平台不参与交易资金，不提供资金监管与佣金结算。</div>
+    <div class="pf-note">平台运营台为演示视图：入驻审核 / 发布审核 / 认证年审，均调用与 App 同一数据层与规则函数；平台不参与交易资金，不提供资金监管与佣金结算。</div>
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
+<script src="../../js/data.js?v=20261128c"></script>
 <script src="../../js/unlock-pricing.js?v=20261126b"></script>
 <script src="../../js/agent-ledger.js"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script>
 <script>
@@ -77,7 +77,7 @@ function entryLabel(t){return (window.DataBus&&DataBus.TYPE_LABEL&&DataBus.TYPE_
 function enStatus(s){return s==='pending'?'待初审':(s==='first_ok'?'待终审':(s==='active'?'已生效':(s==='rejected'?'已驳回':'—')));}
 function bname(x){var u=DataBus.byId(x);return u?(u.name||x):x;}
 var TABS=[
-  {k:'entry',label:'入驻审核'},{k:'supply',label:'发布审核'},{k:'demand',label:'需求管理'},
+  {k:'entry',label:'入驻审核'},{k:'supply',label:'发布审核'},
   {k:'cert',label:'认证年审'}
 ];
 var cur='entry';
@@ -87,7 +87,6 @@ function renderStats(){
   try{users=DataBus.users()||[];}catch(e){}
   var pendEntry=users.filter(function(u){return u.entry&&(u.entry.status==='pending'||u.entry.status==='first_ok');}).length;
   var pendSupply=window.SupplyStore?SupplyStore.listPending().length:0;
-  var openDemand=window.DemandStore?DemandStore.list({openOnly:true}).length:0;
   var certSellers={},renewPending=0;
   try{
     var sitems=(window.SupplyStore&&SupplyStore.read)?SupplyStore.read().items:[];
@@ -101,7 +100,6 @@ function renderStats(){
   var cells=[
     {k:'入驻待审',v:String(pendEntry),c:'var(--warning)'},
     {k:'发布待审',v:String(pendSupply),c:'var(--primary-dim)'},
-    {k:'开放需求',v:String(openDemand),c:'var(--success)'},
     {k:'认证服务商',v:String(certTotal),c:'var(--blue)'},
     {k:'待年审',v:String(renewPending),c:'var(--warning)'},
     {k:'撮合解锁',v:String(unlocks),c:'var(--primary-dim)'}
@@ -360,45 +358,6 @@ window.supplyAct=function(id,ok){
   });
 };
 
-/* ========== 需求管理 ========== */
-function renderDemand(){
-  var list=window.DemandStore?DemandStore.list({}):[];
-  var body=document.getElementById('pf-body');if(!body)return;
-  if(!list.length){body.innerHTML='<div class="pf-empty">暂无需求发布</div>';return;}
-  body.innerHTML=list.map(function(d){
-    var st={open:['开放报价','var(--success)'],quoted:['已有报价','var(--primary-dim)'],matched:['已匹配','var(--blue)'],closed:['已成交','var(--text-3)'],expired:['已过期','var(--text-3)'],cancelled:['已下架','var(--text-3)']}[d.status]||['—','var(--text-3)'];
-    var acts='';
-    if(d.status==='open'||d.status==='quoted')acts='<button class="pf-btn ghost" onclick="window.demandClose(\''+d.id+'\')">下架</button>';
-    else if(d.status==='cancelled'&&d.platformClosed)acts='<button class="pf-btn" onclick="window.demandRestore(\''+d.id+'\')">恢复上架</button>';
-    return '<div class="pf-card">'+
-      '<div class="pf-top"><b>'+d.title+'</b><span class="pf-st" style="color:'+st[1]+';">'+st[0]+'</span></div>'+
-      '<div class="pf-meta">发布方：'+bname(d.buyerId)+' · 期望 '+(d.time||'面议')+' · 预算 '+(d.budgetWan?d.budgetWan+' 万':'面议')+'</div>'+
-      '<div class="pf-meta">报价 '+(d.quotes?d.quotes.length:0)+' 家 · 发布于 '+ftime(d.createdAt)+'</div>'+
-      (d.platformNote?'<div class="pf-meta" style="color:var(--danger);">平台下架：'+d.platformNote+'</div>':'')+
-      '<div class="pf-acts">'+acts+'</div></div>';
-  }).join('');
-}
-window.demandClose=function(id){
-  var list=window.DemandStore?DemandStore.list({}):[];var d=null;for(var i=0;i<list.length;i++)if(list[i].id===id){d=list[i];break;}
-  pfPrompt('下架需求',{hint:'下架原因将展示给发布方，下架后需求立即停止报价。',value:'内容需补充核实'},function(res){
-    var note=(res&&res.note!==undefined)?res.note:res;
-    if(!note)return;
-    DemandStore.platformClose(id,note);
-    if(d){try{DataBus.pushDirectMessage(d.buyerId,'需求已被平台下架','下架原因：'+note);}catch(e){}
-      try{DataBus.audit('需求下架','平台运营台',d.title||id,note);}catch(e){}}
-    UI.toast('已下架','ok');
-    renderStats();renderBody();renderAudit();
-  });
-};
-window.demandRestore=function(id){
-  var list=window.DemandStore?DemandStore.list({}):[];var d=null;for(var i=0;i<list.length;i++)if(list[i].id===id){d=list[i];break;}
-  if(d){d.status='open';d.platformClosed=false;d.platformNote='';d.updatedAt=Date.now();try{DemandStore.write&&DemandStore.write(DemandStore.read());}catch(e){}}
-  if(d){try{DataBus.pushDirectMessage(d.buyerId,'需求已恢复上架','您发布的需求已恢复开放报价。');}catch(e){}
-    try{DataBus.audit('需求恢复上架','平台运营台',d.title||id,'');}catch(e){}}
-  UI.toast('已恢复上架','ok');
-  renderStats();renderBody();renderAudit();
-};
-
 /* [PHASE 0] 纠纷仲裁 / 佣金报表 / 资金监管已下线：平台不参与交易资金，不提供资金监管与佣金结算。 */
 
 /* ========== 认证年审：企业认证首次核验与年度年审（与入驻费分开核算） ========== */
@@ -495,7 +454,7 @@ window.certAct=function(sid,act){
 };
 
 function renderBody(){
-  var fns={entry:renderEntry,supply:renderSupply,demand:renderDemand,cert:renderCert};
+  var fns={entry:renderEntry,supply:renderSupply,cert:renderCert};
   if(fns[cur])fns[cur]();
 }
 /* 最近操作：读全局审计 engchain-audit，筛出平台运营台动作，倒序展示 8 条 */
@@ -512,14 +471,13 @@ function renderAudit(){
 renderStats();renderSettleRule();renderTabs();renderBody();renderAudit();
 window.addEventListener('engchain:entry',function(){renderStats();if(cur==='entry')renderBody();});
 window.addEventListener('engchain:supply',function(){renderStats();if(cur==='supply')renderBody();});
-window.addEventListener('engchain:demand',function(){renderStats();if(cur==='demand')renderBody();});
 })();
 </script>
 <style>
 /* ===== 状态统计 ===== */
 .pf-stats{margin-bottom:12px;}
 .ps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
-.ps-cell{background:var(--bg-card);border:1px solid var(--line);border-radius:13px;padding:10px 12px;box-shadow:var(--shadow-xs);}
+.ps-cell{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:13px;padding:10px 12px;box-shadow:var(--shadow-xs);}
 .ps-k{display:block;font-size:10px;color:var(--text-3);}
 .ps-v{display:block;font-size:16px;font-weight:800;margin-top:3px;font-family:var(--font-num);}
 
@@ -530,7 +488,7 @@ window.addEventListener('engchain:demand',function(){renderStats();if(cur==='dem
 .pf-chip.on{color:var(--primary-dim);background:var(--primary-soft);border-color:var(--accent-line);font-weight:700;}
 
 /* ===== 卡片 ===== */
-.pf-card{background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow-xs);animation:pf-in .35s var(--e-out) both;}
+.pf-card{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:12px 14px;margin-bottom:9px;box-shadow:var(--shadow-xs);animation:pf-in .35s var(--e-out) both;}
 @keyframes pf-in{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
 .pf-top{display:flex;align-items:center;gap:8px;}
 .pf-top b{flex:1;min-width:0;font-size:13.5px;font-weight:700;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -541,7 +499,7 @@ window.addEventListener('engchain:demand',function(){renderStats();if(cur==='dem
 .pf-btn:active{transform:scale(.95);}
 .pf-btn.gold{color:var(--primary-dim);background:var(--primary-soft);border-color:var(--accent-line);}
 .pf-btn.ghost{color:var(--text-3);}
-.pf-sum{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--text-2);background:var(--bg-card);border:1px solid var(--line);border-radius:13px;padding:10px 14px;margin-bottom:10px;}
+.pf-sum{display:flex;gap:14px;align-items:center;font-size:12px;color:var(--text-2);background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:13px;padding:10px 14px;margin-bottom:10px;}
 .pf-sum b{font-family:var(--font-num);}
 .pf-sec{font-size:12px;font-weight:700;color:var(--text-1);margin:12px 0 8px;}
 .pf-empty{text-align:center;padding:40px 18px;color:var(--text-3);font-size:12.5px;background:var(--bg-card);border:1px dashed var(--line);border-radius:16px;}
@@ -555,7 +513,7 @@ window.addEventListener('engchain:demand',function(){renderStats();if(cur==='dem
 .pf-noperm-d{font-size:12px;color:var(--text-2);line-height:1.8;margin-bottom:24px;}
 .pf-noperm-btn{display:inline-block;padding:10px 28px;border-radius:99px;background:var(--primary-soft);color:var(--primary-dim);border:1px solid var(--accent-line);font-size:13px;font-weight:600;text-decoration:none;}
 /* 审计日志 */
-.pf-audit-row{font-size:11px;color:var(--text-2);padding:8px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;}
+.pf-audit-row{font-size:11px;color:var(--text-2);padding:8px 12px;border-bottom:1px solid var(--line-hairline);display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;}
 .pf-audit-row:last-child{border-bottom:none;}
 .pf-audit-a{font-weight:700;color:var(--text-1);}
 .pf-audit-tg{color:var(--text-2);}

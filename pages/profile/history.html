@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>浏览历史 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <style>
@@ -38,7 +38,7 @@ body, .phone { background: var(--bg); }
 /* 历史记录卡片 */
 .vh-card {
   display: flex; align-items: center; gap: 12px; padding: 16px;
-  border-radius: 14px; background: var(--bg-card); border: 1px solid var(--line);
+  border-radius: 14px; background: var(--bg-card); border: 1px solid var(--card-border, var(--line));
   box-shadow: var(--shadow-card); margin-bottom: 8px; cursor: pointer;
   transition: transform .2s, box-shadow .2s; text-decoration: none;
 }
@@ -56,7 +56,7 @@ body, .phone { background: var(--bg); }
 }
 .vh-card-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); }
 .vh-card-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--text-3); }
-.vh-card-price { flex-shrink: 0; font-size: 14px; font-weight: 700; color: var(--primary-dim); }
+.vh-card-price { flex-shrink: 0; font-family: var(--font-num); font-size: 14px; font-weight: 700; color: var(--primary-dim); white-space: nowrap; }
 
 /* 确认弹窗 */
 .vh-confirm-overlay {
@@ -67,7 +67,7 @@ body, .phone { background: var(--bg); }
 .vh-confirm-overlay.show { opacity: 1; pointer-events: auto; }
 .vh-confirm-box {
   width: 280px; border-radius: 16px; padding: 24px 20px 16px; text-align: center;
-  background: var(--bg-card); border: 1px solid var(--line); box-shadow: var(--shadow-float);
+  background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); box-shadow: var(--shadow-float);
   transform: scale(.9); transition: transform .2s;
 }
 .vh-confirm-overlay.show .vh-confirm-box { transform: scale(1); }
@@ -81,6 +81,10 @@ body, .phone { background: var(--bg); }
 .vh-confirm-btn:active { opacity: .8; }
 .vh-confirm-cancel { background: var(--bg-card-2); color: var(--text-2); border: 1px solid var(--line); }
 .vh-confirm-ok { background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); }
+
+/* 空态主引导 CTA：墨色主操作面（非金），与收藏/订单/发布页惯例一致 */
+.es-cta { background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); box-shadow: var(--btn-lift); }
+.es-cta:active { transform: scale(.98); }
 </style>
 </head>
 <body>
@@ -108,9 +112,9 @@ body, .phone { background: var(--bg); }
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <!-- 站内页面预览弹窗（自下而上 + 右上角「放大至全屏」+ 关闭），与消息页/会话页共用同一套 -->
 <script src="../../js/preview-sheet.js"></script>
@@ -125,17 +129,35 @@ body, .phone { background: var(--bg); }
   var confirmCancel = document.getElementById('confirm-cancel');
   var confirmOk = document.getElementById('confirm-ok');
 
-  /* 分类图标映射 */
+  /* 分类图标映射（键与 MOCK 目录 bizKey 对齐：material/labor/equipment/transport/
+     franchise/trade/personnel/agency/talent） */
   var CAT_ICONS = {
     material: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>',
     equipment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
     labor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+    transport: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4h12v12H1z"/><path d="M13 9h4l3 3v4h-7z"/><circle cx="5.5" cy="18" r="1.7"/><circle cx="17.5" cy="18" r="1.7"/></svg>',
     agency: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
     franchise: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/></svg>',
     trade: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>',
     personnel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
+    talent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7.5" r="3.6"/><path d="M4.5 20c1.6-3.4 4.3-5 7.5-5s5.9 1.6 7.5 5"/></svg>',
     default: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>'
   };
+
+  /* bizKey 缺失时，用中文品类名兜底归类（旧存量记录可能只带 cat） */
+  var CAT_FROM_CAT = {
+    '材料': 'material', '劳务': 'labor', '设备': 'equipment', '运输': 'transport',
+    '资质招商': 'franchise', '加盟': 'franchise', '建企买卖': 'trade', '买卖': 'trade',
+    '服务商': 'agency', '招聘': 'personnel', '求职': 'talent', '人才': 'talent'
+  };
+
+  function resolveIconKey(it) {
+    var bk = String(it.bizKey || '').toLowerCase();
+    if (CAT_ICONS[bk]) return bk;
+    var ck = CAT_FROM_CAT[it.cat || ''];
+    if (ck && CAT_ICONS[ck]) return ck;
+    return 'default';
+  }
 
   /* 格式化时间为分组标签 */
   function formatDateGroup(ts) {
@@ -172,12 +194,8 @@ body, .phone { background: var(--bg); }
           '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>' +
           '<div class="e-title">暂无浏览记录</div>' +
           '<div class="e-desc">去发现页看看，找到你需要的建筑供需信息</div>' +
-          '<div class="es-actions"><button class="btn" id="go-discover" style="background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);height:46px;padding:0 28px;border:none;border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;">去发现</button></div>' +
+          '<div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去发现</a></div>' +
         '</div>';
-      var goBtn = document.getElementById('go-discover');
-      if (goBtn) goBtn.addEventListener('click', function () {
-        location.href = '../supply/list.html';
-      });
       return;
     }
 
@@ -193,26 +211,26 @@ body, .phone { background: var(--bg); }
     Object.keys(groups).forEach(function (g) {
       html += '<div class="vh-date-group">' + g + '</div>';
       groups[g].forEach(function (it) {
-        var icon = CAT_ICONS[it.bizKey] || CAT_ICONS.default;
-        var price = it.price ? it.price : '面议';
+        var esc = (window.UI && UI.esc) ? UI.esc : function (s) { return String(s == null ? '' : s); };
+        var icon = CAT_ICONS[resolveIconKey(it)];
+        var title = it.title || '未命名条目';
+        var price = it.price ? String(it.price).trim() : '面议';
         var metaParts = [];
-        if (it.city) metaParts.push(it.city);
-        if (it.cat) metaParts.push(it.cat);
+        if (it.city) metaParts.push(esc(it.city));
+        if (it.cat) metaParts.push(esc(it.cat));
         metaParts.push(formatTime(it.viewedAt));
         var meta = metaParts.join(' <span class="dot"></span> ');
-        /* href 保留（无 JS / 新窗口打开时仍可直达）；data-preview 交给下方委托处理器
-           改为站内预览弹窗，标题作为弹窗标题 */
+        /* href 保留（无 JS / 新窗口打开时仍可直达）；data-preview 交给下方委托处理器，
+           弹窗使用固定标题「浏览历史详情」，不取条目名 */
         var href = '../supply/detail.html?id=' + encodeURIComponent(it.id);
-        var label = it.title || '页面预览';
         html +=
-          '<a class="vh-card" href="' + href + '" data-preview="1" data-preview-label="' +
-            (window.UI && UI.esc ? UI.esc(label) : label) + '">' +
+          '<a class="vh-card" href="' + href + '" data-preview="1">' +
             '<div class="vh-card-icon">' + icon + '</div>' +
             '<div class="vh-card-body">' +
-              '<div class="vh-card-title">' + (it.title || '未命名条目') + '</div>' +
+              '<div class="vh-card-title">' + esc(title) + '</div>' +
               '<div class="vh-card-meta">' + meta + '</div>' +
             '</div>' +
-            '<div class="vh-card-price">' + price + '</div>' +
+            '<div class="vh-card-price">' + esc(price) + '</div>' +
           '</a>';
       });
     });
@@ -232,7 +250,7 @@ body, .phone { background: var(--bg); }
     e.preventDefault();
     window.openPagePreview(
       card.getAttribute('href'),
-      card.getAttribute('data-preview-label') || '页面预览'
+      '浏览历史详情'
     );
   });
 

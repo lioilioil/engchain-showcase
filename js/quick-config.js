@@ -15,7 +15,7 @@
 
   /* 固定 8 项（默认已添加，可删可加回） */
   var FIXED = [
-    'delegate', 'dist', 'agency-sv', 'invoice', 'refund',
+    'delegate', 'dist', 'invoice', 'refund',
     'industry', 'my-applies',
     'platform-dash'
   ];
@@ -61,7 +61,6 @@
     'feedback':      { id:'feedback',      n:'34', label:'意见反馈', href:'../help/feedback.html' },
     /* 分销与邀请 */
     'dist':          { id:'dist',          n:'35', label:'分销中心', href:'../distribution/index.html' },
-    'agency-sv':     { id:'agency-sv',     n:'36', label:'服务商', href:'../agency/seller-board.html' },
     'share':         { id:'share',          n:'37', label:'我的分享', href:'share.html' },
     /* 钱包与积分 */
     'credits':       { id:'credits',       n:'38', label:'我的积分', href:'../wallet/credits.html' },
@@ -79,7 +78,7 @@
 
   /* 默认数组（首装态 = 现网 renderQuick 视觉顺序，11 项） */
   var DEFAULT = [
-    'delegate', 'dist', 'agency-sv', 'invoice', 'refund',
+    'delegate', 'dist', 'invoice', 'refund',
     'auth-center', 'my-jobs', 'org-members',
     'industry', 'my-applies',
     'platform-dash'
@@ -96,13 +95,13 @@
     catch (e) { return null; }
   }
 
-  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/企业入驻(resident) && 非服务商入驻 */
+  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/企业入驻(resident) */
   function canShowMyJobs() {
     try {
       if (!loggedIn()) return false;
       var a = access(); if (!a) return false;
       var ent = a.identity ? a.identity.enterprise : 'none';
-      return (ent === 'verified' || ent === 'resident') && !a.agency;
+      return ent === 'verified' || ent === 'resident';
     } catch (e) { return false; }
   }
 

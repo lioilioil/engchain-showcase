@@ -49,6 +49,15 @@
     return store;
   }
 
+  /* 第二批清理：已下线 store 的旧本地键一次性清除。
+     LeadStore（engchain-agency-leads）/ DemandStore（engchain-agency-demands）/
+     DashboardStore（engchain-dashboard）本体已剥离，全站无代码读取；此处仅清残留旧数据。 */
+  (function removeLegacyStoreKeys() {
+    ['engchain-agency-leads', 'engchain-agency-demands', 'engchain-dashboard'].forEach(function (k) {
+      try { LS.removeItem(k); } catch (e) {}
+    });
+  })();
+
   /* 批量失效所有 Store 的内存缓存（跨页面同步时调用） */
   window.invalidateAllStoreCaches = function () {
     _allStores.forEach(function (s) { s.invalidateCache(); });
@@ -63,12 +72,12 @@
   var AuthStore = makeStore('engchain-auth',
     { realname: { ok: false, ts: 0, name: '', idNo: '', mobile: '', idMask: '' },
       enterprise: { ok: false, expireAt: 0, co: '', code: '', legal: '', status: '', note: '', fee: 0, submittedAt: 0, contactName: '', contactPhone: '', contactWechat: '', address: '', region: '',
-        shortName: '', nameBasis: '', nameProof: [],
+        shortName: '', nameBasis: '', nameProof: [], authLetter: null,
         /* [FEAT 9.2-3] 多维资质核验：5项逐项提交/审核 */
         dimensions: { business: { status: 'pending', submittedAt: 0, files: [] }, legal: { status: 'pending', submittedAt: 0, files: [] }, qualification: { status: 'pending', submittedAt: 0, files: [] }, bank: { status: 'pending', submittedAt: 0, files: [] }, office: { status: 'pending', submittedAt: 0, files: [] } },
         registeredAddress: '',
         lastReviewAt: 0, reviewDueAt: 0, annualStatus: 'ok', annualNote: '',
-        pendingChanges: { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' },
+        pendingChanges: { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], authLetter: null, submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' },
         changeHistory: [] },
       personalQual: { ok: false, list: [], certs: [], status: '', note: '', submittedAt: 0 },
       personalEntry: { ok: false, status: '', note: '', submittedAt: 0, list: [], certs: [],
@@ -122,7 +131,7 @@
     return {
       co: pc.co || '', code: pc.code || '', legal: pc.legal || '', shortName: pc.shortName || '',
       registeredAddress: pc.registeredAddress || '',
-      reason: pc.reason || '', files: pc.files || [], submittedAt: pc.submittedAt || 0,
+      reason: pc.reason || '', files: pc.files || [], authLetter: pc.authLetter || null, submittedAt: pc.submittedAt || 0,
       status: pc.status || 'none', rejectReason: pc.rejectReason || '', reviewType: pc.reviewType || 'daily'
     };
   };
@@ -147,7 +156,7 @@
     s.enterprise.pendingChanges = {
       co: payload.co || '', code: payload.code || '', legal: payload.legal || '', shortName: payload.shortName || '',
       registeredAddress: payload.registeredAddress || '',
-      reason: payload.reason || '', files: payload.files || [], submittedAt: Date.now(),
+      reason: payload.reason || '', files: payload.files || [], authLetter: payload.authLetter || null, submittedAt: Date.now(),
       status: 'pending', rejectReason: '', reviewType: payload.reviewType || 'daily'
     };
     return this.write(s);
@@ -168,6 +177,8 @@
         s.enterprise[f] = pc[f];
       }
     }
+    /* 委托书随变更/复核结果留档 */
+    if (pc.authLetter) s.enterprise.authLetter = pc.authLetter;
     /* 年度复核通过：更新年检时间戳与状态 */
     if (pc.reviewType === 'annual') {
       s.enterprise.lastReviewAt = now;
@@ -175,7 +186,7 @@
       s.enterprise.annualStatus = 'ok';
       s.enterprise.annualNote = '';
     }
-    s.enterprise.pendingChanges = { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' };
+    s.enterprise.pendingChanges = { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], authLetter: null, submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' };
     return this.write(s);
   };
   /* [FEAT 留档审核] 审核驳回：记录 rejectReason，正式值不变，pendingChanges 保留 rejected 状态供用户查看 */
@@ -195,7 +206,7 @@
   AuthStore.withdrawEnterpriseChange = function () {
     var s = this.read();
     if (!s.enterprise) s.enterprise = {};
-    s.enterprise.pendingChanges = { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' };
+    s.enterprise.pendingChanges = { co: '', code: '', legal: '', shortName: '', registeredAddress: '', reason: '', files: [], authLetter: null, submittedAt: 0, status: 'none', rejectReason: '', reviewType: 'daily' };
     /* 撤回年度复核：恢复年检状态为 due（仍需复核） */
     if (s.enterprise.annualStatus === 'under_review') s.enterprise.annualStatus = 'due';
     return this.write(s);
@@ -217,11 +228,14 @@
     if (!payload.files || payload.files.length < 1) {
       return { ok: false, msg: '年度复核需上传佐证材料（营业执照等）' };
     }
+    if (!payload.authLetter) {
+      return { ok: false, msg: '年度复核需上传加盖公章的授权委托书' };
+    }
     s.enterprise.pendingChanges = {
       co: payload.co, code: payload.code, legal: payload.legal,
       shortName: payload.shortName || s.enterprise.shortName,
       registeredAddress: payload.registeredAddress,
-      reason: payload.reason || '年度信息更新', files: payload.files || [],
+      reason: payload.reason || '年度信息更新', files: payload.files || [], authLetter: payload.authLetter || null,
       submittedAt: Date.now(), status: 'pending', rejectReason: '', reviewType: 'annual'
     };
     s.enterprise.annualStatus = 'under_review';
@@ -256,7 +270,7 @@
      address/website = 办公地址/官网（v3.0 新增）
      旧 type 字段保留为兼容别名（取 types[0]） */
   var EntryStore = makeStore('engchain-entry',
-    { type: null, types: [], orderId: null, status: null, active: false, paidAt: 0, expireAt: 0,
+    { type: null, types: [], entTypes: [], orderId: null, status: null, active: false, paidAt: 0, expireAt: 0,
       fee: 0, contact: '', tel: '', scope: '', submittedAt: 0, note: '',
       /* [FEAT 9.2-2] 付费模式：once=一次性入驻 / yearly=年度订阅 */
       cycle: 'once',
@@ -720,8 +734,10 @@
       id: 'SP' + now + Math.floor(Math.random() * 1000),
       status: 'pending_review',
       ts: now,
-      updatedAt: now
+      updatedAt: now,
+      views: 0
     }, item);
+    if (rec.views == null || isNaN(Number(rec.views))) rec.views = 0;
     if (!rec.typeKey) rec.typeKey = rec.pubType || '';
     if (!rec.pubType) rec.pubType = rec.typeKey || '';
     if (!rec.role) rec.role = rec.dir || rec.type || '';
@@ -780,6 +796,36 @@
     var s = this.read();
     s.items.forEach(function (i) { if (i.id === id) i.status = 'active'; });
     this.write(s);
+  };
+
+  /* ---- 曝光量计数（仅「我的发布」可见，详情页不展示） ----
+     计入条件（全部满足才 +1）：
+     1. 条目属于用户发布来源（user_publish / migrated_publish）；
+     2. 状态为 active（在架）；下架/驳回/暂停/过期/待审核不计；
+     3. 非发布者本人查看（ctx.self === false）；
+     4. 非订单内嵌/履约链路（ctx.inline !== true）；
+     5. 同一浏览器会话内同一 id 只计一次（sessionStorage 去重）。
+     任何校验不通过都静默返回 false，不阻断详情渲染。 */
+  SupplyStore.incrementViews = function (id, ctx) {
+    ctx = ctx || {};
+    if (!id) return false;
+    var s = this.read();
+    var it = null, i;
+    for (i = 0; i < s.items.length; i++) if (String(s.items[i].id) === String(id)) { it = s.items[i]; break; }
+    if (!it) return false;
+    if (it.source !== 'user_publish' && it.source !== 'migrated_publish') return false;
+    if (it.status !== 'active') return false;
+    if (ctx.self === true) return false;
+    if (ctx.inline === true) return false;
+    /* 会话去重 */
+    var sessKey = 'engchain-seen-view-' + String(id);
+    try {
+      if (window.sessionStorage && sessionStorage.getItem(sessKey)) return false;
+    } catch (e) {}
+    it.views = (Number(it.views) || 0) + 1;
+    this.write(s);
+    try { if (window.sessionStorage) sessionStorage.setItem(sessKey, '1'); } catch (e) {}
+    return true;
   };
 
   /* 投递记录补充发布者：按 jobId 反查 SupplyStore.publisher（幂等，兼容旧数据） */
@@ -878,195 +924,7 @@
     } catch (e) {}
   })();
 
-  /* ---- 服务广场·询盘线索（v3.2）：用户"免费咨询"留资即生成线索，服务商工作台可见 ----
-     字段：id / svcId / svcName / sellerId / buyerId / name / phone / serve(办理事项) / urge(紧急度)
-           note / status(new=新线索|contacted=已联系|dealt=已成交|invalid=无效) / createdAt ---- */
-  var LeadStore = makeStore('engchain-agency-leads', { items: [] }, 'engchain:lead');
-  LeadStore.create = function (input) {
-    var s = this.read();
-    var lead = Object.assign({
-      id: 'LD' + Date.now() + Math.floor(Math.random() * 90 + 10),
-      svcId: input.svcId || '', svcName: input.svcName || '服务商', sellerId: input.sellerId || 'u2',
-      buyerId: input.buyerId || '', name: input.name || '', phone: input.phone || '',
-      serve: input.serve || '', urge: input.urge || '', note: input.note || '',
-      status: 'new', createdAt: Date.now()
-    }, input);
-    s.items.unshift(lead);
-    this.write(s);
-    return lead;
-  };
-  LeadStore.list = function (opt) {
-    opt = opt || {};
-    var a = this.read().items.slice().sort(function (x, y) { return y.createdAt - x.createdAt; });
-    if (opt.sellerId) a = a.filter(function (l) { return l.sellerId === opt.sellerId; });
-    if (opt.svcId) a = a.filter(function (l) { return l.svcId === opt.svcId; });
-    if (opt.status) a = a.filter(function (l) { return l.status === opt.status; });
-    return a;
-  };
-  LeadStore.byId = function (id) {
-    var items = this.read().items, i;
-    for (i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
-    return null;
-  };
-  LeadStore.setStatus = function (id, status) {
-    var s = this.read();
-    var hit = null;
-    s.items.forEach(function (l) { if (l.id === id) { l.status = status; l.updatedAt = Date.now(); hit = l; } });
-    this.write(s);
-    return hit;
-  };
-  LeadStore.countBySvc = function (svcId) {
-    return this.list({ svcId: svcId }).length;
-  };
-  LeadStore.stats = function (sellerId) {
-    var all = this.list({ sellerId: sellerId });
-    return {
-      total: all.length,
-      fresh: all.filter(function (l) { return l.status === 'new'; }).length,
-      bySvc: (function () {
-        var m = {};
-        all.forEach(function (l) { m[l.svcId] = (m[l.svcId] || 0) + 1; });
-        return m;
-      })()
-    };
-  };
 
-  /* ---- 需求广场（v4.0 双向撮合）：买家发布需求 → 服务商报价 → 买家接受报价后线下对接 ----
-     需求状态机：open(开放报价) → quoted(已有报价) → matched(已接受报价) → closed(已转订单)
-                 / expired(超时自动关闭) / cancelled(买家取消)
-     报价 status：pending(待选择) / accepted(被接受) / declined(被拒绝) / withdrawn(撤回)
-     规则：需求发布即开放（实名即可），超时（vendorCommerce.demandExpireDays，默认7天）未成交自动关闭；
-           买家可接受一个报价 → 生成订单后 markOrdered 关闭需求；服务商可撤回自己的 pending 报价 */
-  var DemandStore = makeStore('engchain-agency-demands', { items: [] }, 'engchain:demand');
-  DemandStore.expireDays = function () {
-    return (window.MOCK && MOCK.business && MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.demandExpireDays) || 7;
-  };
-  DemandStore.create = function (input) {
-    var s = this.read();
-    var d = Object.assign({
-      id: 'DM' + Date.now() + Math.floor(Math.random() * 90 + 10),
-      buyerId: input.buyerId || '', title: input.title || '', goal: input.goal || '',
-      state: input.state || '', time: input.time || '', budget: input.budget || '',
-      budgetWan: Number(input.budgetWan) || 0, desc: input.desc || '',
-      status: 'open', quotes: [], orderId: '', createdAt: Date.now(),
-      expiresAt: Date.now() + this.expireDays() * 86400000, updatedAt: Date.now()
-    }, input);
-    s.items.unshift(d); this.write(s); return d;
-  };
-  DemandStore._expire = function () {
-    var s = this.read(), now = Date.now(), changed = false;
-    s.items.forEach(function (d) {
-      if ((d.status === 'open' || d.status === 'quoted') && d.expiresAt && d.expiresAt <= now) {
-        d.status = 'expired'; d.updatedAt = now; changed = true;
-      }
-    });
-    if (changed) this.write(s);
-  };
-  DemandStore.list = function (opt) {
-    this._expire();
-    opt = opt || {};
-    var a = this.read().items.slice().sort(function (x, y) { return y.createdAt - x.createdAt; });
-    if (opt.buyerId) a = a.filter(function (d) { return d.buyerId === opt.buyerId; });
-    if (opt.sellerId) a = a.filter(function (d) { return (d.quotes || []).some(function (q) { return q.sellerId === opt.sellerId; }); });
-    if (opt.status) a = a.filter(function (d) { return d.status === opt.status; });
-    if (opt.openOnly) a = a.filter(function (d) { return d.status === 'open' || d.status === 'quoted'; });
-    return a;
-  };
-  DemandStore.byId = function (id) {
-    this._expire();
-    var items = this.read().items, i;
-    for (i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
-    return null;
-  };
-  DemandStore._save = function (d) {
-    var s = this.read(), found = false;
-    s.items.forEach(function (x, i) { if (x.id === d.id) { s.items[i] = d; found = true; } });
-    if (!found) s.items.unshift(d);
-    this.write(s); return d;
-  };
-  /* 服务商报价（需求 open/quoted 均可报；同一服务商对同一需求仅保留一条报价，重复报价视为修改） */
-  DemandStore.quote = function (id, input) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    if (d.status !== 'open' && d.status !== 'quoted') return { error: '该需求已结束报价' };
-    var sellerId = input.sellerId || '';
-    if (!sellerId) return { error: '缺少报价方' };
-    var amount = Number(input.amount) || 0;
-    if (!(amount > 0)) return { error: '请输入有效报价金额' };
-    var dup = null;
-    d.quotes.forEach(function (q) { if (q.sellerId === sellerId) dup = q; });
-    if (dup) {
-      dup.amount = amount; dup.note = input.note || dup.note || ''; dup.updatedAt = Date.now();
-    } else {
-      d.quotes.push({
-        id: 'DQ' + Date.now() + Math.floor(Math.random() * 90 + 10),
-        sellerId: sellerId, sellerName: input.sellerName || '', amount: amount,
-        note: input.note || '', status: 'pending', createdAt: Date.now(), updatedAt: Date.now()
-      });
-    }
-    d.status = 'quoted'; d.updatedAt = Date.now();
-    this._save(d); return { demand: d, quote: dup || d.quotes[d.quotes.length - 1] };
-  };
-  DemandStore.quoteOf = function (id, sellerId) {
-    var d = this.byId(id);
-    if (!d || !sellerId) return null;
-    var hit = null;
-    (d.quotes || []).forEach(function (q) { if (q.sellerId === sellerId) hit = q; });
-    return hit;
-  };
-  DemandStore.withdrawQuote = function (id, qid, sellerId) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    var q = null;
-    d.quotes = d.quotes.filter(function (x) { if (x.id === qid && x.sellerId === sellerId && x.status === 'pending') { q = x; return false; } return true; });
-    if (!q) return { error: '无可撤回的报价' };
-    if (!d.quotes.length) d.status = 'open';
-    d.updatedAt = Date.now(); this._save(d); return d;
-  };
-  /* 买家接受报价：需求 → matched（保留选中报价），双方按报价线下对接 */
-  DemandStore.acceptQuote = function (id, qid, buyerId) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    if (d.buyerId !== buyerId) return { error: '无权操作该需求' };
-    if (d.status === 'closed' || d.status === 'matched') return { error: '需求已成交' };
-    var q = null;
-    (d.quotes || []).forEach(function (x) { if (x.id === qid) q = x; });
-    if (!q) return { error: '报价不存在' };
-    d.quotes.forEach(function (x) { x.status = (x.id === qid) ? 'accepted' : 'declined'; });
-    d.status = 'matched'; d.selectedQuoteId = qid; d.updatedAt = Date.now();
-    this._save(d); return { demand: d, quote: q };
-  };
-  DemandStore.markOrdered = function (id, orderId) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    d.status = 'closed'; d.orderId = orderId || d.orderId || ''; d.updatedAt = Date.now();
-    this._save(d); return d;
-  };
-  DemandStore.cancel = function (id, buyerId) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    if (d.buyerId !== buyerId) return { error: '无权操作该需求' };
-    if (d.status === 'closed') return { error: '已成交需求不可取消' };
-    d.status = 'cancelled'; d.updatedAt = Date.now();
-    this._save(d); return d;
-  };
-
-  DemandStore.platformClose = function (id, note) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    if (d.status === 'closed') return { error: '需求已成交，不可下架' };
-    d.status = 'cancelled'; d.platformClosed = true; d.platformNote = note || ''; d.updatedAt = Date.now();
-    this._save(d); return d;
-  };
-  /* [FEAT 9.2-1+] 需求广场精准解锁：标记需求已被某服务商解锁（先到先得，防重复），返回是否首次 */
-  DemandStore.unlockLead = function (id, sellerId) {
-    var d = this.byId(id);
-    if (!d) return { error: '需求不存在' };
-    if (d.buyerId === sellerId) return { error: '不可解锁自己发布的需求' };
-    if (d.unlockedBy) return { error: '该需求已被其他服务商解锁' };
-    d.unlockedBy = sellerId; d.unlockedAt = Date.now();
-    this._save(d); return d;
-  };
 
   /* ---- 服务评价聚合（v3.2）：订单评价回流到服务卡片，形成口碑资产 ---- */
   var SvcRatingStore = makeStore('engchain-svc-ratings', { items: {} }, 'engchain:svc-rating');
@@ -1545,6 +1403,11 @@
     else if (a.enterprise && a.enterprise.ok && a.enterprise.expireAt > Date.now()) enterprise = 'verified';
     if (enterprise === 'verified') identities.push('enterprise');
     if (enterprise === 'resident') identities.push('resident');
+    /* 企业多标签分类 entTypes：优先入驻记录 entTypes；旧记录回退 L1 数组（L2/L3 留空，D5 兜底） */
+    var entTypes = [];
+    if (window.ENTERPRISE_TAXONOMY) entTypes = window.ENTERPRISE_TAXONOMY.entTypesFromEntry(e);
+    else if (e.entTypes && e.entTypes.length) entTypes = e.entTypes;
+    else entTypes = types.map(function (t) { return { l1: t, l2: '', l3: '' }; });
     /* 主身份（v3.0 优先级：企业入驻>企业认证>个人合伙人>个人入驻>个人认证>游客） */
     var primary = 'registered';
     if (enterprise === 'resident') primary = 'resident';
@@ -1552,7 +1415,7 @@
     else if (partnerOk) primary = 'partner';
     else if (proOk) primary = 'pro';
     else if (realnameOk) primary = 'realname';
-    var idy = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: types, isGuest: false, primary: primary,
+    var idy = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: types, entTypes: entTypes, isGuest: false, primary: primary,
       personalEntryUserType: peUserType, personalEntryResumeComplete: peResumeComplete };
     /* M1-2 叠加资格位只读挂接（D31 并集，不互覆盖；不写 entry.types/auth.partner）：
        仅命中代理身份时追加 agent 块，基线用户对象键集保持不变（R-01/R-09 深相等）。 */
@@ -1808,7 +1671,7 @@
       }
     }
     if (!canBuy) return { error: '您的入驻类型暂不支持购买该道具' };
-    /* 置顶道具必须指定目标信息（组合包名额除外，走 applyTop） */
+    /* 置顶道具必须指定目标信息（未应用的置顶名额走 applyTop） */
     if (type === 'topListing' && !targetId) return { error: '请先选择要置顶的供需信息' };
     /* 扣减费用（新客礼首购立减） */
     var price = this.effectivePrice(cfg.price || 0);
@@ -1865,46 +1728,7 @@
     }
     return price;
   };
-  /* 组合包购买：按 marketing.combo 配置一次创建多个道具（置顶名额先建后应用） */
-  UpgradeStore.purchaseCombo = function () {
-    var vus = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
-    var mg = vus.marketing || {};
-    var combo = mg.combo;
-    if (!combo || !combo.enabled) return { error: '组合包未上架' };
-    var price = this.effectivePrice(combo.price || 0);
-    var _gd = (mg.newGift || {}).discount || 0;
-    var consumed = BalanceStore.consume(price, 'upgrade', { remark: '购买' + (combo.label || '流量组合包') + (this.newGiftClaimed() ? '' : '（新客礼立减¥' + _gd + '）') });
-    if (!consumed) return { error: '余额不足，无法购买' };
-    var now = Date.now();
-    var items = [];
-    (combo.items || []).forEach(function (c) {
-      var cfg = vus[c.type];
-      if (!cfg || !cfg.enabled) return;
-      for (var k = 0; k < (c.qty || 1); k++) {
-        var duration = (cfg.durationDays || 0) * 86400000;
-        var isTop = c.type === 'topListing';
-        items.push({
-          id: 'UG' + Date.now() + Math.floor(Math.random() * 90 + 10) + k,
-          type: c.type,
-          targetId: '',
-          startedAt: isTop ? 0 : now,
-          expireAt: isTop ? 0 : (duration ? now + duration : 0),
-          count: isTop ? 0 : (cfg.count || 0),
-          used: 0,
-          status: 'active',
-          purchasedAt: now,
-          fromCombo: true
-        });
-      }
-    });
-    if (!items.length) { BalanceStore.refund(price, '组合包退款：无可创建道具', {}); return { error: '组合包无可创建道具' }; }
-    var s = this.read();
-    s.items = items.concat(s.items);
-    this.write(s);
-    if (!this.newGiftClaimed()) this.claimNewGift();
-    return items;
-  };
-  /* 应用置顶名额：组合包未使用的 topListing 名额 → 指定目标信息，开始置顶计时 */
+  /* 应用置顶名额：未使用的 topListing 名额 → 指定目标信息，开始置顶计时 */
   UpgradeStore.applyTop = function (itemId, targetId) {
     var s = this.read();
     var hit = null;
@@ -1931,7 +1755,7 @@
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
       if (it.type !== type || it.status !== 'active') continue;
-      /* 未使用名额不视为生效（topListing 空 targetId，组合包名额待应用） */
+      /* 未使用名额不视为生效（topListing 空 targetId，待应用） */
       if (it.type === 'topListing' && !it.targetId) continue;
       if (targetId && it.targetId && it.targetId !== targetId) continue;
       if (it.expireAt && it.expireAt <= now) continue;
@@ -1972,7 +1796,7 @@
   UpgradeStore.countActiveByType = function (type) {
     return this.listActive().filter(function (it) { return it.type === type; }).length;
   };
-  /* [FEAT 9.2-1+] 线索包配额：usage 已用 / remaining 剩余 / consume 消耗 1 条 */
+  /* 道具配额：usage 已用 / remaining 剩余 / consume 消耗 1 条 */
   UpgradeStore.usage = function (type) {
     var used = 0;
     this.listActive().forEach(function (it) { if (it.type === type) used += (it.used || 0); });
@@ -2015,11 +1839,11 @@
      键 engchain-ops，按 uid 隔离；一个身份同一时间只有一份生效中的订阅。
      数据：sub / history / push / pushLog / tickets / chat / usage / trialUsed / meta
      与旧链路关系：
-       - 置顶名额、线索条数不新建配额体系，直接写入 UpgradeStore（fromOps 标记），
-         supply/list 排序、seller-board 精准解锁无需改动即可消费；
+       - 置顶名额不新建配额体系，直接写入 UpgradeStore（fromOps 标记），
+         supply/list 排序等既有消费方无需改动即可读取；
        - 资金统一走 BalanceStore.consume / refund；
        - 系统推送走 DataBus.pushDirectMessage，消息中心按 targetUid 可见。
-     判权：hasFeature(key) / hasTool(toolKey) / limit(key) —— 供 seller-board 等页面复用。 */
+     判权：hasFeature(key) / hasTool(toolKey) / limit(key) —— 供各业务页面复用。 */
   var OpsStore = makeStore('engchain-ops', { byUid: {} }, 'engchain:ops');
 
   OpsStore.cfg = function () {
@@ -2031,7 +1855,7 @@
     if (DB && typeof DB.isPlatformStaff === 'function' && DB.isPlatformStaff()) return 'staff';
     var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
     if (idy.agent && idy.agent.active) return 'agent';
-    if (idy.enterprise === 'resident') return (idy.entryTypes || []).indexOf('agency') >= 0 ? 'agency' : 'enterprise';
+    if (idy.enterprise === 'resident') return 'enterprise';
     if (idy.enterprise === 'verified') return 'enterprise';
     if (idy.personal === 'professional' || idy.personal === 'partner' || idy.personal === 'full' || idy.partner) return 'personal';
     if (idy.personal === 'verified') return 'personal';
@@ -2058,7 +1882,6 @@
     return arr[0] || null;
   };
   OpsStore.toolsCatalog = function () { return this.cfg().tools || {}; };
-  OpsStore.manager = function (g) { return this.groupMeta(g).manager || {}; };
   OpsStore._uid = function () {
     try {
       if (window.DataBus && typeof DataBus.current === 'function') { var u = DataBus.current(); return u ? u.id : ''; }
@@ -2084,14 +1907,13 @@
     if (!s.byUid[uid]) {
       s.byUid[uid] = {
         sub: null, history: [], push: this._defaultPush(g), pushLog: [],
-        tickets: [], chat: [], usage: {}, trialUsed: {}, meta: {}
+        tickets: [], usage: {}, trialUsed: {}, meta: {}
       };
     }
     var r = s.byUid[uid];
     if (!Array.isArray(r.history)) r.history = [];
     if (!Array.isArray(r.pushLog)) r.pushLog = [];
     if (!Array.isArray(r.tickets)) r.tickets = [];
-    if (!Array.isArray(r.chat)) r.chat = [];
     if (!r.usage) r.usage = {};
     if (!r.trialUsed) r.trialUsed = {};
     if (!r.meta) r.meta = {};
@@ -2124,7 +1946,6 @@
     if (sub.source === 'included' && plan && plan.included && plan.group === 'agent' && this.group() !== 'agent') {
       this._removeUnused(sub.planKey, 0);
       r.rec.sub = null;
-      r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
       this._writeRec(r.state, r.uid, r.rec);
       return null;
     }
@@ -2191,25 +2012,16 @@
     var b = (cfg.billing || {})[billing] || {};
     return b.days || plan.days || 30;
   };
-  OpsStore.trialEligible = function () {
-    var cfg = this.cfg();
-    if (!cfg.trial || !cfg.trial.enabled) return false;
-    var g = this.group();
-    if (['personal', 'enterprise', 'agency'].indexOf(g) < 0) return false;
-    var r = this.rec().rec;
-    return !r.trialUsed[g] && !this.current();
-  };
   OpsStore._id = function (prefix) { return (prefix || 'OPS') + Date.now() + Math.floor(Math.random() * 900 + 100); };
   OpsStore._orderNo = function () {
     var d = new Date();
     function z(n) { return (n < 10 ? '0' : '') + n; }
     return 'OP' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + z(d.getMinutes()) + Math.floor(Math.random() * 90 + 10);
   };
-  /* 把运营包额度写入旧道具账：置顶名额逐条建 topListing，线索额度建一条 leadPack（均带 fromOps 标记） */
+  /* 把运营包额度写入旧道具账：置顶名额逐条建 topListing（带 fromOps 标记） */
   OpsStore._grant = function (limits, expireAt, source) {
     var topN = limits.topSlots || 0;
-    var leadN = limits.leadCredits || 0;
-    if (!topN && !leadN) return;
+    if (!topN) return;
     var now = Date.now();
     var s = UpgradeStore.read();
     var k;
@@ -2218,13 +2030,6 @@
         id: 'OPST' + now + k + Math.floor(Math.random() * 90 + 10),
         type: 'topListing', targetId: '', startedAt: 0, expireAt: expireAt,
         count: 0, used: 0, status: 'active', purchasedAt: now, fromOps: source || ''
-      });
-    }
-    if (leadN > 0) {
-      s.items.unshift({
-        id: 'OPSL' + now + Math.floor(Math.random() * 90 + 10),
-        type: 'leadPack', targetId: '', startedAt: now, expireAt: expireAt,
-        count: leadN, used: 0, status: 'active', purchasedAt: now, fromOps: source || ''
       });
     }
     UpgradeStore.write(s);
@@ -2241,7 +2046,6 @@
         if (kept < keepCount) { kept++; return true; }
         return false;
       }
-      if (it.type === 'leadPack' && (it.used || 0) === 0) return false;
       return true;
     });
     UpgradeStore.write(s);
@@ -2321,38 +2125,11 @@
     r.rec.sub = sub;
     if (price > 0) r.rec.meta.promoUsed = true;
     r.rec.history.unshift({ id: sub.id, kind: 'subscribe', planKey: plan.key, planName: plan.name, amount: price, ts: now, days: days, note: '开通 ' + ((this.cfg().billing || {})[billing] || {}).label, orderNo: sub.orderNo, status: 'paid' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
     this._writeRec(r.state, r.uid, r.rec);
     this._removeUnused('*', 0);
     this._grant(sub.limits, sub.expireAt, plan.key);
     this._welcomePush(plan);
     return { ok: true, sub: sub, price: price, plan: plan };
-  };
-  OpsStore.startTrial = function () {
-    if (!this.trialEligible()) return { error: '当前身份暂不可领取体验包' };
-    var g = this.group();
-    var plan = this.recommendedPlan(g);
-    if (!plan) return { error: '暂无可体验方案' };
-    var cfg = this.cfg();
-    var days = (cfg.trial && cfg.trial.days) || 7;
-    var limits = Object.assign({}, cfg.trialLimits || plan.limits || {});
-    var now = Date.now();
-    var sub = {
-      id: this._id('TRL'), planKey: plan.key, group: g, name: plan.name,
-      billing: 'monthly', price: 0, listPrice: 0, days: days,
-      startedAt: now, expireAt: now + days * 86400000,
-      autoRenew: false, status: 'active', source: 'trial', trial: true,
-      orderNo: this._orderNo(), limits: limits
-    };
-    var r = this.rec();
-    r.rec.sub = sub;
-    r.rec.trialUsed[g] = true;
-    r.rec.history.unshift({ id: sub.id, kind: 'trial', planKey: plan.key, planName: plan.name + ' · 体验', amount: 0, ts: now, days: days, note: '7 天免费体验', orderNo: sub.orderNo, status: 'trial' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
-    this._writeRec(r.state, r.uid, r.rec);
-    this._grant(limits, sub.expireAt, 'trial');
-    this._push('7 天体验已开启 · ' + plan.name, '体验期内可使用核心权益，不自动续费。到期前可随时转正式方案，已产生的数据会保留。', '体验');
-    return { ok: true, sub: sub, plan: plan };
   };
   OpsStore.activateIncluded = function () {
     var g = this.group();
@@ -2372,55 +2149,15 @@
     var r = this.rec();
     r.rec.sub = sub;
     r.rec.history.unshift({ id: sub.id, kind: 'included', planKey: plan.key, planName: plan.name, amount: 0, ts: now, days: days, note: '随代理身份开通', orderNo: sub.orderNo, status: 'paid' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
     this._writeRec(r.state, r.uid, r.rec);
     this._removeUnused('*', 0);
     this._grant(sub.limits, sub.expireAt, plan.key);
     this._push('区域运营包已开通', '区域项目、团队台账、政策推送与数据工具已就绪，可在运营包页查看。', '运营包');
     return { ok: true, sub: sub };
   };
-  /* 体验转正：体验计划与正式方案同 key，但价格/周期/额度按正式方案重算；体验期剩余时间不折现 */
-  OpsStore.convertTrial = function (billing, payMethod) {
-    billing = billing === 'yearly' ? 'yearly' : 'monthly';
-    var sub = this.current();
-    if (!sub || !sub.trial) return { error: '当前不在体验期' };
-    var plan = this.plan(sub.planKey);
-    if (!plan) return { error: '方案不存在' };
-    var price = this.priceFor(plan, billing);
-    if (price > 0) {
-      var ch = this._charge(price, 'ops', '体验转正式 · ' + plan.name, payMethod);
-      if (!ch.ok) return { error: ch.error };
-    }
-    var now = Date.now();
-    var days = this.billingDays(plan, billing);
-    var oldLimits = sub.limits || {};
-    sub.trial = false;
-    sub.source = 'purchase';
-    sub.billing = billing;
-    sub.price = price;
-    sub.days = days;
-    sub.startedAt = now;
-    sub.expireAt = now + days * 86400000;
-    sub.autoRenew = true;
-    sub.status = 'active';
-    sub.limits = Object.assign({}, plan.limits || {});
-    var r = this.rec();
-    r.rec.sub = sub;
-    if (price > 0) r.rec.meta.promoUsed = true;
-    r.rec.history.unshift({ id: this._id('CNV'), kind: 'subscribe', planKey: plan.key, planName: plan.name, amount: price, ts: now, days: days, note: '体验转正式', orderNo: this._orderNo(), status: 'paid' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
-    this._writeRec(r.state, r.uid, r.rec);
-    this._grant({
-      topSlots: Math.max(0, (plan.limits.topSlots || 0) - (oldLimits.topSlots || 0)),
-      leadCredits: Math.max(0, (plan.limits.leadCredits || 0) - (oldLimits.leadCredits || 0))
-    }, sub.expireAt, plan.key);
-    this._push('体验已转为正式方案 · ' + plan.name, '正式权益已生效，到期前会按你的设置自动续费。', '运营包');
-    return { ok: true, sub: sub, price: price };
-  };
   OpsStore.renew = function (payMethod) {
     var sub = this.current() || (this.lastSub() && this.lastSub().status === 'active' ? this.lastSub() : null);
     if (!sub) return { error: '暂无运营包可续费' };
-    if (sub.trial) return { error: '体验包无需续费，请转为正式方案' };
     var plan = this.plan(sub.planKey);
     if (!plan) return { error: '方案不存在' };
     var now = Date.now();
@@ -2438,7 +2175,6 @@
     sub.limits = Object.assign({}, plan.limits || {});
     r.rec.sub = sub;
     r.rec.history.unshift({ id: this._id('REN'), kind: 'renew', planKey: plan.key, planName: plan.name, amount: price, ts: now, days: days, note: '续费 ' + days + ' 天', orderNo: this._orderNo(), status: 'paid' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
     this._writeRec(r.state, r.uid, r.rec);
     this._removeUnused('*', 0);
     this._grant(sub.limits, sub.expireAt, plan.key);
@@ -2448,7 +2184,6 @@
     billing = billing === 'yearly' ? 'yearly' : (this.current() ? this.current().billing : 'monthly');
     var sub = this.current();
     if (!sub) return { error: '请先开通运营包' };
-    if (sub.trial) return { error: '体验期请先转为正式方案，再升级档位' };
     var curPlan = this.plan(sub.planKey);
     var newPlan = this.plan(planKey);
     if (!newPlan) return { error: '方案不存在' };
@@ -2479,12 +2214,10 @@
     var r = this.rec();
     r.rec.sub = sub;
     r.rec.history.unshift({ id: this._id('UPG'), kind: 'upgrade', planKey: newPlan.key, planName: newPlan.name, amount: pay, ts: now, days: days, note: '升级抵扣 ¥' + credit + '，实付 ¥' + pay, orderNo: this._orderNo(), status: 'paid' });
-    r.rec.usage = Object.assign({}, r.rec.usage || {}, { aiWords: 0 });
     this._writeRec(r.state, r.uid, r.rec);
     /* 升级只补差量额度，已有未用额度保留 */
     var delta = {
-      topSlots: Math.max(0, (newPlan.limits.topSlots || 0) - (oldLimits.topSlots || 0)),
-      leadCredits: Math.max(0, (newPlan.limits.leadCredits || 0) - (oldLimits.leadCredits || 0))
+      topSlots: Math.max(0, (newPlan.limits.topSlots || 0) - (oldLimits.topSlots || 0))
     };
     this._grant(delta, sub.expireAt, newPlan.key);
     this._push('已升级至 ' + newPlan.name, '新权益已生效，差额额度已补发。当前到期时间：' + new Date(sub.expireAt).toLocaleDateString('zh-CN') + '。', '运营包');
@@ -2528,9 +2261,6 @@
     var p = Object.assign(this.pushPrefs(), patch || {});
     p.channels = Object.assign(this.pushPrefs().channels, (patch && patch.channels) || {});
     p.quiet = Object.assign(this.pushPrefs().quiet, (patch && patch.quiet) || {});
-    if (!this.hasFeature('push.realtime') && p.frequency === 'realtime') p.frequency = 'daily';
-    if (!this.hasFeature('push.sms')) p.channels.sms = false;
-    if (!this.hasFeature('push.wechat')) p.channels.wechat = false;
     if (!this.hasFeature('push.off') && p.enabled === false && !this.hasFeature('push.app')) p.enabled = true;
     r.rec.push = p;
     this._writeRec(r.state, r.uid, r.rec);
@@ -2543,7 +2273,7 @@
     if (kind === 'welcome') {
       var plan = this.activePlan();
       if (!plan) return { error: '暂无生效中的运营包' };
-      return this._push('欢迎使用 ' + plan.name, '发布、推送、工具与专属服务已就绪，可在运营包页逐项使用。', '运营包');
+      return this._push('欢迎使用 ' + plan.name, '发布、推送、工具与标准客服已就绪，可在运营包页逐项使用。', '运营包');
     }
     if (!list.length) return { error: '当前身份暂无推送模板' };
     var tpl = list[Math.floor(Math.random() * list.length)];
@@ -2561,11 +2291,11 @@
   /* ---- 工单 ---- */
   OpsStore._reply = function (category) {
     var map = {
-      '发布': '已收到你的发布问题。请确认信息标题、品类与联系方式的完整性；加急审核需运营包包含「加急审核」权益。我会同步审核队列，预计 30 分钟内处理。',
+      '发布': '已收到你的发布问题。请确认信息标题、品类与联系方式的完整性；提交后进入审核队列，处理进度可在发布管理查看。',
       '推送': '已记录你的推送问题。可在「智能推送」中调整频次、渠道、品类与免打扰时段；若仍未收到，请检查消息中心的系统消息是否被折叠。',
-      '工具': '已收到工具使用问题。请说明具体工具与报错步骤；专属顾问会协助排查，必要时为你开通临时权限。',
-      '计费': '已登记你的计费问题。退款申请将在 1 个工作日内审核，审核结果会通过站内消息通知；已消耗的置顶与线索额度不支持退款。',
-      '其他': '已收到你的问题，专属顾问会尽快跟进。紧急事项可直接拨打专属热线。'
+      '工具': '已收到工具使用问题。请说明具体工具与报错步骤，平台客服会协助排查。',
+      '计费': '已登记你的计费问题。退款申请将在 1 个工作日内审核，审核结果会通过站内消息通知；已消耗的置顶名额不支持退款。',
+      '其他': '已收到你的问题，平台客服会尽快跟进。紧急事项可直接拨打客服热线。'
     };
     return map[category] || map['其他'];
   };
@@ -2573,8 +2303,6 @@
     input = input || {};
     var r = this.rec();
     var now = Date.now();
-    var meta = this.groupMeta();
-    var manager = meta.manager || {};
     var t = {
       id: this._id('TK'),
       no: 'TK' + String(now).slice(-8),
@@ -2585,7 +2313,7 @@
       createdAt: now, updatedAt: now,
       messages: [
         { from: 'me', text: input.detail || '', ts: now },
-        { from: 'agent', name: manager.name || '专属顾问', text: this._reply(input.category || '其他'), ts: now + 1000 }
+        { from: 'agent', name: '平台客服', text: this._reply(input.category || '其他'), ts: now + 1000 }
       ]
     };
     r.rec.tickets.unshift(t);
@@ -2600,7 +2328,7 @@
     if (!t) return { error: '工单不存在' };
     var now = Date.now();
     t.messages.push({ from: 'me', text: String(text).trim(), ts: now });
-    t.messages.push({ from: 'agent', name: (this.manager().name || '专属顾问'), text: this._reply(t.category), ts: now + 1000 });
+    t.messages.push({ from: 'agent', name: '平台客服', text: this._reply(t.category), ts: now + 1000 });
     t.status = 'processing';
     t.updatedAt = now;
     this._writeRec(r.state, r.uid, r.rec);
@@ -2613,7 +2341,7 @@
     if (!t) return { error: '工单不存在' };
     t.status = 'resolved';
     t.updatedAt = Date.now();
-    t.messages.push({ from: 'agent', name: (this.manager().name || '专属顾问'), text: '该工单已标记解决。如仍有问题，可随时重新打开或新建工单。', ts: Date.now() });
+    t.messages.push({ from: 'agent', name: '平台客服', text: '该工单已标记解决。如仍有问题，可随时重新打开或新建工单。', ts: Date.now() });
     this._writeRec(r.state, r.uid, r.rec);
     return { ok: true, ticket: t };
   };
@@ -2624,7 +2352,7 @@
     if (!t) return { error: '工单不存在' };
     t.status = 'processing';
     t.updatedAt = Date.now();
-    t.messages.push({ from: 'agent', name: (this.manager().name || '专属顾问'), text: '已重新打开工单，我会继续跟进。', ts: Date.now() });
+    t.messages.push({ from: 'agent', name: '平台客服', text: '已重新打开工单，我会继续跟进。', ts: Date.now() });
     this._writeRec(r.state, r.uid, r.rec);
     return { ok: true, ticket: t };
   };
@@ -2633,34 +2361,6 @@
     var arr = this.rec().rec.tickets || [];
     for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
     return null;
-  };
-  /* ---- 专属顾问会话 ---- */
-  OpsStore.chat = function () { return (this.rec().rec.chat || []).slice(); };
-  OpsStore.sendChat = function (text) {
-    text = String(text || '').trim();
-    if (!text) return { error: '请输入内容' };
-    var r = this.rec();
-    var now = Date.now();
-    var meta = this.groupMeta();
-    var manager = meta.manager || {};
-    r.rec.chat.push({ from: 'me', text: text, ts: now });
-    var reply;
-    if (/退款|退费|发票|扣费|价格|多少钱/.test(text)) reply = '费用相关的问题我帮你登记：可在「订单」中发起退款（7 天内），发票可在钱包开具。需要我直接转成工单吗？';
-    else if (/推送|消息|通知|短信/.test(text)) reply = '推送可以在「智能推送」里调整频次、渠道和免打扰时段。若想接收短信，需要专业版及以上；我可以帮你升级。';
-    else if (/置顶|曝光|发布|流量/.test(text)) reply = '置顶名额已发放到「我的权益」，在发布管理里选择信息即可使用；加急审核同样在发布页触发。';
-    else if (/线索|询盘|客户/.test(text)) reply = '线索额度可在工作台「需求广场」精准解锁，解锁后会自动写入询盘线索列表。需要我帮你看一下剩余额度吗？';
-    else if (/工具|看板|数据|报告/.test(text)) reply = '行业报告和 AI 文案都在「经营工具」里；如果显示锁定，说明当前方案未包含，可以升级解锁。';
-    else reply = '收到。我是你的' + (manager.title || '专属顾问') + '，' + (manager.sla || '会尽快响应') + '。你可以直接描述问题，或点「转工单」留下处理记录。';
-    r.rec.chat.push({ from: 'agent', name: manager.name || '专属顾问', text: reply, ts: now + 800 });
-    r.rec.chat = r.rec.chat.slice(-60);
-    this._writeRec(r.state, r.uid, r.rec);
-    return { ok: true, reply: reply };
-  };
-  OpsStore.chatToTicket = function () {
-    var msgs = this.chat();
-    if (!msgs.length) return { error: '暂无可转工单的会话' };
-    var last = msgs[msgs.length - 1];
-    return { ok: true, ticket: this.createTicket({ subject: '顾问会话转工单', category: '其他', priority: 'normal', detail: last.text }) };
   };
   /* ---- 统计 ---- */
   OpsStore.topStats = function () {
@@ -2672,18 +2372,6 @@
       if (it.targetId) used++; else available++;
     });
     return { total: total, used: used, available: available, group: g };
-  };
-  OpsStore.leadRemaining = function () { return UpgradeStore.remaining('leadPack'); };
-  OpsStore.leadUsed = function () { return UpgradeStore.usage('leadPack'); };
-  OpsStore.aiRemaining = function () {
-    var lim = this.limit('aiWords');
-    return Math.max(0, lim - this.usage('aiWords'));
-  };
-  OpsStore.useAi = function (n) {
-    var r = this.rec();
-    r.rec.usage.aiWords = (r.rec.usage.aiWords || 0) + (n || 1);
-    this._writeRec(r.state, r.uid, r.rec);
-    return r.rec.usage.aiWords;
   };
   OpsStore.history = function () { return (this.rec().rec.history || []).slice(); };
   OpsStore.openTickets = function () {
@@ -2700,9 +2388,6 @@
       daysLeft: this.daysLeft(sub),
       progress: this.progress(sub),
       top: this.topStats(),
-      leadRemaining: this.leadRemaining(),
-      leadUsed: this.leadUsed(),
-      aiRemaining: this.aiRemaining(),
       tickets: this.openTickets().length,
       pendingRefund: (this.history().filter(function (h) { return h.status === 'refund_review'; })).length
     };
@@ -2881,68 +2566,6 @@
   };
   MemberStore.renew = function () { return this.subscribe(this.read().type || 'annual'); };
 
-  /* ---- [FEAT 9.2-4] 经营数据看板 Store（P2） ----
-     键 engchain-dashboard，结构 { stats, trends, topCategories }
-     generate()：从 SupplyStore/LeadStore 等聚合数据生成统计；trend(period) 返回趋势 */
-  var DashboardStore = makeStore('engchain-dashboard',
-    { stats: { publishCount: 0, viewCount: 0, inquiryCount: 0, orderCount: 0, totalAmount: 0, avgAmount: 0 },
-      trends: { daily: [], weekly: [], monthly: [] }, topCategories: [] },
-    'engchain:dashboard');
-  DashboardStore.generate = function () {
-    var s = this.read();
-    var publishCount = 0, inquiryCount = 0, orderCount = 0, totalAmount = 0;
-    try {
-      var supplies = (window.SupplyStore ? SupplyStore.read().items : []) || [];
-      publishCount = supplies.filter(function (i) { return i.status === 'active'; }).length;
-    } catch (e) {}
-    try {
-      var leads = (window.LeadStore ? LeadStore.list() : []) || [];
-      inquiryCount = leads.length;
-    } catch (e) {}
-    /* 模拟浏览量与客单价 */
-    var viewCount = publishCount * 47 + inquiryCount * 12;
-    var avgAmount = orderCount > 0 ? Math.round(totalAmount / orderCount) : 0;
-    s.stats = { publishCount: publishCount, viewCount: viewCount, inquiryCount: inquiryCount, orderCount: orderCount, totalAmount: totalAmount, avgAmount: avgAmount };
-    /* 生成近30天趋势 Mock 数据 */
-    var daily = [];
-    var now = Date.now();
-    for (var i = 29; i >= 0; i--) {
-      var dayTs = now - i * 864e5;
-      var seed = (i * 7 + 13) % 100;
-      daily.push({
-        date: new Date(dayTs).getMonth() + 1 + '/' + new Date(dayTs).getDate(),
-        amount: Math.round(5000 + seed * 300 + (29 - i) * 100),
-        inquiries: 2 + (seed % 8),
-        views: 20 + (seed % 40)
-      });
-    }
-    s.trends.daily = daily;
-    /* 近6个月周/月趋势 */
-    var weekly = [], monthly = [];
-    for (var w = 11; w >= 0; w--) {
-      var wSeed = (w * 13 + 7) % 100;
-      weekly.push({ label: 'W' + (12 - w), amount: Math.round(20000 + wSeed * 800), inquiries: 10 + (wSeed % 20) });
-    }
-    for (var m = 5; m >= 0; m--) {
-      var mSeed = (m * 17 + 3) % 100;
-      monthly.push({ label: (m + 1) + '月', amount: Math.round(80000 + mSeed * 3000), inquiries: 40 + (mSeed % 30) });
-    }
-    s.trends.weekly = weekly;
-    s.trends.monthly = monthly;
-    /* 品类分布 */
-    var catMap = {};
-    supplies.forEach(function (sup) {
-      var c = sup.cat || '其他';
-      catMap[c] = (catMap[c] || 0) + 1;
-    });
-    s.topCategories = Object.keys(catMap).map(function (k) { return { name: k, count: catMap[k] }; }).sort(function (a, b) { return b.count - a.count; }).slice(0, 8);
-    this.write(s);
-    return s;
-  };
-  DashboardStore.trend = function (period) {
-    var s = this.read();
-    return (s.trends && s.trends[period]) || [];
-  };
 
   /* ---- [FEAT 9.2-5] 行业资讯/数据报告订阅 Store（P2） ----
      键 engchain-reports，结构 { subscribed, expireAt, readIds, reports } */
@@ -3367,8 +2990,6 @@
   window.ContactRemarkStore = ContactRemarkStore;
   window.SupplyStore = SupplyStore;
   window.ApplyStore = ApplyStore;
-  window.LeadStore = LeadStore;
-  window.DemandStore = DemandStore;
   window.SvcRatingStore = SvcRatingStore;
   window.ReviewStore = ReviewStore;
   window.ModeStore = ModeStore;
@@ -3377,7 +2998,6 @@
   window.UpgradeStore = UpgradeStore;
   window.OpsStore = OpsStore;
   window.MatchStore = MatchStore;
-  window.DashboardStore = DashboardStore;
   window.ReportStore = ReportStore;
   window.ApiStore = ApiStore;
   window.RevenueStore = RevenueStore;

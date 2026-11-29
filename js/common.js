@@ -659,7 +659,7 @@ window.UI = (function () {
         '</a>';
     }).join('') + '</nav>';
     var orbActive = active === 'workbench';
-    var orb = '<a class="ai-orb-entry' + (orbActive ? ' active' : '') + '" href="' + root + 'pages/publish/index.html" aria-label="信息工作台" title="信息工作台">' +
+    var orb = '<a class="ai-orb-entry' + (orbActive ? ' active' : '') + '" data-orb-entry href="' + root + 'pages/publish/index.html" aria-label="信息工作台" title="信息工作台">' +
       '<span class="glass-orb" aria-hidden="true">' +
         '<svg class="glass-orb-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
       '</span></a>';
@@ -1450,7 +1450,7 @@ window.UI = (function () {
   var KEFU_ENTRY_PREFIX = ['wallet/', 'order/', 'refund/', 'auth/', 'profile/auth', 'profile/entry', 'publish/', 'message/', 'vendor/'];
   var KEFU_ENTRY_SKIP = ['profile/index.html', 'message/index.html', 'home.html', 'supply/list.html'];
   /* B 轨页面：同样给顶栏常驻入口，但点击直达商务顾问，而不是客服中心 */
-  var KEFU_BIZ_PAGES = ['profile/entry.html', 'franchise/index.html', 'trade/broker.html', 'distribution/index.html', 'agency/seller-board.html'];
+  var KEFU_BIZ_PAGES = ['profile/entry.html', 'franchise/index.html', 'trade/broker.html', 'distribution/index.html'];
   /* 顶栏图标注入在另一个 IIFE 里执行，这里把「该不该投 / 投哪条轨」的判断挂到 window 上 */
   window.__kefuEntryTrack = function () {
     var seg = '';
@@ -2143,6 +2143,136 @@ const ViewHistory = (function () {
 })();
 window.ViewHistory = ViewHistory;
 
+/* ============================================================================
+   信息工作台入口 · 首次引导气泡（OrbGuideTip）
+   ----------------------------------------------------------------------------
+   仅在首页（body[data-tab="home"]）且用户从未看过时，于右侧玻璃球入口上方
+   挂一句说明气泡，告知该入口作用。四种退出路径：点入口 / 点 × / 点空白 /
+   静置 6s；任一触发即写入本地键，后续进入不再出现。
+   - 气泡容器 pointer-events:none，仅关闭按钮可点，不遮挡导航；
+   - preview 精简模式、orb 不可见（含 pura 侧边栏展开态）时不挂载；
+   - prefers-reduced-motion 的动效降级由 CSS 负责。
+   ============================================================================ */
+var OrbGuideTip = (function () {
+  var KEY = 'engchain-orb-tip-seen';
+  var TEXT = '点这里发布供需信息，跟进对接进展';
+  var ENTER_DELAY = 450;   // 等 Dock 注入与页面过渡稳定后再入场
+  var AUTO_HIDE = 6000;    // 静置自动消失时长
+  var LEAVE_MS = 200;
+
+  var tipEl = null;
+  var orbEl = null;
+  var hideTimer = null;
+  var enterTimer = null;
+  var booted = false;
+
+  function hasSeen() {
+    try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  }
+  function markSeen() {
+    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+  }
+
+  function orbVisible() {
+    if (!orbEl) return false;
+    var cs = window.getComputedStyle(orbEl);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+    return true;
+  }
+
+  function eligible() {
+    if (hasSeen()) return false;
+    if (document.body && document.body.dataset.tab !== 'home') return false;
+    if (document.documentElement.classList.contains('engchain-preview')) return false;
+    orbEl = document.querySelector('[data-orb-entry]');
+    return orbVisible();
+  }
+
+  function onDocClick(e) {
+    if (!tipEl) return;
+    if (!e.isTrusted) return; // 忽略页面初始化期间的程序化合成事件
+    if (tipEl.contains(e.target)) return; // 关闭按钮内部自行处理
+    close('blank');
+  }
+
+  function close(reason) {
+    if (!tipEl) return;
+    markSeen();
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (enterTimer) { clearTimeout(enterTimer); enterTimer = null; }
+    var el = tipEl;
+    tipEl = null;
+    if (orbEl) orbEl.classList.remove('orb-tip-active');
+    document.removeEventListener('click', onDocClick, true);
+    el.classList.add('is-leaving');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, LEAVE_MS);
+  }
+
+  /* 布局复查：pura 侧边栏等布局在 init 之后才把 orb 隐藏；
+     若 orb 已不可见，说明用户并未看到气泡，直接移除且不写已看标记。 */
+  function recheckVisible() {
+    if (!tipEl) return;
+    if (orbVisible()) return;
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (enterTimer) { clearTimeout(enterTimer); enterTimer = null; }
+    var el = tipEl;
+    tipEl = null;
+    if (orbEl) orbEl.classList.remove('orb-tip-active');
+    document.removeEventListener('click', onDocClick, true);
+    if (el.parentNode) el.parentNode.removeChild(el);
+  }
+
+  function build() {
+    var el = document.createElement('div');
+    el.className = 'orb-guide-tip';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-label', TEXT);
+    el.innerHTML =
+      '<span class="ogt-badge" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>' +
+      '</span>' +
+      '<span class="ogt-text">点这里发布供需信息，<br>跟进对接进展</span>' +
+      '<button type="button" class="ogt-close" aria-label="关闭提示">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+      '</button>' +
+      '<span class="ogt-tail" aria-hidden="true"></span>';
+    return el;
+  }
+
+  function init() {
+    if (booted) return;
+    booted = true;
+    if (!eligible()) return;
+
+    tipEl = build();
+    orbEl.appendChild(tipEl);
+    orbEl.classList.add('orb-tip-active');
+
+    tipEl.querySelector('.ogt-close').addEventListener('click', function (e) {
+      e.preventDefault();   // 按钮嵌在 <a> 内：阻止链接默认导航，仅关闭气泡
+      e.stopPropagation();
+      close('close-btn');
+    });
+    // 点入口跳转前先落键，避免跳转中断导致状态未持久化
+    orbEl.addEventListener('click', function (e) { if (e.isTrusted) markSeen(); }, true);
+    document.addEventListener('click', onDocClick, true);
+
+    enterTimer = setTimeout(function () {
+      if (!tipEl) return;
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { if (tipEl) tipEl.classList.add('is-in'); });
+      });
+    }, ENTER_DELAY);
+
+    hideTimer = setTimeout(function () { close('timeout'); }, AUTO_HIDE);
+    // 等 pura 侧边栏等布局稳定后复查 orb 可见性
+    setTimeout(recheckVisible, 300);
+  }
+
+  return { init: init, close: close };
+})();
+window.OrbGuideTip = OrbGuideTip;
+
 /* ---- 自动引导：注入状态栏 + 灵动岛，补齐 __ROOT__ ---- */
 (function autoBootstrap() {
   // 页面过渡：判断是否为同域 Tab 切换跳转，若是则先隐藏内容等待淡入
@@ -2244,6 +2374,8 @@ window.ViewHistory = ViewHistory;
     if (tab && phone && !phone.querySelector('.app-tabbar')) {
       phone.insertAdjacentHTML('beforeend', UI.tabbar(tab, window.__ROOT__));
     }
+    // 首页首次进入：信息工作台入口引导气泡（仅未看过、orb 可见时挂载）
+    try { if (window.OrbGuideTip) OrbGuideTip.init(); } catch (e) {}
     /* Dock 材质统一（20261122）：凡是有 Dock 的页面，都必须挂上同一份 Dock 样式表。
        此前只有 home / message / profile / publish / supply 五个页面手写了
        <link href="css/liquid-dock.css">，其余上百个 tab 页仍吃 css/app.css 里的旧白药丸，
@@ -2960,6 +3092,31 @@ window.Cards = (function () {
       'style="object-position:50% ' + pos + '%" ' +
       'onerror="this.parentNode.classList.add(\'is-empty\');this.remove();"></div>';
   }
+  /* 兜底图：图文内容首图 → 旧 images[0]；无图返回空串，不补假图。 */
+  function firstContentImage(s) {
+    if (Array.isArray(s.contentBlocks)) {
+      for (var i = 0; i < s.contentBlocks.length; i++) {
+        var b = s.contentBlocks[i] || {};
+        var list = Array.isArray(b.images) ? b.images : [];
+        if (list.length) return (list[0] && list[0].url) || (typeof list[0] === 'string' ? list[0] : '');
+      }
+    }
+    if (s.images && s.images[0]) return s.images[0];
+    return '';
+  }
+  /* 右图缩略：按 preferKeys 顺序取封面，未命中再走图文首图兜底。 */
+  function pickSideImage(s, preferKeys) {
+    for (var i = 0; i < preferKeys.length; i++) {
+      var v = s[preferKeys[i]];
+      if (v) return v;
+    }
+    return firstContentImage(s);
+  }
+  function sideThumbHtml(u) {
+    if (!u) return '';
+    return '<div class="hc-side-thumb"><img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" ' +
+      'onerror="this.parentNode.remove();"></div>';
+  }
   function chipRow(list, n, svcCls) {
     var arr = (list || []).filter(Boolean).slice(0, n == null ? 3 : n);
     if (!arr.length) return '';
@@ -2973,7 +3130,8 @@ window.Cards = (function () {
     }).join('') + '</div>';
   }
 
-  function homeCard(s) {
+  function homeCard(s, opts) {
+    opts = opts || {};
     var ctx = resolveCtx(s);
     var v = ctx.variant;
     var role = ctx.role || s.role || s.dir || s.type || '';
@@ -3075,19 +3233,41 @@ window.Cards = (function () {
     if (!qs && s.bizKey === 'trade') qs = '&typeKey=trade-supply';
     var href = (window.__ROOT__ || '') + 'pages/supply/detail.html?id=' + encodeURIComponent(s.id) + qs;
     var svcFirst = v === 'agencyLike';
-    return '<a href="' + href + '" class="job-card hc-card' + roleCls + pending + '">' + ad + top +
-      '<div class="jc-title hc-title">' + esc(title) + '</div>' + row +
-      coverHtml(s) + stats +
-      chipRow(chipsList, svcFirst ? 3 : 4, svcFirst) +
-      (summary ? '<div class="hc-sum">' + esc(summary) + '</div>' : '') +
-      '</a>';
+    /* noImage：纯文本简化卡，不渲染横幅封面与侧图缩略（发现列表页使用）；首页/服务广场/搜索态默认仍带图 */
+    var noImage = !!opts.noImage;
+    var banner = noImage ? '' : coverHtml(s);
+    var layout = opts.layout || 'banner';
+    var sideImg = '';
+    if (!noImage) {
+      if (layout === 'side') {
+        /* 发现页：优先矩形封面 coverUrl1，其次水平封面 coverUrl，再走图文首图兜底 */
+        sideImg = sideThumbHtml(pickSideImage(s, ['coverUrl1', 'coverUrl']));
+      } else if (!banner) {
+        /* 首页：无水平横幅时，矩形封面（或图文首图）走右图变体 */
+        sideImg = sideThumbHtml(pickSideImage(s, ['coverUrl1']));
+      }
+    }
+    var sideCls = sideImg ? ' hc-card--side' : '';
+    var titleHtml = '<div class="jc-title hc-title">' + esc(title) + '</div>';
+    var chipsHtml = chipRow(chipsList, svcFirst ? 3 : 4, svcFirst);
+    var sumHtml = summary ? '<div class="hc-sum">' + esc(summary) + '</div>' : '';
+    var inner;
+    if (sideImg) {
+      /* 侧图变体：顶部徽章行跨全宽；封面仅对齐标题两行 + meta 行右侧；统计/标签/摘要在封面下方跨全宽 */
+      inner = top
+        + '<div class="hc-main"><div class="hc-main-left">' + titleHtml + row + '</div>' + sideImg + '</div>'
+        + stats + chipsHtml + sumHtml;
+    } else {
+      inner = top + titleHtml + row + banner + stats + chipsHtml + sumHtml;
+    }
+    return '<a href="' + href + '" class="job-card hc-card' + roleCls + pending + sideCls + '">' + ad + inner + '</a>';
   }
 
-  function renderHome(list, href) {
+  function renderHome(list, opts) {
     return (list || []).map(function (s) {
       try {
         if (!s || typeof s !== 'object') return '';
-        return homeCard(s);
+        return homeCard(s, opts);
       } catch (e) {
         console.error('Cards.renderHome: single card render error, skipped', e, s);
         return '';

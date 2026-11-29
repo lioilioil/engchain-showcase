@@ -103,14 +103,14 @@ window.DataBus = (function () {
         mobile:'13800001234', avatar:'陈', tag:'入驻企业 · 建筑', status:'resident',
         identity:{ personal:'verified', enterprise:'resident', entryTypes:['construction'] },
         auth:{ realname:{ok:true,ts:now-DAY*30,name:'陈建国',idNo:'510107199003151232',mobile:'138****1234',idMask:'5101**********1232'}, enterprise:{ok:true,expireAt:now+YEAR,co:'四川省蜀建第九建筑工程有限公司',code:'91510107MA6C9LKD1X',legal:'陈建国',shortName:'蜀建九建',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都市武侯区天府大道北段1700号蜀建大厦15楼',address:'成都市武侯区天府大道北段1700号蜀建大厦15楼',contactName:'陈建国',contactPhone:'13800001234',contactWechat:'cj_franchise',founded:'2008-03-18',capital:'5000万元',staffSize:'101-500人',industry:'房屋建筑业',scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）施工；建筑材料销售',website:'https://www.shujian9.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*60,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*58,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*55,files:[{name:'建筑工程施工总承包贰级证书'},{name:'市政公用工程施工总承包叁级证书'}]},bank:{status:'approved',submittedAt:now-DAY*50,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*48,files:[{name:'办公场所证明'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, qual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, payment:{ok:true,ts:now-DAY*60} },
-        entry:{ type:'construction', types:['construction'], orderId:'EN20260601001', status:'active', active:true, paidAt:now-DAY*60, expireAt:now+YEAR, fee:2998, contact:'陈建国', tel:'13800001234', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）', qualifications:[{name:'建筑工程施工总承包',level:'贰级',no:'D251107193',expireAt:'2027-12-31',image:''},{name:'市政公用工程施工总承包',level:'叁级',no:'D351107194',expireAt:'2028-06-30',image:''}], intro:{founded:'2008',capital:'5000',staffSize:'101-500人',desc:'四川省蜀建第九建筑工程有限公司成立于2008年，是一家集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。公司注册资本5000万元，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级等多项资质。现有员工300余人，其中高级工程师20人，一级建造师15人，二级建造师30人。公司先后承建了成都天府新区多个重点项目，累计施工面积超过200万平方米，工程合格率100%，多次获得"四川省优质工程奖"、"成都市安全文明工地"等荣誉。公司秉承"质量第一、信誉至上"的经营理念，致力于为客户提供优质、高效、安全的建筑服务。'}, cases:[{name:'成都天府新区锦澜商业中心项目',type:'房屋建筑',amount:'32000',startDate:'2023-03-01',endDate:'2025-06-30',desc:'项目位于成都天府新区核心商务区，总建筑面积约18万平方米，包含两栋甲级写字楼、一栋商业裙楼及地下三层车库。我司承担总承包施工，涵盖基坑支护、主体结构、机电安装、装饰装修全流程。项目采用BIM技术进行全过程管理，荣获2024年度四川省建设工程"天府杯"银奖。施工期间实现零安全事故，主体结构提前45天封顶。',images:[]},{name:'成都市武侯区科华路道路改造工程',type:'市政公用',amount:'8600',startDate:'2022-05-01',endDate:'2023-11-30',desc:'项目对成都市武侯区三条主干道进行综合改造，道路总长4.2公里，包含路面翻新、雨污管网分流、绿化景观提升、照明系统更新及交通设施完善。施工期间采用半幅通行方案，最大限度减少对市民出行的影响。项目竣工验收评定为优良工程。',images:[]}], address:{province:'四川省',city:'成都市',district:'武侯区',detail:'天府大道北段1700号蜀建大厦15楼'}, website:'https://www.shujian9.example.com', attachments:[] },
+        entry:{ type:'construction', types:['construction'], orderId:'EN20260601001', status:'active', active:true, paidAt:now-DAY*60, expireAt:now+YEAR, fee:2998, contact:'陈建国', tel:'13800001234', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）', qualifications:[{name:'建筑工程施工总承包',level:'贰级',no:'D251107193',expireAt:'2027-12-31',image:''},{name:'市政公用工程施工总承包',level:'叁级',no:'D351107194',expireAt:'2028-06-30',image:''}], intro:{founded:'2008',capital:'5000',staffSize:'101-500人',desc:'四川省蜀建第九建筑工程有限公司成立于2008年，是一家集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。公司注册资本5000万元，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级等多项资质。现有员工300余人，其中高级工程师20人，一级注册建造师15人，二级注册建造师30人。公司先后承建了成都天府新区多个重点项目，累计施工面积超过200万平方米，工程合格率100%，多次获得"四川省优质工程奖"、"成都市安全文明工地"等荣誉。公司秉承"质量第一、信誉至上"的经营理念，致力于为客户提供优质、高效、安全的建筑服务。'}, cases:[{name:'成都天府新区锦澜商业中心项目',type:'房屋建筑',amount:'32000',startDate:'2023-03-01',endDate:'2025-06-30',desc:'项目位于成都天府新区核心商务区，总建筑面积约18万平方米，包含两栋甲级写字楼、一栋商业裙楼及地下三层车库。我司承担总承包施工，涵盖基坑支护、主体结构、机电安装、装饰装修全流程。项目采用BIM技术进行全过程管理，荣获2024年度四川省建设工程"天府杯"银奖。施工期间实现零安全事故，主体结构提前45天封顶。',images:[]},{name:'成都市武侯区科华路道路改造工程',type:'市政公用',amount:'8600',startDate:'2022-05-01',endDate:'2023-11-30',desc:'项目对成都市武侯区三条主干道进行综合改造，道路总长4.2公里，包含路面翻新、雨污管网分流、绿化景观提升、照明系统更新及交通设施完善。施工期间采用半幅通行方案，最大限度减少对市民出行的影响。项目竣工验收评定为优良工程。',images:[]}], address:{province:'四川省',city:'成都市',district:'武侯区',detail:'天府大道北段1700号蜀建大厦15楼'}, website:'https://www.shujian9.example.com', attachments:[] },
         balance:{ balance:1286.50, frozen:200, totalIn:13486.50 },
         credits:{ balance:2350 } },
       { id:'u2', name:'李雅', company:'四川蓉信工程服务有限公司', account:'liya@engchain.cn', pwd:'demo8888',
         mobile:'13700002345', avatar:'李', tag:'入驻企业 · 服务商', status:'resident',
         identity:{ personal:'verified', enterprise:'resident', entryTypes:['agency'] },
         auth:{ realname:{ok:true,ts:now-DAY*45,name:'李雅',idNo:'510108198807102243',mobile:'137****2345',idMask:'5101**********2243'}, enterprise:{ok:true,expireAt:now+DAY*18,co:'四川蓉信工程服务有限公司',code:'91510100MA6C7R882Q',legal:'李雅',shortName:'蓉信工程',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都高新区天府三街69号新希望国际B座1806',address:'成都高新区天府三街69号新希望国际B座1806',contactName:'李雅',contactPhone:'13700002345',contactWechat:'liya_rongxin',founded:'2015-06-09',capital:'200万元',staffSize:'11-50人',industry:'专业技术服务业',scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪 · 政府采购代理',website:'https://www.rongxin-gc.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*70,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*68,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*66,files:[{name:'工程造价咨询乙级资质证书'},{name:'房地产经纪机构备案证明'}]},bank:{status:'approved',submittedAt:now-DAY*64,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*62,files:[{name:'办公场所租赁合同'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, qual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, payment:{ok:true,ts:now-DAY*40} },
-        entry:{ type:'agency', types:['agency'], orderId:'EN20260615001', status:'active', active:true, paidAt:now-DAY*40, expireAt:now+YEAR, fee:2998, contact:'李雅', tel:'13700002345', scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪', qualifications:[{name:'工程造价咨询',level:'乙级',no:'乙2023051',expireAt:'2027-09-30',image:''},{name:'房地产经纪机构备案',level:'备案',no:'川房经备〔2023〕0517号',expireAt:'2028-05-31',image:''}], intro:{founded:'2015',capital:'200',staffSize:'11-50人',desc:'四川蓉信工程服务有限公司成立于2015年，专注工程造价咨询、招标代理与工程管理服务，累计服务建筑企业60余家，承接咨询项目300余个，2025年营业收入1800万元。公司拥有工程造价咨询乙级资质与房地产经纪机构备案，团队中注册造价工程师6人、高级工程师4人。'}, cases:[{name:'成都高新区新川科技园二期造价咨询项目',type:'造价咨询',amount:'68',startDate:'2024-03-01',endDate:'2025-09-30',desc:'为总建筑面积26万平方米的科技园二期提供全过程造价咨询，涵盖投资估算、招标控制价编制、施工阶段造价控制与结算审核，累计核减工程造价1.2亿元。',images:[]},{name:'成都天府新区锦澜商业中心招标代理服务',type:'招标代理',amount:'120',startDate:'2023-01-10',endDate:'2023-12-20',desc:'承担项目施工总承包、监理、机电安装等8个标段的招标代理，编制招标文件与评标办法，完成8个标段定标，平均节资率6.8%。',images:[]}], address:{province:'四川省',city:'成都市',district:'高新区',detail:'天府三街69号新希望国际B座1806'}, website:'https://www.rongxin-gc.example.com', attachments:[] },
+        entry:{ type:'agency', types:['agency'], orderId:'EN20260615001', status:'active', active:true, paidAt:now-DAY*40, expireAt:now+YEAR, fee:2998, contact:'李雅', tel:'13700002345', scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪', qualifications:[{name:'工程造价咨询',level:'乙级',no:'乙2023051',expireAt:'2027-09-30',image:''},{name:'房地产经纪机构备案',level:'备案',no:'川房经备〔2023〕0517号',expireAt:'2028-05-31',image:''}], intro:{founded:'2015',capital:'200',staffSize:'11-50人',desc:'四川蓉信工程服务有限公司成立于2015年，专注工程造价咨询、招标代理与工程管理服务，累计服务建筑企业60余家，承接咨询项目300余个，2025年营业收入1800万元。公司拥有工程造价咨询乙级资质与房地产经纪机构备案，团队中一级造价工程师6人、高级工程师4人。'}, cases:[{name:'成都高新区新川科技园二期造价咨询项目',type:'造价咨询',amount:'68',startDate:'2024-03-01',endDate:'2025-09-30',desc:'为总建筑面积26万平方米的科技园二期提供全过程造价咨询，涵盖投资估算、招标控制价编制、施工阶段造价控制与结算审核，累计核减工程造价1.2亿元。',images:[]},{name:'成都天府新区锦澜商业中心招标代理服务',type:'招标代理',amount:'120',startDate:'2023-01-10',endDate:'2023-12-20',desc:'承担项目施工总承包、监理、机电安装等8个标段的招标代理，编制招标文件与评标办法，完成8个标段定标，平均节资率6.8%。',images:[]}], address:{province:'四川省',city:'成都市',district:'高新区',detail:'天府三街69号新希望国际B座1806'}, website:'https://www.rongxin-gc.example.com', attachments:[] },
         balance:{ balance:8600, frozen:1200, totalIn:51200 },
         credits:{ balance:1200 } },
       { id:'u3', name:'王强', company:'成都鼎信建设工程有限公司', account:'wangqiang@engchain.cn', pwd:'demo8888',
@@ -123,7 +123,7 @@ window.DataBus = (function () {
       { id:'u4', name:'张敏', company:'', account:'zhangmin@engchain.cn', pwd:'demo8888',
         mobile:'13900005678', avatar:'张', tag:'个人专业入驻', status:'pro',
         identity:{ personal:'professional', enterprise:'none', entryTypes:[] },
-        auth:{ realname:{ok:true,ts:now-DAY*60,name:'张敏',idNo:'510107199006122023',mobile:'139****5678',idMask:'5101**********2023'}, enterprise:{ok:false,expireAt:0}, personalQual:{ok:true,list:['一级建造师 · 建筑工程','注册安全工程师']}, personalEntry:{ok:true,status:'approved',note:'',submittedAt:now-DAY*50,list:[{name:'一级建造师（建筑工程）',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],certs:[{name:'一级建造师注册证书',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师执业证',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],profile:{basic:{gender:'女',birth:'1990-06',location:'四川省成都市高新区',jobStatus:'在职-考虑机会',mobile:'13900005678'},education:[{school:'四川大学',major:'土木工程',degree:'本科',start:'2008-09',end:'2012-06',certFile:''},{school:'西南交通大学',major:'建筑与土木工程',degree:'硕士',start:'2012-09',end:'2015-06',certFile:''}],work:[{company:'四川省蜀建第九建筑工程有限公司',position:'项目技术负责人',start:'2015-07',end:'2022-08',desc:'负责房建项目现场技术管理，参与3个总承包项目的施工组织设计编制与现场协调，管理施工班组约80人，累计完成产值约4.2亿元。'},{company:'成都锦澜置业有限公司',position:'工程主管',start:'2022-09',end:'至今',desc:'负责地产项目工程管理，统筹总包、监理、分包单位，管控进度、质量、安全，累计管理项目面积约25万平方米。'}],project:[{name:'成都天府新区锦澜国际社区项目',role:'现场技术负责人',time:'2017-2020',desc:'26万㎡住宅社区项目，负责主体结构施工技术管理，解决深基坑、高支模等技术难题。'},{name:'成都锦澜·云庭住宅项目',role:'工程主管',time:'2022-2025',desc:'30万㎡住宅开发项目，统筹工程全流程管理，实现按期交付，业主满意度95%。'}],skills:['一级建造师','注册安全工程师','BIM建模','项目管理','施工组织设计','质量管控','安全管理'],jobIntent:{position:'工程项目经理',salary:'25-35K',location:'成都',workType:'全职'},intro:'10年建筑行业从业经验，拥有一级建造师（建筑工程）和注册安全工程师双证。熟悉房建项目全流程管理，具备丰富的现场技术管理和团队协调经验。曾参与多个大型商业综合体和住宅项目建设，累计管理面积超50万平方米。工作认真负责，具备良好的沟通协调能力和抗压能力。',resumeFile:'张敏-个人简历.pdf'}}, enterpriseQual:{ok:false,list:[]}, qual:{ok:true,list:['一级建造师 · 建筑工程','注册安全工程师']}, payment:{ok:false,ts:0} },
+        auth:{ realname:{ok:true,ts:now-DAY*60,name:'张敏',idNo:'510107199006122023',mobile:'139****5678',idMask:'5101**********2023'}, enterprise:{ok:false,expireAt:0}, personalQual:{ok:true,list:['一级注册建造师 · 建筑工程','注册安全工程师']}, personalEntry:{ok:true,status:'approved',note:'',submittedAt:now-DAY*50,list:[{name:'一级注册建造师（建筑工程）',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],certs:[{name:'一级注册建造师注册证书',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师执业证',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],profile:{basic:{gender:'女',birth:'1990-06',location:'四川省成都市高新区',jobStatus:'在职-考虑机会',mobile:'13900005678'},education:[{school:'四川大学',major:'土木工程',degree:'本科',start:'2008-09',end:'2012-06',certFile:''},{school:'西南交通大学',major:'建筑与土木工程',degree:'硕士',start:'2012-09',end:'2015-06',certFile:''}],work:[{company:'四川省蜀建第九建筑工程有限公司',position:'项目技术负责人',start:'2015-07',end:'2022-08',desc:'负责房建项目现场技术管理，参与3个总承包项目的施工组织设计编制与现场协调，管理施工班组约80人，累计完成产值约4.2亿元。'},{company:'成都锦澜置业有限公司',position:'工程主管',start:'2022-09',end:'至今',desc:'负责地产项目工程管理，统筹总包、监理、分包单位，管控进度、质量、安全，累计管理项目面积约25万平方米。'}],project:[{name:'成都天府新区锦澜国际社区项目',role:'现场技术负责人',time:'2017-2020',desc:'26万㎡住宅社区项目，负责主体结构施工技术管理，解决深基坑、高支模等技术难题。'},{name:'成都锦澜·云庭住宅项目',role:'工程主管',time:'2022-2025',desc:'30万㎡住宅开发项目，统筹工程全流程管理，实现按期交付，业主满意度95%。'}],skills:['一级注册建造师','注册安全工程师','BIM建模','项目管理','施工组织设计','质量管控','安全管理'],jobIntent:{position:'工程项目经理',salary:'25-35K',location:'成都',workType:'全职'},intro:'10年建筑行业从业经验，拥有一级注册建造师（建筑工程）和注册安全工程师双证。熟悉房建项目全流程管理，具备丰富的现场技术管理和团队协调经验。曾参与多个大型商业综合体和住宅项目建设，累计管理面积超50万平方米。工作认真负责，具备良好的沟通协调能力和抗压能力。',resumeFile:'张敏-个人简历.pdf'}}, enterpriseQual:{ok:false,list:[]}, qual:{ok:true,list:['一级注册建造师 · 建筑工程','注册安全工程师']}, payment:{ok:false,ts:0} },
         entry:{ type:null, types:[], orderId:null, status:null, active:false, paidAt:0, expireAt:0, note:'' },
         balance:{ balance:150, frozen:0, totalIn:650 },
         credits:{ balance:800 } },
@@ -227,7 +227,7 @@ window.DataBus = (function () {
         if (u.id === 'u4' && u.auth.personalEntry && u.auth.personalEntry.ok) {
           var pe = u.auth.personalEntry;
           var seedCerts = [
-            { name: '一级建造师注册证书', no: '川151201801237', level: '一级', expireAt: '2027-08-31', image: '' },
+            { name: '一级注册建造师注册证书', no: '川151201801237', level: '一级', expireAt: '2027-08-31', image: '' },
             { name: '注册安全工程师执业证', no: '202002100145', level: '中级', expireAt: '2026-11-10', image: '' }
           ];
           if (!pe.list || !pe.list.length || !pe.list[0].expireAt) { pe.list = seedCerts.slice(); dirty = true; }
@@ -526,7 +526,11 @@ window.DataBus = (function () {
     else if (a.enterprise && a.enterprise.ok && a.enterprise.expireAt > Date.now()) enterprise = 'verified';
     if (enterprise === 'verified') identities.push('enterprise');
     if (enterprise === 'resident') identities.push('resident');
-    u.identity = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: enterprise === 'resident' ? types : [] };
+    /* 企业多标签分类：优先 entry.entTypes；旧记录回退 L1（L2/L3 留空，D5 兜底） */
+    var entTypes = (window.ENTERPRISE_TAXONOMY)
+      ? window.ENTERPRISE_TAXONOMY.entTypesFromEntry(e)
+      : ((e.entTypes && e.entTypes.length) ? e.entTypes : types.map(function (t) { return { l1: t, l2: '', l3: '' }; }));
+    u.identity = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: enterprise === 'resident' ? types : [], entTypes: entTypes };
   }
   /* 被审用户若为当前登录 → 同步快照 + 状态，App 端即时派生 */
   function syncSnapshotIfCurrent(u) {
@@ -773,6 +777,7 @@ window.DataBus = (function () {
         contactName: payload.contactName || '', contactPhone: payload.contactPhone || '',
         registeredAddress: payload.registeredAddress || '', address: payload.address || '',
         businessLicense: payload.businessLicense || '营业执照（已上传）',
+        authLetter: payload.authLetter || null,
         fee: (u.auth.enterprise && u.auth.enterprise.fee) || fee || 0, note: '', resubmit: !!paidBefore,
         payMethod: payMethod };
       if (charge) {
@@ -879,7 +884,16 @@ window.DataBus = (function () {
     /* 保留历史已申请/已入驻类型（含并行类型与驳回重提场景） */
     var prevTypes = (u.entry && u.entry.types && u.entry.types.length) ? u.entry.types.slice() : (u.entry && u.entry.type ? [u.entry.type] : []);
     var types = prevTypes.indexOf(type) < 0 ? prevTypes.concat(type) : prevTypes;
-    u.entry = { type: type, types: types, orderId: null, status: 'pending', active: false,
+    /* 企业多标签分类：保留历史 entTypes，并入本次提交；去重并剔除非法编码 */
+    var prevEnt = (u.entry && u.entry.entTypes) ? u.entry.entTypes.slice() : [];
+    var payloadEnt = Array.isArray(payload.entTypes) ? payload.entTypes : [];
+    var entTypes = prevEnt.concat(payloadEnt);
+    if (window.ENTERPRISE_TAXONOMY) entTypes = window.ENTERPRISE_TAXONOMY.normalizeEntTypes(entTypes);
+    else {
+      var seenEnt = {};
+      entTypes = entTypes.filter(function (it) { if (!it || !it.l1) return false; var k = it.l1 + '|' + (it.l2 || '') + '|' + (it.l3 || ''); if (seenEnt[k]) return false; seenEnt[k] = true; return true; });
+    }
+    u.entry = { type: type, types: types, entTypes: entTypes, orderId: null, status: 'pending', active: false,
       paidAt: (type === 'partner') ? 0 : t, fee: fee || 0,
       contact: payload.contact || '', tel: payload.tel || '', scope: payload.scope || '',
       industry: payload.industry || '',
@@ -982,8 +996,8 @@ window.DataBus = (function () {
       { id:'SU012', cat:'资质招商', dir:'supply', title:'建筑工程施工总承包一级 联营/分公司合作', company:'四川宏图建设集团有限公司', location:'成都·青羊', amount:'面议', publisher:'u3', status:'on', ts:t(5), note:'' },
       { id:'SU013', cat:'建企买卖', dir:'supply', title:'公路工程施工总承包二级 建企整体转让', company:'四川蜀通路桥工程有限公司', location:'成都·双流', amount:'¥580,000', publisher:'u1', status:'on', ts:t(3), note:'' },
       { id:'SU014', cat:'建企买卖', dir:'demand', title:'收购 水利水电施工总承包三级 带安许 川内', company:'成都成华投资有限公司', location:'成都·成华', amount:'¥300,000', publisher:'u5', status:'pending', ts:t(0), note:'' },
-      { id:'SU015', cat:'招聘', dir:'demand', title:'招聘 一级建造师（建筑工程） 成都 全职', company:'四川宏达建设有限公司', location:'成都·高新', amount:'薪资面议', publisher:'u1', status:'on', ts:t(1), note:'' },
-      { id:'SU016', cat:'求职', dir:'supply', title:'一级建造师（建筑+市政双证） 寻求全职/顾问', company:'张×（个人）', location:'成都', amount:'面议', publisher:'u4', status:'on', ts:t(2), note:'' },
+      { id:'SU015', cat:'招聘', dir:'demand', title:'招聘 一级注册建造师（建筑工程） 成都 全职', company:'四川宏达建设有限公司', location:'成都·高新', amount:'薪资面议', publisher:'u1', status:'on', ts:t(1), note:'' },
+      { id:'SU016', cat:'求职', dir:'supply', title:'一级注册建造师（建筑+市政双证） 寻求全职/顾问', company:'张×（个人）', location:'成都', amount:'面议', publisher:'u4', status:'on', ts:t(2), note:'' },
       { id:'SU017', cat:'材料', dir:'demand', title:'西安浐灞项目 急需 级配碎石/砂石料 采购询价', company:'西安浐灞建设集团有限公司', location:'西安·浐灞', amount:'¥750,000', publisher:'u5', status:'pending', ts:t(0), note:'' },
       { id:'SU018', cat:'设备', dir:'supply', title:'供应 挖掘机/装载机 台班出租 带司机', company:'成都新都工程机械有限公司', location:'成都·新都', amount:'按台班', publisher:'u1', status:'off', ts:t(8), note:'季节性调整下架' },
       { id:'SU019', cat:'劳务', dir:'supply', title:'供应 水电安装班组 持证上岗 可全国进场', company:'四川金牛水电安装有限公司', location:'成都·金牛', amount:'按工日', publisher:'u3', status:'on', ts:t(1), note:'' },
@@ -991,7 +1005,7 @@ window.DataBus = (function () {
       { id:'SU021', cat:'服务商', dir:'supply', title:'工商注册/变更 建筑类公司 加急代办', company:'成都锦程企业管理服务有限公司', location:'成都·锦江', amount:'¥8,800', publisher:'u2', status:'on', ts:t(2), note:'' },
       { id:'SU022', cat:'资质招商', dir:'supply', title:'水利水电施工总承包二级 资质联营合作', company:'绵阳涪城水利水电工程有限公司', location:'绵阳·涪城', amount:'面议', publisher:'u3', status:'on', ts:t(4), note:'' },
       { id:'SU023', cat:'建企买卖', dir:'supply', title:'机电安装专业承包一级 带安许 转让', company:'德阳旌阳机电安装有限公司', location:'德阳·旌阳', amount:'¥420,000', publisher:'u1', status:'off', ts:t(9), note:'资料更新中，暂下架' },
-      { id:'SU024', cat:'求职', dir:'supply', title:'造价工程师（一级） 10 年经验 全职/项目制', company:'李×（个人）', location:'成都·天府新区', amount:'面议', publisher:'u4', status:'pending', ts:t(0), note:'' },
+      { id:'SU024', cat:'求职', dir:'supply', title:'一级造价工程师 10 年经验 全职/项目制', company:'李×（个人）', location:'成都·天府新区', amount:'面议', publisher:'u4', status:'pending', ts:t(0), note:'' },
       { id:'SU025', cat:'运输', dir:'demand', title:'成都双流物流园项目 需 混凝土罐车 6 台 租赁或承包均可', company:'成都双流物流园区建设有限公司', location:'成都·双流', amount:'按台班', publisher:'u5', status:'pending', ts:t(0), note:'' },
       { id:'SU026', cat:'运输', dir:'supply', title:'供应 砂石/土方运输车队 自有车辆 全国调度 可开票', company:'四川新津运输服务有限公司', location:'成都·新津', amount:'按车次', publisher:'u1', status:'on', ts:t(3), note:'' },
       { id:'SU027', cat:'资质招商', dir:'demand', title:'寻 建筑工程施工总承包一级 分公司加盟/项目合作', company:'成都武侯工程项目管理有限公司', location:'成都·武侯', amount:'面议', publisher:'u3', status:'pending', ts:t(0), note:'' },
@@ -999,7 +1013,7 @@ window.DataBus = (function () {
     ];
   }
   /* 演示池版本：seed 内容更新时递增，旧 localStorage 数据按 id 去重合并新条目（不覆盖用户发布） */
-  var SEED_SUPPLY_V = 'v5';
+  var SEED_SUPPLY_V = 'v6';
   /* cat + dir → 定位键兜底（种子 thin 池无 bizKey/detailLevel，按注册表补，不臆造专属块） */
   var SEED_CAT_MAP = {
     '材料':   { supply: { typeKey: 'material-supply', bizKey: 'material', detailLevel: 'detail' }, demand: { typeKey: 'material-demand', bizKey: 'material', detailLevel: 'brief' } },
@@ -1031,7 +1045,8 @@ window.DataBus = (function () {
         cat: x.cat,
         typeKey: backfill.typeKey || '',
         bizKey: backfill.bizKey || '',
-        detailLevel: backfill.detailLevel || ''
+        detailLevel: backfill.detailLevel || '',
+        source: x.source || 'migrated_publish'
       }, {
         /* 清除历史占位符 ××（P1-04），不写假公司名 */
         company: cleanPlaceholder(x.company),
@@ -1218,7 +1233,7 @@ window.DataBus = (function () {
       /* 信息解锁单三态演示：active 永久 / active 7 天内 / expired 7 天已过期 / terminated 退款关闭 */
       unlockSeed('UN20261125001','1003','equipment','detail','解锁 · 盘扣式脚手架/钢管租赁 西南地区自有周转料','四川租赁有限公司','成都市·青白江', 60, 'active', 2, -1),
       unlockSeed('UN20261126002','1001','material','brief','解锁 · 天府新区商业综合体 商品混凝土采购需求','四川中建建设有限公司','成都市·天府新区', 120, 'active', 1, 7),
-      unlockSeed('UN20261119003','talent1','talent','brief','解锁 · 一级建造师（建筑工程）求职简历','个人 · 一级建造师','四川成都', 200, 'active', 8, 7),
+      unlockSeed('UN20261119003','talent1','talent','brief','解锁 · 一级注册建造师（建筑工程）求职简历','个人 · 一级注册建造师','四川成都', 200, 'active', 8, 7),
       unlockSeed('UN20261122004','1006','material','detail','解锁 · 珍珠岩保温板/保温砂浆 厂家直发','云南建材科技有限公司','昆明市·官渡', 90, 'refunded', 5, -1)
     ];
   }
@@ -2138,7 +2153,7 @@ window.DataBus = (function () {
       } },
     /* B 审核中 */
     rev_qual: { label: '个人入驻 · 审核中', group: 'review', base: 'u5', build: function (uid) {
-      authApply('qual', { list: ['一级建造师（建筑工程）', '注册安全工程师'] }); } },
+      authApply('qual', { list: ['一级注册建造师（建筑工程）', '注册安全工程师'] }); } },
     rev_partner: { label: '个人合伙人 · 审核中', group: 'review', base: 'u5', build: function (uid) {
       authApply('partner', { channel: ['社群', '朋友圈'], intent: '两者兼有', intro: '擅长社群运营与短视频获客，累计触达建筑企业客户 200 余家', experience: '曾负责成都区域建材渠道拓展，年销售额超 500 万元' }); } },
     rev_enterprise: { label: '企业工商认证 · 审核中', group: 'review', base: 'u5', build: function (uid) {
@@ -2169,7 +2184,7 @@ window.DataBus = (function () {
       } },
     /* C 已驳回 */
     rej_qual: { label: '个人入驻 · 已驳回', group: 'reject', base: 'u5', build: function (uid) {
-      authApply('qual', { list: ['一级建造师（建筑工程）'] });
+      authApply('qual', { list: ['一级注册建造师（建筑工程）'] });
       authReject(uid, 'qual', '证书编号无法核验，请补充原件照片'); } },
     rej_partner: { label: '个人合伙人 · 已驳回', group: 'reject', base: 'u5', build: function (uid) {
       authApply('partner', { channel: ['社群'], intent: '推广获客', intro: '擅长社群推广，累计触达建筑企业客户 80 余家', experience: '曾负责成都区域建材渠道拓展 2 年' });

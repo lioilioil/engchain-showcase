@@ -139,11 +139,24 @@
     var realname = !!(auth.realname && auth.realname.ok);
     return { loggedIn: loggedIn, realname: realname };
   }
-  function lockReason(t, au) {
+  function lockReason(t, au, key) {
     if (!au.loggedIn) return '需登录';
     if (!au.realname) return '需实名';
-    if (t.detailLevel === 'detail') return '需企业认证';
+    var acc = getAccount();
+    var idy = acc && acc.identity;
+    var ent = idy && (idy.enterprise === 'verified' || idy.enterprise === 'resident');
+    if (t.detailLevel === 'detail') {
+      if (ent && global.canPublishType) {
+        var g = global.canPublishType(key, acc);
+        if (!g.ok) return g.reason || '当前企业类型不可发布';
+      }
+      return '需企业认证';
+    }
     if (t.cat === '求职') return '需专业入驻';
+    if (ent && global.canPublishType) {
+      var g2 = global.canPublishType(key, acc);
+      if (!g2.ok) return g2.reason || '当前企业类型不可发布';
+    }
     return '需认证';
   }
 
@@ -221,9 +234,10 @@
       if (!t) return;
 
       if (row.getAttribute('data-locked') === '1') {
-        var reason = lockReason(t, au);
+        var reason = lockReason(t, au, k);
         if (global.UI && UI.toast) UI.toast('「' + reason + '」后方可发布', 'warn');
-        setTimeout(function () {
+        var needAuth = ['需登录', '需实名', '需企业认证', '需专业入驻', '需认证'].indexOf(reason) >= 0;
+        if (needAuth) setTimeout(function () {
           global.location.href = !au.loggedIn ? '../auth/login.html'
             : (!au.realname ? '../profile/auth-personal.html' : '../profile/auth.html');
         }, 420);
@@ -262,7 +276,7 @@
         var side = t.role === 'supply' ? 'supply' : 'demand';
         var badge;
         if (isCur) badge = '<span class="pts-badge cur">' + SVG.check + '当前</span>';
-        else if (locked) badge = '<span class="pts-badge lock">' + SVG.lock + esc(lockReason(t, state.au)) + '</span>';
+        else if (locked) badge = '<span class="pts-badge lock">' + SVG.lock + esc(lockReason(t, state.au, k)) + '</span>';
         else badge = '<span class="pts-badge ' + side + '">' + (side === 'supply' ? '供' : '需') + '</span>';
         inner += '<button type="button" class="pts-row' + (isCur ? ' is-current' : '') + (locked ? ' is-locked' : '') + '"'
           + ' data-key="' + esc(k) + '" data-locked="' + (locked ? '1' : '0') + '"' + (isCur ? ' disabled' : '') + '>'

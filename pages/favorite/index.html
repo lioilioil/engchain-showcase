@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的收藏 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <style>
@@ -22,10 +22,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .es-cta { background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); box-shadow: var(--btn-lift); }
 .es-cta:active { transform: scale(.98); }
 
-/* ══ B片：收藏私有卡 .supply-card.fav-card-link 对齐中性基准节奏（仅本页作用域，不改模板/数据） ══ */
+/* ══ 收藏私有卡 .supply-card.fav-card-link 对齐中性基准节奏（仅本页作用域，不改模板/数据） ══ */
 /* 卡片整体：390 视口防横向溢出 */
 .fav-card-link { max-width: 100%; }
-/* 角标行：wrap + gap5 + 底部 9px（对齐 .sc-badges 基准），日期经 inline margin-left:auto 靠右 */
+/* 角标行：wrap + gap5 + 底部 9px，日期经 inline margin-left:auto 靠右 */
 .fav-card-link .sc-top {
   flex-wrap: wrap;
   gap: 5px;
@@ -33,7 +33,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   min-width: 0;
   max-width: 100%;
 }
-/* 标题：单行 ellipsis，避免长标题顶到价格/操作行 */
+/* 标题：单行 ellipsis，避免长标题顶行 */
 .fav-card-link .sc-title {
   white-space: nowrap;
   overflow: hidden;
@@ -42,33 +42,57 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 }
 /* meta 地域行：收紧底部间距，与标题分层 */
 .fav-card-link .sc-meta { margin-bottom: 4px; }
-/* 价格/操作两端对齐：上分隔线保留，min-height 44px，价格居左、取消收藏居右 */
-.fav-card-link .sc-foot {
-  gap: 10px;
-  margin-top: 10px;
-  min-height: 44px;
-  min-width: 0;
-  max-width: 100%;
+
+/* ══ 分类标签按钮：横向滚动 chips，仅渲染当前收藏中实际出现过的类别 ══ */
+.fav-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px 4px;
 }
-/* 取消收藏：视觉保持小按钮，热区经负边距外扩到 44px（不改变视觉尺寸，不占布局宽度） */
-.fav-card-link .sc-foot [data-fav-remove] {
+.fav-tabs::-webkit-scrollbar { display: none; }
+.fav-chip {
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
+  gap: 5px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 13px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--text-2);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
   white-space: nowrap;
-  min-height: 44px;
-  padding: 12px 10px;
-  margin: -12px -10px;
+  transition: all .15s;
 }
+.fav-chip.on {
+  color: var(--text-inv);
+  background: linear-gradient(135deg, var(--primary), var(--primary-dim));
+  border-color: transparent;
+  font-weight: 600;
+}
+.fav-chip .cnt { font-family: var(--font-num); font-size: 10.5px; opacity: .75; }
+.fav-chip.on .cnt { opacity: .9; }
 
-/* ══ v1.1-M1-② 批量管理模式（编辑 / 勾选 / 全选三态 / 批量删除） ══ */
+/* ══ 批量管理模式（编辑 / 勾选 / 全选三态 / 批量删除） ══ */
+/* 勾选圈：绝对定位左上角，仅编辑模式显示；卡片内容随左留白自动右移 */
 .fav-sel { position: absolute; left: 10px; top: 10px; z-index: 2; display: none; }
+.fav-card-link.fav-edit {
+  cursor: pointer;
+  padding-left: calc(var(--sp-4) + 30px);
+  transition: padding .22s var(--e-standard), transform var(--d-fast) var(--e-standard), box-shadow var(--d-fast) var(--e-standard);
+}
 .fav-card-link.fav-edit .fav-sel { display: flex; }
-.fav-card-link.fav-edit { cursor: pointer; }
 .fav-card-link.is-sel { box-shadow: inset 0 0 0 1.5px var(--primary); background: var(--bg-card-2); }
 .fav-card-link.is-sel .sel-box { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 3px rgba(176,138,60,.18); }
 .fav-card-link.is-sel .sel-box svg { opacity: 1; transform: scale(1); }
-/* 编辑模式隐藏底部「取消收藏」快捷按钮，避免与勾选/批量语义打架 */
-.fav-card-link.fav-edit .sc-foot [data-fav-remove] { display: none; }
 .bb-label { flex: none; }
 </style>
 </head>
@@ -80,18 +104,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="nav-right"><button type="button" class="nav-text-btn" id="manage-btn" onclick="edit()">编辑</button></div>
   </div>
 
-  <div class="seg" style="margin:10px 14px;">
-    <span class="seg-item is-on">全部</span>
-    <span class="seg-item">需求</span>
-    <span class="seg-item">供应</span>
-  </div>
+  <div class="fav-tabs" id="fav-tabs"></div>
 
   <div class="scroll" style="padding-top:4px;">
     <div id="fav-list"></div>
     <div class="empty-state empty-motion" id="fav-empty" style="margin-top:10px;display:none;">
       <div class="e-icon"><svg class="ic" style="width:44px;height:44px;stroke-width:1.2;color:var(--text-3);"><use href="#i-star"/></svg></div>
       <div class="e-title">暂无收藏</div>
-      <div class="e-desc">把感兴趣的供需信息收藏起来，随时查看对接</div>
+      <div class="e-desc">把感兴趣的供需信息、行业资讯收藏起来，随时查看对接</div>
       <div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅发现</a></div>
     </div>
   </div>
@@ -107,9 +127,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <script>
 (function(){
@@ -122,14 +142,58 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var d=new Date(ts); if(isNaN(d)) return '';
     return (d.getMonth()+1)+'月'+d.getDate()+'日';
   }
-  function dirLabel(dir){ return dir==='demand'?'需求':(dir==='supply'?'供应':'信息'); }
-  function dirBadge(dir){ return dir==='demand'?'badge b-demand':(dir==='supply'?'badge b-supply':'badge b-brief'); }
+
+  /* 收藏类别：需求 demand / 供应 supply / 行业资讯 report / 其他 other。
+     历史条目可能只存了 dir，新发布条目只有 role，反查记录时两者都兼容。 */
+  function backfill(it){
+    var rec = null;
+    try { if (window.DataBus && DataBus.getRecord) rec = DataBus.getRecord(it.id); } catch (e) {}
+    var isReport = it.bizKey === 'report' || (rec && rec.bizKey) === 'report';
+    var rep = null;
+    if (isReport && window.MOCK && Array.isArray(window.MOCK.reports)) {
+      rep = window.MOCK.reports.find(function(r){ return r && r.id === it.id; }) || null;
+    }
+    return {
+      title: (rep && rep.title) || (rec && rec.title) || it.title || '收藏条目',
+      location: (rep && rep.date) || (rec && (rec.location || rec.city)) || it.location || '',
+      amount: (rec && (rec.price || rec.budget)) || it.amount || '',
+      typeKey: (rec && rec.typeKey) || it.typeKey || '',
+      dir: it.dir || (rec && (rec.dir || rec.role)) || '',
+      bizKey: isReport ? 'report' : (it.bizKey || (rec && rec.bizKey) || '')
+    };
+  }
+  function favCat(it, bf){
+    if((it.bizKey || bf.bizKey) === 'report') return 'report';
+    var dir = bf.dir || '';
+    if(dir === 'demand') return 'demand';
+    if(dir === 'supply') return 'supply';
+    return 'other';
+  }
+  function catLabel(c){ return c==='demand'?'需求':(c==='supply'?'供应':(c==='report'?'资讯':(c==='all'?'全部':'其他'))); }
+  function catBadge(c){ return c==='demand'?'badge b-demand':(c==='supply'?'badge b-supply':'badge b-brief'); }
 
   function render(){
-    var list = (window.FavoriteStore && FavoriteStore.list) ? FavoriteStore.list() : [];
-    var filtered = list.filter(function(it){
-      if(currentFilter==='all') return true;
-      return it.dir === currentFilter;
+    var raw = (window.FavoriteStore && FavoriteStore.list) ? FavoriteStore.list() : [];
+    /* 一次反查回填，同时算好类别，供标签计数与列表复用 */
+    var enriched = raw.map(function(it){
+      var bf = backfill(it);
+      return { it: it, bf: bf, cat: favCat(it, bf) };
+    });
+
+    /* 标签计数：仅展示收藏中实际出现过的类别 */
+    var counts = { all: enriched.length };
+    enriched.forEach(function(x){ counts[x.cat] = (counts[x.cat]||0) + 1; });
+    if(currentFilter !== 'all' && !counts[currentFilter]) currentFilter = 'all';
+
+    var tabs = document.getElementById('fav-tabs');
+    var order = ['all','demand','supply','report','other'];
+    tabs.innerHTML = order.filter(function(k){ return k==='all' || counts[k]; }).map(function(k){
+      return '<button type="button" class="fav-chip'+(k===currentFilter?' on':'')+'" data-cat="'+k+'">' +
+        catLabel(k) + '<span class="cnt">'+counts[k]+'</span></button>';
+    }).join('');
+
+    var filtered = enriched.filter(function(x){
+      return currentFilter==='all' || x.cat === currentFilter;
     });
     var box = document.getElementById('fav-list');
     var empty = document.getElementById('fav-empty');
@@ -142,33 +206,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
     empty.style.display = 'none';
     if(manageBtn) manageBtn.style.display = 'flex';
-    /* [分片N P1-08] 用 DataBus.getRecord 反查回填缺失字段；无记录则不展示缺字段 */
-    function backfill(it){
-      var rec = null;
-      try { if (window.DataBus && DataBus.getRecord) rec = DataBus.getRecord(it.id); } catch (e) {}
-      return {
-        title: (rec && rec.title) || it.title || '收藏条目',
-        location: (rec && (rec.location || rec.city)) || it.location || '',
-        amount: (rec && (rec.price || rec.budget)) || it.amount || '',
-        typeKey: (rec && rec.typeKey) || it.typeKey || ''
-      };
-    }
-    box.innerHTML = filtered.map(function(it){
-      var bf = backfill(it);
-      var href = it.bizKey === 'report'
+
+    box.innerHTML = filtered.map(function(x){
+      var it = x.it, bf = x.bf;
+      var href = (it.bizKey || bf.bizKey) === 'report'
         ? '../industry/index.html?id=' + encodeURIComponent(it.id)
         : '../supply/detail.html?id=' + encodeURIComponent(it.id) + (bf.typeKey ? '&typeKey=' + encodeURIComponent(bf.typeKey) : '');
       return '<a class="supply-card fav-card-link'+(editMode?' fav-edit':'')+'" href="'+href+'" data-id="'+esc(it.id)+'" style="position:relative;display:block;text-decoration:none;">' +
         '<span class="fav-sel"><span class="sel-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>' +
-        '<div class="sc-top"><span class="'+dirBadge(it.dir)+'">'+dirLabel(it.dir)+'</span>' +
+        '<div class="sc-top"><span class="'+catBadge(x.cat)+'">'+catLabel(x.cat)+'</span>' +
         (it.type?'<span class="badge b-brief">'+esc(it.type)+'</span>':'') +
         '<span style="margin-left:auto;" class="text-3 fs-11">'+fmtTime(it.ts)+'</span></div>' +
         '<div class="sc-title">'+esc(bf.title)+'</div>' +
         (bf.location?'<div class="sc-meta"><span class="sc-loc"><svg class="ic" style="width:12px;height:12px;vertical-align:-1px;margin-right:2px;"><use href="#i-pin"/></svg>'+esc(bf.location)+'</span></div>':'') +
-        '<div class="sc-foot">' +
-        (bf.amount?'<span class="sc-price">'+esc(bf.amount)+'</span>':'<span></span>') +
-        '<button type="button" class="btn btn-ghost btn-sm" data-fav-remove="'+esc(it.id)+'" style="padding:4px 10px;font-size:11px;">取消收藏</button>' +
-        '</div></a>';
+        '</a>';
     }).join('');
     updateSelUI();
   }
@@ -194,13 +245,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var box = c.querySelector('.sel-box');
       if(box) box.classList.toggle('on', !!selected[id]);
     });
-  }
-
-  function animateRemove(card, cb){
-    card.style.transition = 'transform .18s var(--e-standard), opacity .18s var(--e-standard)';
-    card.style.transform = 'scale(.94)';
-    card.style.opacity = '0';
-    setTimeout(cb || function(){ card.remove(); }, 180);
   }
 
   function batchDelete(){
@@ -232,29 +276,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     render();
   }
 
-  /* 取消收藏：事件委托 + 真实调用 FavoriteStore.remove + 即时 DOM 移除 + 跨 tab 同步 */
+  /* 列表点击：编辑模式下点击卡片切换勾选，不跳转；普通模式放行跳转详情 */
   document.getElementById('fav-list').addEventListener('click', function(e){
-    var btn = e.target.closest('[data-fav-remove]');
-    if(btn){
-      e.preventDefault();
-      e.stopPropagation();
-      var id = btn.getAttribute('data-fav-remove');
-      if(window.FavoriteStore && FavoriteStore.remove){
-        var removed = FavoriteStore.remove(id);
-        /* 即时从 DOM 移除该卡片（不等待 re-render）+ 收起动画 + 触觉反馈 */
-        var card = btn.closest('.supply-card');
-        if(card) animateRemove(card);
-        if(UI.haptic) UI.haptic('light');
-        UI.toast('已取消收藏','ok');
-        /* 触发跨 tab 同步事件（makeStore.write 已派发，此处兜底确保同 tab 其他监听者收到） */
-        try { window.dispatchEvent(new CustomEvent('engchain:favorite', { detail: { action: 'remove', id: id } })); } catch(err) {}
-        /* 重渲染以更新空状态/分类筛选 */
-        render();
-      } else {
-        UI.toast('收藏功能暂不可用','err');
-      }
-      return;
-    }
     /* 编辑模式：点击卡片切换勾选，不跳转 */
     if(editMode){
       e.preventDefault();
@@ -284,22 +307,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   });
   document.getElementById('fav-batch-del').addEventListener('click', batchDelete);
 
-  /* 分类切换 */
-  document.querySelectorAll('.seg-item').forEach(function(el){
-    el.onclick=function(){
-      document.querySelectorAll('.seg-item').forEach(function(x){x.classList.remove('is-on')});
-      el.classList.add('is-on');
-      var t = el.textContent.trim();
-      currentFilter = (t==='需求')?'demand':((t==='供应')?'supply':'all');
-      render();
-    };
+  /* 分类标签切换 */
+  document.getElementById('fav-tabs').addEventListener('click', function(e){
+    var chip = e.target.closest('.fav-chip');
+    if(!chip) return;
+    currentFilter = chip.getAttribute('data-cat') || 'all';
+    render();
   });
 
   window.edit=function(){
     var list = (window.FavoriteStore && FavoriteStore.list) ? FavoriteStore.list() : [];
     var filtered = list.filter(function(it){
       if(currentFilter==='all') return true;
-      return it.dir === currentFilter;
+      var bf = backfill(it);
+      return favCat(it, bf) === currentFilter;
     });
     if(!filtered.length){ if(UI.toast) UI.toast('暂无可管理的收藏','warn'); return; }
     editMode = !editMode;

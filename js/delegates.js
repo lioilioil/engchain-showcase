@@ -14,6 +14,9 @@
 
   var KEY = 'engchain_delegates';
   var LEGACY_KEY = 'franchise_delegate_v1';
+  var SEED_KEY = 'engchain_delegate_seed_ver';
+  var SEED_VER = 1;                 /* 种子版本：升级后重播种子，保留本地自提记录 */
+  var SEED_PREFIX = 'DG-SEED-';
   var _activeCheckout = null; /* 当前结账上下文（含促销价与核销键） */
 
   /* ---------- 基础工具 ---------- */
@@ -56,9 +59,63 @@
     } catch (e) {}
   }
 
+  /* ---------- 演示种子（幂等：按版本键重播；非种子记录为用户自提，一律保留） ---------- */
+  function seedDelegates() {
+    try {
+      if (Number(localStorage.getItem(SEED_KEY) || 0) >= SEED_VER) return;
+      var DAY = 864e5, HOUR = 36e5, now = Date.now();
+      function ts(ago) {
+        var d = new Date(now - ago);
+        function p(n) { return n < 10 ? '0' + n : '' + n; }
+        return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+      var seeds = [
+        { id: SEED_PREFIX + '01', biz: 'franchise', bizLabel: '资质招商', source: 'profile',
+          type: '施工总承包', qualLevel: '一级', mode: '分公司加盟', budget: '30-50万',
+          region: { province: '四川省', city: '成都', text: '四川省 · 成都' },
+          contact: '陈建国', phone: '13800138001', backup: '',
+          note: '房建总包一级资质，寻求成都及周边分公司加盟，可配合人员备案与投标支持。',
+          status: '等待承接', submitTime: ts(2 * HOUR), updateTime: ts(2 * HOUR) },
+        { id: SEED_PREFIX + '02', biz: 'trade', bizLabel: '建企买卖', source: 'profile',
+          type: '企业转让', qualLevel: '不限', mode: '项目合作', budget: '100-500万',
+          region: { province: '四川省', city: '绵阳', text: '四川省 · 绵阳' },
+          contact: '李慧敏', phone: '13800138002', backup: '',
+          note: '市政二级企业整体转让，含在建项目 1 个，账目干净、无对外担保，可先尽调。',
+          status: '等待承接', submitTime: ts(1 * DAY), updateTime: ts(1 * DAY) },
+        { id: SEED_PREFIX + '03', biz: 'personnel', bizLabel: '人才服务', source: 'profile',
+          type: '人才招聘', qualLevel: '不限', mode: '', budget: '面议',
+          region: { province: '全国', city: '', text: '全国' },
+          contact: '王志强', phone: '13800138003', backup: '',
+          note: '项目急聘一级注册建造师（建筑工程），可全职或项目合作，社保可配合转入。',
+          status: '等待承接', submitTime: ts(2 * DAY), updateTime: ts(2 * DAY) },
+        { id: SEED_PREFIX + '04', biz: 'franchise', bizLabel: '资质招商', source: 'profile',
+          type: '专业承包', qualLevel: '二级', mode: '资质联营', budget: '10-30万',
+          region: { province: '四川省', city: '德阳', text: '四川省 · 德阳' },
+          contact: '赵晓梅', phone: '13800138004', backup: '',
+          note: '装饰装修二级资质联营，寻求长期合作项目方，管理费按项目金额协商。',
+          status: '已承接', submitTime: ts(5 * DAY), updateTime: ts(4 * DAY) },
+        { id: SEED_PREFIX + '05', biz: 'trade', bizLabel: '建企买卖', source: 'profile',
+          type: '企业收购', qualLevel: '不限', mode: '', budget: '500-1000万',
+          region: { province: '四川省', city: '成都', text: '四川省 · 成都' },
+          contact: '刘国强', phone: '13800138005', backup: '',
+          note: '收购成都范围内电力工程二级及以上企业，手续齐全、无负债者优先。',
+          status: '已承接', submitTime: ts(8 * DAY), updateTime: ts(7 * DAY) },
+        { id: SEED_PREFIX + '06', biz: 'general', bizLabel: '通用委托', source: 'profile',
+          type: '项目合作', qualLevel: '不限', mode: '居间介绍', budget: '面议',
+          region: { province: '重庆', city: '重庆', text: '重庆' },
+          contact: '周雅琴', phone: '13800138006', backup: '',
+          note: '重庆片区寻求劳务班组与设备租赁资源，长期项目，欢迎有资源方对接。',
+          status: '已驳回', submitTime: ts(12 * DAY), updateTime: ts(11 * DAY) }
+      ];
+      var mine = read().filter(function (x) { return x && String(x.id).indexOf(SEED_PREFIX) !== 0; });
+      write(seeds.concat(mine));
+      try { localStorage.setItem(SEED_KEY, String(SEED_VER)); } catch (e2) {}
+    } catch (e) {}
+  }
+
   /* ---------- 存储 API ---------- */
-  function list() { migrate(); return read(); }
-  function get(id) { migrate(); var a = read(); for (var i = 0; i < a.length; i++) { if (a[i].id === id) return a[i]; } return null; }
+  function list() { migrate(); seedDelegates(); return read(); }
+  function get(id) { migrate(); seedDelegates(); var a = read(); for (var i = 0; i < a.length; i++) { if (a[i].id === id) return a[i]; } return null; }
   function byBiz(biz) { return list().filter(function (x) { return x.biz === biz; }); }
   function franchiseCurrent() { var a = byBiz('franchise'); return a.length ? a[0] : null; }
   function add(rec) {
@@ -1042,7 +1099,7 @@
         { name: '中建西南设计院 · 结构工程师岗', tags: ['甲级设计院', '年薪 30-45W'], region: '四川省 · 成都', contact: 'HR 13923450002' }
       ],
       talent: [
-        { name: '张敏', tags: ['一级建造师（建筑工程）', '注册安全工程师'], region: '四川省 · 成都 · 求职：工程项目经理', contact: '13900005678' },
+        { name: '张敏', tags: ['一级注册建造师（建筑工程）', '注册安全工程师'], region: '四川省 · 成都 · 求职：工程项目经理', contact: '13900005678' },
         { name: '李强', tags: ['高级工程师（市政）', '15 年项目管理经验'], region: '四川省 · 绵阳 · 求职：技术负责人', contact: '13711112222' }
       ]
     };

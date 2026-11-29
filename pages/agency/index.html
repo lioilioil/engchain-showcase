@@ -15,7 +15,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="stylesheet" href="../../css/app.css?v=20261127c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/iphone-frame.css">
-<link rel="stylesheet" href="../../css/delegates.css">
+<link rel="stylesheet" href="../../css/delegates.css?v=20261128b">
 <style>
 /* 片B：S0 徽章本地兜底（state.css 落地后权威覆盖）+ 找服务商需求承接卡 A2 规范 */
 .b-verified { background: var(--primary-soft); color: var(--primary-dim); }
@@ -37,9 +37,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <button type="button" class="icon-btn" id="nav-search-btn" aria-label="搜索服务广场" title="搜索" onclick="window.azFocusSearch && window.azFocusSearch()">
         <svg class="ic"><use href="#i-search"/></svg>
       </button>
-      <a id="nav-agency-entry" href="seller-board.html" style="display:none;margin-right:8px;color:var(--text-2);text-decoration:none;">
-        <svg class="ic" style="width:19px;height:19px;"><use href="#i-sparkle"/></svg>
-      </a>
     </div>
   </div>
 
@@ -195,14 +192,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="ddm-body" id="delegateDetailBody"></div>
 </div>
 
-<script src="../../js/data.js?v=20261126d"></script>
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
 <script src="../../js/domain.js"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/ec-search-state.js?v=202611231300"></script>
-<script src="../../js/delegates.js?v=20261126e"></script>
+<script src="../../js/delegates.js?v=20261128a"></script>
 <script src="../../js/dual-cta.js?v=20261127b"></script>
 <script>
 /* ---- 服务广场：双 CTA 动作 + 委托闭环（biz=agency，复用 Delegates 通用表单/对接页） ---- */
@@ -391,7 +388,7 @@ function normAgency(s){
   var _sum = (window.ReviewStore && cid) ? window.ReviewStore.companySummary(cid) : null;
   o.rating = (_sum && _sum.count >= 3) ? Number(_sum.score) : 0;
   o.reviewCount = _sum ? Number(_sum.count) : 0;
-  /* 活跃基线：种子 match（咨询/匹配数）、views（浏览量）；运行时咨询线索与被解锁数在 activeScore 中聚合 */
+  /* 活跃基线：种子 match（匹配数）、views（浏览量）；运行时被解锁数在 activeScore 中聚合 */
   o.match= Number(s.match||0);
   o.views= Number(s.views||0);
   o.budget= s.budget || s.price || '';
@@ -427,7 +424,11 @@ function agencySource(){
   if(window.SupplyStore){
     SupplyStore.listActive().forEach(function(s){
       var bk=s.bizKey||_BIZ_MAP[s.cat]||'';
-      if(bk==='agency'&&(s.dir||s.type)!=='demand'){out.push(normAgency(s));}
+      if(bk==='agency'&&(s.dir||s.type)!=='demand'){
+        /* 私有曝光数仅在「我的发布」展示：混入公共服务商列表时剥离 views，不进入公共活跃分基线 */
+        var t=Object.assign({},s); delete t.views;
+        out.push(normAgency(t));
+      }
     });
   }
   var seen={},uniq=[];
@@ -493,16 +494,11 @@ window.pickCat=function(id){
   if(s&&anchor){s.scrollTo({top:anchor.offsetTop-72,behavior:'smooth'});}
 };
 
-/* v4.0 联系平台顾问：真实留资到平台线索（sellerId=platform），供平台运营台跟进 */
+/* 联系平台顾问：登录后提交咨询，由平台顾问站内跟进 */
 window.contactAdvisor=function(){
   var u=window.DataBus?DataBus.current():null;
   if(!u){window.UI&&window.UI.toast('请先登录后再联系顾问','warn');return;}
-  try{
-    if(window.LeadStore&&typeof LeadStore.create==='function'){
-      LeadStore.create({sellerId:'platform',buyerId:u.id||'',name:u.name||'',phone:(u.phone||''),serve:'平台人工对接咨询',urge:'normal',note:'来自服务广场「联系平台顾问」'});
-      window.UI&&window.UI.toast('已提交，平台顾问将尽快与您联系','ok');
-    }else{window.UI&&window.UI.toast('平台顾问将尽快与您联系','ok');}
-  }catch(e){window.UI&&window.UI.toast('已记录，平台顾问将尽快联系您','ok');}
+  window.UI&&window.UI.toast('已记录，平台顾问将尽快联系您','ok');
 };
 /* 筛选状态 */
 curFilterSeller='all';curFilterPrice='all';curFilterRate='all';
@@ -644,16 +640,9 @@ function azEsc(s){
   });
 }
 
-/* P1-10: 服务商后台入口视觉降权——改为导航栏图标 */
-function renderAgencyBoardEntry(){
-  var el=document.getElementById('nav-agency-entry');if(!el)return;
-  var show=false;try{show=!!(window.entryAccess&&entryAccess().agency);}catch(e){}
-  el.style.display=show?'flex':'none';
-}
-
 /* 门控 + 入口 + 首次渲染 */
 function render(){
-  renderCats();renderList();renderHotAgency();renderAgencyBoardEntry();
+  renderCats();renderList();renderHotAgency();
 }
 
 render();
@@ -698,19 +687,17 @@ function unlockCountOf(sid){
     return n;
   }catch(e){return 0;}
 }
-/* 活跃分：运行时咨询线索 + 被解锁权重优先，种子 match（咨询/匹配）、views（浏览量）作基线归一加权 */
+/* 活跃分：被解锁权重优先，种子 match（匹配）、views（浏览量）作基线归一加权 */
 function activeScore(s){
-  var leads=(window.LeadStore&&typeof LeadStore.countBySvc==='function')?LeadStore.countBySvc(String(s.id)):0;
   var unlocks=unlockCountOf(s.id);
   var match=Number(s.match||0),views=Number(s.views||0);
-  return leads*10 + unlocks*8 + match*0.1 + views*0.02;
+  return unlocks*8 + match*0.1 + views*0.02;
 }
 function rateMatch(s,type){
   if(type==='all')return true;
   if(type==='high')return Number(s.rating||0)>=4.5;
   if(type==='hot'){
-    var leads=(window.LeadStore&&typeof LeadStore.countBySvc==='function')?LeadStore.countBySvc(String(s.id)):0;
-    return leads>0 || unlockCountOf(s.id)>0 || Number(s.match||0)>=60;
+    return unlockCountOf(s.id)>0 || Number(s.match||0)>=60;
   }
   return true;
 }
@@ -873,7 +860,7 @@ window.confirmFilter=function(){
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
 /* ===== 空态（统一版） ===== */
-.empty-card{margin:0 16px 14px;text-align:center;padding:28px 18px;background:var(--bg-card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-xs);}
+.empty-card{margin:0 16px 14px;text-align:center;padding:28px 18px;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:18px;box-shadow:var(--shadow-xs);}
 .e-ic{width:46px;height:46px;margin:0 auto 10px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--bg-card-2);color:var(--text-3);}
 .e-ic svg{width:22px;height:22px;}
 .e-rec-title{font-size:12px;font-weight:600;color:var(--text-2);margin:14px 0 6px;text-align:left;}
@@ -895,7 +882,7 @@ window.confirmFilter=function(){
 
 /* P2-11: 交叉导流弱化样式 */
 .cross-resource-row{display:flex;gap:10px;margin:0 16px 16px;}
-.cr-item{flex:1;min-width:0;text-decoration:none;background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;transition:transform .2s,border-color .2s;}
+.cr-item{flex:1;min-width:0;text-decoration:none;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:12px 10px;text-align:center;transition:transform .2s,border-color .2s;}
 .cr-item:active{transform:scale(.97);}
 .cr-item:hover{border-color:var(--primary);}
 .cr-ic{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin:0 auto 6px;}
@@ -1065,7 +1052,7 @@ window.confirmFilter=function(){
 @keyframes hs-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 .hcard {
   flex: none; width: var(--hs-w, 232px); min-width: 0; scroll-snap-align: none;
-  background: var(--bg-card); border: 1px solid var(--line);
+  background: var(--bg-card); border: 1px solid var(--card-border, var(--line));
   border-radius: var(--r-l); padding: 13px 14px;
   display: flex; flex-direction: column;
   box-shadow: var(--shadow-xs);
@@ -1097,7 +1084,7 @@ window.confirmFilter=function(){
 .hcard .hc-org svg { width: 11px; height: 11px; color: var(--primary-dim); }
 .hcard .hc-bottom {
   display: flex; align-items: center; justify-content: space-between;
-  padding-top: 8px; border-top: 1px solid var(--line); margin-top: auto;
+  padding-top: 8px; border-top: 1px solid var(--line-hairline); margin-top: auto;
 }
 .hcard .hc-price {
   font-family: var(--font-num); font-size: 14px; font-weight: 700;

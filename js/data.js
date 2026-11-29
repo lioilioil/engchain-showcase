@@ -181,7 +181,7 @@ window.MOCK = (function () {
         ],
         foreman: {
           surname: '赵', freeName: '赵师傅', fullName: '赵有材', lockName: true,
-          years: '带班 14 年 · 一级建造师（建筑工程）',
+          years: '带班 14 年 · 一级注册建造师（建筑工程）',
           goodAt: ['钢筋翻样', '模板支设', '混凝土浇筑', '现场协调'],
           expFree: '长期与中建、中铁系总包单位合作，熟悉主体结构全流程',
           expFull: '曾带队参建中建三局贵阳万象城二期、中铁八局轨道交通 S1 线站点等重点项目，任劳务队长',
@@ -815,7 +815,7 @@ window.MOCK = (function () {
         { h: '本次更新围绕全链路升级，一次讲清' },
         { p: '本轮版本聚焦 <b>「智能发布」</b> 与 <b>「供需精准匹配」</b>，覆盖从 <b>发布 → 匹配 → 交易履约</b> 的完整链路。' },
         { ul: [ '智能发布：一句话生成规范供需信息', '供需精准匹配：按品类 + 区域 + 距离智能荐达', '账号安全升级：实名 / 资质 / 资金多重认证' ] },
-        { call: '试用期已上线，欢迎反馈体验问题；本公告自发布之日起生效。' }
+        { call: '功能已上线，欢迎反馈使用问题；本公告自发布之日起生效。' }
       ] },
 
     /* —— 富交互卡片 (图标 + 摘要 + 动作按钮 · 用于待办/订单类) —— */
@@ -1116,43 +1116,36 @@ window.MOCK = (function () {
        此处只保留平台内真实收费所需的道具配置、跳单罚则与需求有效期。 */
     vendorCommerce: {
       jumpContract: { warn: true, chatBlockDays: 7, secondChatBlockDays: 30, firstPenalty: 5000, firstSuspendDays: 15, secondClear: true },
-      /* [FEAT 9.2-1] R6 B端增值道具：激活架构预留（topListing/leadPack/saasTools） */
+      /* [FEAT 9.2-1] R6 B端增值道具：激活架构预留（topListing/saasTools） */
       /* [FEAT 9.2-4] 入驻类型差异：entryTypes 限制不同入驻类型可购买的道具 */
-      /* [FEAT 9.2-1+] 服务商升级页增量：effectAnchor 效果锚点（说服层）；marketing 营销层（新客礼/限时特惠/组合包，非独立SKU）。
-         注意：leadPack 不使用 packs 字段——talent 详情页条数包 UI 的消费链路未接通（data-pw-unlock 只走单条解锁），
-         启用 packs 会点亮不可用的条数包入口；线索包消费通道为「需求广场精准解锁」（seller-board 消耗配额走 LeadStore）。 */
+      /* [FEAT 9.2-1+] 服务商升级页增量：effectAnchor 效果锚点（说服层）；marketing 营销层（新客礼/限时特惠，非独立SKU）。 */
       vendorUpgrades: {
         topListing: { enabled: true, price: 99, durationDays: 7, label: '服务置顶', desc: '供需信息置顶展示7天', entryTypes: ['construction', 'agency'],
           effectAnchor: { text: '置顶后曝光显著提升', sub: '广场排序置前 + 金色置顶标识' } },
-        leadPack: { enabled: true, price: 299, count: 50, label: '线索包', desc: '获取50条精准询盘线索', entryTypes: ['agency'],
-          effectAnchor: { text: '低至 ¥6/条', sub: '对比人才单条解锁 ¥29' } },
         saasTools: { enabled: true, price: 199, durationDays: 30, label: '经营工具', desc: '数据看板+经营分析工具30天', entryTypes: ['construction', 'agency'],
           effectAnchor: { text: '解锁全量经营数据', sub: '未开通仅看 3 天摘要' } },
-        /* 营销层配置（非独立SKU）：newGift=首购立减；combo=组合包。限时倒计时统一走 limitedOffer + pay-promo.js */
+        /* 营销层配置（非独立SKU）：newGift=首购立减；限时倒计时统一走 limitedOffer + pay-promo.js */
         marketing: {
-          newGift: { enabled: true, label: '新客礼', desc: '首次购买任一增值道具立减 ¥20', discount: 20, quota: 50, used: 27 },
-          combo: { enabled: true, label: '流量组合包', desc: '2 次服务置顶（名额 7 天） + 50 条精准线索', original: 497, price: 398, items: [ { type: 'topListing', qty: 2 }, { type: 'leadPack', qty: 1 } ] }
+          newGift: { enabled: true, label: '新客礼', desc: '首次购买任一增值道具立减 ¥20', discount: 20, quota: 50, used: 27 }
         }
       },
       demandExpireDays: 7
     },
     /* ===== 身份感知运营包（服务商升级 v4） =====
-       设计口径：不是"卖道具"，而是按当前演示身份（个人 / 建筑企业 / 服务商 / 区域代理）
-       给出「增强发布 + 系统推送 + 经营工具 + 专属服务」四柱一体包。
+       设计口径：不是"卖道具"，而是按当前演示身份（个人 / 建筑企业 / 区域代理）
+       给出「增强发布 + 系统推送 + 经营工具 + 标准客服」四柱一体包。
        - plans[].features：四柱权益文案，key 供 OpsStore.hasFeature() 判权
-       - plans[].limits：可量化额度（置顶名额 / 线索条数 / AI 字数 / 坐席数）
+       - plans[].limits：可量化额度（置顶名额 / 团队席位）
        - plans[].toolKeys：工具面板解锁项（见 opsPackages.tools）
-       - 购买走 BalanceStore；置顶/线索额度写入 UpgradeStore，旧链路（seller-board / supply）自动生效
+       - 购买走 BalanceStore；置顶额度写入 UpgradeStore，供需列表侧自动生效
        - 注册未实名 / 游客：展示个人线方案但不可购买；区域代理：随身份免费开通 */
     opsPackages: {
       version: '1.0',
-      trial: { enabled: true, days: 7, label: '7 天体验', note: '每个身份仅可体验一次，体验期内不自动续费' },
       promo: { enabled: true, label: '首发立减', discount: 30, note: '首次开通专业版及以上运营包立减 ¥30，轻量版不参与' },
       billing: {
         monthly: { days: 30, label: '月付', unit: '/月' },
         yearly: { days: 365, label: '年付', unit: '/年', freeMonths: 2, note: '年付立省 2 个月' }
       },
-      trialLimits: { topSlots: 1, leadCredits: 5, aiWords: 15, seats: 1 },
       groups: {
         personal: {
           key: 'personal', label: '个人经营者', short: '个人', identityLabel: '个人认证 · 个人入驻 · 个人合伙人',
@@ -1165,54 +1158,40 @@ window.MOCK = (function () {
           ],
           pushCats: ['项目机会', '用工需求', '资质政策', '价格行情'],
           defaultPushCats: ['项目机会', '资质政策'],
-          manager: { name: '周顾问', title: '个人成长顾问', avatar: '周', hours: '09:00-21:00', sla: '4 小时内响应', phone: '400-880-6688 转 2' }
+          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
         },
         enterprise: {
           key: 'enterprise', label: '建筑企业', short: '企业', identityLabel: '企业认证 · 建筑企业入驻',
           headline: '把企业实力，变成持续的项目机会',
-          sub: '面向建筑企业：招标线索、企业展示、资质风控与经营数据，一条链路打通。',
+          sub: '面向建筑企业：招标线索、企业展示与团队协同，一条链路打通。',
           needs: [
             { icon: 'pin', title: '抢到优质项目', desc: '招标公告与采购需求按资质匹配推送', href: '../supply/list.html' },
             { icon: 'company', title: '展示企业实力', desc: '资质、案例、团队在主页完整呈现', href: '../profile/index.html' }
           ],
           pushCats: ['招标公告', '采购需求', '资质政策', '中标动态'],
           defaultPushCats: ['招标公告', '资质政策'],
-          manager: { name: '李经理', title: '企业客户经理', avatar: '李', hours: '08:30-20:00', sla: '2 小时内响应', phone: '400-880-6688 转 1' }
-        },
-        agency: {
-          key: 'agency', label: '服务商', short: '服务商', identityLabel: '服务商企业入驻',
-          headline: '更快接到询盘，更稳做好服务',
-          sub: '面向服务机构：需求抢单、精准线索、服务展示与合规经营，一套包解决获客与交付。',
-          needs: [
-            { icon: 'bolt', title: '抢到精准询盘', desc: '需求广场新需求实时提醒，先人一步', href: '../agency/seller-board.html' },
-            { icon: 'star', title: '提升服务曝光', desc: '服务置顶、案例展示与金牌标识', href: '../agency/seller-board.html' },
-            { icon: 'shield', title: '合规稳健经营', desc: '明码标价、资质与投诉风险提示', href: '../help/index.html' }
-          ],
-          pushCats: ['买家需求', '政策合规', '同行报价', '资质政策'],
-          defaultPushCats: ['买家需求', '政策合规'],
-          manager: { name: '陈顾问', title: '服务商行业顾问', avatar: '陈', hours: '09:00-21:00', sla: '2 小时内响应', phone: '400-880-6688 转 3' }
+          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
         },
         agent: {
           key: 'agent', label: '区域代理', short: '代理', identityLabel: '省级总代 · 合作团队',
           headline: '区域经营，一屏统筹',
-          sub: '区域运营包随代理身份开通：区域项目、团队协同、政策推送与专属运营经理。',
+          sub: '区域运营包随代理身份开通：区域项目、团队协同与政策推送。',
           needs: [
             { icon: 'compass', title: '统筹区域项目', desc: '本省项目与政策一屏掌握', href: '../province-agent/uni/pages/home.html' },
-            { icon: 'users', title: '管理合作团队', desc: '团队成员活跃与业绩台账', href: '../province-agent/uni/pages/home.html' },
+            { icon: 'users', title: '管理团队成员', desc: '邀请与管理企业团队成员', href: '../profile/org-members.html' },
             { icon: 'bell', title: '政策及时落地', desc: '住建政策与平台规则定向推送', href: '../industry/index.html' }
           ],
-          pushCats: ['区域政策', '项目动态', '团队日报', '平台活动'],
-          defaultPushCats: ['区域政策', '团队日报'],
-          manager: { name: '王经理', title: '区域运营经理', avatar: '王', hours: '08:30-22:00', sla: '1 小时内响应', phone: '400-880-6688 转 0' }
+          pushCats: ['区域政策', '项目动态', '平台活动'],
+          defaultPushCats: ['区域政策'],
+          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
         },
         registered: {
           key: 'registered', label: '注册会员', short: '注册', identityLabel: '已注册 · 未实名',
           headline: '先完成实名，再开启你的经营包',
-          sub: '实名认证后可发布信息、领取 7 天体验，并按个人身份匹配运营权益。',
+          sub: '实名认证后可发布信息，并按个人身份匹配运营权益。',
           needs: [
             { icon: 'shield', title: '完成实名认证', desc: '解锁发布、沟通与交易基础能力', href: '../profile/auth.html' },
-            { icon: 'edit', title: '发布第一条信息', desc: '让有需要的人先找到你', href: '../publish/index.html' },
-            { icon: 'sparkle', title: '领取体验权益', desc: '实名后可免费体验 7 天专业版', href: '../profile/auth.html' }
+            { icon: 'edit', title: '发布第一条信息', desc: '让有需要的人先找到你', href: '../publish/index.html' }
           ],
           pushCats: ['平台公告', '资质政策', '活动通知'],
           defaultPushCats: ['平台公告'],
@@ -1221,7 +1200,7 @@ window.MOCK = (function () {
         guest: {
           key: 'guest', label: '游客', short: '游客', identityLabel: '未登录',
           headline: '登录后，看看为你匹配的运营包',
-          sub: '运营包按身份匹配。登录并完成认证，才能查看价格、领取体验并开通。',
+          sub: '运营包按身份匹配。登录并完成认证，才能查看价格并开通。',
           needs: [
             { icon: 'user', title: '登录 / 注册', desc: '保存你的身份与经营数据', href: '../auth/login.html' },
             { icon: 'shield', title: '完成实名', desc: '解锁发布与沟通能力', href: '../auth/login.html' },
@@ -1236,9 +1215,9 @@ window.MOCK = (function () {
           headline: '运营包配置总览',
           sub: '内部账号不参与购买。可切换身份视角，预览各身份看到的方案、推送与服务。',
           needs: [
-            { icon: 'grid', title: '查看身份方案', desc: '四个身份组、十档方案与权益', href: '#' },
+            { icon: 'grid', title: '查看身份方案', desc: '三个身份组、五档方案与权益', href: '#' },
             { icon: 'bell', title: '核对推送内容', desc: '按身份检查推送模板与频次', href: '#' },
-            { icon: 'headset', title: '检查服务配置', desc: '专属顾问与 SLA 档位', href: '#' }
+            { icon: 'headset', title: '检查服务配置', desc: '标准客服与工单配置', href: '#' }
           ],
           pushCats: ['平台公告', '运营通知'],
           defaultPushCats: ['平台公告'],
@@ -1246,22 +1225,19 @@ window.MOCK = (function () {
         }
       },
       tools: {
-        lead: { name: '项目 / 线索池', desc: '匹配项目与精准询盘', icon: 'briefcase',
-          hrefByGroup: { agency: '../agency/seller-board.html', enterprise: '../supply/list.html', personal: '../supply/list.html', agent: '../supply/list.html' },
+        lead: { name: '项目匹配', desc: '匹配供需项目与用工需求', icon: 'briefcase',
+          hrefByGroup: { enterprise: '../supply/list.html', personal: '../supply/list.html', agent: '../supply/list.html' },
           href: '../supply/list.html' },
-        aiCopy: { name: 'AI 文案助手', desc: '生成标题、描述与标签', icon: 'sparkle', action: 'aiCopy' },
-        quote: { name: '报价单工具', desc: '快速生成可分享报价', icon: 'doc', action: 'quote' },
-        report: { name: '行业报告', desc: '区域行情与品类趋势', icon: 'file', href: '../industry/index.html' },
-        crm: { name: '客户跟进', desc: '询盘线索状态与回访', icon: 'users', action: 'crm' },
-        team: { name: '团队与区域', desc: '合作团队、台账与分佣', icon: 'users', action: 'workbench' },
+        report: { name: '行业资讯', desc: '浏览平台发布的行业动态与政策', icon: 'file', href: '../industry/index.html' },
+        team: { name: '团队成员', desc: '邀请与管理企业团队成员', icon: 'users', href: '../profile/org-members.html' },
         policy: { name: '政策库', desc: '住建政策与平台规则', icon: 'shield', action: 'policy' },
       },
       plans: [
         /* ---------------- 个人经营者 ---------------- */
         { key: 'p-lite', group: 'personal', name: '轻量版', tag: '先跑起来', price: 19, annualPrice: 190, days: 30, recommended: false,
           blurb: '低成本试水：先被看见，再谈接单',
-          limits: { topSlots: 1, leadCredits: 0, aiWords: 20, seats: 1 },
-          toolKeys: ['report', 'aiCopy'],
+          limits: { topSlots: 1, seats: 5 },
+          toolKeys: ['report'],
           features: {
             publish: [
               { k: 'publish.daily3', l: '每日 3 条高曝光发布', d: '基础曝光加权，优先进入搜索结果' },
@@ -1279,54 +1255,29 @@ window.MOCK = (function () {
           } },
         { key: 'p-pro', group: 'personal', name: '专业版', tag: '最受欢迎', price: 59, annualPrice: 590, days: 30, recommended: true,
           blurb: '曝光、机会、工具一步到位',
-          limits: { topSlots: 3, leadCredits: 0, aiWords: 100, seats: 1 },
-          toolKeys: ['lead', 'aiCopy', 'quote', 'report'],
+          limits: { topSlots: 3, seats: 5 },
+          toolKeys: ['lead', 'report'],
           features: {
             publish: [
               { k: 'publish.daily10', l: '每日 10 条高曝光发布', d: '平台优先索引，曝光显著提升' },
               { k: 'publish.topSlots', l: '3 个置顶名额', d: '信息在供需广场排序置前' },
               { k: 'publish.template', l: '高级发布模板', d: '结构化展示证书、履历与案例' },
-              { k: 'publish.urgent', l: '加急审核', d: '平均 30 分钟过审' },
               { k: 'publish.badge', l: '主页认证标识', d: '个人主页展示专业认证徽章' }
             ],
             push: [
-              { k: 'push.realtime', l: '实时机会推送', d: '符合条件的机会第一时间触达' },
-              { k: 'push.sms', l: '站内 + 短信双通道', d: '重要机会不漏接' },
+              { k: 'push.digest', l: '每日机会摘要', d: '每天 1 条与你能力匹配的机会汇总' },
+              { k: 'push.app', l: '站内推送', d: '消息中心实时查看' },
               { k: 'push.custom', l: '品类 / 区域订阅', d: '只推与你相关的机会' }
             ],
             service: [
-              { k: 'service.manager', l: '专属成长顾问', d: '1v1 顾问，4 小时内响应' },
-              { k: 'service.priority', l: '工单优先处理', d: '问题进入专属队列' }
-            ]
-          } },
-        { key: 'p-premium', group: 'personal', name: '尊享版', tag: '全力增长', price: 129, annualPrice: 1290, days: 30, recommended: false,
-          blurb: '把个人品牌做成长期资产',
-          limits: { topSlots: 10, leadCredits: 0, aiWords: 500, seats: 1 },
-          toolKeys: ['lead', 'aiCopy', 'quote', 'report', 'crm'],
-          features: {
-            publish: [
-              { k: 'publish.unlimited', l: '不限量发布', d: '按需发布，不再受每日条数限制' },
-              { k: 'publish.topSlots', l: '10 个置顶名额', d: '重点信息长期占据前排' },
-              { k: 'publish.video', l: '视频 / 多图展示', d: '用作品与现场说话' },
-              { k: 'publish.home', l: '首页推荐 1 次 / 月', d: '获得平台级曝光' },
-              { k: 'publish.gold', l: '金牌个人标识', d: '搜索结果与主页专属金色徽章' }
-            ],
-            push: [
-              { k: 'push.realtime', l: '全渠道实时推送', d: '站内、短信、微信服务号' },
-              { k: 'push.wechat', l: '微信服务号推送', d: '公众号模板消息实时触达' },
-              { k: 'push.policy', l: '政策预警', d: '资质、继续教育与行业新规' },
-              { k: 'push.custom', l: '自定义推送策略', d: '频次、时段、品类全部可调' }
-            ],
-            service: [
-              { k: 'service.manager', l: '1v1 专属顾问', d: '30 分钟内响应，7×12 专线' },
-              { k: 'service.compliance', l: '内容合规审核', d: '发布前把关，降低违规风险' }
+              { k: 'service.standard', l: '标准客服', d: '工作时间在线，工单 48 小时内处理' }
             ]
           } },
         /* ---------------- 建筑企业 ---------------- */
         { key: 'e-std', group: 'enterprise', name: '标准版', tag: '稳定获客', price: 199, annualPrice: 1990, days: 30, recommended: false,
           blurb: '先把企业门面与项目入口搭起来',
-          limits: { topSlots: 2, leadCredits: 10, aiWords: 50, seats: 2 },
-          toolKeys: ['lead', 'report', 'aiCopy'],
+          limits: { topSlots: 2, seats: 10 },
+          toolKeys: ['lead', 'report', 'team'],
           features: {
             publish: [
               { k: 'publish.daily10', l: '每日 10 条企业发布', d: '覆盖材料、设备、劳务与项目' },
@@ -1344,144 +1295,49 @@ window.MOCK = (function () {
             ]
           } },
         { key: 'e-pro', group: 'enterprise', name: '专业版', tag: '企业首选', price: 499, annualPrice: 4990, days: 30, recommended: true,
-          blurb: '招标线索实时达，经营工具全打通',
-          limits: { topSlots: 6, leadCredits: 30, aiWords: 200, seats: 3 },
-          toolKeys: ['lead', 'report', 'aiCopy', 'quote'],
+          blurb: '项目匹配、团队协作与企业门面一步到位',
+          limits: { topSlots: 6, seats: 20 },
+          toolKeys: ['lead', 'report', 'team'],
           features: {
             publish: [
               { k: 'publish.daily30', l: '每日 30 条企业发布', d: '多品类、多项目并行展示' },
               { k: 'publish.topSlots', l: '6 个置顶名额', d: '重点项目持续占据前排' },
-              { k: 'publish.urgent', l: '加急审核', d: '紧急项目 30 分钟内过审' },
-              { k: 'publish.video', l: '视频 / 多图展示', d: '工程现场与案例更有说服力' },
               { k: 'publish.case', l: '项目案例展示', d: '主页呈现业绩与资质' }
             ],
             push: [
-              { k: 'push.realtime', l: '实时招标预警', d: '新招标第一时间推送' },
-              { k: 'push.sms', l: '站内 + 短信双通道', d: '重要项目不漏接' },
+              { k: 'push.match', l: '招标采购匹配', d: '按资质与区域匹配项目机会' },
+              { k: 'push.digest', l: '每日机会摘要', d: '每天汇总值得看的项目' },
               { k: 'push.custom', l: '区域 / 品类订阅', d: '按经营区域与服务能力筛选' }
             ],
             service: [
-              { k: 'service.manager', l: '专属客户经理', d: '2 小时内响应' },
-              { k: 'service.review', l: '季度经营复盘', d: '数据诊断 + 获客建议' }
-            ]
-          } },
-        { key: 'e-flagship', group: 'enterprise', name: '旗舰版', tag: '全域经营', price: 999, annualPrice: 9990, days: 30, recommended: false,
-          blurb: '品牌曝光、风控与多账号协作',
-          limits: { topSlots: 15, leadCredits: 100, aiWords: 1000, seats: 10 },
-          toolKeys: ['lead', 'report', 'aiCopy', 'quote', 'crm', 'policy'],
-          features: {
-            publish: [
-              { k: 'publish.unlimited', l: '不限量发布', d: '全品类、全项目自由发布' },
-              { k: 'publish.topSlots', l: '15 个置顶名额', d: '核心信息长期置顶' },
-              { k: 'publish.home', l: '首页品牌位', d: '平台首页固定曝光' },
-              { k: 'publish.gold', l: '金牌供应商标识', d: '搜索与推荐优先展示' },
-              { k: 'publish.priority', l: '优先推荐', d: '平台撮合与人工推荐优先' }
-            ],
-            push: [
-              { k: 'push.realtime', l: '全渠道实时推送', d: '站内、短信、微信服务号' },
-              { k: 'push.wechat', l: '微信服务号推送', d: '公众号模板消息实时触达' },
-              { k: 'push.custom', l: '推送策略自定义', d: '按项目、区域、资质精细配置' }
-            ],
-            service: [
-              { k: 'service.manager', l: '1v1 客户成功', d: '30 分钟内响应，7×24 专线' },
-              { k: 'service.onsite', l: '季度线下拜访', d: '面对面经营诊断' },
-              { k: 'service.compliance', l: '合规审查', d: '资质与发布内容双重把关' }
-            ]
-          } },
-        /* ---------------- 服务商 ---------------- */
-        { key: 'a-std', group: 'agency', name: '入门版', tag: '先接询盘', price: 299, annualPrice: 2990, days: 30, recommended: false,
-          blurb: '用线索包打开获客第一步',
-          limits: { topSlots: 2, leadCredits: 20, aiWords: 50, seats: 1 },
-          toolKeys: ['lead', 'report', 'quote', 'aiCopy'],
-          features: {
-            publish: [
-              { k: 'publish.daily10', l: '每日 10 条服务发布', d: '资质代办、工商财税等多服务展示' },
-              { k: 'publish.topSlots', l: '2 个置顶名额', d: '主推服务优先展示' },
-              { k: 'publish.badge', l: '服务保障标识', d: '列表展示平台服务保障' },
-              { k: 'publish.case', l: '服务案例展示', d: '用成功案例建立信任' }
-            ],
-            push: [
-              { k: 'push.match', l: '需求广场匹配', d: '新需求按服务品类推送' },
-              { k: 'push.digest', l: '每日需求摘要', d: '每天汇总可承接需求' },
-              { k: 'push.app', l: '站内推送', d: '消息中心实时查看' }
-            ],
-            service: [
-              { k: 'service.standard', l: '标准客服', d: '工作日 8 小时内响应' }
-            ]
-          } },
-        { key: 'a-pro', group: 'agency', name: '专业版', tag: '服务商首选', price: 699, annualPrice: 6990, days: 30, recommended: true,
-          blurb: '抢单更快，交付更稳',
-          limits: { topSlots: 6, leadCredits: 80, aiWords: 200, seats: 4 },
-          toolKeys: ['lead', 'report', 'quote', 'aiCopy', 'crm'],
-          features: {
-            publish: [
-              { k: 'publish.daily30', l: '每日 30 条服务发布', d: '多服务、多区域并行获客' },
-              { k: 'publish.topSlots', l: '6 个置顶名额', d: '主推服务持续占据前排' },
-              { k: 'publish.urgent', l: '加急审核', d: '新服务 30 分钟内上线' },
-              { k: 'publish.case', l: '服务案例置顶展示', d: '案例直接带来询盘' }
-            ],
-            push: [
-              { k: 'push.realtime', l: '实时需求推送', d: '新需求第一时间触达' },
-              { k: 'push.sms', l: '站内 + 短信双通道', d: '高意向需求不漏接' },
-              { k: 'push.custom', l: '区域 / 服务品类订阅', d: '只推能接的需求' }
-            ],
-            service: [
-              { k: 'service.manager', l: '专属行业顾问', d: '2 小时内响应' },
-              { k: 'service.priority', l: '工单优先处理', d: '纠纷与合规问题优先' }
-            ]
-          } },
-        { key: 'a-flagship', group: 'agency', name: '旗舰版', tag: '规模化', price: 1299, annualPrice: 12990, days: 30, recommended: false,
-          blurb: '多坐席协作，规模化经营',
-          limits: { topSlots: 15, leadCredits: 200, aiWords: 1000, seats: 10 },
-          toolKeys: ['lead', 'report', 'aiCopy', 'quote', 'crm', 'policy'],
-          features: {
-            publish: [
-              { k: 'publish.unlimited', l: '不限量发布', d: '多业务线自由铺量' },
-              { k: 'publish.topSlots', l: '15 个置顶名额', d: '核心服务长期置顶' },
-              { k: 'publish.home', l: '首页推荐', d: '平台首页服务推荐位' },
-              { k: 'publish.gold', l: '金牌服务商标识', d: '搜索与派单优先' },
-              { k: 'publish.priority', l: '优先派单', d: '平台需求优先匹配' }
-            ],
-            push: [
-              { k: 'push.realtime', l: '全渠道实时推送', d: '站内、短信、微信服务号' },
-              { k: 'push.wechat', l: '微信服务号推送', d: '公众号模板消息实时触达' },
-              { k: 'push.custom', l: '需求热度预警', d: '区域需求升温即时提醒' }
-            ],
-            service: [
-              { k: 'service.manager', l: '1v1 客户成功', d: '30 分钟内响应，7×24 专线' },
-              { k: 'service.compliance', l: '合规陪跑', d: '明码标价与合同风险检查' },
-              { k: 'service.onsite', l: '月度线下服务', d: '团队培训与经营复盘' }
+              { k: 'service.standard', l: '企业客服', d: '工作日工作时间内响应' }
             ]
           } },
         /* ---------------- 区域代理（随身份开通） ---------------- */
         { key: 'ag-core', group: 'agent', name: '区域运营包', tag: '随身份开通', price: 0, annualPrice: 0, days: 365, recommended: true, included: true,
           blurb: '区域项目、团队、政策与数据一站统筹',
-          limits: { topSlots: 5, leadCredits: 50, aiWords: 500, seats: 20 },
-          toolKeys: ['lead', 'report', 'crm', 'aiCopy', 'quote', 'team', 'policy'],
+          limits: { topSlots: 5, seats: 20 },
+          toolKeys: ['lead', 'report', 'team', 'policy'],
           features: {
             publish: [
               { k: 'publish.region', l: '区域信息优先展示', d: '本省信息在区域频道优先露出' },
-              { k: 'publish.topSlots', l: '5 个区域置顶名额', d: '区域重点信息置顶' },
-              { k: 'publish.regionOp', l: '区域频道运营位', d: '本省频道专属运营入口' }
+              { k: 'publish.topSlots', l: '5 个区域置顶名额', d: '区域重点信息置顶' }
             ],
             push: [
-              { k: 'push.policy', l: '本省政策 / 项目推送', d: '住建政策与区域项目定向触达' },
-              { k: 'push.team', l: '团队日报', d: '团队成员活跃与业绩每日汇总' },
-              { k: 'push.region', l: '区域热度', d: '本省供需与价格热度变化' }
+              { k: 'push.policy', l: '本省政策 / 项目推送', d: '住建政策与区域项目定向触达' }
             ],
             service: [
-              { k: 'service.manager', l: '区域运营经理', d: '1 小时内响应' },
-              { k: 'service.channel', l: '省代专属通道', d: '政策、结算与团队问题直达' }
+              { k: 'service.standard', l: '标准客服', d: '工作时间在线，工单 48 小时内处理' }
             ]
           } }
       ],
       /* 推送模板：{company}/{city}/{name} 在发送时替换为当前身份信息 */
       pushTemplates: {
         personal: [
-          { kind: '项目机会', title: '成都 · 房建项目寻找技术负责人', body: '「成都天府新区某商业综合体」正在组建项目班子，与你的一级建造师资质匹配，建议尽快查看。' },
+          { kind: '项目机会', title: '成都 · 房建项目寻找技术负责人', body: '「成都天府新区某商业综合体」正在组建项目班子，与你的一级注册建造师资质匹配，建议尽快查看。' },
           { kind: '用工需求', title: '3 条新的用工需求与你匹配', body: '成都、绵阳两地新增 3 条项目管理岗位，薪资 18-30K，已按你的求职意向筛选。' },
           { kind: '资质政策', title: '建造师继续教育政策更新', body: '住建部门发布新一期继续教育安排，未完成学时可能影响注册，请及时查看。' },
-          { kind: '价格行情', title: '本周成都建筑人才行情', body: '项目经理岗位均价环比上涨 4.2%，一级建造师证书补贴中位数 ¥1,800/月。' }
+          { kind: '价格行情', title: '本周成都建筑人才行情', body: '项目经理岗位均价环比上涨 4.2%，一级注册建造师证书补贴中位数 ¥1,800/月。' }
         ],
         enterprise: [
           { kind: '招标公告', title: '四川省第一人民医院改扩建工程招标', body: '项目预算 1.2 亿元，报名截止 11-08，要求建筑工程施工总承包贰级及以上，与你企业资质匹配。' },
@@ -1489,36 +1345,28 @@ window.MOCK = (function () {
           { kind: '中标动态', title: '成都武侯市政道路项目中标公示', body: '你关注的市政道路改造项目公布中标结果，中标价 8,600 万元，可查看中标单位与报价。' },
           { kind: '资质政策', title: '建筑业资质动态核查提醒', body: '本月起开展资质动态核查，请确认人员社保与业绩材料齐全，避免影响投标。' }
         ],
-        agency: [
-          { kind: '买家需求', title: '买家发布：成都二级资质代办', body: '买家需要建筑二级资质新办，预算 8-12 万，期望 45 天内完成，已开放报价。' },
-          { kind: '政策合规', title: '服务商明码标价检查提醒', body: '平台将开展明码标价专项检查，请确认服务项目、价格与退费规则已完整公示。' },
-          { kind: '同行报价', title: '同城 3 家机构更新了服务报价', body: '成都区域资质代办服务均价下调 6%，建议关注并调整你的服务包。' },
-          { kind: '资质政策', title: '造价咨询资质政策更新', body: '住建部门发布工程造价咨询企业信用评价新规，涉及备案与执业人员要求。' }
-        ],
         agent: [
           { kind: '区域政策', title: '四川省住建厅发布新版资质标准', body: '新版标准对总承包资质人员与业绩提出新要求，请同步给本省团队成员。' },
           { kind: '项目动态', title: '本周区域新增 26 条项目信息', body: '成都、绵阳、宜宾三地新增项目信息 26 条，其中 8 条与你区域重点品类匹配。' },
-          { kind: '团队日报', title: '3 名团队成员本周活跃', body: '本周团队新增跟进项目 12 个，成交 2 单，业绩台账已更新。' },
           { kind: '平台活动', title: '区域运营激励计划开放报名', body: '本月区域新增有效企业可获额外返佣，报名截止 11-10。' }
         ],
         registered: [
-          { kind: '平台公告', title: '完成实名认证，解锁发布能力', body: '实名后可发布供需信息、领取 7 天专业版体验，并查看为你匹配的运营包。' },
+          { kind: '平台公告', title: '完成实名认证，解锁发布能力', body: '实名后可发布供需信息，并查看为你匹配的运营包。' },
           { kind: '资质政策', title: '个人执业资格政策速递', body: '本周住建领域新规汇总，完成实名后可订阅精准政策提醒。' }
         ],
         guest: [
-          { kind: '平台公告', title: '工程链运营包上线', body: '按身份匹配的发布、推送、工具与服务方案已上线，登录后查看你的专属方案。' }
+          { kind: '平台公告', title: '工程链运营包上线', body: '按身份匹配的发布、推送、工具与服务方案已上线，登录后查看你的推荐方案。' }
         ],
         staff: [
-          { kind: '运营通知', title: '运营包配置已更新', body: '四个身份组、十档方案已同步，请检查推送模板与服务 SLA。' }
+          { kind: '运营通知', title: '运营包配置已更新', body: '三个身份组、五档方案已同步，请检查推送模板与客服工单配置。' }
         ]
       },
       faqs: [
-        { q: '运营包和以前的置顶、线索包有什么区别？', a: '运营包是按身份组合的一整套经营方案，包含增强发布、系统推送、经营工具与专属服务；置顶、线索包等单项道具仍可在「按需加购」中单独购买，已购额度与运营包额度合并计算。' },
-        { q: '开通后什么时候生效？', a: '支付成功后立即生效。置顶名额与线索额度会同步写入你的权益账户，可在「我的权益」或对应工作台直接使用。' },
+        { q: '运营包和以前的置顶单项道具有什么区别？', a: '运营包是按身份组合的一整套经营方案，包含增强发布、系统推送、经营工具与标准客服；置顶名额等单项道具仍可在「按需加购」中单独购买，已购额度与运营包额度合并计算。' },
+        { q: '开通后什么时候生效？', a: '支付成功后立即生效。置顶名额会同步写入你的权益账户，可在「我的权益」或对应工作台直接使用。' },
         { q: '可以升级或续费吗？', a: '可以。升级按剩余价值抵扣差价，剩余周期重新计算；续费在当前到期日基础上顺延，额度同步补充。' },
-        { q: '7 天体验会自动扣费吗？', a: '不会。体验包不绑定支付方式、不自动续费，到期后自动回到未开通状态，可随时再选择正式方案。' },
         { q: '推送太频繁可以调整吗？', a: '可以。在「智能推送」中可设置频次、渠道、品类、区域与免打扰时段；低档方案仅支持站内推送与每日摘要。' },
-        { q: '虚拟权益可以退款吗？', a: '运营包为虚拟服务，开通后即时生效。如因平台原因未生效，可在订单中发起退款申请，平台 1 个工作日内审核；已消耗的置顶名额与线索额度不支持退款。' }
+        { q: '虚拟权益可以退款吗？', a: '运营包为虚拟服务，开通后即时生效。如因平台原因未生效，可在订单中发起退款申请，平台 1 个工作日内审核；已消耗的置顶名额不支持退款。' }
       ]
     },
     /* [FEAT 9.2-2] 诚信分体系：阈值与等级配置 */
@@ -1832,7 +1680,7 @@ window.MOCK = (function () {
         ],
         foreman: {
           surname: '李', freeName: '李工（用工负责人）', fullName: '李工（用工负责人）', lockName: false,
-          years: '现场用工管理 10 年 · 一级建造师',
+          years: '现场用工管理 10 年 · 一级注册建造师',
           goodAt: ['主体结构', '劳务组织', '实名制管理', '工资专户'],
           expFree: '项目部直招，用工方为施工总承包一级企业',
           expFull: '所在公司近年承建成都多个产业园、安置房主体项目，用工规模稳定、工资按月直发',
@@ -1979,7 +1827,7 @@ window.MOCK = (function () {
         ],
         foreman: {
           surname: '李', freeName: '李工（用工负责人）', fullName: '李工（用工负责人）', lockName: false,
-          years: '现场用工管理 10 年 · 一级建造师',
+          years: '现场用工管理 10 年 · 一级注册建造师',
           goodAt: ['主体结构', '模板工程', '脚手架', '高空安全'],
           expFree: '项目部直招，用工方为施工总承包企业，工资专户直发',
           expFull: '所在公司连续承建川南多个产业园、酒谷项目主体工程，用工规范、按月发薪',
@@ -2099,7 +1947,7 @@ window.MOCK = (function () {
         safety: { no: '（京）JZ安许证字〔2014〕010023号', expiry: '2026-03-19' },
         fee: { join: '面议（参考3万-8万/年，按区域与规模）', mgmt: '项目回款额 1%-2%', bill: '独立开票 · 工程款直达分公司账户', cycle: '管理费按季结算' },
         protect: '同一区/县仅限1家分公司，享区域独家经营权；总部在保护范围内另设合作方，赔偿该区域加盟费2倍',
-        staff: [{ k: '一级建造师', v: '12人' }, { k: '二级建造师', v: '28人' }, { k: '中级及以上职称', v: '35人' }, { k: '持证技术工人', v: '86人' }],
+        staff: [{ k: '一级注册建造师', v: '12人' }, { k: '二级注册建造师', v: '28人' }, { k: '中级及以上职称', v: '35人' }, { k: '持证技术工人', v: '86人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '3年起签，续签免加盟费',
@@ -2178,7 +2026,7 @@ window.MOCK = (function () {
         safety: { no: '（川）JZ安许证字〔2016〕008812号', expiry: '2027-05-29' },
         fee: { join: '3万元/年起', mgmt: '项目回款额 1.5%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '同一区/县仅限1家；西南重点城市每市限1-2家，先签先得',
-        staff: [{ k: '一级建造师', v: '5人' }, { k: '二级建造师', v: '11人' }, { k: '中级及以上职称', v: '14人' }, { k: '持证技术工人', v: '38人' }],
+        staff: [{ k: '一级注册建造师', v: '5人' }, { k: '二级注册建造师', v: '11人' }, { k: '中级及以上职称', v: '14人' }, { k: '持证技术工人', v: '38人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签，续签优惠',
@@ -2213,7 +2061,7 @@ window.MOCK = (function () {
         safety: { no: '（黔）JZ安许证字〔2015〕005533号', expiry: '2027-09-19' },
         fee: { join: '10万-30万元/年（按区域电力市场规模）', mgmt: '项目回款额 2%-3%', bill: '独立开票 · 工程款直达', cycle: '管理费按项目回款逐笔计提' },
         protect: '西南地市级独家授权，同一地市不再发展第二家',
-        staff: [{ k: '机电/电力一级建造师', v: '7人' }, { k: '二级建造师', v: '9人' }, { k: '注册电气工程师', v: '12人' }, { k: '持证技术工人', v: '45人' }],
+        staff: [{ k: '机电/电力一级注册建造师', v: '7人' }, { k: '二级注册建造师', v: '9人' }, { k: '注册电气工程师（供配电）', v: '12人' }, { k: '持证技术工人', v: '45人' }],
         share: '电力工程业绩共享，可用于总承包升特级与承装（修、试）许可证升级',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '1年起签，可逐年续签',
@@ -2247,7 +2095,7 @@ window.MOCK = (function () {
         safety: { no: '（云）JZ安许证字〔2017〕003321号', expiry: '2027-07-14', note: '企业资质年审中，平台持续跟进' },
         fee: { join: '5万元/年', mgmt: '项目回款额 1.5%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '全国空缺区域优先开放，省域独家授权',
-        staff: [{ k: '一级建造师', v: '4人' }, { k: '二级建造师', v: '8人' }, { k: '中级及以上职称', v: '10人' }, { k: '持证技术工人', v: '26人' }],
+        staff: [{ k: '一级注册建造师', v: '4人' }, { k: '二级注册建造师', v: '8人' }, { k: '中级及以上职称', v: '10人' }, { k: '持证技术工人', v: '26人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签',
@@ -2281,7 +2129,7 @@ window.MOCK = (function () {
         safety: { no: 'ISO9001 质量管理体系认证', expiry: '长期有效', note: '设计资质企业不适用安全生产许可证，已投保建设工程设计责任险' },
         fee: { join: '1万元以下/项目', mgmt: '按设计费 5%-8% 计提', bill: '总公司统一开票', cycle: '按项目节点结算' },
         protect: '西北地区同类项目优先推荐给签约合作方',
-        staff: [{ k: '一级注册建筑师', v: '3人' }, { k: '注册结构工程师', v: '4人' }, { k: '注册设备/电气工程师', v: '6人' }, { k: '高级及以上职称', v: '15人' }],
+        staff: [{ k: '一级注册建筑师', v: '3人' }, { k: '一级注册结构工程师', v: '4人' }, { k: '注册设备/电气工程师', v: '6人' }, { k: '高级及以上职称', v: '15人' }],
         share: '设计业绩与获奖作品可署名共享，用于合作方投标',
         account: '不设分公司账户，按项目签约、总公司统一结算开票',
         term: '按项目签约，长期合作可签框架协议',
@@ -2315,7 +2163,7 @@ window.MOCK = (function () {
         safety: { no: 'ISO9001/ISO14001/ISO45001 三体系认证', expiry: '长期有效', note: '监理企业不适用安全生产许可证' },
         fee: { join: '1万-5万元/项目', mgmt: '按监理费 10%-15% 计提', bill: '总公司统一开票', cycle: '按监理进度月结' },
         protect: '华中区域同类项目优先匹配，避免内部撞单',
-        staff: [{ k: '国家注册监理工程师', v: '12人' }, { k: '注册造价工程师', v: '6人' }, { k: '高级及以上职称', v: '18人' }, { k: '专业监理员', v: '40人' }],
+        staff: [{ k: '注册监理工程师', v: '12人' }, { k: '一级造价工程师', v: '6人' }, { k: '高级及以上职称', v: '18人' }, { k: '专业监理员', v: '40人' }],
         share: '监理与造价业绩共享，可用于监理甲级延续与升级',
         account: '不设分公司账户，项目款由总公司统一收取后按约划转',
         term: '按项目签约，可签年度框架',
@@ -2349,7 +2197,7 @@ window.MOCK = (function () {
         safety: { no: '（鄂）JZ安许证字〔2018〕007765号', expiry: '2027-08-19', note: '企业认证审核中，平台持续跟进' },
         fee: { join: '2万元/年', mgmt: '项目回款额 1%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '全国空缺区域开放，同一区/县仅限1家，资料齐全7天完成授权',
-        staff: [{ k: '一级建造师', v: '3人' }, { k: '二级建造师', v: '6人' }, { k: '注册消防工程师', v: '8人' }, { k: '持证技术工人', v: '22人' }],
+        staff: [{ k: '一级注册建造师', v: '3人' }, { k: '二级注册建造师', v: '6人' }, { k: '一级注册消防工程师', v: '8人' }, { k: '持证技术工人', v: '22人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '1年起签，到期可续',
@@ -2384,7 +2232,7 @@ window.MOCK = (function () {
         safety: { no: '（川）JZ安许证字〔2012〕002208号', expiry: '2027-12-27' },
         fee: { join: '4万元/年起', mgmt: '项目回款额 1.2%', bill: '独立开票 · 工程款直达', cycle: '管理费按季结算' },
         protect: '川渝黔滇西南区域，同一区/县仅限1家，享区域独家',
-        staff: [{ k: '一级建造师', v: '8人' }, { k: '二级建造师', v: '14人' }, { k: '中级及以上职称', v: '19人' }, { k: '持证技术工人', v: '52人' }],
+        staff: [{ k: '一级注册建造师', v: '8人' }, { k: '二级注册建造师', v: '14人' }, { k: '中级及以上职称', v: '19人' }, { k: '持证技术工人', v: '52人' }],
         share: '分公司业绩100%计入总公司，可用于资质升级；总公司业绩与荣誉按需授权分公司投标使用',
         account: '支持分公司独立对公账户，工程款直达、独立核算、独立开票',
         term: '2年起签，续签免加盟费',
@@ -2417,7 +2265,7 @@ window.MOCK = (function () {
       shareholders: '2名自然人股东（张建国、李茂林）',
       price: '¥286', unit: '万 · 100%股权转让', location: '成都·高新区', city: '成都', distance: '—',
       tags: ['已尽调', '一级总包', '急转降价', '干净无债'], time: ago(5), companyId: 'c-cdrj',
-      desc: '成都市高新区建筑工程施工总承包一级企业整体转让，无对外担保、无未结诉讼，含2名一级建造师，急转降价。',
+      desc: '成都市高新区建筑工程施工总承包一级企业整体转让，无对外担保、无未结诉讼，含2名一级注册建造师，急转降价。',
       transferMethod: '100%股权转让', changePeriod: '约35-45个工作日', urgentReason: '股东转行，诚心急售',
       priceDrop: '急降¥34万（10.6%）', originalPrice: '¥320万',
       riskRadar: { level: '低', scores: { litigation: 10, guarantee: 0, pledge: 0, tax: 10, socialSecurity: 10, project: 5 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
@@ -2444,7 +2292,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 128 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '中国建设银行成都高新支行 · 一般户 2 个 · 无冻结、无贷款逾期' },
       changeCycle: '工商变更 7-15 工作日 + 资质变更 15-30 工作日 + 安许变更 15-30 工作日，整体约 2.5-3 个月',
-      staffConfig: { list: [{k:'一级建造师', v:'5 人'}, {k:'二级建造师', v:'10 人'}, {k:'中级职称', v:'15 人'}, {k:'技术工人', v:'30 人'}], note: '人员可协商留任 6 个月' },
+      staffConfig: { list: [{k:'一级注册建造师', v:'5 人'}, {k:'二级注册建造师', v:'10 人'}, {k:'中级职称', v:'15 人'}, {k:'技术工人', v:'30 人'}], note: '人员可协商留任 6 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2503,7 +2351,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 56 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '招商银行重庆渝北支行 · 一般户 1 个 · 无冻结、无贷款逾期' },
       changeCycle: '工商变更 7-15 工作日 + 资质变更 15-30 工作日 + 安许变更 15-30 工作日，整体约 2-2.5 个月',
-      staffConfig: { list: [{k:'二级建造师', v:'6 人'}, {k:'中级职称', v:'8 人'}, {k:'技术工人', v:'15 人'}], note: '人员可协商留任 6 个月' },
+      staffConfig: { list: [{k:'二级注册建造师', v:'6 人'}, {k:'中级职称', v:'8 人'}, {k:'技术工人', v:'15 人'}], note: '人员可协商留任 6 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2537,7 +2385,7 @@ window.MOCK = (function () {
       shareholders: '2名自然人股东',
       price: '¥86', unit: '万 · 资产打包转让', location: '贵阳·观山湖', city: '贵阳', distance: '—',
       tags: ['已尽调', '专包一级', '含建造师', '资产打包'], time: ago(20), companyId: 'c-gzlw',
-      desc: '贵州贵阳消防设施工程专业承包一级企业资产打包转让，含2名一级建造师，手续齐全。',
+      desc: '贵州贵阳消防设施工程专业承包一级企业资产打包转让，含2名一级注册建造师，手续齐全。',
       transferMethod: '资产打包转让', changePeriod: '约25-35个工作日', urgentReason: '业务转型，出让消防资质资产',
       priceDrop: '', originalPrice: '',
       riskRadar: { level: '低', scores: { litigation: 0, guarantee: 0, pledge: 0, tax: 15, socialSecurity: 15, project: 0 }, counts: { litigation: '未结 0 件', guarantee: '余额 0 元', pledge: '无质押', tax: '无欠税', socialSecurity: '无欠缴', project: '无在建' } },
@@ -2560,7 +2408,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 32 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '工商银行贵阳观山湖支行 · 一般户 1 个 · 无冻结' },
       changeCycle: '资产打包转让，资质变更 15-30 工作日，整体约 1.5-2 个月',
-      staffConfig: { list: [{k:'一级建造师', v:'2 人'}, {k:'中级职称', v:'4 人'}, {k:'技术工人', v:'8 人'}], note: '人员可协商留任 3 个月' },
+      staffConfig: { list: [{k:'一级注册建造师', v:'2 人'}, {k:'中级职称', v:'4 人'}, {k:'技术工人', v:'8 人'}], note: '人员可协商留任 3 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2618,7 +2466,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 78 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '农业银行昆明五华支行 · 一般户 2 个 · 无冻结、无贷款逾期' },
       changeCycle: '工商变更 7-15 工作日 + 资质变更 15-30 工作日 + 安许变更 15-30 工作日，整体约 2.5-3 个月',
-      staffConfig: { list: [{k:'一级建造师', v:'4 人'}, {k:'二级建造师', v:'6 人'}, {k:'中级职称', v:'10 人'}, {k:'技术工人', v:'20 人'}], note: '电力建造师可协商留任 6 个月' },
+      staffConfig: { list: [{k:'一级注册建造师', v:'4 人'}, {k:'二级注册建造师', v:'6 人'}, {k:'中级职称', v:'10 人'}, {k:'技术工人', v:'20 人'}], note: '电力建造师可协商留任 6 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2676,7 +2524,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 18 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '建设银行西安雁塔支行 · 一般户 0 个 · 无冻结' },
       changeCycle: '单股东变更快，工商变更 5-10 工作日 + 资质变更 15-30 工作日，整体约 1.5-2 个月',
-      staffConfig: { list: [{k:'二级建造师', v:'2 人'}, {k:'中级职称', v:'3 人'}, {k:'技术工人', v:'5 人'}], note: '人员可协商留任' },
+      staffConfig: { list: [{k:'二级注册建造师', v:'2 人'}, {k:'中级职称', v:'3 人'}, {k:'技术工人', v:'5 人'}], note: '人员可协商留任' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2732,7 +2580,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 45 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '中国银行成都锦江支行 · 一般户 1 个 · 无冻结' },
       changeCycle: '资产打包转让，资质变更 15-30 工作日，整体约 1.5-2 个月',
-      staffConfig: { list: [{k:'一级建造师', v:'2 人'}, {k:'二级建造师', v:'3 人'}, {k:'设计师', v:'5 人'}, {k:'技术工人', v:'12 人'}], note: '人员可协商留任 6 个月' },
+      staffConfig: { list: [{k:'一级注册建造师', v:'2 人'}, {k:'二级注册建造师', v:'3 人'}, {k:'设计师', v:'5 人'}, {k:'技术工人', v:'12 人'}], note: '人员可协商留任 6 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2789,7 +2637,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 36 人，社保正常缴纳，无欠缴记录',
       bankAccount: { status: '基本户正常', detail: '中国工商银行成都武侯支行 · 无冻结' },
       changeCycle: '100%股权转让，整体约 35–45 个工作日',
-      staffConfig: { list: [{ k: '一级建造师', v: '2 人' }, { k: '技术工人', v: '10 人' }], note: '人员可协商留任 6 个月' },
+      staffConfig: { list: [{ k: '一级注册建造师', v: '2 人' }, { k: '技术工人', v: '10 人' }], note: '人员可协商留任 6 个月' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2843,7 +2691,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 22 人，社保正常缴纳',
       bankAccount: { status: '基本户正常', detail: '重庆银行渝北支行 · 无冻结' },
       changeCycle: '100%股权转让，整体约 30–40 个工作日',
-      staffConfig: { list: [{ k: '二级建造师', v: '3 人' }, { k: '技术工人', v: '8 人' }], note: '人员可协商留任' },
+      staffConfig: { list: [{ k: '二级注册建造师', v: '3 人' }, { k: '技术工人', v: '8 人' }], note: '人员可协商留任' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -2897,7 +2745,7 @@ window.MOCK = (function () {
       socialSecurity: '在册员工 28 人，社保正常缴纳',
       bankAccount: { status: '基本户正常', detail: '建设银行雁塔支行 · 无冻结' },
       changeCycle: '100%股权转让，整体约 30–40 个工作日',
-      staffConfig: { list: [{ k: '一级建造师', v: '2 人' }, { k: '技术工人', v: '9 人' }], note: '人员可协商留任' },
+      staffConfig: { list: [{ k: '一级注册建造师', v: '2 人' }, { k: '技术工人', v: '9 人' }], note: '人员可协商留任' },
       businessAbnormal: '未列入经营异常名录 · 未列入严重违法失信名单',
       hiddenDebtCommitment: '原股东承诺截至交割日无未披露隐性债务，如有则由原股东全额承担并提供个人连带责任担保',
       paymentTerms: [
@@ -3418,8 +3266,8 @@ window.MOCK = (function () {
       quote: {
         total: '¥1 万/人起', range: '按证书类别与配置周期计价',
         items: [
-          { k: '二级建造师配置', v: '¥1–2 万/人', note: '含注册变更' },
-          { k: '一级建造师配置', v: '¥2–4 万/人', note: '按专业与业绩' },
+          { k: '二级注册建造师配置', v: '¥1–2 万/人', note: '含注册变更' },
+          { k: '一级注册建造师配置', v: '¥2–4 万/人', note: '按专业与业绩' },
           { k: '中高级职称', v: '¥0.8–1.5 万/人', note: '评审材料指导' },
           { k: '特种作业证培训取证', v: '¥1500–3000/证', note: '含培训与考试' }
         ],
@@ -3432,7 +3280,7 @@ window.MOCK = (function () {
         exclude: ['证书挂靠', '社保代缴（按实际需求另议）']
       },
       cases: [
-        { caseCompany: '成都某劳务企业', caseQual: '劳务资质', caseLevel: '8 人证书包', caseCycle: '12 天完成', caseResult: '二级建造师与特种作业证配置齐备，资质申报一次通过', caseDate: '2026-03', verifyUrl: '可提供人员证书核验记录' },
+        { caseCompany: '成都某劳务企业', caseQual: '劳务资质', caseLevel: '8 人证书包', caseCycle: '12 天完成', caseResult: '二级注册建造师与特种作业证配置齐备，资质申报一次通过', caseDate: '2026-03', verifyUrl: '可提供人员证书核验记录' },
         { caseCompany: '德阳某专业承包企业', caseQual: '专业承包资质', caseLevel: '职称+八大员', caseCycle: '20 天完成', caseResult: '中高级职称与八大员补配完成，投标人员要求满足', caseDate: '2026-06', verifyUrl: '可提供评审结果' }
       ],
       requiredMaterials: [
@@ -3737,11 +3585,11 @@ window.MOCK = (function () {
   /* ---- 有资质证书的人员合作需求 (持证人才，企业求合作) ---- */
   const personnels = [
     {
-      id: 'p1', bizType: '资质人员', cat: '资质', sub: '一级建造师', verified: true, hot: true,
-      title: '急需一级建造师（建筑/市政）持证全职合作 · 唯一社保',
+      id: 'p1', bizType: '资质人员', cat: '资质', sub: '一级注册建造师', verified: true, hot: true,
+      title: '急需一级注册建造师（建筑/市政）持证全职合作 · 唯一社保',
       budget: '¥40,000', unit: '年/证 · 面议', location: '成都·天府新区', city: '成都', distance: '8.4km',
-      tags: ['一级建造师', '全职合作', '唯一社保', '急转'], time: ago(22), companyId: 'c-znzjs',
-      desc: '总承包一级项目缺口，诚邀持一级建造师（建筑工程/市政）人员合作，全职入册或项目合作，报酬面议，唯一社保优先，配合项目出场。',
+      tags: ['一级注册建造师', '全职合作', '唯一社保', '急转'], time: ago(22), companyId: 'c-znzjs',
+      desc: '总承包一级项目缺口，诚邀持一级注册建造师（建筑工程/市政）人员合作，全职入册或项目合作，报酬面议，唯一社保优先，配合项目出场。',
       /* —— 20 新字段 —— */
       jobType: '证书合作（可转全职）',
       certLevel: '一级', certMajor: '建筑工程',
@@ -3769,7 +3617,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '建造师一级', major: '建筑工程', required: '必须' }],
+        main: [{ name: '一级注册建造师', major: '建筑工程', required: '必须' }],
         title: '高级职称',
         bCert: '需安全生产考核合格证（B证），无 B 证企业可协助报考',
         others: [
@@ -3787,7 +3635,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥40,000；全职含上述全部结构'
       },
       qual: '需求方持「建筑工程施工总承包一级」，建造师岗位可入册，平台核验资格证书与社保记录。',
-      certType: '建造师', titleLevel: '高级职称',
+      certType: '一级注册建造师', titleLevel: '高级职称',
       urgent: true, salaryNum: 25, salaryRange: '20-30万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -3803,10 +3651,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p2', bizType: '资质人员', cat: '资质', sub: '注册监理', verified: true, hot: false,
+      id: 'p2', bizType: '资质人员', cat: '资质', sub: '注册监理工程师', verified: true, hot: false,
       title: '市政项目 急需注册监理工程师 证书合作（可兼职）',
       budget: '¥30,000', unit: '年 · 面议', location: '贵阳·观山湖', city: '贵阳', distance: '—',
-      tags: ['注册监理', '可兼职', '市政', '1人'], time: ago(80), companyId: 'c-gycj',
+      tags: ['注册监理工程师', '可兼职', '市政', '1人'], time: ago(80), companyId: 'c-gycj',
       desc: '市政道路与旧改项目需求注册监理工程师持证合作，证书与经验均可谈，可兼职出场，报酬面议。',
       /* —— 20 新字段 —— */
       jobType: '兼职 / 项目合作',
@@ -3835,7 +3683,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '监理工程师', major: '市政公用工程', required: '必须' }],
+        main: [{ name: '注册监理工程师', major: '市政公用工程', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -3853,7 +3701,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥30,000；全职含上述全部结构'
       },
       qual: '需求方为市政工程施工企业，监理岗位可入册，平台核验执业证书。',
-      certType: '监理工程师', titleLevel: '中级职称',
+      certType: '注册监理工程师', titleLevel: '中级职称',
       urgent: false, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -3869,11 +3717,11 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p3', bizType: '资质人员', cat: '资质', sub: '二级建造师', verified: true, hot: true,
-      title: '十局建工 · 急聘二级建造师（市政公用）全职/项目合作',
+      id: 'p3', bizType: '资质人员', cat: '资质', sub: '二级注册建造师', verified: true, hot: true,
+      title: '十局建工 · 急聘二级注册建造师（市政公用）全职/项目合作',
       budget: '¥15,000', unit: '年/证 · 面议', location: '成都·武侯', city: '成都', distance: '5.2km',
-      tags: ['二级建造师', '市政', '急聘', '全职合作'], time: ago(6), companyId: 'c-cdrj',
-      desc: '市政公用工程施工总承包二级企业，多个在建项目需求二级建造师（市政）持证人员，可全职或项目合作，社保可配合转入，急聘。',
+      tags: ['二级注册建造师', '市政', '急聘', '全职合作'], time: ago(6), companyId: 'c-cdrj',
+      desc: '市政公用工程施工总承包二级企业，多个在建项目需求二级注册建造师（市政）持证人员，可全职或项目合作，社保可配合转入，急聘。',
       /* —— 20 新字段 —— */
       jobType: '证书合作（可转全职）',
       certLevel: '二级', certMajor: '市政公用工程',
@@ -3901,7 +3749,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '建造师二级', major: '市政公用工程', required: '必须' }],
+        main: [{ name: '二级注册建造师', major: '市政公用工程', required: '必须' }],
         title: '中级职称',
         bCert: '需安全生产考核合格证（B证），无 B 证企业可协助报考',
         others: [
@@ -3919,7 +3767,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥15,000；全职含上述全部结构'
       },
       qual: '需求方持「市政公用工程施工总承包二级」，岗位可入册，平台核验资格证书。',
-      certType: '建造师', titleLevel: '中级职称',
+      certType: '二级注册建造师', titleLevel: '中级职称',
       urgent: true, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -3935,10 +3783,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p4', bizType: '资质人员', cat: '资质', sub: '造价工程师', verified: true, hot: false,
+      id: 'p4', bizType: '资质人员', cat: '资质', sub: '一级造价工程师', verified: true, hot: false,
       title: '黔电电力 · 招聘一级造价工程师（土建）全职',
       budget: '¥18,000', unit: '年 · 面议', location: '贵阳·观山湖', city: '贵阳', distance: '—',
-      tags: ['一级造价', '土建', '全职', '电力项目'], time: ago(48), companyId: 'c-gzlw',
+      tags: ['一级造价工程师', '土建', '全职', '电力项目'], time: ago(48), companyId: 'c-gzlw',
       desc: '电力工程施工总承包一级企业，需求一级造价工程师（土建方向）全职入职，负责电力项目成本管控与预结算，有电力项目经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -3967,7 +3815,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '造价工程师一级', major: '土木建筑工程', required: '必须' }],
+        main: [{ name: '一级造价工程师', major: '土木建筑工程', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -3985,7 +3833,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥18,000；全职含上述全部结构'
       },
       qual: '需求方持「电力工程施工总承包一级」，造价岗位可入册，平台核验执业证书。',
-      certType: '造价工程师', titleLevel: '中级职称',
+      certType: '一级造价工程师', titleLevel: '中级职称',
       urgent: false, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4001,10 +3849,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p5', bizType: '资质人员', cat: '资质', sub: '安全工程师', verified: false, hot: true,
+      id: 'p5', bizType: '资质人员', cat: '资质', sub: '注册安全工程师', verified: false, hot: true,
       title: '云路建设 · 急聘注册安全工程师 公路项目驻场',
       budget: '¥12,000', unit: '年 · 面议', location: '昆明·五华', city: '昆明', distance: '—',
-      tags: ['注册安全', '公路', '急聘', '驻场'], time: ago(12), companyId: 'c-ynjc',
+      tags: ['注册安全工程师', '公路', '急聘', '驻场'], time: ago(12), companyId: 'c-ynjc',
       desc: '公路工程施工总承包二级企业，多个公路在建项目需求注册安全工程师驻场管理，负责安全方案编制与现场监督，急聘。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4033,7 +3881,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '安全工程师中级', major: '道路运输安全', required: '必须' }],
+        main: [{ name: '注册安全工程师', major: '道路运输安全', required: '必须' }],
         title: '初级职称',
         bCert: '',
         others: [
@@ -4051,7 +3899,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥12,000；全职含上述全部结构'
       },
       qual: '需求方持「公路工程施工总承包二级」，安全岗位可入册，平台核验执业证书。',
-      certType: '安全工程师', titleLevel: '初级职称',
+      certType: '注册安全工程师', titleLevel: '初级职称',
       urgent: true, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4067,11 +3915,11 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p6', bizType: '资质人员', cat: '资质', sub: '消防工程师', verified: true, hot: false,
-      title: '楚专建设 · 招聘一级消防工程师 消防项目合作',
+      id: 'p6', bizType: '资质人员', cat: '资质', sub: '一级注册消防工程师', verified: true, hot: false,
+      title: '楚专建设 · 招聘一级注册消防工程师 消防项目合作',
       budget: '¥20,000', unit: '年 · 面议', location: '武汉·江汉', city: '武汉', distance: '—',
-      tags: ['一级消防', '消防设施', '项目合作', '可兼职'], time: ago(72), companyId: 'c-ynjc',
-      desc: '消防设施工程专业承包一级企业，需求一级消防工程师持证合作，可全职或兼职项目合作，负责消防设计审核与项目验收配合。',
+      tags: ['一级注册消防工程师', '消防设施', '项目合作', '可兼职'], time: ago(72), companyId: 'c-ynjc',
+      desc: '消防设施工程专业承包一级企业，需求一级注册消防工程师持证合作，可全职或兼职项目合作，负责消防设计审核与项目验收配合。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
       certLevel: '一级', certMajor: '不限专业',
@@ -4099,7 +3947,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '消防工程师一级', major: '相关专业', required: '必须' }],
+        main: [{ name: '一级注册消防工程师', major: '相关专业', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -4117,7 +3965,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥20,000；全职含上述全部结构'
       },
       qual: '需求方持「消防设施工程专业承包一级」，消防岗位可入册，平台核验执业证书。',
-      certType: '消防工程师', titleLevel: '中级职称',
+      certType: '一级注册消防工程师', titleLevel: '中级职称',
       urgent: false, salaryNum: 25, salaryRange: '20-30万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4133,11 +3981,11 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p7', bizType: '资质人员', cat: '资质', sub: '结构工程师', verified: true, hot: true,
-      title: '华设设计 · 急聘注册结构工程师（甲级）设计院全职',
+      id: 'p7', bizType: '资质人员', cat: '资质', sub: '一级注册结构工程师', verified: true, hot: true,
+      title: '华设设计 · 急聘一级注册结构工程师 设计院全职',
       budget: '¥28,000', unit: '年 · 面议', location: '西安·雁塔', city: '西安', distance: '—',
-      tags: ['注册结构', '甲级', '急聘', '设计院'], time: ago(18), companyId: 'c-cdrj',
-      desc: '建筑行业甲级设计企业，急聘注册结构工程师（甲级）全职入职，负责大型公建与工业建筑结构设计，有甲级院工作经验优先。',
+      tags: ['一级注册结构工程师', '甲级', '急聘', '设计院'], time: ago(18), companyId: 'c-cdrj',
+      desc: '建筑行业甲级设计企业，急聘一级注册结构工程师全职入职，负责大型公建与工业建筑结构设计，有甲级院工作经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
       certLevel: '一级', certMajor: '不限专业',
@@ -4165,7 +4013,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '结构工程师一级', major: '相关专业', required: '必须' }],
+        main: [{ name: '一级注册结构工程师', major: '相关专业', required: '必须' }],
         title: '高级职称',
         bCert: '',
         others: [
@@ -4183,7 +4031,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥28,000；全职含上述全部结构'
       },
       qual: '需求方持「建筑行业（建筑工程）甲级」设计资质，结构岗位可入册，平台核验执业证书。',
-      certType: '结构工程师', titleLevel: '高级职称',
+      certType: '一级注册结构工程师', titleLevel: '高级职称',
       urgent: true, salaryNum: 32, salaryRange: '30万以上',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4199,10 +4047,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p8', bizType: '资质人员', cat: '资质', sub: '监理工程师', verified: true, hot: false,
+      id: 'p8', bizType: '资质人员', cat: '资质', sub: '注册监理工程师', verified: true, hot: false,
       title: '湘监监理 · 招聘注册监理工程师（市政甲级）项目总监',
       budget: '¥18,000', unit: '年 · 面议', location: '长沙·岳麓', city: '长沙', distance: '—',
-      tags: ['注册监理', '市政甲级', '项目总监', '全职'], time: ago(96), companyId: 'c-gzlw',
+      tags: ['注册监理工程师', '市政甲级', '项目总监', '全职'], time: ago(96), companyId: 'c-gzlw',
       desc: '市政公用工程监理甲级企业，招聘注册监理工程师担任市政项目总监，负责项目全过程监理管理，有总监经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4231,7 +4079,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '监理工程师', major: '市政公用工程', required: '必须' }],
+        main: [{ name: '注册监理工程师', major: '市政公用工程', required: '必须' }],
         title: '高级职称',
         bCert: '',
         others: [
@@ -4249,7 +4097,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥18,000；全职含上述全部结构'
       },
       qual: '需求方持「市政公用工程监理甲级」资质，总监岗位可入册，平台核验执业证书。',
-      certType: '监理工程师', titleLevel: '高级职称',
+      certType: '注册监理工程师', titleLevel: '高级职称',
       urgent: false, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4265,10 +4113,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p9', bizType: '资质人员', cat: '资质', sub: '建筑师', verified: true, hot: false,
+      id: 'p9', bizType: '资质人员', cat: '资质', sub: '一级注册建筑师', verified: true, hot: false,
       title: '川建院 · 招聘一级注册建筑师 方案设计主创',
       budget: '¥35,000', unit: '年 · 面议', location: '成都·高新', city: '成都', distance: '—',
-      tags: ['一级建筑师', '方案主创', '甲级院', '全职'], time: ago(36), companyId: 'c-cdrj',
+      tags: ['一级注册建筑师', '方案主创', '甲级院', '全职'], time: ago(36), companyId: 'c-cdrj',
       desc: '建筑行业甲级设计企业，招聘一级注册建筑师担任方案设计主创，负责大型公建与住宅项目方案设计与投标，有甲级院工作经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4297,7 +4145,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '建筑师一级', major: '相关专业', required: '必须' }],
+        main: [{ name: '一级注册建筑师', major: '相关专业', required: '必须' }],
         title: '高级职称',
         bCert: '',
         others: [
@@ -4315,7 +4163,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥35,000；全职含上述全部结构'
       },
       qual: '需求方持「建筑行业（建筑工程）甲级」设计资质，建筑师岗位可入册，平台核验执业证书。',
-      certType: '建筑师', titleLevel: '高级职称',
+      certType: '一级注册建筑师', titleLevel: '高级职称',
       urgent: false, salaryNum: 36, salaryRange: '30万以上',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4331,10 +4179,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p10', bizType: '资质人员', cat: '资质', sub: '电气工程师', verified: true, hot: true,
+      id: 'p10', bizType: '资质人员', cat: '资质', sub: '注册电气工程师（供配电）', verified: true, hot: true,
       title: '蜀电安装 · 急聘注册电气工程师（供配电）机电项目',
       budget: '¥22,000', unit: '年 · 面议', location: '成都·双流', city: '成都', distance: '—',
-      tags: ['注册电气', '供配电', '急聘', '机电安装'], time: ago(15), companyId: 'c-sczl',
+      tags: ['注册电气工程师（供配电）', '供配电', '急聘', '机电安装'], time: ago(15), companyId: 'c-sczl',
       desc: '机电安装工程专业承包一级企业，多个在建机电项目需求注册电气工程师（供配电）持证合作，可全职或项目合作，负责电气设计审核与现场技术指导，急聘。',
       /* —— 20 新字段 —— */
       jobType: '证书合作（可转全职）',
@@ -4363,7 +4211,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '电气工程师', major: '供配电', required: '必须' }],
+        main: [{ name: '注册电气工程师（供配电）', major: '供配电', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -4381,7 +4229,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥22,000；全职含上述全部结构'
       },
       qual: '需求方持「机电安装工程专业承包一级」，电气岗位可入册，平台核验执业证书。',
-      certType: '电气工程师', titleLevel: '中级职称',
+      certType: '注册电气工程师（供配电）', titleLevel: '中级职称',
       urgent: true, salaryNum: 25, salaryRange: '20-30万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4397,10 +4245,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p11', bizType: '资质人员', cat: '资质', sub: '公用设备工程师', verified: true, hot: false,
+      id: 'p11', bizType: '资质人员', cat: '资质', sub: '注册公用设备工程师（暖通空调）', verified: true, hot: false,
       title: '渝暖通 · 招聘注册公用设备工程师（暖通空调）全职',
       budget: '¥18,000', unit: '年 · 面议', location: '重庆·渝北', city: '重庆', distance: '—',
-      tags: ['注册暖通', '公用设备', '全职', '甲级院'], time: ago(58), companyId: 'c-gzlw',
+      tags: ['注册公用设备工程师（暖通空调）', '公用设备', '全职', '甲级院'], time: ago(58), companyId: 'c-gzlw',
       desc: '建筑行业甲级设计企业，招聘注册公用设备工程师（暖通空调）全职入职，负责暖通空调系统设计与优化，有大型公建项目经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4429,7 +4277,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '公用设备工程师', major: '暖通空调', required: '必须' }],
+        main: [{ name: '注册公用设备工程师（暖通空调）', major: '暖通空调', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -4447,7 +4295,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥18,000；全职含上述全部结构'
       },
       qual: '需求方持「建筑行业（建筑工程）甲级」设计资质，暖通岗位可入册，平台核验执业证书。',
-      certType: '公用设备工程师', titleLevel: '中级职称',
+      certType: '注册公用设备工程师（暖通空调）', titleLevel: '中级职称',
       urgent: false, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4463,10 +4311,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p12', bizType: '资质人员', cat: '资质', sub: '土木工程师（岩土）', verified: true, hot: true,
+      id: 'p12', bizType: '资质人员', cat: '资质', sub: '注册土木工程师（岩土）', verified: true, hot: true,
       title: '云岩勘察 · 急聘注册土木工程师（岩土）勘察项目',
       budget: '¥25,000', unit: '年 · 面议', location: '贵阳·云岩', city: '贵阳', distance: '—',
-      tags: ['注册岩土', '勘察', '急聘', '项目合作'], time: ago(9), companyId: 'c-gycj',
+      tags: ['注册土木工程师（岩土）', '勘察', '急聘', '项目合作'], time: ago(9), companyId: 'c-gycj',
       desc: '工程勘察专业甲级企业，多个深基坑与边坡项目需求注册土木工程师（岩土）持证合作，可全职或项目合作，负责岩土工程勘察报告审核与现场技术指导，急聘。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4495,7 +4343,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '土木工程师（岩土）', major: '岩土', required: '必须' }],
+        main: [{ name: '注册土木工程师（岩土）', major: '岩土', required: '必须' }],
         title: '高级职称',
         bCert: '',
         others: [
@@ -4513,7 +4361,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥25,000；全职含上述全部结构'
       },
       qual: '需求方持「工程勘察专业甲级」资质，岩土岗位可入册，平台核验执业证书。',
-      certType: '土木工程师（岩土）', titleLevel: '高级职称',
+      certType: '注册土木工程师（岩土）', titleLevel: '高级职称',
       urgent: true, salaryNum: 25, salaryRange: '20-30万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4529,10 +4377,10 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p13', bizType: '资质人员', cat: '资质', sub: '城乡规划师', verified: false, hot: false,
+      id: 'p13', bizType: '资质人员', cat: '资质', sub: '注册城乡规划师', verified: false, hot: false,
       title: '蓉规设计 · 招聘注册城乡规划师 总体规划编制',
       budget: '¥16,000', unit: '年 · 面议', location: '成都·锦江', city: '成都', distance: '—',
-      tags: ['注册规划', '城乡规划', '全职', '编制'], time: ago(44), companyId: 'c-cdrj',
+      tags: ['注册城乡规划师', '城乡规划', '全职', '编制'], time: ago(44), companyId: 'c-cdrj',
       desc: '城乡规划编制甲级企业，招聘注册城乡规划师全职入职，负责国土空间规划、控制性详细规划与城市设计编制，有规划院工作经验优先。',
       /* —— 20 新字段 —— */
       jobType: '全职入职',
@@ -4561,7 +4409,7 @@ window.MOCK = (function () {
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       /* 组件1：证书要求条 */
       certReq: {
-        main: [{ name: '城乡规划师', major: '相关专业', required: '必须' }],
+        main: [{ name: '注册城乡规划师', major: '相关专业', required: '必须' }],
         title: '中级职称',
         bCert: '',
         others: [
@@ -4579,7 +4427,7 @@ window.MOCK = (function () {
         note: '证书项目合作按证书单独计费，参考 ¥16,000；全职含上述全部结构'
       },
       qual: '需求方持「城乡规划编制甲级」资质，规划岗位可入册，平台核验执业证书。',
-      certType: '城乡规划师', titleLevel: '中级职称',
+      certType: '注册城乡规划师', titleLevel: '中级职称',
       urgent: false, salaryNum: 15, salaryRange: '10-20万',
       /* 组件3：项目信息卡（扩展） */
       projectInfo: {
@@ -4595,11 +4443,11 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p14', bizType: '资质人员', cat: '资质', sub: '一级建造师', verified: true, hot: false,
-      title: '急需一级建造师（市政公用）持证全职合作 · 唯一社保',
+      id: 'p14', bizType: '资质人员', cat: '资质', sub: '一级注册建造师', verified: true, hot: false,
+      title: '急需一级注册建造师（市政公用）持证全职合作 · 唯一社保',
       budget: '¥40,000', unit: '年/证 · 面议', location: '重庆·渝北', city: '重庆', distance: '—',
-      tags: ['一级建造师', '全职合作', '市政', '唯一社保'], time: ago(16), companyId: 'c-znzjs',
-      desc: '市政道路项目缺口，诚邀一级建造师（市政公用）入册，全职或项目合作均可，唯一社保优先，配合出场。',
+      tags: ['一级注册建造师', '全职合作', '市政', '唯一社保'], time: ago(16), companyId: 'c-znzjs',
+      desc: '市政道路项目缺口，诚邀一级注册建造师（市政公用）入册，全职或项目合作均可，唯一社保优先，配合出场。',
       jobType: '证书合作（可转全职）',
       certLevel: '一级', certMajor: '市政公用工程',
       registerStatusReq: '可转注册，注册关系清晰',
@@ -4618,7 +4466,7 @@ window.MOCK = (function () {
       ],
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       certReq: {
-        main: [{ name: '一级建造师', major: '市政公用工程', required: '必须' }],
+        main: [{ name: '一级注册建造师', major: '市政公用工程', required: '必须' }],
         title: '中级职称', bCert: '持 B 证优先',
         others: ['市政项目业绩优先', '可配合出场']
       },
@@ -4629,7 +4477,7 @@ window.MOCK = (function () {
         note: '证书合作按证书单独计费，参考 ¥40,000'
       },
       qual: '需求方持「市政公用工程施工总承包二级」，建造师岗位可入册，平台核验证书与社保。',
-      certType: '建造师', titleLevel: '中级职称',
+      certType: '一级注册建造师', titleLevel: '中级职称',
       urgent: false, salaryNum: 24, salaryRange: '20–28 万',
       projectInfo: {
         name: '重庆渝北市政道路工程', projectType: '市政道路', scale: '道路全长 4.2 公里', projectLocation: '重庆·渝北',
@@ -4643,11 +4491,11 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'p15', bizType: '资质人员', cat: '资质', sub: '一级建造师', verified: true, hot: false,
-      title: '招聘一级建造师（机电工程）全职入册 · 项目合作亦可',
+      id: 'p15', bizType: '资质人员', cat: '资质', sub: '一级注册建造师', verified: true, hot: false,
+      title: '招聘一级注册建造师（机电工程）全职入册 · 项目合作亦可',
       budget: '¥38,000', unit: '年/证 · 面议', location: '西安·雁塔', city: '西安', distance: '—',
-      tags: ['一级建造师', '机电', '全职入册', '项目合作'], time: ago(28), companyId: 'c-znzjs',
-      desc: '机电安装项目团队扩充，招一级建造师（机电工程）持证人员，全职入册或项目合作，报酬面议。',
+      tags: ['一级注册建造师', '机电', '全职入册', '项目合作'], time: ago(28), companyId: 'c-znzjs',
+      desc: '机电安装项目团队扩充，招一级注册建造师（机电工程）持证人员，全职入册或项目合作，报酬面议。',
       jobType: '全职入册',
       certLevel: '一级', certMajor: '机电工程',
       registerStatusReq: '可转注册',
@@ -4666,7 +4514,7 @@ window.MOCK = (function () {
       ],
       applyHtml: '人才免费投递：投递后企业 24 小时内查看，意向匹配后由平台对接联系方式；企业付费查看，人才投递全程不收取任何费用。',
       certReq: {
-        main: [{ name: '一级建造师', major: '机电工程', required: '必须' }],
+        main: [{ name: '一级注册建造师', major: '机电工程', required: '必须' }],
         title: '中级职称', bCert: '持 B 证优先',
         others: ['机电安装业绩优先']
       },
@@ -4677,7 +4525,7 @@ window.MOCK = (function () {
         note: '证书合作按证书单独计费，参考 ¥38,000'
       },
       qual: '需求方持「机电工程施工总承包二级」，建造师岗位可入册，平台核验证书。',
-      certType: '建造师', titleLevel: '中级职称',
+      certType: '一级注册建造师', titleLevel: '中级职称',
       urgent: false, salaryNum: 22, salaryRange: '18–26 万',
       projectInfo: {
         name: '西安雁塔机电安装工程', projectType: '机电安装', scale: '建筑面积 12 万㎡', projectLocation: '西安·雁塔',
@@ -4695,13 +4543,13 @@ window.MOCK = (function () {
   /* ---- 持证人才库 (有资质证书的从业者，求职/合作) ---- */
   const talents = [
     {
-      id: 'talent1', bizType: '持证人才', cat: '人才', sub: '一级建造师', verified: true, hot: true,
-      name: '李建国', nameMasked: '李工', avatar: '李', title: '一级建造师（建筑工程）',
-      certType: '建造师', certLevel: '一级', certMajor: '建筑工程', titleLevel: '中级职称',
+      id: 'talent1', bizType: '持证人才', cat: '人才', sub: '一级注册建造师', verified: true, hot: true,
+      name: '李建国', nameMasked: '李工', avatar: '李', title: '一级注册建造师（建筑工程）',
+      certType: '一级注册建造师', certLevel: '一级', certMajor: '建筑工程', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
-        { certType: '一级建造师', certLevel: '一级', certMajor: '建筑工程', issueDate: '2016-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****1000', hasBCert: false },
-        { certType: '二级建造师', certLevel: '二级', certMajor: '市政公用', issueDate: '2018-07', registerStatus: '资格证（可增项注册）', certNoSuffix: '****1977', hasBCert: false },
+        { certType: '一级注册建造师', certLevel: '一级', certMajor: '建筑工程', issueDate: '2016-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****1000', hasBCert: false },
+        { certType: '二级注册建造师', certLevel: '二级', certMajor: '市政公用', issueDate: '2018-07', registerStatus: '资格证（可增项注册）', certNoSuffix: '****1977', hasBCert: false },
         { certType: '安全员B证', certLevel: '资格证', certMajor: '—', issueDate: '2020-10', registerStatus: '带证（安全生产考核合格）', certNoSuffix: '****2954', hasBCert: true },
         { certType: '中级工程师', certLevel: '中级', certMajor: '—', issueDate: '2022-01', registerStatus: '资格证（可增项注册）', certNoSuffix: '****3931', hasBCert: false }
       ],
@@ -4730,7 +4578,7 @@ window.MOCK = (function () {
       selfEvaluation: '历任施工员、技术负责人、项目经理，熟悉现场进度、质量、成本与安全全过程管理，沟通协调能力强，能带团队。',
       certVerified: '证书材料平台内留存，注册状态以平台信息为准',
       urgent: true, certNo: '川151****2867', verifyDate: '2026-08-28',
-      desc: '注册一级建造师（建筑工程），10年建筑行业从业经验，历任施工员、技术负责人、项目经理，主导完成多个大型房建项目，具备丰富的现场管理与成本控制经验。',
+      desc: '持一级注册建造师（建筑工程），10年建筑行业从业经验，历任施工员、技术负责人、项目经理，主导完成多个大型房建项目，具备丰富的现场管理与成本控制经验。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
         { company: '四川XX建设集团', companyMasked: '四川某建设集团', position: '项目经理', startDate: '2020-03', endDate: '至今', industry: '房屋建筑工程', summary: '负责3个房建项目（总造价约4.2亿），其中1…', detail: '负责3个房建项目（总造价约4.2亿），其中1个项目获"天府杯"优质工程奖' },
@@ -4745,12 +4593,12 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent2', bizType: '持证人才', cat: '人才', sub: '二级建造师', verified: true, hot: false,
-      name: '王志强', nameMasked: '王工', avatar: '王', title: '二级建造师（市政公用）',
-      certType: '建造师', certLevel: '二级', certMajor: '市政公用工程', titleLevel: '初级职称',
+      id: 'talent2', bizType: '持证人才', cat: '人才', sub: '二级注册建造师', verified: true, hot: false,
+      name: '王志强', nameMasked: '王工', avatar: '王', title: '二级注册建造师（市政公用）',
+      certType: '二级注册建造师', certLevel: '二级', certMajor: '市政公用工程', titleLevel: '初级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
-        { certType: '二级建造师', certLevel: '二级', certMajor: '市政公用', issueDate: '2021-04', registerStatus: '主证 · 初始注册（资格证待注册）', certNoSuffix: '****1131', hasBCert: false },
+        { certType: '二级注册建造师', certLevel: '二级', certMajor: '市政公用', issueDate: '2021-04', registerStatus: '主证 · 初始注册（资格证待注册）', certNoSuffix: '****1131', hasBCert: false },
         { certType: '安全员B证', certLevel: '资格证', certMajor: '—', issueDate: '2023-07', registerStatus: '带证（安全生产考核合格）', certNoSuffix: '****2108', hasBCert: true }
       ],
       /* 组件2数据：注册状态对象（注册单位打码） */
@@ -4766,7 +4614,7 @@ window.MOCK = (function () {
       gender: '男',
       education: { level: '大专', school: '重庆大学', schoolMasked: '某大专院校', major: '市政工程', graduateYear: '2017年' },
       workYears: '5年', experience: '5年', experienceNum: 5,
-      location: '广东深圳', city: '深圳', workArea: '广东省内', address: '深圳·锦江区（区域可见）', addressDetail: '深圳市锦江区XX路XX号XX小区',
+      location: '广东深圳', city: '深圳', workArea: '广东省内', address: '深圳·福田区（区域可见）', addressDetail: '深圳市福田区XX路XX号XX小区',
       /* 期望薪资对象：范围免费、最低可接受值付费 */
       expectedSalary: {
         salaryRange: '¥10万–¥20万 / 年', minAcceptable: '¥8万 / 年（可面议）',
@@ -4778,7 +4626,7 @@ window.MOCK = (function () {
       selfEvaluation: '历任施工员、技术负责人、项目经理，熟悉现场进度、质量、成本与安全全过程管理，沟通协调能力强，能带团队。',
       certVerified: '证书材料平台内留存，注册状态以平台信息为准',
       urgent: false, certNo: '粤244****1234', verifyDate: '2026-08-15',
-      desc: '二级建造师（市政公用），5年市政工程施工经验，参与多个市政道路与管网项目，熟悉现场施工管理与质量验收，初始注册可配合转入。',
+      desc: '二级注册建造师（市政公用），5年市政工程施工经验，参与多个市政道路与管网项目，熟悉现场施工管理与质量验收，初始注册可配合转入。',
       /* 组件5数据：工作履历（单位/详情打码） */
       workHistory: [
         { company: '深圳XX市政工程公司', companyMasked: '深圳某市政工程公司', position: '施工员', startDate: '2021-03', endDate: '至今', industry: '房屋建筑工程', summary: '参与3个市政道路项目施工管理，总合同额约1.…', detail: '参与3个市政道路项目施工管理，总合同额约1.2亿' },
@@ -4793,9 +4641,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent3', bizType: '持证人才', cat: '人才', sub: '造价工程师', verified: true, hot: false,
+      id: 'talent3', bizType: '持证人才', cat: '人才', sub: '一级造价工程师', verified: true, hot: false,
       name: '张海燕', nameMasked: '张工', avatar: '张', title: '一级造价工程师（土建）',
-      certType: '造价工程师', certLevel: '一级', certMajor: '土木建筑工程', titleLevel: '中级职称',
+      certType: '一级造价工程师', certLevel: '一级', certMajor: '土木建筑工程', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '一级造价工程师', certLevel: '一级', certMajor: '土建', issueDate: '2018-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****1262', hasBCert: false },
@@ -4841,9 +4689,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent4', bizType: '持证人才', cat: '人才', sub: '监理工程师', verified: true, hot: false,
+      id: 'talent4', bizType: '持证人才', cat: '人才', sub: '注册监理工程师', verified: true, hot: false,
       name: '赵文博', nameMasked: '赵工', avatar: '赵', title: '注册监理工程师（市政）',
-      certType: '监理工程师', certLevel: '不分等级', certMajor: '市政公用工程', titleLevel: '高级职称',
+      certType: '注册监理工程师', certLevel: '不分等级', certMajor: '市政公用工程', titleLevel: '高级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '注册监理工程师', certLevel: '注册执业', certMajor: '市政公用', issueDate: '2014-04', registerStatus: '主证 · 已注册', certNoSuffix: '****1393', hasBCert: false },
@@ -4862,7 +4710,7 @@ window.MOCK = (function () {
       gender: '男',
       education: { level: '本科', school: '昆明理工大学', schoolMasked: '某本科院校', major: '土木工程', graduateYear: '2010年' },
       workYears: '12年', experience: '12年', experienceNum: 12,
-      location: '湖南长沙', city: '长沙', workArea: '华中地区', address: '长沙·成华区（区域可见）', addressDetail: '长沙市成华区XX路XX号XX小区',
+      location: '湖南长沙', city: '长沙', workArea: '华中地区', address: '长沙·岳麓区（区域可见）', addressDetail: '长沙市岳麓区XX路XX号XX小区',
       /* 期望薪资对象：范围免费、最低可接受值付费 */
       expectedSalary: {
         salaryRange: '¥20万–¥30万 / 年', minAcceptable: '¥18万 / 年（可面议）',
@@ -4889,9 +4737,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent5', bizType: '持证人才', cat: '人才', sub: '安全工程师', verified: false, hot: true,
+      id: 'talent5', bizType: '持证人才', cat: '人才', sub: '注册安全工程师', verified: false, hot: true,
       name: '刘国栋', nameMasked: '刘工', avatar: '刘', title: '注册安全工程师（建筑施工）',
-      certType: '安全工程师', certLevel: '中级', certMajor: '建筑施工安全', titleLevel: '中级职称',
+      certType: '注册安全工程师', certLevel: '中级', certMajor: '建筑施工安全', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '注册安全工程师', certLevel: '注册执业', certMajor: '建筑施工安全', issueDate: '2020-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****1524', hasBCert: false },
@@ -4937,9 +4785,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent6', bizType: '持证人才', cat: '人才', sub: '消防工程师', verified: true, hot: false,
+      id: 'talent6', bizType: '持证人才', cat: '人才', sub: '一级注册消防工程师', verified: true, hot: false,
       name: '陈立军', nameMasked: '陈工', avatar: '陈', title: '一级注册消防工程师',
-      certType: '消防工程师', certLevel: '一级', certMajor: '—', titleLevel: '中级职称',
+      certType: '一级注册消防工程师', certLevel: '一级', certMajor: '—', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '一级注册消防工程师', certLevel: '一级', certMajor: '—', issueDate: '2019-04', registerStatus: '主证 · 初始注册（资格证待注册）', certNoSuffix: '****1655', hasBCert: false },
@@ -4958,7 +4806,7 @@ window.MOCK = (function () {
       gender: '男',
       education: { level: '本科', school: '武汉大学', schoolMasked: '某本科院校', major: '消防工程', graduateYear: '2015年' },
       workYears: '7年', experience: '7年', experienceNum: 7,
-      location: '湖北武汉', city: '武汉', workArea: '华中地区', address: '武汉·金牛区（区域可见）', addressDetail: '武汉市金牛区XX路XX号XX小区',
+      location: '湖北武汉', city: '武汉', workArea: '华中地区', address: '武汉·江汉区（区域可见）', addressDetail: '武汉市江汉区XX路XX号XX小区',
       /* 期望薪资对象：范围免费、最低可接受值付费 */
       expectedSalary: {
         salaryRange: '¥20万–¥30万 / 年', minAcceptable: '¥18万 / 年（可面议）',
@@ -4985,9 +4833,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent7', bizType: '持证人才', cat: '人才', sub: '建筑师', verified: true, hot: false,
+      id: 'talent7', bizType: '持证人才', cat: '人才', sub: '一级注册建筑师', verified: true, hot: false,
       name: '周雅琴', nameMasked: '周工', avatar: '周', title: '一级注册建筑师',
-      certType: '建筑师', certLevel: '一级', certMajor: '—', titleLevel: '高级职称',
+      certType: '一级注册建筑师', certLevel: '一级', certMajor: '—', titleLevel: '高级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '一级注册建筑师', certLevel: '一级', certMajor: '—', issueDate: '2012-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****1786', hasBCert: false },
@@ -5034,12 +4882,12 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent8', bizType: '持证人才', cat: '人才', sub: '电气工程师', verified: true, hot: true,
+      id: 'talent8', bizType: '持证人才', cat: '人才', sub: '注册电气工程师（供配电）', verified: true, hot: true,
       name: '吴海涛', nameMasked: '吴工', avatar: '吴', title: '注册电气工程师（供配电）',
-      certType: '电气工程师', certLevel: '不分等级', certMajor: '供配电', titleLevel: '中级职称',
+      certType: '注册电气工程师（供配电）', certLevel: '不分等级', certMajor: '供配电', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
-        { certType: '注册电气工程师', certLevel: '注册执业', certMajor: '供配电', issueDate: '2019-04', registerStatus: '主证 · 初始注册（资格证待注册）', certNoSuffix: '****1917', hasBCert: false },
+        { certType: '注册电气工程师（供配电）', certLevel: '注册执业', certMajor: '供配电', issueDate: '2019-04', registerStatus: '主证 · 初始注册（资格证待注册）', certNoSuffix: '****1917', hasBCert: false },
         { certType: '中级工程师', certLevel: '中级', certMajor: '—', issueDate: '2021-07', registerStatus: '资格证（可增项注册）', certNoSuffix: '****2894', hasBCert: false },
         { certType: '安全员B证', certLevel: '资格证', certMajor: '—', issueDate: '2023-10', registerStatus: '带证（安全生产考核合格）', certNoSuffix: '****3871', hasBCert: true }
       ],
@@ -5083,12 +4931,12 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent9', bizType: '持证人才', cat: '人才', sub: '公用设备工程师', verified: true, hot: false,
+      id: 'talent9', bizType: '持证人才', cat: '人才', sub: '注册公用设备工程师（暖通空调）', verified: true, hot: false,
       name: '郑明远', nameMasked: '郑工', avatar: '郑', title: '注册公用设备工程师（暖通空调）',
-      certType: '公用设备工程师', certLevel: '不分等级', certMajor: '暖通空调', titleLevel: '中级职称',
+      certType: '注册公用设备工程师（暖通空调）', certLevel: '不分等级', certMajor: '暖通空调', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
-        { certType: '注册公用设备工程师', certLevel: '注册执业', certMajor: '暖通空调', issueDate: '2017-04', registerStatus: '主证 · 已注册', certNoSuffix: '****2048', hasBCert: false },
+        { certType: '注册公用设备工程师（暖通空调）', certLevel: '注册执业', certMajor: '暖通空调', issueDate: '2017-04', registerStatus: '主证 · 已注册', certNoSuffix: '****2048', hasBCert: false },
         { certType: '中级工程师', certLevel: '中级', certMajor: '—', issueDate: '2019-07', registerStatus: '资格证（可增项注册）', certNoSuffix: '****3025', hasBCert: false }
       ],
       /* 组件2数据：注册状态对象（注册单位打码） */
@@ -5104,7 +4952,7 @@ window.MOCK = (function () {
       gender: '男',
       education: { level: '本科', school: '西南石油大学', schoolMasked: '某本科院校', major: '建筑环境与能源应用工程', graduateYear: '2013年' },
       workYears: '9年', experience: '9年', experienceNum: 9,
-      location: '重庆渝北', city: '重庆', workArea: '成渝地区', address: '重庆·锦江区（区域可见）', addressDetail: '重庆市锦江区XX路XX号XX小区',
+      location: '重庆渝北', city: '重庆', workArea: '成渝地区', address: '重庆·渝北区（区域可见）', addressDetail: '重庆市渝北区XX路XX号XX小区',
       /* 期望薪资对象：范围免费、最低可接受值付费 */
       expectedSalary: {
         salaryRange: '¥10万–¥20万 / 年', minAcceptable: '¥8万 / 年（可面议）',
@@ -5131,12 +4979,12 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent10', bizType: '持证人才', cat: '人才', sub: '土木工程师（岩土）', verified: true, hot: true,
+      id: 'talent10', bizType: '持证人才', cat: '人才', sub: '注册土木工程师（岩土）', verified: true, hot: true,
       name: '孙建华', nameMasked: '孙工', avatar: '孙', title: '注册土木工程师（岩土）',
-      certType: '土木工程师（岩土）', certLevel: '不分等级', certMajor: '岩土', titleLevel: '高级职称',
+      certType: '注册土木工程师（岩土）', certLevel: '不分等级', certMajor: '岩土', titleLevel: '高级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
-        { certType: '注册土木工程师', certLevel: '注册执业', certMajor: '岩土', issueDate: '2013-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****2179', hasBCert: false },
+        { certType: '注册土木工程师（岩土）', certLevel: '注册执业', certMajor: '岩土', issueDate: '2013-04', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****2179', hasBCert: false },
         { certType: '高级工程师', certLevel: '高级', certMajor: '—', issueDate: '2015-07', registerStatus: '资格证（可增项注册）', certNoSuffix: '****3156', hasBCert: false },
         { certType: '地质灾害防治工程', certLevel: '资格证', certMajor: '—', issueDate: '2017-10', registerStatus: '资格证（可增项注册）', certNoSuffix: '****4133', hasBCert: false }
       ],
@@ -5180,9 +5028,9 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent11', bizType: '持证人才', cat: '人才', sub: '城乡规划师', verified: false, hot: false,
+      id: 'talent11', bizType: '持证人才', cat: '人才', sub: '注册城乡规划师', verified: false, hot: false,
       name: '马晓梅', nameMasked: '马工', avatar: '马', title: '注册城乡规划师',
-      certType: '城乡规划师', certLevel: '不分等级', certMajor: '—', titleLevel: '中级职称',
+      certType: '注册城乡规划师', certLevel: '不分等级', certMajor: '—', titleLevel: '中级职称',
       /* 组件1数据：证书包对象数组 */
       certPack: [
         { certType: '注册城乡规划师', certLevel: '注册执业', certMajor: '—', issueDate: '2020-04', registerStatus: '主证 · 未注册（持资格证）', certNoSuffix: '****2310', hasBCert: false },
@@ -5228,11 +5076,11 @@ window.MOCK = (function () {
       /* 组件4数据：解锁价格面板 */
     },
     {
-      id: 'talent12', bizType: '持证人才', cat: '人才', sub: '一级建造师', verified: true, hot: false,
-      name: '陈志强', nameMasked: '陈工', avatar: '陈', title: '一级建造师（市政公用）',
-      certType: '建造师', certLevel: '一级', certMajor: '市政公用工程', titleLevel: '中级职称',
+      id: 'talent12', bizType: '持证人才', cat: '人才', sub: '一级注册建造师', verified: true, hot: false,
+      name: '陈志强', nameMasked: '陈工', avatar: '陈', title: '一级注册建造师（市政公用）',
+      certType: '一级注册建造师', certLevel: '一级', certMajor: '市政公用工程', titleLevel: '中级职称',
       certPack: [
-        { certType: '一级建造师', certLevel: '一级', certMajor: '市政公用工程', issueDate: '2017-09', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****2261', hasBCert: false },
+        { certType: '一级注册建造师', certLevel: '一级', certMajor: '市政公用工程', issueDate: '2017-09', registerStatus: '主证 · 已注册（可变更转出）', certNoSuffix: '****2261', hasBCert: false },
         { certType: '安全员B证', certLevel: '资格证', certMajor: '—', issueDate: '2019-11', registerStatus: '带证', certNoSuffix: '****3318', hasBCert: true }
       ],
       registerStatus: {
@@ -5256,7 +5104,7 @@ window.MOCK = (function () {
       selfEvaluation: '8 年市政现场管理经验，熟悉市政道路、管网全过程，能带团队，现单位注册可转出。',
       certVerified: '证书材料平台内留存，注册状态以平台信息为准',
       urgent: false, certNo: '渝151****2261', verifyDate: '2026-08-10',
-      desc: '持一级建造师市政公用，8 年市政现场管理经验，现单位注册可转出，寻求重庆及周边项目经理岗位。',
+      desc: '持一级注册建造师市政公用，8 年市政现场管理经验，现单位注册可转出，寻求重庆及周边项目经理岗位。',
       workHistory: [
         { company: '重庆XX建设工程公司', companyMasked: '重庆某建设工程公司', position: '项目经理', startDate: '2018-05', endDate: '至今', industry: '市政公用工程', summary: '主导 4 个市政道路项目…', detail: '主导 4 个市政道路与管网项目' },
         { company: '重庆XX建筑公司', companyMasked: '重庆某建筑公司', position: '施工员', startDate: '2010-07', endDate: '2018-04', industry: '房屋建筑', summary: '参与多个房建项目', detail: '参与多个房建项目施工管理' }
@@ -5267,11 +5115,11 @@ window.MOCK = (function () {
       contact: { name: '陈工', title: '项目经理', phone: '1356621087', phoneMasked: '135****0870', wechat: 'chen_pm12', wechatMasked: 'c***_12' },
     },
     {
-      id: 'talent13', bizType: '持证人才', cat: '人才', sub: '一级建造师', verified: true, hot: false,
-      name: '王海涛', nameMasked: '王工', avatar: '王', title: '一级建造师（机电工程）',
-      certType: '建造师', certLevel: '一级', certMajor: '机电工程', titleLevel: '中级职称',
+      id: 'talent13', bizType: '持证人才', cat: '人才', sub: '一级注册建造师', verified: true, hot: false,
+      name: '王海涛', nameMasked: '王工', avatar: '王', title: '一级注册建造师（机电工程）',
+      certType: '一级注册建造师', certLevel: '一级', certMajor: '机电工程', titleLevel: '中级职称',
       certPack: [
-        { certType: '一级建造师', certLevel: '一级', certMajor: '机电工程', issueDate: '2018-03', registerStatus: '主证 · 资格证（可注册）', certNoSuffix: '****0947', hasBCert: false },
+        { certType: '一级注册建造师', certLevel: '一级', certMajor: '机电工程', issueDate: '2018-03', registerStatus: '主证 · 资格证（可注册）', certNoSuffix: '****0947', hasBCert: false },
         { certType: '安全员B证', certLevel: '资格证', certMajor: '—', issueDate: '2020-06', registerStatus: '带证', certNoSuffix: '****4425', hasBCert: true }
       ],
       registerStatus: {
@@ -5295,7 +5143,7 @@ window.MOCK = (function () {
       selfEvaluation: '6 年机电安装现场经验，熟悉机电设备安装与调试，资格证未注册，可配合初始注册。',
       certVerified: '证书材料平台内留存，注册状态以平台信息为准',
       urgent: false, certNo: '陕151****0947', verifyDate: '2026-08-18',
-      desc: '一级建造师机电工程，6 年机电安装现场经验，资格证未注册，可配合新单位初始注册，期望西安及周边岗位。',
+      desc: '一级注册建造师机电工程，6 年机电安装现场经验，资格证未注册，可配合新单位初始注册，期望西安及周边岗位。',
       workHistory: [
         { company: '西安XX机电工程公司', companyMasked: '西安某机电工程公司', position: '机电项目经理', startDate: '2019-04', endDate: '至今', industry: '机电安装', summary: '负责 3 个机电安装项目…', detail: '负责 3 个机电安装项目管理' },
         { company: '西安XX建设公司', companyMasked: '西安某建设公司', position: '机电工程师', startDate: '2015-07', endDate: '2019-03', industry: '机电安装', summary: '参与机电设备安装调试', detail: '参与多个项目机电设备安装' }
@@ -5310,26 +5158,26 @@ window.MOCK = (function () {
   /* ---- 个人用户档案 (有资质证书的从业者) ---- */
   const persons = [
     {
-      id: 'p-jzs1', name: '张建国', avatar: '张', title: '一级建造师（建筑工程）',
+      id: 'p-jzs1', name: '张建国', avatar: '张', title: '一级注册建造师（建筑工程）',
       gender: '男', education: '本科 · 土木工程', experience: '15年',
       industry: '建筑工程施工管理', mainBusiness: '项目管理 · 施工总承包 · 技术负责人',
       location: '成都·高新区', registerNo: '川151202001234',
       tags: [
-        { t: '实名认证', ic: 'check' }, { t: '一级建造师', ic: 'card' },
+        { t: '实名认证', ic: 'check' }, { t: '一级注册建造师', ic: 'card' },
         { t: '安全B证', ic: 'shield' }, { t: '在职', ic: 'info' }
       ],
       certs: [
         { name: '个人实名认证', date: '2026-01-10' },
-        { name: '一级建造师（建筑工程）注册证书', date: '2026-01-15' },
+        { name: '一级注册建造师（建筑工程）注册证书', date: '2026-01-15' },
         { name: '安全生产考核合格证书（B证）', date: '2026-01-15' },
         { name: '工程师职称证书（建筑工程）', date: '2026-02-01' }
       ],
-      certId: 'CERT-2026-PR-001234', emphasis: '一级建造师 · 建筑工程',
+      certId: 'CERT-2026-PR-001234', emphasis: '一级注册建造师 · 建筑工程',
       contact: { name: '张建国', title: '项目经理', phone: '138****6666' }, published: [1001, 1003],
       phone: '13812346666', wechat: 'zhangjianguo_gc',
       bio: `## 职业概述
 
-注册**一级建造师（建筑工程）**，工程师职称，**15年**建筑行业从业经验。历任施工员、技术负责人、项目经理，主导完成多个大型房建及市政项目，具备丰富的现场管理、技术协调与成本控制经验。
+持**一级注册建造师（建筑工程）**，工程师职称，**15年**建筑行业从业经验。历任施工员、技术负责人、项目经理，主导完成多个大型房建及市政项目，具备丰富的现场管理、技术协调与成本控制经验。
 
 ## 核心能力
 
@@ -5341,10 +5189,10 @@ window.MOCK = (function () {
 
 ## 资质证书
 
-- 一级建造师注册证书（建筑工程）
+- 一级注册建造师注册证书（建筑工程）
 - 安全生产考核合格证书（B证）
 - 工程师职称证书（建筑工程）
-- 二级建造师注册证书（市政公用）
+- 二级注册建造师注册证书（市政公用）
 
 ## 可承接业务
 
@@ -5356,7 +5204,7 @@ window.MOCK = (function () {
         { name: '重庆江津区市政道路改造', role: '技术负责人', scale: '道路全长3.6公里', year: '2021-2022', desc: '负责技术方案编制与现场技术指导，解决波形梁钢护栏安装及路基处理技术难题，工程一次性验收合格。' },
         { name: '贵阳观山湖住宅小区', role: '施工员→技术负责人', scale: '总建筑面积12万㎡', year: '2018-2020', desc: '从基层施工员成长为技术负责人，参与主体结构及装饰装修全过程，积累了完整的项目管理经验。' }
       ],
-      profileFile: { name: '张建国_一级建造师_个人简介.pdf', size: '2.4 MB', url: '#' }
+      profileFile: { name: '张建国_一级注册建造师_个人简介.pdf', size: '2.4 MB', url: '#' }
     }
   ];
 
@@ -5681,7 +5529,7 @@ window.MOCK = (function () {
       },
       {
         id: 'B-AGd-07', typeKey: 'agency-demand', bizKey: 'agency', role: 'demand', detailLevel: 'brief',
-        cat: '服务商', title: '市政绿化项目 需标书编制+电子投标 一级建造师答疑 两套标书',
+        cat: '服务商', title: '市政绿化项目 需标书编制+电子投标 一级注册建造师答疑 两套标书',
         sub: '标书编制', subCate: '招投标', location: '成都市·锦江区', city: '成都',
         price: '', budget: '面议', unit: '',
         desc: '市政绿化项目投标需专业标书编制，含技术标与商务标两套，要求熟悉电子投标流程、提供开标答疑支持，按中标情况付费可谈。',
@@ -5695,11 +5543,11 @@ window.MOCK = (function () {
       },
       {
         id: 'B-AGd-08', typeKey: 'agency-demand', bizKey: 'agency', role: 'demand', detailLevel: 'brief',
-        cat: '服务商', title: '资质维护 需补挂一级建造师2名 职称证3本 只做合法配置不挂靠',
+        cat: '服务商', title: '资质维护 需补挂一级注册建造师2名 职称证3本 只做合法配置不挂靠',
         sub: '人才证照配置', subCate: '人才证照', location: '成都市·金牛区', city: '成都',
         price: '', budget: '面议', unit: '',
-        desc: '公司资质维护需补充一级建造师 2 名、中级职称 3 本，仅用于合法人员配置与资质申报，不接受挂靠或倒证，需正规猎聘/培训渠道。',
-        detail: '公司资质维护需补充一级建造师 2 名、中级职称 3 本，仅用于合法人员配置与资质申报，不接受挂靠或倒证，需正规猎聘/培训渠道。',
+        desc: '公司资质维护需补充一级注册建造师 2 名、中级职称 3 本，仅用于合法人员配置与资质申报，不接受挂靠或倒证，需正规猎聘/培训渠道。',
+        detail: '公司资质维护需补充一级注册建造师 2 名、中级职称 3 本，仅用于合法人员配置与资质申报，不接受挂靠或倒证，需正规猎聘/培训渠道。',
         tags: ['人才证照', '建造师配置', '职称', '不挂靠'],
         contact: { name: '何经理', phone: '133****8056', wechat: 'hezp88' },
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
@@ -5821,20 +5669,22 @@ window.MOCK = (function () {
         ],
         trade: [ [['股权', '资产', '转让', '剥离', '分立'], '其他转让'] ],
         personnel: [
-          [['建造师', '监理', '造价工程师'], '注册证书岗'], [['项目经理', '总工', '负责人', '生产经理'], '项目管理岗'],
-          [['施工员', '质量员', '安全员', '资料员', '测量员', '材料员'], '施工管理岗'],
-          [['工程师', '建筑师', '设计师', '规划师', '岩土'], '专业技术岗']
+          [['建造师', '一建', '二建', '建筑师', '注册结构工程师', '岩土', '公用设备', '给排水', '暖通空调', '注册电气', '供配电', '发输变电', '港口', '航道', '水利水电', '道路工程', '注册化工', '注册环保', '监理工程师', '监理', '造价工程师', '安全工程师', '注册安全', '转注册'], 'A 准入类执业资格'],
+          [['高级职称', '正高', '副高', '高工', '中级职称', '工程经济类', '经济师', '教学', '研究系列', '教授', '研究员'], 'B 职称（专业技术职务）'],
+          [['中级工', '高级工', '技师', '职业技能等级', '技能等级', '培训合格', '技能人员'], 'C 技能人员证书'],
+          [['项目经理', '技术负责人', '总工', '生产经理', '施工员', '质量员', '安全员', '资料员', '测量员', '材料员', '结构工程师', '电气工程师', '暖通工程师', '设计师', '司机', '文员', '班组长', '普工', '技工', '钢筋工', '木工', '混凝土工'], '其他岗位（非证书类）']
         ],
         talent: [
-          [['建造师', '监理', '造价工程师'], '注册证书岗'], [['项目经理', '总工', '负责人', '生产经理'], '项目管理岗'],
-          [['施工员', '质量员', '安全员', '资料员', '测量员', '材料员'], '施工管理岗'],
-          [['工程师', '建筑师', '设计师', '规划师', '岩土'], '专业技术岗']
+          [['建造师', '一建', '二建', '建筑师', '注册结构工程师', '岩土', '公用设备', '给排水', '暖通空调', '注册电气', '供配电', '发输变电', '港口', '航道', '水利水电', '道路工程', '注册化工', '注册环保', '监理工程师', '监理', '造价工程师', '安全工程师', '注册安全', '转注册'], 'A 准入类执业资格'],
+          [['高级职称', '正高', '副高', '高工', '中级职称', '工程经济类', '经济师', '教学', '研究系列', '教授', '研究员'], 'B 职称（专业技术职务）'],
+          [['中级工', '高级工', '技师', '职业技能等级', '技能等级', '培训合格', '技能人员'], 'C 技能人员证书'],
+          [['项目经理', '技术负责人', '总工', '生产经理', '施工员', '质量员', '安全员', '资料员', '测量员', '材料员', '结构工程师', '电气工程师', '暖通工程师', '设计师', '司机', '文员', '班组长', '普工', '技工', '钢筋工', '木工', '混凝土工'], '其他岗位（非证书类）']
         ]
       };
       var FALLBACK = {
         material: '其他', equipment: '其他', labor: '其他', transport: '综合货运',
         agency: '企业服务', franchise: '其他合作', trade: '其他转让',
-        personnel: '综合岗位', talent: '综合岗位'
+        personnel: '其他岗位（非证书类）', talent: '其他岗位（非证书类）'
       };
       catalog.forEach(function (x) {
         if (x.subCate) return;
@@ -5970,20 +5820,31 @@ window.MOCK = (function () {
     });
   })();
 
+  /* ---- 首页「资源」轨演示：部分带矩形封面的招商 / 建企买卖（含两条需求）记录不挂水平横幅，
+     首页信息卡走「左文右图」矩形卡样式；其余记录仍按 5:1 横幅展示。
+     人员 / 人才旧列表模板依赖 coverUrl 缩略，故不在此清空；发现页按矩形优先，不受影响。 ---- */
+  (function homeResourceSideDemo() {
+    var SIDE_IDS = ['f1', 'fc1', 'fc3', 'fc5', 'fc7', 't1', 't3', 't5', 't7', 't9', 'B-FD-01', 'B-TAd-01'];
+    catalog.forEach(function (r) {
+      if (!r || SIDE_IDS.indexOf(String(r.id)) === -1) return;
+      if (r.coverUrl1) r.coverUrl = '';
+    });
+  })();
+
   /* ---- v3.1：表单预填模拟数据（实名认证/企业认证/个人入驻/企业入驻/合伙人） ---- */
   const mockFormData = {
     realname: { name: '陈建国', idNo: '510107199003151232', mobile: '13800001234', gender: '男', birth: '1990-03-15', address: '四川省成都市武侯区天府大道北段1700号蜀建大厦15楼' },
     enterprise: { co: '四川省蜀建第九建筑工程有限公司', code: '91510107MA6C9LKD1X', legal: '陈建国', shortName: '蜀建九建', nameBasis: 'tradeName', founded: '2008', capital: '5000万', staffSize: '101-500人', desc: '集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级资质。' },
     personalEntry: {
-      qualifications: [{ name: '一级建造师（建筑工程）', no: '川151201801237', year: '2018' }, { name: '注册安全工程师', no: '202002100145', year: '2020' }],
+      qualifications: [{ name: '一级注册建造师（建筑工程）', no: '川151201801237', year: '2018' }, { name: '注册安全工程师', no: '202002100145', year: '2020' }],
       profile: {
         basic: { gender: '女', birth: '1990-06-12', location: '四川省成都市高新区', jobStatus: '在职-考虑机会', mobile: '13900005678' },
         education: [{ school: '四川大学', major: '土木工程', degree: '本科', start: '2008', end: '2012' }, { school: '西南交通大学', major: '建筑与土木工程', degree: '硕士', start: '2012', end: '2015' }],
         work: [{ company: '四川省蜀建第九建筑工程有限公司', position: '项目技术负责人', start: '2015', end: '2022', desc: '负责房建项目现场技术管理，参与3个总承包项目的施工组织设计编制与现场协调。' }, { company: '成都锦澜置业有限公司', position: '工程主管', start: '2022', end: '至今', desc: '统筹总包、监理、分包单位，管控进度、质量、安全。' }],
         project: [{ name: '成都天府新区锦澜国际社区项目', role: '现场技术负责人', start: '2017', end: '2020', desc: '26万㎡住宅社区项目，负责主体结构施工技术管理。' }],
-        skills: ['一级建造师', '注册安全工程师', 'BIM建模', '项目管理', '施工组织设计'],
+        skills: ['一级注册建造师', '注册安全工程师', 'BIM建模', '项目管理', '施工组织设计'],
         jobIntent: { position: '工程项目经理', salary: '25000-35000', location: '成都', workType: '全职' },
-        intro: '10年建筑行业从业经验，拥有一级建造师（建筑工程）与注册安全工程师双证，熟悉房建项目全流程管理。',
+        intro: '10年建筑行业从业经验，拥有一级注册建造师（建筑工程）与注册安全工程师双证，熟悉房建项目全流程管理。',
         resumeFile: '张敏-个人简历.pdf'
       }
     },
@@ -6092,7 +5953,7 @@ window.MOCK = (function () {
       ] }
     ],
     't1': [
-      { title: '成都高新区一级总包，整体转让', body: '成都市高新区建筑工程施工总承包一级企业整体转让，含 2 名一级建造师。\n公司无对外担保、无未结诉讼，资质与安许状态可先核验。', images: [
+      { title: '成都高新区一级总包，整体转让', body: '成都市高新区建筑工程施工总承包一级企业整体转让，含 2 名一级注册建造师。\n公司无对外担保、无未结诉讼，资质与安许状态可先核验。', images: [
         { url: '../../assets/seed/detail/trade-office.jpg', name: '资质档案与公司印章' },
         { url: '../../assets/franchise/hero.jpg', name: '高新区办公物业' }
       ] },
@@ -6128,7 +5989,7 @@ window.MOCK = (function () {
       ] }
     ],
     'p3': [
-      { title: '市政二级企业，急聘市政二建', body: '市政公用工程施工总承包二级企业，多个在建项目急聘二级建造师（市政）。\n可全职或项目合作，社保可配合转入，证书须可注册。', images: [
+      { title: '市政二级企业，急聘市政二建', body: '市政公用工程施工总承包二级企业，多个在建项目急聘二级注册建造师（市政）。\n可全职或项目合作，社保可配合转入，证书须可注册。', images: [
         { url: '../../assets/seed/site.jpg', name: '市政项目现场' },
         { url: '../../assets/seed/detail/labor-rebar.jpg', name: '项目施工班组' }
       ] },

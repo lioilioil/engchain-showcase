@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>全部功能 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261126d">
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
 <style>
 /* ═══════════════════════════════════════════════════════════════
    全部功能 V2.0
@@ -251,10 +251,10 @@ body, .phone { background: var(--af-bg); }
   </div>
 </div>
 
-<script src="../../js/common.js?v=20261126"></script>
-<script src="../../js/stores.js?v=20261126"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
 <script src="../../js/databus.js?v=20261127"></script>
-<script src="../../js/orgs.js?v=20261002"></script>
+<script src="../../js/orgs.js?v=20261128c"></script>
 <script>
 (function(){
   window.__ROOT__ = '../../';
@@ -275,7 +275,6 @@ body, .phone { background: var(--af-bg); }
        resume = 需个人入驻（实名 → 专业资质认证）解锁，蓝锁
        jobs   = 需企业认证（服务商入驻不可发招聘），蓝锁
        dist   = 需企业入驻或个人合伙人，金锁（与 entryAccess 同源）
-       agency = 需服务商企业入驻，金锁
        vendor = 需登录+入驻（B端增值道具），游客灰锁，登录后 ¥ 角标
        workbench = 合作工作台：省代准入，状态由 UI.workbenchAccess() 计算，
                    锁色沿用现有（灰=未登录/已终止，蓝=审核中/未通过，金=非合作方）
@@ -328,7 +327,6 @@ body, .phone { background: var(--af-bg); }
     ]},
     { name:'分销与邀请', items:[
       { id:'dist',     label:'分销中心', href:'../distribution/index.html',      n:'35', need:'dist' },
-      { id:'agency-sv', label:'服务商', href:'../agency/seller-board.html',    n:'36', need:'agency' },
       { id:'share',    label:'我的分享', href:'share.html',                      n:'37', need:'login' },
       { id:'uni-workbench', label:'合作工作台', href:'../province-agent/uni/pages/home.html', n:'53', need:'workbench' }
     ]},
@@ -365,7 +363,7 @@ body, .phone { background: var(--af-bg); }
 
   /* ---------- 入口状态计算 ----------
      返回: 'open' 可进入 | 'login' 需登录 | 'resume' 需个人入驻 | 'jobs' 需企业认证
-           | 'dist' 需入驻/合伙人 | 'agency' 需服务商入驻 | 'vendor' 需登录(入驻) */
+           | 'dist' 需入驻/合伙人 | 'vendor' 需登录(入驻) */
   function stateOf(en) {
     var idy = identity(), acc = access();
     switch (en.need) {
@@ -388,10 +386,6 @@ body, .phone { background: var(--af-bg); }
       case 'dist': {
         if (!loggedIn()) return 'login';
         return acc.dist ? 'open' : 'dist';
-      }
-      case 'agency': {
-        if (!loggedIn()) return 'login';
-        return acc.agency ? 'open' : 'agency';
       }
       case 'workbench': {
         /* 工作台准入只认账号栈（精确账号），状态来源与页面闸门同一函数 */
@@ -445,7 +439,7 @@ body, .phone { background: var(--af-bg); }
     } else {
       var lockCls = '';
       if (st === 'resume' || st === 'jobs' || st === 'wb-pending' || st === 'wb-rejected') lockCls = ' auth';
-      else if (st === 'dist' || st === 'agency' || st === 'wb-none') lockCls = ' entry';
+      else if (st === 'dist' || st === 'wb-none') lockCls = ' entry';
       badge = '<span class="af-lock' + lockCls + '">' + LOCK_SVG + '</span>';
     }
     var icStyle = '--af-ic:url(../../assets/af-icons/liquid-glass/icon-' + en.n + '-light.png);'
@@ -490,8 +484,7 @@ body, .phone { background: var(--af-bg); }
       case 'login':  requireLogin('登录后解锁「' + en.label + '」'); break;
       case 'resume': guideDialog(en.label, '简历投递', '完成<b>实名认证</b>并开通<b>个人专业入驻</b>（专业资质认证）后，即可向平台岗位投递简历、进入人才市场展示。', 'auth.html'); break;
       case 'jobs':   guideDialog(en.label, '我的招聘', '完成<b>企业工商认证</b>后可发布招聘岗位并接收简历投递。<br>（服务商企业暂不支持发布招聘）', 'auth-prep.html?type=enterprise'); break;
-      case 'dist':   guideDialog(en.label, '分销中心', '完成<b>企业专业入驻</b>（建筑 / 服务商）或申请<b>个人合伙人</b>后开通分销返佣；省级总代走代理台账线。', 'auth.html'); break;
-      case 'agency': guideDialog(en.label, '服务商', '完成「<b>服务商企业</b>」入驻后开通服务经营工作台：<br>服务橱窗、承接咨询、解锁联系、资质与业绩档案展示。', 'entry.html'); break;
+      case 'dist':   guideDialog(en.label, '分销中心', '完成<b>企业专业入驻</b>（建筑）或申请<b>个人合伙人</b>后开通分销返佣；省级总代走代理台账线。', 'auth.html'); break;
       default:
         location.href = en.href;
     }

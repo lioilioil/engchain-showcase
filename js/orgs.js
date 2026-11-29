@@ -9,7 +9,7 @@
      Organization（企业实体）
        ├─ 认证主体：co/code/legal/shortName/entryTypes/enterpriseQual/entStatus/expireAt
        ├─ ownerUid 企业主；members[] 成员；invites[] 邀请；joins[] 加入申请
-       └─ memberLimit 软上限（默认 10，防一张执照被无限拉人蹭资质）
+       └─ memberLimit 软上限（基线 5，防一张执照被无限拉人蹭资质；生效运营包的团队席位可在此基础上扩容）
 
    身份投影（最小侵入关键）：
      login / switchOrg 时，以"账号原始 auth 快照 + 当前代表企业投影"重算
@@ -30,7 +30,7 @@ window.OrgsStore = (function () {
   var KEY = 'engchain-orgs';
   var DAY = 864e5, YEAR = 365 * DAY;
   var now = Date.now();
-  var MEMBER_LIMIT = 10;
+  var MEMBER_LIMIT = 5;
 
   /* ---- seed：预置三家演示企业实体 ----
      org1 蜀建九建（建筑入驻 resident）：owner=u1 陈建国；预置一条给 u5 的待接受邀请(admin)
@@ -168,6 +168,15 @@ window.OrgsStore = (function () {
   }
   function memberCount(org) { return (org.members || []).filter(function (m) { return m.status === 'active'; }).length; }
 
+  /* 有效成员上限：基线 memberLimit/MEMBER_LIMIT，生效运营包的团队席位 seats 高于基线时取席位。
+     包未开通/失效时 seats 回落基线；已超基线的存量成员不移除，仅不再放行新邀请。 */
+  function effectiveLimit(org) {
+    var base = (org && org.memberLimit) || MEMBER_LIMIT;
+    var seats = 0;
+    try { if (window.OpsStore && typeof OpsStore.limit === 'function') seats = OpsStore.limit('seats') || 0; } catch (e) {}
+    return Math.max(base, seats);
+  }
+
   /* 当前外显署名企业 orgId：仅用户手动选择；兼容旧键 currentOrgId；成员关系失效则回 null(个人) */
   function currentDisplayOrgId() {
     var u = me(); if (!u) return null;
@@ -267,7 +276,8 @@ window.OrgsStore = (function () {
     /* 已在成员中 */
     if (membershipOf(targetUid, orgId)) return { error: '该成员已在企业内' };
     /* 上限 */
-    if (memberCount(org) >= org.memberLimit) return { error: '成员数已达上限（' + org.memberLimit + '人），如需扩容请联系平台' };
+    var lim = effectiveLimit(org);
+    if (memberCount(org) >= lim) return { error: '成员数已达上限（' + lim + '人），开通运营包可扩容团队席位' };
     /* 企业主邀请唯一性 */
     if (role === 'owner') {
       if (hasOwner(orgId)) return { error: '该企业已有企业主，不能再邀请企业主' };
@@ -314,7 +324,7 @@ window.OrgsStore = (function () {
         var iv = org.invites[j];
         if (iv.inviteId === inviteId && iv.status === 'pending') {
           if (iv.targetUid !== u.id) return { error: '该邀请不属于当前账号' };
-          if (memberCount(org) >= org.memberLimit) { iv.status = 'revoked'; save(a); return { error: '企业成员已满，邀请失效' }; }
+          if (memberCount(org) >= effectiveLimit(org)) { iv.status = 'revoked'; save(a); return { error: '企业成员已满，邀请失效' }; }
           iv.status = 'accepted'; iv.updatedAt = Date.now();
           org.members.push({ uid: u.id, role: iv.role, status: 'active', joinedAt: Date.now() });
           if (iv.role === 'owner') {
@@ -378,7 +388,7 @@ window.OrgsStore = (function () {
     var a = load(); var org = a.find(function (x) { return x.orgId === _orgIdOfJoin(joinId); }); var u = me(); if (!org) return { error: '申请不存在' };
     var cm = membershipOf(u.id, org.orgId);
     if (!cm || (cm.role !== 'owner' && cm.role !== 'admin')) return { error: '仅企业主/管理员可审批' };
-    if (memberCount(org) >= org.memberLimit) return { error: '成员数已达上限' };
+    if (memberCount(org) >= effectiveLimit(org)) return { error: '成员数已达上限' };
     for (var i = 0; i < org.joins.length; i++) {
       var j = org.joins[i];
       if (j.joinId === joinId && j.status === 'pending') {
@@ -598,7 +608,7 @@ window.OrgsStore = (function () {
       if (hasOwner(orgId)) return { error: '该企业已有企业主，不能再邀请企业主' };
       if (ownerInviteOf(orgId)) return { error: '已有待接受的企业主邀请，请先处理' };
     }
-    if (memberCount(org) >= org.memberLimit) return { error: '成员数已达上限（' + org.memberLimit + '人），如需扩容请联系平台' };
+    if (memberCount(org) >= effectiveLimit(org)) return { error: '成员数已达上限（' + effectiveLimit(org) + '人），开通运营包可扩容团队席位' };
     var orgName = org.shortName || org.co;
     var rl = roleLabel(role || 'member');
     var target = (window.DataBus && DataBus.byMobile) ? DataBus.byMobile(p) : null;
@@ -1225,7 +1235,7 @@ window.OrgsStore = (function () {
     KEY: KEY, MEMBER_LIMIT: MEMBER_LIMIT,
     load: load, get: get, list: load,
     orgsOf: orgsOf, membershipOf: membershipOf, currentMembership: currentMembership,
-    members: members, memberCount: memberCount,
+    members: members, memberCount: memberCount, effectiveLimit: effectiveLimit,
     canManage: canManage, myRole: myRole,
     legalRepOf: legalRepOf, agentRoleView: agentRoleView, migrateLegacyOwner: migrateLegacyOwner,
     invite: invite, pendingInvitesFor: pendingInvitesFor, acceptInvite: acceptInvite, rejectInvite: rejectInvite,
