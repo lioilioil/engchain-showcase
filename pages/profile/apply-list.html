@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/profile/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>投递简历 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/apply-resume.css?v=20261128a">
+<style>
+.al-content { padding:12px 16px 40px; }
+
+/* 岗位摘要块 */
+.al-job { background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:14px; padding:13px 14px; margin-bottom:12px; }
+.al-job-head { display:flex; align-items:flex-start; gap:8px; }
+.al-job-title { flex:1; min-width:0; font-size:14px; font-weight:600; color:var(--text-1); line-height:1.4; }
+.al-job-status { flex:none; margin-top:2px; padding:3px 9px; border-radius:var(--r-full); font-size:10px; font-weight:700; white-space:nowrap; }
+.al-job-meta { margin-top:6px; display:flex; flex-wrap:wrap; gap:7px; font-size:11px; color:var(--text-3); }
+.al-job-meta .salary { font-size:12.5px; font-weight:600; color:var(--text-1); font-family:var(--font-num); }
+
+/* 投递条目紧凑行 */
+.al-list { display:flex; flex-direction:column; gap:10px; }
+.al-row { background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:14px; padding:11px 12px; }
+.al-row-top { display:flex; align-items:center; gap:10px; }
+.al-row .am-avatar { width:28px; height:28px; font-size:11px; }
+.al-row-body { flex:1; min-width:0; }
+.al-row-name { font-size:13px; font-weight:600; color:var(--text-1); }
+.al-row-title { font-size:10.5px; color:var(--text-3); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.al-row-meta { margin-top:4px; display:flex; align-items:center; gap:8px; font-size:10.5px; color:var(--text-3); }
+.al-row-meta .meta-text { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.al-actions { flex:none; display:flex; align-items:center; gap:10px; }
+.al-link { font-size:11px; font-weight:600; border:none; background:none; padding:0; cursor:pointer; white-space:nowrap; }
+.al-link:active { opacity:.6; }
+.al-link.primary { color:var(--primary-dim); }
+.al-link.danger { color:var(--error); }
+.al-row-done { flex:none; display:inline-flex; align-items:center; gap:6px; font-size:10.5px; color:var(--text-3); white-space:nowrap; }
+.al-row-done .al-chip { flex:none; }
+.al-chip { display:inline-flex; align-items:center; padding:2px 8px; border-radius:var(--r-full); font-size:10px; font-weight:600; line-height:1.5; white-space:nowrap; }
+.al-chips { display:inline-flex; align-items:center; gap:6px; flex:none; }
+.al-sec { margin:16px 2px 8px; font-size:12px; font-weight:600; color:var(--text-3); display:flex; align-items:center; gap:6px; }
+.al-row.is-rejected { opacity:.62; filter:saturate(.55); }
+
+/* 投递状态 chip */
+.st-pending { background:rgba(176, 138, 60, .13); color:var(--primary-dim); }
+.st-viewed { background:rgba(37,99,235,.1); color:var(--blue); }
+[data-theme="dark"] .st-viewed { background:rgba(96,165,250,.16); }
+.st-interested { background:rgba(43,107,79,.15); color:var(--success); }
+.st-rejected { background:rgba(120,120,120,.12); color:var(--text-3); }
+
+.al-empty { text-align:center; padding:56px 20px; }
+.al-empty-icon { width:64px; height:64px; border-radius:50%; background:var(--bg-card-2); display:flex; align-items:center; justify-content:center; margin:0 auto 16px; }
+.al-empty-icon svg { width:28px; height:28px; color:var(--text-3); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" id="al-back" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title" id="al-title">投递简历</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll no-pad">
+    <div class="al-content" id="al-root"></div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=20261128c"></script>
+<script src="../../js/common.js?v=20261129a"></script>
+<script src="../../js/stores.js?v=20261128d"></script>
+<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/unlock-pricing.js?v=20261128a"></script>
+<script src="../../js/unlock-core.js?v=20261128a"></script>
+<script src="../../js/apply-resume.js?v=20261128a"></script>
+<script src="../../js/orgs.js?v=20261128c"></script>
+<script>
+(function () {
+  var root = document.getElementById('al-root');
+
+  function me() { try { return window.DataBus && DataBus.current(); } catch (e) { return null; } }
+  function acc() { try { return window.entryAccess ? entryAccess() : null; } catch (e) { return null; } }
+  function gate() {
+    var a = acc();
+    var ent = a && a.identity ? a.identity.enterprise : 'none';
+    return ent === 'verified' || ent === 'resident';
+  }
+  function jobId() {
+    try { return new URLSearchParams(location.search).get('jobId') || ''; } catch (e) { return ''; }
+  }
+  function fmtTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts), now = new Date(), diff = now - d;
+    if (diff < 60000) return '刚刚';
+    if (diff < 3600000) return Math.floor(diff / 60000) + '分钟前';
+    if (diff < 86400000) return Math.floor(diff / 3600000) + '小时前';
+    if (diff < 604800000) return Math.floor(diff / 86400000) + '天前';
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function jobStatusMeta(s) {
+    return {
+      pending_review: { t: '待审核', c: 'js-pending' },
+      active: { t: '招聘中', c: 'js-active' },
+      off: { t: '已下架', c: 'js-off' },
+      rejected: { t: '已驳回', c: 'js-rejected' }
+    }[s] || { t: '待审核', c: 'js-pending' };
+  }
+
+  function render() {
+    if (!gate()) { location.href = 'auth-prep.html?type=center'; return; }
+    var jid = jobId();
+    var job = jid ? SupplyStore.byId(jid) : null;
+    if (!job) {
+      root.innerHTML = '<div class="al-empty">' +
+        '<div class="al-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 14 14 8 20 8"/></svg></div>' +
+        '<div class="fw-600 fs-15" style="color:var(--text-1);margin-bottom:6px;">岗位不存在或已删除</div>' +
+        '<div class="text-3 fs-12" style="margin-bottom:20px;">返回我的招聘查看其他岗位</div>' +
+        '<button class="btn btn-primary" style="display:inline-block;" onclick="location.href=\'my-jobs.html\'">返回我的招聘</button>' +
+        '</div>';
+      return;
+    }
+
+    var apps = ApplyStore.listByJob(jid);
+    apps = apps.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    var st = jobStatusMeta(job.status);
+    var city = job.location || job.city || '';
+    var salary = job.salary || job.price || job.amount || '';
+    if (salary) salary = String(salary).replace(/～/g, '~');
+
+    var titleEl = document.getElementById('al-title');
+    if (titleEl) titleEl.textContent = job.title || '投递简历';
+
+    var html = '<div class="al-job">' +
+      '<div class="al-job-head"><div class="al-job-title">' + esc(job.title || '未命名岗位') + '</div>' +
+      '<span class="al-job-status ' + st.c + '">' + st.t + '</span></div>' +
+      '<div class="al-job-meta">' +
+        (salary ? '<span class="salary">' + esc(salary) + '</span>' : '') +
+        '<span>' + esc(city || '工作地点待定') + '</span>' +
+        '<span>' + fmtTime(job.ts) + '发布</span>' +
+      '</div></div>';
+
+    if (!apps.length) {
+      html += '<div class="al-empty">' +
+        '<div class="al-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 14 14 8 20 8"/><line x1="16 13h-8"/><line x1="16 17h-8"/></svg></div>' +
+        '<div class="fw-600 fs-15" style="color:var(--text-1);margin-bottom:6px;">暂无投递简历</div>' +
+        '<div class="text-3 fs-12">岗位上架后，人才可在线投递简历</div></div>';
+      root.innerHTML = html;
+      return;
+    }
+
+    /* 双标签：已查看为基础阅读事实，感兴趣/不合适为叠加意向，互不抹除 */
+    function chipsHtml(ap) {
+      var chips = [];
+      if (ap.status === 'pending') {
+        chips.push('<span class="al-chip st-pending">待处理</span>');
+      } else {
+        if (ApplyResume.isViewed(ap)) chips.push('<span class="al-chip st-viewed">已查看</span>');
+        if (ap.status === 'interested') chips.push('<span class="al-chip st-interested">感兴趣</span>');
+        else if (ap.status === 'rejected') chips.push('<span class="al-chip st-rejected">不合适</span>');
+      }
+      return '<span class="al-chips">' + chips.join('') + '</span>';
+    }
+
+    function actionsHtml(ap) {
+      if (ap.status === 'interested') return '<span class="al-row-done">已标记意向</span>';
+      if (ap.status === 'rejected') return '<span class="al-row-done">已标记</span>';
+      return '<span class="al-actions">' +
+        '<button class="al-link primary" onclick="event.stopPropagation();alSetApply(\'' + ap.id + '\',\'interested\')">感兴趣</button>' +
+        '<button class="al-link danger" onclick="event.stopPropagation();alSetApply(\'' + ap.id + '\',\'rejected\')">不合适</button>' +
+        '</span>';
+    }
+
+    function rowHtml(ap, rejectedRow) {
+      var rs = ap.resumeSnapshot || {};
+      var src = ApplyResume.findSource(ap);
+      var metaParts = [];
+      if (rs.experience) metaParts.push(rs.experience);
+      if (rs.expectSalary) metaParts.push(rs.expectSalary);
+      if (rs.location) metaParts.push(rs.location);
+      metaParts.push(fmtTime(ap.ts));
+      var title = src && src.title ? src.title : '';
+      return '<div class="al-row' + (rejectedRow ? ' is-rejected' : '') + '" onclick="alOpenResume(\'' + ap.id + '\')">' +
+        '<div class="al-row-top">' +
+          '<div class="am-avatar" data-st="' + ap.status + '">' + esc((src && src.avatar) || (rs.name || '?').charAt(0)) + '</div>' +
+          '<div class="al-row-body">' +
+            '<div class="al-row-name">' + esc(rs.name || '应聘者') + '</div>' +
+            (title ? '<div class="al-row-title">' + esc(title) + '</div>' : '') +
+          '</div>' +
+          chipsHtml(ap) +
+        '</div>' +
+        '<div class="al-row-meta"><span class="meta-text">' + esc(metaParts.join(' · ')) + '</span>' + actionsHtml(ap) + '</div>' +
+      '</div>';
+    }
+
+    var main = apps.filter(function (a) { return a.status !== 'rejected'; });
+    var rejected = apps.filter(function (a) { return a.status === 'rejected'; });
+
+    if (main.length) html += '<div class="al-list">' + main.map(function (a) { return rowHtml(a, false); }).join('') + '</div>';
+    if (rejected.length) {
+      html += '<div class="al-sec">不合适 · ' + rejected.length + '</div>' +
+        '<div class="al-list">' + rejected.map(function (a) { return rowHtml(a, true); }).join('') + '</div>';
+    }
+
+    root.innerHTML = html;
+  }
+
+  window.alOpenResume = function (applyId) {
+    var ap = ApplyResume.findApply(applyId);
+    if (!ap) return;
+    if (ap.status === 'pending') { ApplyResume.setApplyStatus(ap.id, 'viewed'); }
+    ApplyResume.openResumeSheet(ap, render);
+  };
+  window.alSetApply = function (applyId, status) {
+    ApplyResume.setApplyStatus(applyId, status);
+    render();
+  };
+
+  document.getElementById('al-back').addEventListener('click', function () {
+    if (document.referrer && document.referrer.indexOf(location.hostname) !== -1) window.history.back();
+    else location.href = 'my-jobs.html';
+  });
+
+  render();
+  window.addEventListener('engchain:apply', render);
+  window.addEventListener('engchain:supply', render);
+  window.addEventListener('engchain-unlock-changed', render);
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'engchain-applies' || e.key === 'engchain-supply' || e.key === 'engchain-auth' || e.key === 'engchain-unlocked' || e.key === 'engchain-credits' || e.key === 'engchain-balance') render();
+  });
+})();
+</script>
+</body>
+</html>
