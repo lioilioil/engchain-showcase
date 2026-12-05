@@ -33,6 +33,7 @@
     var c = (global.MOCK && MOCK.business && MOCK.business.limitedOffer) || {};
     return {
       enabled: c.enabled === undefined ? true : !!c.enabled,
+      demoKeepAlive: c.demoKeepAlive === undefined ? false : !!c.demoKeepAlive,
       hours: Number(c.hours) || 24,
       criticalMinutes: Number(c.criticalMinutes) || 60,
       firstOrderRate: (typeof c.firstOrderRate === 'number' && c.firstOrderRate > 0 && c.firstOrderRate <= 1) ? c.firstOrderRate : 0.8,
@@ -76,8 +77,10 @@
     var v = 0;
     try { v = parseInt(localStorage.getItem(cfg.startKey), 10) || 0; } catch (e) { v = 0; }
     var valid = v > 0 && isFinite(v) && v <= now;
-    /* ?promo=1 时若已过期则重置起点，方便反复预览；正常浏览不重置（过期不补） */
-    if (valid && !(promoQuery() === '1' && v + cfg.hours * 3600000 <= now)) { _startCache = v; return v; }
+    var expired = valid && (v + cfg.hours * 3600000 <= now);
+    /* 未写入 / ?promo=1 强制预览 / 演示态保活：刷新起点；生产口径「过期不补」保留旧起点 */
+    var reseed = !valid || expired && (cfg.demoKeepAlive || promoQuery() === '1');
+    if (valid && !reseed) { _startCache = v; return v; }
     try { localStorage.setItem(cfg.startKey, String(now)); } catch (e) {}
     _startCache = now;
     return now;
@@ -159,9 +162,21 @@
     if (opts.memberActive) return false;
     if (!(Number(opts.regular) > 0)) return false;
     if (promoQuery() === 'off') return false;
-    if (opts.categoryKey && used(opts.categoryKey)) return false;
+    if (opts.categoryKey && !cfg.demoKeepAlive && used(opts.categoryKey)) return false;
     if (isForced()) return true;
     return remain() > 0;
+  }
+
+  /* 活动是否已结束（仅用于常规价块补「限时活动已结束」文案；演示态保活下恒为 false） */
+  function ended(opts) {
+    var cfg = config();
+    if (!cfg.enabled) return false;
+    if (opts && opts.scene && cfg.scenes[opts.scene] === false) return false;
+    if (opts && opts.memberActive) return false;
+    if (promoQuery() === 'off') return false;
+    if (isForced()) return false;
+    if (opts && opts.categoryKey && !cfg.demoKeepAlive && used(opts.categoryKey)) return false;
+    return remain() <= 0;
   }
 
   function money(n) {
@@ -374,6 +389,7 @@
     releaseUsed: releaseUsed,
     promoCost: promoCost,
     eligible: eligible,
+    ended: ended,
     priceHtml: priceHtml,
     mount: mount
   };

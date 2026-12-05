@@ -1038,6 +1038,9 @@ window.MOCK = (function () {
        restoreUplift：无真实划线原价的品类，用「当前价 × 系数」生成演示用划线价。 */
     limitedOffer: {
       enabled: true,
+      /* demoKeepAlive：静态演示会话内，过期窗口自动刷新为当前起点、已核销记录不拦截展示，
+         保证演示时首单促销条稳定可见；接生产后台后改回 false，按真实 expireAt 与「每品类一次」口径执行 */
+      demoKeepAlive: true,
       hours: 24,
       criticalMinutes: 60,          /* 进入临界态的剩余分钟数 */
       firstOrderRate: 0.8,          /* 积分类：首单价在当前折后价基础上再 8 折 */
@@ -5795,7 +5798,7 @@ window.MOCK = (function () {
     });
   })();
 
-  /* ---- 需求池 1:1 方图种子数据：按品类映射，图文混排约半数配图；留空记录保留纯文卡。
+  /* ---- 矩形封面 1:1 方图种子数据：按品类映射，图文混排约半数配图；留空记录保留纯文卡。
      真实发布由编辑器写入 coverUrl1；此处仅为演示兜底，不改写原记录其他字段。 ---- */
   (function attachSquareCovers() {
     var BASE = 'assets/covers-square/';

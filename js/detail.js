@@ -20,7 +20,7 @@ window.DETAIL = (function () {
     var type = btn.dataset.ccAction;
     var value = btn.dataset.ccValue || '';
     if (type === 'phone') {
-      if (value) { try { window.location.href = 'tel:' + value; } catch (err) { UI.toast('拨号功能暂不可用', 'warn'); } }
+      if (value) { try { window.location.href = 'tel:' + value.replace(/\D/g, ''); } catch (err) { UI.toast('拨号功能暂不可用', 'warn'); } }
     } else if (type === 'copy' || type === 'contact') {
       if (value) {
         var done = function () { UI.toast('已复制：' + value, 'ok'); };
@@ -110,6 +110,38 @@ window.DETAIL = (function () {
     var c = r.contact;
     if (c && typeof c === 'object') return c.name || r.contactName || '';
     return (typeof c === 'string' ? c : '') || r.contactName || '';
+  }
+  /* 统一联系方式解析：与各品类正文联系卡同源取值，保证底部 CTA 弹层号码/微信与正文一致，不另造数据。
+     建企买卖本条不带本地联系方式，主体取认证企业 c.contact；其余品类以本条（嵌套块 / r.contact）为准，企业档案仅兜底。 */
+  function resolveContact(r, c) {
+    var nested = (r.mat && r.mat.contact) || (r.equip && r.equip.contact) ||
+      (r.labor && r.labor.contact) || (r.transport && r.transport.contact) ||
+      (r.fc && r.fc.contact) || {};
+    var cc = (c && c.contact && typeof c.contact === 'object') ? c.contact : {};
+    var ac = (r.contact && typeof r.contact === 'object') ? r.contact : {};
+    var trade = r.bizKey === 'trade';
+    function pick(a, b, d) { return a || b || d || ''; }
+    var name, title, phone, wechat, addr;
+    if (trade) {
+      name = pick(cc.name, nested.name, ac.name || contactName(r));
+      title = pick(cc.title, nested.title, ac.title);
+      phone = pick(cc.phone, nested.phone, ac.phone || r.phone);
+      wechat = pick(cc.wechat, nested.wechat, ac.wechat || r.wechat);
+      addr = pick(cc.addr, nested.addr, ac.addr || r.fullAddress || r.address || r.location);
+    } else {
+      name = pick(nested.name, ac.name || cc.name, contactName(r));
+      title = pick(nested.title, ac.title, '');
+      phone = pick(nested.phone, ac.phone || cc.phone, r.phone);
+      wechat = pick(nested.wechat, ac.wechat || cc.wechat, r.wechat);
+      addr = pick(nested.addr, ac.addr || cc.addr, r.fullAddress || r.address || r.location);
+    }
+    return {
+      name: String(name),
+      title: String(title),
+      phone: String(phone),
+      wechat: String(wechat),
+      addr: String(addr)
+    };
   }
   function dHero(o) {
     /* [付费墙 H1] 精确价格统一走 Lock.price；o.priceLocked===false 的设计公开线（franchise 招商费 / agency 预算）保持原样；
@@ -539,6 +571,70 @@ window.DETAIL = (function () {
     var sheet = UI.sheet();
     sheet.setText('全部评价（' + _reviewRecent.length + '）');
     sheet.html('<div class="rvd-list" style="margin-top:0;">' + _reviewRecent.map(reviewCard).join('') + '</div>');
+    sheet.show();
+    if (UI && UI.haptic) UI.haptic();
+  }
+
+  /* 解锁后「联系对方」底部弹层：电话拨打 / 微信复制 / 地址导航；字段缺失逐级兜底，不做空转 */
+  function openContactSheet(rec, c) {
+    if (!window.UI || !UI.sheet) return;
+    var ct = resolveContact(rec, c);
+    var hasPhone = !!ct.phone;
+    var hasWx = !!ct.wechat;
+    var hasAddr = !!ct.addr;
+
+    /* 兜底：既无电话也无微信时，滚动定位到正文联系卡并提示，不留无反馈点击 */
+    if (!hasPhone && !hasWx) {
+      var card = document.querySelector('.contact-card');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      UI.toast('联系方式将由平台对接专员协助提供', 'warn');
+      return;
+    }
+
+    function row(k, v, action) {
+      return '<div class="cc-row"><span class="k">' + k + '</span><span class="v">' + v + '</span>' + (action || '') + '</div>';
+    }
+    var ePhone = escHtml(ct.phone), eWx = escHtml(ct.wechat), eAddr = escHtml(ct.addr);
+    var telPhone = ct.phone.replace(/\D/g, '');
+    var maskedPhone = hasPhone && /\*/.test(ct.phone);
+    var dialable = hasPhone && !maskedPhone;
+    var rows = '';
+    if (hasPhone) rows += row('联系电话', ePhone, dialable ? ccAction('phone', telPhone, false) : '');
+    if (hasWx) rows += row('微信号', eWx, ccAction('copy', ct.wechat, false));
+    if (hasAddr) rows += row('地址', eAddr, ccAction('nav', ct.addr, false));
+
+    var headName = ct.name || rec.company || rec.publisherName || '发布方';
+    var headTitle = ct.title ? (' · ' + escHtml(ct.title)) : '';
+    var bodyHtml =
+      '<div class="cs-head"><div class="cs-name">' + escHtml(headName) + headTitle + '</div>' +
+      '<div class="cs-sub">信息已解锁 · 联系方式平台内留存，仅供本次对接</div></div>' +
+      '<div class="contact-card" style="margin-top:12px;"><div class="cc-list">' + rows + '</div></div>';
+
+    var sheet = UI.sheet();
+    sheet.setText('联系对方');
+    sheet.html(bodyHtml);
+
+    /* 主行动：可拨号优先拨打（桌面端 tel: 可能无响应，同步复制号码兜底）；号码仍打码时不拨号，转为复制；无电话则复制微信 */
+    var primary = document.createElement('button');
+    primary.className = 'btn btn-primary btn-block btn-lg';
+    function copyText(txt, okMsg) {
+      if (window.kefuCopy) kefuCopy(txt, okMsg);
+      else UI.toast('复制失败，请手动复制：' + txt, 'warn');
+    }
+    if (dialable) {
+      primary.textContent = '拨打 ' + ct.phone;
+      primary.addEventListener('click', function () {
+        try { window.location.href = 'tel:' + telPhone; } catch (err) {}
+        copyText(ct.phone, '正在呼叫，号码已复制');
+      });
+    } else if (hasWx) {
+      primary.textContent = '复制微信号';
+      primary.addEventListener('click', function () { copyText(ct.wechat, '微信号已复制'); });
+    } else {
+      primary.textContent = '复制联系电话';
+      primary.addEventListener('click', function () { copyText(ct.phone, '联系电话已复制'); });
+    }
+    sheet.body().appendChild(primary);
     sheet.show();
     if (UI && UI.haptic) UI.haptic();
   }
@@ -3044,10 +3140,11 @@ window.DETAIL = (function () {
         } else {
           /* [FIX E3-8] 破冰/限时价旁标注正式期恢复原价 */
           var _breakNote = (window.ModeStore && ModeStore.isBreakIn() && _origShow) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ¥' + _origShow + '</div>' : '';
+          var _endedNote = (typeof PromoCard !== 'undefined' && PromoCard.ended && PromoCard.ended({ scene: 'unlock', categoryKey: catKeyM3, memberActive: _isAnnual })) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">限时活动已结束，当前为常规价</div>' : '';
           priceHtml = '<div class="unlock-price credit"><span class="up-amt">¥' + costM3 + '</span><span class="up-unit">元</span>' +
             (_origShow ? '<span class="up-orig">¥' + _origShow + '</span>' : '') +
             _discBadge +
-            '<div class="up-sub">' + _freeHint + '</div>' + _calcLine + _breakNote + '</div>';
+            '<div class="up-sub">' + _freeHint + '</div>' + _calcLine + _breakNote + _endedNote + '</div>';
         }
       }
       /* 支付方式选择：统一扣款顺序 —— 支持积分则积分恒为第一；其次为「支付方式」页设定的优先项；其余依次排下
@@ -3604,6 +3701,7 @@ window.DETAIL = (function () {
     if ($('cta')) $('cta').addEventListener('click', function () {
       if (rec.bizKey === 'personnel') { if (window.ApplyStore && ApplyStore.hasApplied(rec.id)) { location.href = '../profile/my-applies.html'; return; } bindDeliverModalEvents(); checkDeliverPermission(rec, c); }
       else if (!unlocked) { tryUnlock(); }
+      else { openContactSheet(rec, c); }
     });
     if ($('actionbar')) $('actionbar').addEventListener('click', function (e) {
       var el = e.target.closest('[data-act]');
