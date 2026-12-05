@@ -178,6 +178,7 @@ window.ECSearchState = (function () {
             '<div class="ecss-res-head">' +
               '<span class="ecss-res-count" data-ecss="count"></span>' +
               '<span class="ecss-res-hint" data-ecss="hint"></span>' +
+              '<button type="button" class="ecss-res-filter" data-ecss="filter" hidden></button>' +
             '</div>' +
             '<div class="ecss-list" data-ecss="list"></div>' +
             '<div class="ecss-more" data-ecss="more" hidden>' +
@@ -208,7 +209,8 @@ window.ECSearchState = (function () {
       list: root.querySelector('[data-ecss="list"]'),
       more: root.querySelector('[data-ecss="more"]'),
       moreBtn: root.querySelector('[data-ecss="more-btn"]'),
-      moreN: root.querySelector('[data-ecss="more-n"]')
+      moreN: root.querySelector('[data-ecss="more-n"]'),
+      filter: root.querySelector('[data-ecss="filter"]')
     };
     els.list.id = cfg.resultListId;
     /* I3：图片加载失败收起介绍条，不保留空占位、不出现破图图标 */
@@ -327,6 +329,10 @@ window.ECSearchState = (function () {
 
   function renderResults(cfg, kw) {
     var list = filterItems(cfg, kw);
+    /* 外部筛选谓词：在关键词匹配结果上叠加 AND 过滤（各页复用自身 applyFilters 判定） */
+    if (typeof cfg.filterPredicate === 'function') {
+      list = list.filter(cfg.filterPredicate);
+    }
     var shown = list.slice(0, cfg.maxResults);
     var render = cfg.renderCard || (window.Cards && Cards.renderHome) || function () { return ''; };
     state.els.count.innerHTML = '共找到 <b>' + list.length + '</b> 条' + esc(resolveSuffix(cfg));
@@ -455,6 +461,13 @@ window.ECSearchState = (function () {
       }
     });
 
+    /* 结果头「筛选」入口：唤起各页自有筛选底部弹窗 */
+    els.filter.addEventListener('click', function () {
+      if (cfg.filterEntry && typeof cfg.filterEntry.onClick === 'function') {
+        try { cfg.filterEntry.onClick(); } catch (e) {}
+      }
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && state && state.open) close({ manual: true });
     });
@@ -498,6 +511,11 @@ window.ECSearchState = (function () {
       state.els.input.placeholder = cfg.placeholder;
       state.els.moreBtn.childNodes[0].nodeValue = cfg.moreText + ' ';
     }
+
+    /* 筛选入口：未配置则隐藏；配置后展示文案并唤起各页弹窗 */
+    var fe = cfg.filterEntry;
+    state.els.filter.hidden = !fe;
+    state.els.filter.textContent = fe ? fe.text : '';
 
     if (state.open || state.morphing) return;
     state.open = true;
@@ -747,6 +765,12 @@ window.ECSearchState = (function () {
     });
   }
 
+  /* 外部筛选条件变更后回刷面板：按当前输入词 + 最新谓词重算结果与计数，不重开面板 */
+  function refresh() {
+    if (!state || !state.open) return;
+    refreshView(state.cfg);
+  }
+
   function initFromUrl(config) {
     var cfg = {};
     var k;
@@ -769,6 +793,7 @@ window.ECSearchState = (function () {
     GLOBAL_HOT_WORDS: GLOBAL_HOT_WORDS,
     open: open,
     close: close,
+    refresh: refresh,
     isOpen: function () { return !!(state && state.open); },
     initFromUrl: initFromUrl,
     bindTrigger: bindTrigger

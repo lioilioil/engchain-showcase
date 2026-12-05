@@ -334,7 +334,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .fc-demand-card .fc-d-price-chip { background: var(--primary-soft); color: var(--primary-dim); font-family: var(--font-num); font-weight: 700; }
 </style>
 <link rel="stylesheet" href="../../css/state.css">
-<link rel="stylesheet" href="../../css/ec-search-state.css?v=202611271000">
+<link rel="stylesheet" href="../../css/ec-search-state.css?v=202612050900">
 </head>
 <body>
 <div class="phone">
@@ -521,7 +521,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/delegates.js?v=20261128a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
-<script src="../../js/ec-search-state.js?v=202611231300"></script>
+<script src="../../js/ec-search-state.js?v=202612050900"></script>
 <script src="../../js/dual-cta.js?v=20261127b"></script>
 <script>
 (function () {
@@ -660,24 +660,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (!catBar) return;
     catBar.innerHTML = '';
     CATS.forEach(function (c) {
-      var n = all.filter(function (f) { return matchQualType(f, c.key); }).length;
       var active = activeFilters.qualType === c.key;
       var el = document.createElement('div');
       el.className = 'cat-item' + (active ? ' active' : '');
       el.dataset.cat = c.key;
       el.innerHTML = '<div class="cat-icon is-img">' + catImg(c.img) + '</div><span class="cat-label">' + c.label + '</span>';
       el.addEventListener('click', function () {
-        if (activeFilters.qualType === c.key) {
-          delete activeFilters.qualType;
-        } else {
-          activeFilters.qualType = c.key;
+        /* 分类直达：进入本页搜索态，以分类名作为关键词直接执行搜索 */
+        if (window.ECSearchState) {
+          ECSearchState.open(searchCfg, { initialKw: c.label });
         }
-        currentSort = 'default';
-        renderCatBar();
-        renderSortTabs();
-        updateFilterBtnState();
-        renderList();
-        scrollToSticky();
       });
       catBar.appendChild(el);
     });
@@ -1382,6 +1374,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     renderCatBar();
     renderList();
     scrollToSticky();
+    /* 搜索态面板打开时，按最新筛选条件回刷面板结果与计数 */
+    if (window.ECSearchState && ECSearchState.isOpen()) ECSearchState.refresh();
   });
 
   /* ---- 吸顶检测：滚动时给 sticky-filter-bar 添加 is-stuck 类 ---- */
@@ -1440,6 +1434,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       sub: '总部资质共享，分公司联营授权一站对接'
     },
       resultListId: 'ecss-result',
+      filterEntry: { text: '筛选', onClick: openFilterSheet },
+      filterPredicate: function (item) { return applyFilters([item]).length > 0; },
       onMore: function (kw) {
         ECSearchState.close();
         searchKw = kw;

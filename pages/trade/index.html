@@ -16,7 +16,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/delegates.css?v=20261128b">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
-<link rel="stylesheet" href="../../css/ec-search-state.css?v=202611271000">
+<link rel="stylesheet" href="../../css/ec-search-state.css?v=202612050900">
 <style>
   /* ===== 分类 icon 栏 ===== */
   .cat-bar { display: flex; flex-wrap: wrap; column-gap: 6px; row-gap: 12px; padding: 12px 12px 14px; }
@@ -476,7 +476,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/delegates.js?v=20261128a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
-<script src="../../js/ec-search-state.js?v=202611231300"></script>
+<script src="../../js/ec-search-state.js?v=202612050900"></script>
 <script src="../../js/dual-cta.js?v=20261127b"></script>
 <script>
 (function(){
@@ -598,17 +598,21 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     catBar.querySelectorAll('.cat-item').forEach(function (el) {
       el.addEventListener('click', function () {
         var key = el.dataset.cat;
-        if (key === 'all' || activeFilters.qualType === key) {
+        if (key === 'all') {
           delete activeFilters.qualType;
-        } else {
-          activeFilters.qualType = key;
+          currentSort = 'default';
+          renderCatBar();
+          renderSortTabs();
+          updateFilterBtnState();
+          renderList();
+          scrollToSticky();
+          return;
         }
-        currentSort = 'default';
-        renderCatBar();
-        renderSortTabs();
-        updateFilterBtnState();
-        renderList();
-        scrollToSticky();
+        /* 分类直达：进入搜索态，以分类名直接执行搜索 */
+        var cat = CATS.find(function (x) { return x.key === key; });
+        if (window.ECSearchState) {
+          ECSearchState.open(searchCfg, { initialKw: cat ? cat.label : key });
+        }
       });
     });
   }
@@ -952,6 +956,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     renderCatBar();
     renderList();
     scrollToSticky();
+    /* 搜索态面板打开时，按最新筛选条件回刷面板结果与计数 */
+    if (window.ECSearchState && ECSearchState.isOpen()) ECSearchState.refresh();
   });
 
   /* ---- 吸顶检测 ---- */
@@ -1123,6 +1129,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       sub: '干净无债标的尽调透明，整体收购可控股'
     },
       resultListId: 'ecss-result',
+      filterEntry: { text: '筛选', onClick: openFilterSheet },
+      filterPredicate: function (item) { return applyFilters([item]).length > 0; },
       onMore: function (kw) {
         ECSearchState.close();
         searchKw = kw;

@@ -1009,11 +1009,12 @@ window.DataBus = (function () {
       { id:'SU025', cat:'运输', dir:'demand', title:'成都双流物流园项目 需 混凝土罐车 6 台 租赁或承包均可', company:'成都双流物流园区建设有限公司', location:'成都·双流', amount:'按台班', publisher:'u5', status:'pending', ts:t(0), note:'' },
       { id:'SU026', cat:'运输', dir:'supply', title:'供应 砂石/土方运输车队 自有车辆 全国调度 可开票', company:'四川新津运输服务有限公司', location:'成都·新津', amount:'按车次', publisher:'u1', status:'on', ts:t(3), note:'' },
       { id:'SU027', cat:'资质招商', dir:'demand', title:'寻 建筑工程施工总承包一级 分公司加盟/项目合作', company:'成都武侯工程项目管理有限公司', location:'成都·武侯', amount:'面议', publisher:'u3', status:'pending', ts:t(0), note:'' },
-      { id:'SU028', cat:'服务商', dir:'demand', title:'需 建筑资质新办/安许代办 服务商 川内企业', company:'成都青羊建设工程有限公司', location:'成都·青羊', amount:'面议', publisher:'u5', status:'pending', ts:t(0), note:'' }
+      { id:'SU028', cat:'服务商', dir:'demand', title:'需 建筑资质新办/安许代办 服务商 川内企业', company:'成都青羊建设工程有限公司', location:'成都·青羊', amount:'面议', publisher:'u5', status:'pending', ts:t(0), note:'' },
+      { id:'SU029', cat:'材料', dir:'supply', title:'供应 预拌砂浆/加气砌块 厂家直供 成都周边配送', company:'成都锦城建材有限公司', location:'成都·龙泉', amount:'¥96,000', publisher:'u1', status:'rejected', ts:t(7), note:'报价材料不完整，请补充产品规格与供货周期后重新提交' }
     ];
   }
   /* 演示池版本：seed 内容更新时递增，旧 localStorage 数据按 id 去重合并新条目（不覆盖用户发布） */
-  var SEED_SUPPLY_V = 'v6';
+  var SEED_SUPPLY_V = 'v7';
   /* cat + dir → 定位键兜底（种子 thin 池无 bizKey/detailLevel，按注册表补，不臆造专属块） */
   var SEED_CAT_MAP = {
     '材料':   { supply: { typeKey: 'material-supply', bizKey: 'material', detailLevel: 'detail' }, demand: { typeKey: 'material-demand', bizKey: 'material', detailLevel: 'brief' } },

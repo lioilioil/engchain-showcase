@@ -295,7 +295,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   #fullList .job-card .sc-card-foot .card-deliver-btn { margin: 0; flex: none; min-height: 36px; }
 </style>
 <link rel="stylesheet" href="../../css/state.css">
-<link rel="stylesheet" href="../../css/ec-search-state.css?v=202611271000">
+<link rel="stylesheet" href="../../css/ec-search-state.css?v=202612050900">
 </head>
 <body>
 <div class="phone">
@@ -541,7 +541,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/delegates.js?v=20261128a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
-<script src="../../js/ec-search-state.js?v=202611231300"></script>
+<script src="../../js/ec-search-state.js?v=202612050900"></script>
 <script src="../../js/dual-cta.js?v=20261127b"></script>
 <script>
 (function () {
@@ -795,17 +795,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         var key = el.dataset.cat;
         if (key === 'all') {
           delete activeFilters.certType;
-        } else if (activeFilters.certType === key) {
-          delete activeFilters.certType;
-        } else {
-          activeFilters.certType = key;
+          currentSort = 'default';
+          renderCatBar();
+          renderSortTabs();
+          updateFilterBtn();
+          renderList();
+          setTimeout(function () { scrollToSticky(); }, 250);
+          return;
         }
-        currentSort = 'default';
-        renderCatBar();
-        renderSortTabs();
-        updateFilterBtn();
-        renderList();
-        setTimeout(function () { scrollToSticky(); }, 250);
+        /* 分类直达：进入搜索态，以分类名直接执行搜索 */
+        var cat = CATS.find(function (x) { return x.key === key; });
+        if (window.ECSearchState) {
+          ECSearchState.open(searchCfg, { initialKw: cat ? cat.label : key });
+        }
       });
     });
   }
@@ -1150,6 +1152,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     renderSortTabs();
     renderList();
     setTimeout(function () { scrollToSticky(); }, 250);
+    /* 搜索态面板打开时，按最新筛选条件回刷面板结果与计数 */
+    if (window.ECSearchState && ECSearchState.isOpen()) ECSearchState.refresh();
   });
 
   /* ===== 委托弹窗交互 ===== */
@@ -1576,6 +1580,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       sub: '企业急聘岗位与持证求职双向匹配'
     },
       resultListId: 'ecss-result',
+      filterEntry: { text: '筛选', onClick: openFilter },
+      filterPredicate: function (item) { return applyFilters([item]).length > 0; },
       onMore: function (kw) {
         ECSearchState.close();
         searchKw = kw;
