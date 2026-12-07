@@ -2635,13 +2635,23 @@ window.Cards = (function () {
     ctx = ctx || {};
     var role = ctx.role || s.role || s.dir || s.type || '';
     var out = '';
+    var bk = (ctx.meta && ctx.meta.bizKey) || s.bizKey || '';
     /* [S0 §1] 角标改用统一 badge/b-* 类；同时保留旧 tag/sc-* 类供未引入 state.css 的页面维持原样 */
-    if (role === 'demand') out += '<span class="tag tag-demand badge b-demand sc-badge sc-dir-demand">需求</span>';
+    if (bk === 'investment') {
+      /* 资金投资：挂牌=投资（金），融资意向=融资（蓝） */
+      out += role === 'demand'
+        ? '<span class="tag tag-demand badge b-finance sc-badge sc-dir-demand">融资</span>'
+        : '<span class="tag tag-supply badge b-invest sc-badge sc-dir-supply">投资</span>';
+    } else if (role === 'demand') out += '<span class="tag tag-demand badge b-demand sc-badge sc-dir-demand">需求</span>';
     else if (role === 'supply') out += '<span class="tag tag-supply badge b-supply sc-badge sc-dir-supply">供应</span>';
     /* 详细 / 简要属发布入口类型，前端不展示：detailLevel 数据保留供详情分流/筛选，此处不再渲染角标 */
     if (s.verified) out += '<span class="tag tag-gold badge b-verified sc-badge sc-verify">✓已认证</span>';
     if (s.urgent) out += '<span class="badge b-urgent sc-badge sc-urgent">急</span>';
     if (s.hot) out += '<span class="tag tag-red badge b-hot sc-badge sc-hot">热点</span>';
+    if (s.blazing) out += '<span class="badge b-blazing sc-badge sc-blazing">🔥火爆</span>';
+    /* 运营支持标签：置顶 / 官方推荐（独立字段，可与热度标签并存） */
+    if (s.pinned) out += '<span class="badge b-pin sc-badge sc-pin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="width:10px;height:10px;"><path d="M12 17v5"/><path d="M9 3h6l-1 7 2 3H8l2-3-1-7z"/></svg>置顶</span>';
+    if (s.official) out += '<span class="badge b-official sc-badge sc-official"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:10px;height:10px;"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.8 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg>官方推荐</span>';
     /* [P0-01] 本人 pending_review：审核中灰角标（.sc-pending 由 state.css 纳入体系），卡片可点进只读预览 */
     if (s.status === 'pending_review') out += '<span class="sc-pending">审核中</span>';
     /* AI 匹配度已下线（无 AI 分析数据源）：不再渲染匹配度胶囊（match-pill），避免展示无依据的百分比 */
@@ -2799,6 +2809,26 @@ window.Cards = (function () {
     return body + foot(price, unit, companyLine(s));
   }
 
+  /* ---- 资金投资：出资挂牌(investment-supply) / 融资意向(investment-demand)；字段结构复用 franchise ---- */
+  function investLike(s, ctx) {
+    var isDemand = ctx && ctx.role === 'demand';
+    if (isDemand) {
+      var summary = (s.aiAnalysis && s.aiAnalysis.summary) || s.desc || s.detail || '';
+      var body = head(s, ctx) + textBlock(s, ctx) + aiChips(s, 3);
+      if (summary) body += '<div class="sc-ai-summary">' + esc(summary) + '</div>';
+      return body + foot(s.budget || '面议', '融资额', companyLine(s));
+    }
+    var name = s.name || s.title;
+    var m = esc(s.location || s.city || '');
+    if (s.sub) m += ' · ' + esc(s.sub);
+    var price = (s.unlockPrice ? '¥' + s.unlockPrice : (s.budget || '面议'));
+    var unit = s.unlockPrice ? '解锁价' : (s.unit || '投资额');
+    var body = head(s, ctx) + textBlock(s, ctx,
+      '<div class="jc-title">' + esc(name) + '</div>',
+      '<div class="jc-meta">' + m + '</div>') + chips(s.tags, 3);
+    return body + foot(price, unit, companyLine(s));
+  }
+
   /* ---- 建企买卖：转让态(trade-supply) / 收购态(trade-demand) ---- */
   function trade(s, ctx) {
     var isDemand = ctx && ctx.role === 'demand';
@@ -2894,12 +2924,13 @@ window.Cards = (function () {
     'franchise-supply': 'franchise', 'franchise-demand': 'franchise',
     'trade-supply': 'trade', 'trade-demand': 'trade',
     'personnel-demand': 'personnel', 'talent-supply': 'talent',
-    'agency-supply': 'agencyLike', 'agency-demand': 'supplyLike'
+    'agency-supply': 'agencyLike', 'agency-demand': 'supplyLike',
+    'investment-supply': 'investLike', 'investment-demand': 'investLike'
   };
 
   var BUILDERS = {
     franchise: franchise, trade: trade, personnel: personnel, talent: talent,
-    transportLike: transportLike, agencyLike: agencyLike,
+    transportLike: transportLike, agencyLike: agencyLike, investLike: investLike,
     supplyLike: supplyLike, generic: generic,
     /* 旧 bizKey 回退（legacy 记录） */
     material: supplyLike, equipment: supplyLike, labor: supplyLike, agency: supplyLike,
@@ -3050,12 +3081,14 @@ window.Cards = (function () {
       pre = (role === 'demand' || variant === 'personnel') ? '预算' : '';
       if (variant === 'trade') pre = '总价';
       else if (variant === 'franchise') pre = role === 'demand' ? '预算' : '投资额';
+      else if (variant === 'investLike') pre = role === 'demand' ? '融资额' : '投资额';
       else if (variant === 'transportLike') pre = role === 'demand' ? '预算' : '运费';
     } else if (preForce) { pre = preForce; }
     else if (variant === 'talent') { pre = '期望'; suffix = ''; }
     else if (unlockTxt) { pre = '解锁'; }
     else if (variant === 'trade') { pre = '总价'; suffix = ''; }
     else if (variant === 'franchise' && role !== 'demand') { pre = '投资额'; suffix = ''; }
+    else if (variant === 'investLike') { pre = role === 'demand' ? '融资额' : '投资额'; }
     else if (variant === 'personnel') {
       if (/(年|年薪)/.test(suffix || unit)) { pre = '年薪'; suffix = suffix.replace(/^年薪?\s*[\/·]?\s*/, ''); }
       else { pre = '月薪'; suffix = suffix.replace(/^元\/月$/, ''); }
@@ -3147,7 +3180,20 @@ window.Cards = (function () {
     var city = cityOf(s);
     var parts = [], chipsList = [], stats = '', summary = '';
 
-    if (v === 'franchise') {
+    if (v === 'investLike') {
+      if (role === 'demand') {
+        title = s.title || s.name || '';
+        parts = ['资金投资', s.sub || '融资意向'];
+        summary = (s.aiAnalysis && s.aiAnalysis.summary) || s.desc || '';
+        var aiI = aiList(s, 3);
+        chipsList = aiI.length ? aiI : (s.tags || []);
+      } else {
+        title = s.name || s.title || '';
+        parts = ['资金投资', s.sub || '出资挂牌'];
+        chipsList = s.tags || [];
+        summary = s.desc || '';
+      }
+    } else if (v === 'franchise') {
       if (role === 'demand') {
         title = s.title || s.name || '';
         parts = ['资质招商', '项目合作'];
@@ -3537,6 +3583,7 @@ window.ListFooter = (function () {
   var TYPE_MAP = {
     construction: { cls: 'bluev', text: '蓝V', icon: 'vshield' },
     agency:       { cls: 'goldv', text: '金V', icon: 'vshield' },
+    province:     { cls: 'redv',  text: '红V', icon: 'vshield' },
     partner:      { cls: 'exclusive', text: '专属', icon: 'crown' },
     individual:   { cls: 'individual', text: '个人合伙人', icon: 'partner' }
   };
@@ -3559,7 +3606,51 @@ window.ListFooter = (function () {
       '<span class="id-badge-text">' + text + '</span></span>';
   }
 
-  window.IdBadge = { render: render, html: html, ICONS: ICONS, TYPE_MAP: TYPE_MAP };
+  /* [身份对齐 2026-12-05] 会员权益标签（VIP/SVIP）。
+     权益标签与身份 V 分离：身份徽标在前，权益标签在后同行并列；个人买会员不变蓝V。
+     tier: vip / svip；非会员返回空串。 */
+  function memberTag(tier, size) {
+    if (tier !== 'vip' && tier !== 'svip') return '';
+    var sizeCls = size && size !== 'md' ? ' id-badge-' + size : '';
+    var cls = tier === 'svip' ? 'member-tag-svip' : 'member-tag-vip';
+    var text = tier === 'svip' ? 'SVIP' : 'VIP';
+    return '<span class="id-badge member-tag ' + cls + sizeCls + '">' +
+      '<span class="id-badge-text">' + text + '</span></span>';
+  }
+
+  /* [身份对齐 2026-12-05] 统一身份徽标收口：根据派生身份对象返回身份徽标串。
+     优先级：省代红V > 企业蓝/金V（多资质并列）> 个人合伙人专属/个人合伙人；无V 不渲染。
+     idy 为 deriveIdentity() 结果；返回 HTML 字符串。 */
+  function identityBadges(idy) {
+    if (!idy) return '';
+    var out = [];
+    /* 省代（含负责人/成员）红V + 文字角标 */
+    if (idy.agent && idy.agent.active) {
+      var roleText = idy.agentRole === 'staff' ? '省代成员' : '省代负责人';
+      out.push(render('province') + '<span class="id-badge-role">' + roleText + '</span>');
+      return out.join('');
+    }
+    var types = idy.entryTypes || [];
+    if (idy.enterprise === 'resident') {
+      if (types.indexOf('agency') >= 0) out.push(render('agency'));
+      if (types.indexOf('construction') >= 0) out.push(render('construction'));
+      if (out.length) return out.join('');
+    }
+    if (idy.partner && idy.identities && idy.identities.indexOf('partner') >= 0 && idy.enterprise !== 'resident') {
+      out.push(render('individual'));
+    }
+    return out.join('');
+  }
+
+  /* 组合徽标：身份徽标在前，会员权益标签在后。返回 { identity, member, html } */
+  function badges(idy, size) {
+    var identity = identityBadges(idy);
+    var member = memberTag(idy && idy.memberTier, size);
+    return { identity: identity, member: member, html: (identity + (member ? ' ' + member : '')) };
+  }
+
+  window.IdBadge = { render: render, html: html, ICONS: ICONS, TYPE_MAP: TYPE_MAP,
+    memberTag: memberTag, identityBadges: identityBadges, badges: badges };
 })();
 /* ============================================================================
    入驻档位系统 EntryTier

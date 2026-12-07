@@ -103,7 +103,7 @@ window.DETAIL = (function () {
     return r.name || r.company || (c && c.name) || '';
   }
   /* 品类 → 搜索页业务 key（与编辑器 bizMap 口径一致） */
-  var ENGCHAIN_BIZ = { '材料': 'material', '设备': 'equipment', '劳务': 'labor', '运输': 'transport', '服务商': 'agency', '资质招商': 'franchise', '建企买卖': 'trade', '招聘': 'personnel', '求职': 'talent' };
+  var ENGCHAIN_BIZ = { '材料': 'material', '设备': 'equipment', '劳务': 'labor', '运输': 'transport', '服务商': 'agency', '资质招商': 'franchise', '建企买卖': 'trade', '招聘': 'personnel', '求职': 'talent', '资金投资': 'investment' };
   /* 统一取联系人姓名：contact 可能是对象 {name,...} 或历史字符串 */
   function contactName(r) {
     if (!r) return '';
@@ -430,7 +430,7 @@ window.DETAIL = (function () {
     }
     return !!((x.sub && rec.sub) && x.sub === rec.sub);
   }
-  var RELATED_LABEL = { material: '材料', equipment: '设备', labor: '劳务', franchise: '资质招商', trade: '转让', agency: '服务', personnel: '招聘' };
+  var RELATED_LABEL = { material: '材料', equipment: '设备', labor: '劳务', franchise: '资质招商', trade: '转让', agency: '服务', personnel: '招聘', investment: '资金投资' };
   function relatedSec(rec) {
     if (!MOCK.byBizType) return '';
     if (rec.bizKey === 'talent') return '';
@@ -1895,6 +1895,71 @@ window.DETAIL = (function () {
     lockRows: function () { return []; },
     unlockItems: function () { return ['完整联系电话 / 微信', '精确计价与运距费率', '调度/车场精确地址', '运力与保险证明']; }
   };
+  /* ---- 资金投资：出资挂牌(investment-supply) 详细结构；融资意向(investment-demand) 走 briefTemplate ---- */
+  function investContact(r, c, locked) {
+    var fc = r.fc || {};
+    var lc = fc.contact || {};
+    var cc = c.contact || {};
+    var rawName = lc.name || cc.name || '';
+    var title = lc.title || cc.title || '投资对接人';
+    var phone = lc.phone || cc.phone || '';
+    var wx = lc.wechat || '';
+    var addr = lc.addr || r.location || '';
+    var freeName = rawName.charAt(0) + '对接人';
+    function row(k, v, action) { return '<div class="cc-row"><span class="k">' + k + '</span><span class="v">' + v + '</span>' + (action || '') + '</div>'; }
+    return '<div class="contact-card">' +
+      '<div class="cc-list">' +
+        row('对接人', Lock.partial(rawName + ' · ' + title, locked, freeName + ' · ' + title), ccAction('contact', rawName, locked)) +
+        row('联系电话', Lock.partial(phone, locked), ccAction('phone', phone, locked)) +
+        (wx ? row('微信号', Lock.full(wx, locked), ccAction('copy', wx, locked)) : '') +
+        row('对接地址', Lock.partial(addr, locked, cfgText(r.location) + ' · 详细地址解锁可见'), ccAction('nav', addr, locked)) +
+      '</div>' +
+      Lock.inline(locked, '解锁与对方沟通权限', '电话 · 微信 · 资质与资金证明 · 详细地址', unlockCreditText(r)) +
+      '</div>';
+  }
+  function investBody(r, c) {
+    var locked = !UnlockStore.isUnlocked(r);
+    var fc = r.fc || {};
+    var h = '';
+    var _intro = introText(r, 'fc');
+    if (_intro) h += sec('项目介绍', '<div class="ds-text">' + sanitizeInline(_intro, locked, { selfName: selfNameOf(r, c) }) + '</div>');
+    var coreRows = [];
+    if (fc.mode) coreRows.push({ k: '投资方式', v: fc.mode });
+    if (fc.protect) coreRows.push({ k: '意向区域', v: fc.protect });
+    if (fc.term) coreRows.push({ k: '合作期限', v: fc.term });
+    if (fc.account) coreRows.push({ k: '资金共管方式', v: fc.account });
+    if (coreRows.length) h += sec('投资方式与条件', dList(coreRows));
+    var fee = fc.fee || {};
+    if (fee.join || fee.mgmt) {
+      function col(label, main, sub) {
+        return '<div class="fsc-col"><div class="fsc-label">' + label + '</div><div class="fsc-main">' + cfgText(main || '—') + '</div>' + (sub ? '<div class="fsc-sub">' + cfgText(sub) + '</div>' : '') + '</div>';
+      }
+      h += sec('出资与收益安排', '<div class="fee-structure-card">' +
+        col('出资比例 / 额度', fee.join, fee.cycle || '') +
+        col('收益分配方式', fee.mgmt, fee.bill || '') + '</div>');
+    }
+    if (r.fields && r.fields.length) h += sec('投资信息', dList(r.fields));
+    if (r.benefits && r.benefits.length) h += sec('出资条件与权益', benefitGrid(r.benefits));
+    if (r.qual) h += sec('出资方资质', '<div class="ds-text">' + r.qual + '</div>');
+    h += sec('对接联系方式', investContact(r, c, locked));
+    if (r.joinProcess && r.joinProcess.length) h += sec('对接流程（' + r.joinProcess.length + '步）', stepTimeline(r.joinProcess));
+    return h;
+  }
+  byType.investment = {
+    label: '资金投资', inlineLock: true, verified: '企业已认证',
+    hero: function (r, c) {
+      var tag = '投资机会 · ' + (r.sub || r.subCate || '');
+      var vh = r.verified ? '企业已认证' : '';
+      return dHero({ tag: tag, verifiedHint: vh, title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, priceLocked: false, meta: oppMeta(r) });
+    },
+    sections: function (r, c) { return investBody(r, c); },
+    ctaText: function (r, unlocked) {
+      var isDemand = (r.role === 'demand' || r.dir === 'demand' || r.typeKey === 'investment-demand');
+      return isDemand ? (unlocked ? '联系融资方' : '解锁联系方式') : (unlocked ? '联系投资方' : '解锁与对方沟通权限');
+    },
+    unlockItems: function () { return ['完整联系电话', '微信号', '出资 / 融资方资质与资金证明', '精确对接地址']; },
+    lockRows: function () { return []; }
+  };
   byType.franchise = {
     /* [FIX FRANCHISE-PAYWALL] 「免费咨询 · 加盟意向登记」留资弹窗已整体下线：
        资质招商与其他付费品类一致走「解锁与对方沟通权限」付费弹窗（积分解锁 49/39/29），
@@ -2614,6 +2679,7 @@ window.DETAIL = (function () {
       case 'equipment-supply': return bt.equipment;
       case 'transport-supply': return bt.transport;
       case 'franchise-supply': return bt.franchise;
+      case 'investment-supply': return bt.investment;
       case 'trade-supply': return bt.trade;
       case 'personnel-demand': return bt.personnel;
       case 'agency-supply': return bt.agency;
@@ -2650,7 +2716,10 @@ window.DETAIL = (function () {
     var t0 = byType[rec.bizKey] || byType.material;
     return {
       label: t0.label, verified: '已认证', inlineLock: true,
-      ctaText: function (r, unlocked) { return unlocked ? '沟通权限已开通' : '解锁联系方式'; },
+      ctaText: function (r, unlocked) {
+        if (r.bizKey === 'investment' || r.typeKey === 'investment-demand') return unlocked ? '联系融资方' : '解锁联系方式';
+        return unlocked ? '沟通权限已开通' : '解锁联系方式';
+      },
       hero: function (r, c) {
         var d = dirTag(r.type || r.dir);
         var base = dHero({ tag: d.txt + ' · ' + (r.cat || t0.label), verifiedHint: (r.verified ? '已认证' : ''), title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, locked: !UnlockStore.isUnlocked(r), meta: matchMeta(r) });
@@ -2700,7 +2769,7 @@ window.DETAIL = (function () {
         return h;
       },
       lockRows: function () { return []; },
-      unlockItems: function () { return ['完整联系电话 / 微信', '提交文件全文', '发布方账号信息']; }
+      unlockItems: function (r) { return (r && (r.bizKey === 'investment' || r.typeKey === 'investment-demand')) ? ['完整联系电话', '微信号', '融资方资质与资金证明', '精确对接地址'] : ['完整联系电话 / 微信', '提交文件全文', '发布方账号信息']; }
     };
   }
   /* [需求确认] 「同类X推荐」卡片滚动点亮动效：
@@ -2866,6 +2935,9 @@ window.DETAIL = (function () {
       __demandExtras = sec('收购意向说明',
         '<div class="ds-text">本项为收购方发布的收购 / 控股建筑企业意向登记，不构成要约。解锁后可查看发布方联系方式并与转让经纪对接；平台仅提供撮合与信息核验，不参与具体交易。</div>' +
         '<a class="demand-export-btn" href="../trade/index.html?openDelegate=1">联系转让经纪 · 了解收购流程</a>');
+    } else if (resolved && (resolved.typeKey === 'investment-supply' || resolved.typeKey === 'investment-demand')) {
+      __demandExtras = sec('风险提示与合规说明',
+        '<div class="ds-text">平台仅提供信息撮合与核验，不参与资金托管、担保，不构成投资要约；风险由双方自行评估。</div>');
     } else if (resolved && resolved.typeKey === 'franchise-demand') {
       __demandExtras = sec('合作模式说明',
         '<div class="ds-text">本项为个人/项目方的项目合作意向，平台按区域与资质等级撮合匹配，对接前请核实对方主体资质与合同条款。</div>' +

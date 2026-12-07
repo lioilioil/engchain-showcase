@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>年度会员 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <style>
   .mem-scroll{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding-top:12px; padding-bottom:140px; }
 
@@ -92,6 +92,71 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .mem-note{ background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:14px; padding:14px 16px; font-size:12px; color:var(--text-2); line-height:1.85; }
   .mem-note b{ color:var(--text-1); font-weight:600; }
   .mem-note .dot{ color:var(--primary); margin-right:6px; }
+
+  /* ==== 周期分段（年付 / 月付） ==== */
+  .billing-seg{ display:flex; gap:6px; margin:0 14px 12px; background:var(--bg-card-2); border:1px solid var(--card-border,var(--line)); border-radius:var(--r-m); padding:4px; }
+  .billing-seg button{ flex:1; height:38px; border:none; background:transparent; border-radius:var(--r-s); cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; transition:background var(--d-fast) var(--e-standard), box-shadow var(--d-fast); }
+  .billing-seg button .bs-main{ font-size:12.5px; font-weight:600; color:var(--text-2); line-height:1; }
+  .billing-seg button .bs-sub{ font-size:9px; font-weight:600; letter-spacing:.03em; color:var(--text-3); line-height:1; }
+  .billing-seg button.on{ background:var(--bg-card); box-shadow:var(--shadow-sm); }
+  .billing-seg button.on .bs-main{ color:var(--text-1); }
+  .billing-seg button.on .bs-sub{ color:var(--primary-dim); }
+
+  /* ==== 两档方案卡（档位 × 周期 四态） ==== */
+  .mem-plans{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .mem-plan{ position:relative; border-radius:var(--r-l); padding:15px 13px 14px; display:flex; flex-direction:column; gap:11px; border:1px solid var(--card-border,var(--line)); background:var(--bg-card); box-shadow:var(--shadow-card); transition:transform var(--d-fast) var(--e-standard), box-shadow var(--d-fast), border-color var(--d-fast); }
+  .mem-plan:active{ transform:scale(.985); }
+
+  /* 档位 · 基础档 VIP：中性克制 */
+  .mem-plan.is-base .plan-name{ color:var(--text-1); }
+
+  /* 档位 · 主推档 SVIP：浅金氛围面 + 金色发丝边 */
+  .mem-plan.is-top{ background:linear-gradient(168deg, var(--primary-soft) 0%, var(--bg-card) 62%); border-color:var(--accent-line); box-shadow:0 6px 18px -10px rgba(176,138,60,.35), inset 0 1px 0 rgba(255,255,255,.7); }
+  .mem-plan.is-top::before{ content:""; position:absolute; left:13px; right:13px; top:0; height:1px; background:linear-gradient(90deg, transparent, rgba(210,177,105,.7), transparent); }
+  .mem-plan.is-top .plan-name{ color:var(--primary-dim); }
+
+  /* 主推徽章 */
+  .plan-badge{ position:absolute; top:-8px; right:12px; padding:2px 9px; border-radius:var(--r-full); background:linear-gradient(135deg, var(--primary-strong), var(--primary-deep)); color:var(--text-inv); font-size:9.5px; font-weight:700; letter-spacing:.05em; box-shadow:0 3px 8px -2px rgba(176,138,60,.5); }
+
+  /* 头部：档位名 + 定位语 */
+  .plan-head{ display:flex; flex-direction:column; gap:2px; }
+  .plan-name{ font-size:15px; font-weight:800; letter-spacing:.01em; }
+  .plan-tagline{ font-size:10.5px; color:var(--text-3); line-height:1.4; }
+
+  /* 价格区 */
+  .plan-price-row{ display:flex; align-items:baseline; flex-wrap:wrap; gap:8px; }
+  .plan-price{ font-family:var(--font-num); font-size:30px; font-weight:800; color:var(--primary-dim); line-height:1; letter-spacing:-.01em; }
+  .plan-price .cur{ font-size:15px; font-weight:700; }
+  .plan-price .per{ font-size:11px; color:var(--text-3); font-family:var(--font-sans); font-weight:400; }
+  .plan-original{ font-family:var(--font-num); font-size:12px; color:var(--text-3); text-decoration:line-through; }
+
+  /* 周期锚点行：年付立省/折合，月付灵活提示 */
+  .plan-anchor{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:16px; }
+  .plan-save{ display:inline-flex; align-items:center; padding:2px 7px; border-radius:var(--r-xs); background:var(--primary-soft-2); color:var(--primary-dim); font-size:10px; font-weight:700; font-family:var(--font-num); }
+  .plan-per-month{ font-size:10.5px; color:var(--text-2); }
+  .plan-per-month b{ font-family:var(--font-num); color:var(--primary-dim); font-weight:700; }
+  .plan-flex-note{ font-size:10.5px; color:var(--text-3); }
+
+  /* 权益列表：主权益高亮 / 辅权益弱化 */
+  .plan-benefits{ display:flex; flex-direction:column; gap:8px; margin:0; padding:0; }
+  .plan-benefits li{ display:flex; align-items:flex-start; gap:7px; font-size:11.5px; line-height:1.5; list-style:none; }
+  .plan-benefits li .pb-ic{ flex:none; width:15px; height:15px; margin-top:1.5px; color:var(--primary-dim); display:flex; align-items:center; justify-content:center; }
+  .plan-benefits li .pb-ic svg{ width:13px; height:13px; }
+  .plan-benefits li.is-primary{ color:var(--text-1); font-weight:600; }
+  .plan-benefits li.is-secondary{ color:var(--text-3); font-weight:400; }
+  .plan-benefits li.is-secondary .pb-ic{ color:var(--text-4); }
+  .plan-benefits .pb-discount b{ font-family:var(--font-num); color:var(--primary-dim); font-weight:800; }
+
+  /* 按钮：基础档描边 / 主推档实心金 */
+  .plan-btn{ margin-top:auto; height:38px; border-radius:var(--r-m); font-size:13px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .plan-btn.btn-ghost{ background:transparent; border:1px solid var(--accent-line); color:var(--primary-dim); }
+  .plan-btn.btn-ghost:active{ background:var(--primary-soft); }
+
+  .mc-row.four{ grid-template-columns:1.4fr 1fr 1fr 1fr; }
+  /* 对比表 SVIP 列强化 */
+  .mc-col.top{ color:var(--primary-dim); font-weight:700; }
+  .mc-row .mc-col.top{ background:linear-gradient(180deg, var(--primary-soft), transparent 90%); }
+  .mc-row.head .mc-col.top{ background:var(--primary-soft); }
 </style>
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
@@ -99,22 +164,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">年度会员</div>
+    <div class="nav-title">会员中心</div>
     <div class="nav-right"></div>
   </div>
 
   <div class="mem-scroll">
     <!-- ① 营销 Hero -->
     <div class="mem-hero">
-      <span class="mem-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>ENGCHAIN PRO</span>
-      <div class="mem-name" id="mem-name">年度解锁会员</div>
-      <div class="mem-slogan">全站供需详情免费解锁 · 积分 5 折 · 专属标识 · 优先客服</div>
-      <div class="mem-price-row">
-        <span class="mem-price-now"><span class="cur">¥</span><span id="mem-price">999</span></span>
-        <span class="mem-price-old" id="mem-old">¥1599</span>
-        <span class="mem-save">省 ¥600</span>
-      </div>
-      <div class="mem-perday" id="mem-perday">≈ <b>¥2.7/天</b> · 开通即享 365 天</div>
+      <span class="mem-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>ENGCHAIN 会员</span>
+      <div class="mem-name">选择你的会员等级</div>
+      <div class="mem-slogan">会员决定可发类型范围与解锁折扣；曝光额度（条数 / 置顶 / 席位）由运营包承载，二者分工独立。</div>
     </div>
 
     <!-- ② 价值主张 -->
@@ -133,47 +192,51 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
     </div>
 
-    <!-- ③ 免费 vs 会员对比 -->
+    <!-- ③ 免费 vs VIP vs SVIP 对比 -->
     <div class="mem-sec">
-      <div class="mem-sec-title">免费用户 <span class="sub">vs</span> 年度会员</div>
+      <div class="mem-sec-title">权益对比 <span class="sub">免费 · VIP · SVIP</span></div>
       <div class="mem-compare">
-        <div class="mc-row head">
+        <div class="mc-row head four">
           <div class="mc-feat">权益项</div>
           <div class="mc-col free">免费用户</div>
-          <div class="mc-col vip">年度会员</div>
+          <div class="mc-col vip">VIP</div>
+          <div class="mc-col vip top">SVIP</div>
         </div>
-        <div class="mc-row">
-          <div class="mc-feat">解锁供需详情</div>
-          <div class="mc-col free">按积分价格解锁</div>
-          <div class="mc-col vip">不限次</div>
+        <div class="mc-row four">
+          <div class="mc-feat">可发类型范围</div>
+          <div class="mc-col free">实名简要需求类</div>
+          <div class="mc-col vip">详细类 + 简要 + 人才应聘</div>
+          <div class="mc-col vip">全类型</div>
         </div>
-        <div class="mc-row">
-          <div class="mc-feat">解锁积分价格</div>
+        <div class="mc-row four">
+          <div class="mc-feat">解锁积分折扣</div>
           <div class="mc-col free">原价</div>
+          <div class="mc-col vip">7 折</div>
           <div class="mc-col vip">5 折</div>
         </div>
-        <div class="mc-row">
-          <div class="mc-feat">高价值详情</div>
-          <div class="mc-col free">30–50 积分</div>
-          <div class="mc-col vip">免费</div>
+        <div class="mc-row four">
+          <div class="mc-feat">每日条数基线</div>
+          <div class="mc-col free">身份基线</div>
+          <div class="mc-col vip">身份基线 + 加成</div>
+          <div class="mc-col vip">更高基线 + 加成</div>
         </div>
-        <div class="mc-row">
-          <div class="mc-feat">身份标识</div>
-          <div class="mc-col free">普通</div>
-          <div class="mc-col vip">PRO 金标</div>
-        </div>
-        <div class="mc-row">
+        <div class="mc-row four">
           <div class="mc-feat">客服响应</div>
           <div class="mc-col free">排队</div>
           <div class="mc-col vip">优先</div>
+          <div class="mc-col vip">优先 + 专属标识</div>
         </div>
       </div>
     </div>
 
-    <!-- ④ 专属权益 -->
+    <!-- ④ 两档方案卡（脚本渲染） -->
     <div class="mem-sec">
-      <div class="mem-sec-title">会员专属权益</div>
-      <div class="mem-grid" id="mem-benefits"></div>
+      <div class="mem-sec-title">选择方案</div>
+      <div class="billing-seg" id="billing-seg">
+        <button type="button" data-billing="year" class="on"><span class="bs-main">年付</span><span class="bs-sub">立省更多</span></button>
+        <button type="button" data-billing="month"><span class="bs-main">月付</span><span class="bs-sub">灵活开通</span></button>
+      </div>
+      <div class="mem-plans" id="mem-plans"></div>
     </div>
 
     <!-- ⑤ 信任背书 -->
@@ -188,66 +251,107 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="mem-sec-title">开通说明</div>
       <div class="mem-note">
         <div><span class="dot">·</span><b>付费方式：</b>从钱包可用余额扣减，即时生效。</div>
-        <div><span class="dot">·</span><b>有效期：</b>自支付成功之日起 365 天，到期前续费在原到期日上顺延一年。</div>
-        <div><span class="dot">·</span><b>折扣说明：</b>会员期内解锁信息积分折扣自动提升至 0.5x，与入驻折扣叠加取最优。</div>
+        <div><span class="dot">·</span><b>有效期：</b>月付 30 天 / 年付 365 天，到期前续费在原到期日上顺延。</div>
+        <div><span class="dot">·</span><b>折扣说明：</b>会员期内解锁信息折扣按档位自动生效（VIP 7 折 / SVIP 5 折），与入驻折扣叠加取最优。</div>
         <div><span class="dot">·</span><b>退款：</b>会员为订阅制虚拟服务，开通即生效，<b>不支持退款</b>；重复扣款、支付故障等平台原因经核实后原路退回。到期不续费即自动失效。</div>
       </div>
     </div>
   </div>
 
-  <!-- 底部固定按钮 -->
-  <div class="fixed-cta" data-lg-cta="bar">
-    <button class="btn btn-primary btn-block btn-lg" id="mem-cta" onclick="doSubscribe()">立即开通</button>
-  </div>
 </div>
 
-<script src="../../js/data.js?v=20261128c"></script>
-<script src="../../js/common.js?v=20261129a"></script>
-<script src="../../js/stores.js?v=20261128d"></script>
+<script src="../../js/data.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/stores.js?v=20261205c"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script>
 (function(){
 window.__ROOT__='../../';
-var cfg = (MOCK.business.membership && MOCK.business.membership.membershipAnnual) || {
-  price: 999, oldPrice: 1599, cycle: 'year', label: '年度解锁会员',
-  benefits: ['全部详情免费解锁','积分折扣提升至0.5x','专属标识','优先客服']
-};
-var oldPrice = cfg.oldPrice || 1599;
+var tiers = (MOCK.business.membership && MOCK.business.membership.tiers) || {};
+var state = { billing: 'year' };
 
 function fmtDate(ts){ if(!ts) return ''; var d=new Date(ts); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function tierCfg(t){ return tiers[t] || {}; }
 
-function render(){
-  document.getElementById('mem-name').textContent = cfg.label || '年度解锁会员';
-  document.getElementById('mem-price').textContent = cfg.price;
-  document.getElementById('mem-old').textContent = '¥' + oldPrice;
-  var per = (Math.round(cfg.price/365*10)/10);
-  document.getElementById('mem-perday').innerHTML = '≈ <b>¥'+per+'/天</b> · 开通即享 365 天';
+var TAGLINE = { vip: '常规经营之选', svip: '全量经营之选' };
 
-  var icons = ['i-eye','i-tag','i-award','i-chat'];
-  var descs = ['全站供需详情、高价值资质、建企买卖无限次查看','解锁积分统一 5 折，与入驻折扣取最优','PRO 金色身份标识，主页与详情页展示','专属客服通道，问题优先响应'];
-  var benefits = cfg.benefits || [];
-  document.getElementById('mem-benefits').innerHTML = benefits.map(function(b,i){
-    var idx = b.indexOf('：');
-    var name = b, desc = descs[i] || '';
-    if(idx > 0){ name = b.slice(0,idx); desc = b.slice(idx+1); }
-    return '<div class="mem-benefit">'+
-      '<div class="mb-top"><div class="mb-ic"><svg class="ic"><use href="#'+(icons[i%icons.length])+'"/></svg></div><div class="mb-name">'+name+'</div></div>'+
-      '<div class="mb-desc">'+desc+'</div>'+
-    '</div>';
-  }).join('');
-
-  var active = MemberStore.isActive();
-  var s = MemberStore.read();
-  var cta = document.getElementById('mem-cta');
-  if(active){ cta.textContent = '立即续费（再享一年）'; }
-  else if(s.expireAt){ cta.textContent = '续费 ¥'+cfg.price+' · 再享一年'; }
-  else { cta.textContent = '立即开通 ¥'+cfg.price+'/年'; }
+/* 权益分类：scope=类型范围 / discount=折扣 / service=服务标识 */
+function benefitKind(text){
+  if(/折扣|0\.\d+x|折/.test(text)) return 'discount';
+  if(/发布|类型|应聘|全类/.test(text)) return 'scope';
+  return 'service';
 }
 
-window.doSubscribe = function(){
-  var price = Math.round((cfg.price||999)*100)/100;
+var PB_ICONS = {
+  scope: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>',
+  discount: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1"/></svg>',
+  service: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></svg>'
+};
+
+/* 年付价值锚点：立省 = 月价×12 − 年价；折合月价 = 年价/12（前端公式，后台调价自动跟随） */
+function yearCompare(c){
+  var m = (c.billings && c.billings.month) || {};
+  var y = (c.billings && c.billings.year) || {};
+  var list = (m.price || 0) * 12;
+  var price = y.price || 0;
+  return { list: list, save: Math.max(0, list - price), perMonth: price ? Math.round(price / 12 * 100) / 100 : 0 };
+}
+
+function planCard(tier){
+  var c = tierCfg(tier);
+  var plan = (c.billings && c.billings[state.billing]) || {};
+  var isTop = tier === 'svip';
+  var tierCls = isTop ? ' is-top' : ' is-base';
+  var cycleCls = state.billing === 'month' ? ' is-month' : ' is-year';
+
+  var benefits = (c.benefits || []).map(function(b){
+    var kind = benefitKind(b);
+    var cls = kind === 'service' ? 'is-secondary' : 'is-primary';
+    var discountCls = kind === 'discount' ? ' pb-discount' : '';
+    var html = b.replace(/(0\.\d+x)/, '<b>$1</b>');
+    return '<li class="'+cls+discountCls+'"><span class="pb-ic">'+PB_ICONS[kind]+'</span><span>'+html+'</span></li>';
+  }).join('');
+
+  var cmp = yearCompare(c);
+  var anchor;
+  if(state.billing === 'year'){
+    anchor = '<div class="plan-anchor">'+
+      '<span class="plan-original">¥'+cmp.list+'</span>'+
+      '<span class="plan-save">立省 ¥'+cmp.save+'</span>'+
+      '<span class="plan-per-month">折合 <b>¥'+cmp.perMonth+'</b>/月</span>'+
+    '</div>';
+  } else {
+    anchor = '<div class="plan-anchor"><span class="plan-flex-note">按月开通 · 到期可升级年付</span></div>';
+  }
+
+  var badge = isTop ? '<div class="plan-badge">推荐</div>' : '';
+
+  return '<div class="mem-plan'+tierCls+cycleCls+'">'+badge+
+    '<div class="plan-head"><div class="plan-name">'+(c.label||tier)+'</div><div class="plan-tagline">'+(TAGLINE[tier]||'')+'</div></div>'+
+    '<div class="plan-price-row"><div class="plan-price"><span class="cur">¥</span>'+(plan.price||0)+'<span class="per"> / '+(state.billing==='month'?'月':'年')+'</span></div></div>'+
+    anchor+
+    '<ul class="plan-benefits">'+benefits+'</ul>'+
+    '<button type="button" class="plan-btn '+(isTop?'btn-primary':'btn-ghost')+'" onclick="doSubscribe(\''+tier+'\')">开通 '+(c.label||tier)+'</button>'+
+  '</div>';
+}
+
+function renderPlans(){
+  var box = document.getElementById('mem-plans');
+  if(box) box.innerHTML = planCard('vip') + planCard('svip');
+  document.querySelectorAll('#billing-seg button').forEach(function(b){
+    b.classList.toggle('on', b.dataset.billing === state.billing);
+  });
+}
+
+window.doSubscribe = function(tier){
+  var c = tierCfg(tier);
+  var plan = (c.billings && c.billings[state.billing]) || {};
+  var price = Math.round((plan.price||0)*100)/100;
   var sheet = UI.sheet();
-  sheet.setText(MemberStore.isActive()?'续费年度会员':'开通年度解锁会员');
+  sheet.setText(MemberStore.isActive() ? '续费会员' : '开通会员');
+  var cmp = yearCompare(c);
+  var subNote = MemberStore.isActive() ? '有效期在原到期日上顺延' : '开通后解锁对应发布类型与折扣';
+  if(state.billing === 'year'){ subNote += ' · 折合 ¥' + cmp.perMonth + '/月，立省 ¥' + cmp.save; }
   var panel = PayPanel.create({
     ids: ['balance', 'wechat', 'alipay'], rmb: price,
     balanceAvailable: window.BalanceStore ? BalanceStore.available() : 0,
@@ -255,13 +359,13 @@ window.doSubscribe = function(){
   });
   sheet.html(
     '<div class="unlock-sheet">' +
-      '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">' + (MemberStore.isActive() ? '续费年度会员' : '年度解锁会员') + '</div>' +
+      '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">' + (c.label||tier) + ' · ' + (state.billing==='month'?'月付':'年付') + '</div>' +
         '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:4px;">' + UI.money(price) + '</div>' +
-        '<div class="text-3 fs-11" style="margin-top:2px;">' + (MemberStore.isActive() ? '有效期在原到期日上顺延一年' : '开通后全部详情免费解锁，积分折扣提升至 0.5x') + '</div></div>' +
+        '<div class="text-3 fs-11" style="margin-top:2px;">' + subNote + '</div></div>' +
       panel.html +
       '<label class="pay-agree" id="memAgree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#credits">《会员服务协议》</a></span></label>' +
       '<button class="btn btn-primary btn-block btn-lg" id="mem-pay-go">' + panel.label(panel.defaultId) + '</button>' +
-      '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>开通即享 365 天会员权益</div>' +
+      '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>开通即享对应会员权益</div>' +
     '</div>'
   );
   var agreed = false;
@@ -273,8 +377,8 @@ window.doSubscribe = function(){
 
   function confirmPay() {
     var method = panel.current();
-    var r = MemberStore.subscribe('annual', method);
-    if (r && r.ok) { sheet.close(); UI.toast('会员开通成功 · 到期 ' + fmtDate(r.expireAt), 'ok'); render(); }
+    var r = MemberStore.subscribe(tier, state.billing, method);
+    if (r && r.ok) { sheet.close(); UI.toast('会员开通成功 · 到期 ' + fmtDate(r.expireAt), 'ok'); renderPlans(); }
     else { UI.toast(r && r.reason === 'insufficient_balance' ? '余额不足，请改用其他方式' : '开通失败，请稍后重试', 'warn'); }
   }
   var payBtn = sheet.body().querySelector('#mem-pay-go');
@@ -291,9 +395,13 @@ window.doSubscribe = function(){
   sheet.show();
 };
 
-render();
-window.addEventListener('engchain:member', render);
-window.addEventListener('engchain:balance', render);
+document.querySelectorAll('#billing-seg button').forEach(function(b){
+  b.addEventListener('click', function(){ state.billing = b.dataset.billing; renderPlans(); });
+});
+
+renderPlans();
+window.addEventListener('engchain:member', renderPlans);
+window.addEventListener('engchain:balance', renderPlans);
 })();
 </script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>

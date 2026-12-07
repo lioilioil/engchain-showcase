@@ -1,88 +1,93 @@
 /* ============================================================
- * quick-config.js — 「我的」常用服务快捷工具配置（跨页共享）
+ * quick-config.js — 「我的」常用服务网格配置（跨页共享）
  * window.QuickConfig
- * 纯前端多页应用，localStorage 持久化；防御性兜底，绝不向外抛错。
- * 依赖（运行时可选链 + typeof 兜底）：
- *   localStorage / window.entryAccess(stores.js) / window.DataBus(databus.js) / window.OrgsStore(orgs.js)
+ *
+ * 2026-12-05 重构：
+ *  - 常用卡列项由「身份 × 状态」规则驱动，不再支持用户自定义增删/排序
+ *    （原编辑面板已下线；add/remove/reorder/save/reset 仅作兼容空实现保留）。
+ *  - CATALOG 为全量入口元数据单一来源，与 all-functions.html 的 GROUPS 同源同口径。
+ *  - 入口类型：T1 高频深链 / T2 偶发重要深链 / T3 权限引导入口。
+ *  - 依赖（运行时可选链 + typeof 兜底）：
+ *    localStorage / window.entryAccess(stores.js) / window.DataBus(databus.js) / window.OrgsStore(orgs.js)
  * ============================================================ */
 (function () {
   'use strict';
 
   var KEY = 'engchain-quick-tools';
 
-  /* 必选三档（当前身份下"应必选"的判定见 requiredNow()） */
-  var REQUIRED = ['auth-center', 'my-jobs', 'org-members'];
-
-  /* 固定 8 项（默认已添加，可删可加回） */
-  var FIXED = [
-    'delegate', 'dist', 'invoice', 'refund',
-    'industry', 'my-applies',
-    'platform-dash'
-  ];
-
-  /* 43 项最小展示表 { id, n, label, href }。
-   * n/href/label 与 pages/profile/all-functions.html 的 GROUPS 逐项一致；
-   * 页面加载后由 all-functions 侧做 key 集合相等的运行时自检（见该页 __quickSelfCheck）。 */
+  /* ------------------------------------------------------------
+   * 全量入口元数据
+   *  id      唯一标识（与 all-functions GROUPS 一致）
+   *  n       liquid-glass PNG 编号；缺省时用 icon 指定 sprite 名
+   *  icon    sprite 图标名（n 缺省时兜底）
+   *  label   入口文案（两库一致）
+   *  href    跳转路径（相对 pages/profile/）
+   *  type    T1 高频深链 | T2 偶发重要深链 | T3 权限引导
+   *  gate    open 所有人 | login 登录 | resume 个人人才线 | jobs 企业招聘线
+   *          | dist 分销准入 | workbench 省代 | staff 平台员工 | org 有企业成员
+   *  dup     一级页面重复来源：tab 底部Tab | home 主页宫格/胶囊 | me 我的页卡片/KPI
+   *  okKey   认证完成标识键 | pay 付费 | hs 联系官方
+   * ---------------------------------------------------------- */
   var CATALOG = {
-    /* 交易服务 */
-    'orders':        { id:'orders',        n:'01', label:'我的订单', href:'../order/index.html' },
-    'wallet':        { id:'wallet',        n:'02', label:'我的钱包', href:'../wallet/index.html' },
-    'invoice':       { id:'invoice',       n:'03', label:'发票管理', href:'../wallet/invoice.html' },
-    'refund':        { id:'refund',        n:'04', label:'退款售后', href:'../refund/index.html' },
-    'member':        { id:'member',        n:'05', label:'年度会员', href:'../wallet/membership.html' },
-    'upgrades':      { id:'upgrades',      n:'06', label:'运营包', href:'../vendor/upgrades.html' },
-    'match':         { id:'match',         n:'07', label:'智能推荐', href:'../match/preferences.html' },
-    'delegate':      { id:'delegate',      n:'10', label:'我的委托', href:'delegates.html' },
-    /* 内容管理 */
-    'pub-records':   { id:'pub-records',   n:'11', label:'发布管理', href:'../publish/records.html' },
-    'pub-center':    { id:'pub-center',    n:'12', label:'发布中心', href:'../publish/index.html' },
-    'fav':           { id:'fav',           n:'13', label:'我的收藏', href:'../favorite/index.html' },
-    'history':       { id:'history',       n:'14', label:'浏览记录', href:'history.html' },
-    'industry':      { id:'industry',      n:'16', label:'行业资讯', href:'../industry/index.html' },
-    /* 市场与服务 */
-    'trade':         { id:'trade',         n:'19', label:'建企买卖', href:'../trade/index.html' },
-    'personnel':     { id:'personnel',    n:'20', label:'人员招聘', href:'../personnel/index.html' },
-    'agency-plaza':  { id:'agency-plaza',  n:'21', label:'服务广场', href:'../agency/index.html' },
-    'franchise':     { id:'franchise',     n:'22', label:'资质招商', href:'../franchise/index.html' },
-    /* 人才服务 */
-    'resume':        { id:'resume',        n:'24', label:'简历投递', href:'my-applies.html' },
-    'my-applies':    { id:'my-applies',    n:'25', label:'我的投递', href:'my-applies.html' },
-    'my-jobs':       { id:'my-jobs',       n:'26', label:'我的招聘', href:'my-jobs.html' },
-    /* 认证入驻 */
-    'auth-center':   { id:'auth-center',   n:'27', label:'认证中心', href:'auth.html' },
-    'auth-realname': { id:'auth-realname', n:'28', label:'个人认证', href:'auth-prep.html?type=realname' },
-    'auth-pro':      { id:'auth-pro',      n:'29', label:'个人入驻', href:'auth-prep.html?type=qualification' },
-    'auth-partner':  { id:'auth-partner',  n:'30', label:'个人合伙人', href:'auth-prep.html?type=partner' },
-    'auth-ent':      { id:'auth-ent',      n:'31', label:'企业认证', href:'auth-prep.html?type=enterprise' },
-    'auth-entry':    { id:'auth-entry',    n:'32', label:'企业入驻', href:'auth-prep.html?type=entry' },
-    'org-members':   { id:'org-members',   n:'51', label:'企业成员', href:'org-members.html' },
-    /* 消息互动 */
-    'message':       { id:'message',       n:'33', label:'我的消息', href:'../message/index.html' },
-    'feedback':      { id:'feedback',      n:'34', label:'意见反馈', href:'../help/feedback.html' },
-    /* 分销与邀请 */
-    'dist':          { id:'dist',          n:'35', label:'分销中心', href:'../distribution/index.html' },
-    'share':         { id:'share',          n:'37', label:'我的分享', href:'share.html' },
-    /* 钱包与积分 */
-    'credits':       { id:'credits',       n:'38', label:'我的积分', href:'../wallet/credits.html' },
-    'pay-method':    { id:'pay-method',    n:'41', label:'支付方式', href:'../wallet/payment-method.html' },
-    /* 平台治理 */
-    'platform-dash': { id:'platform-dash', n:'42', label:'平台运营台', href:'../platform/dashboard.html' },
-    /* 系统设置 */
-    'guide':         { id:'guide',         n:'43', label:'新手指引', href:'../guide/index.html' },
-    'general':       { id:'general',      n:'44', label:'通用设置', href:'general-setting.html' },
-    'security':      { id:'security',      n:'45', label:'账号安全', href:'security.html' },
-    'notify':        { id:'notify',        n:'46', label:'通知设置', href:'notify.html' },
-    'help':          { id:'help',          n:'47', label:'帮助中心', href:'../help/index.html' },
-    'about':         { id:'about',         n:'48', label:'关于我们', href:'about.html' }
-  };
+    /* ── 交易与资金 ── */
+    'orders':        { id:'orders',        n:'01', label:'我的订单',   href:'../order/index.html',            type:'T1', gate:'login', dup:'me' },
+    'wallet':        { id:'wallet',        n:'02', label:'我的钱包',   href:'../wallet/index.html',           type:'T1', gate:'login', dup:'me' },
+    'invoice':       { id:'invoice',       n:'03', label:'开票记录',   href:'../wallet/invoice.html',         type:'T2', gate:'login' },
+    'refund':        { id:'refund',        n:'04', label:'退款售后',   href:'../refund/index.html',           type:'T2', gate:'login' },
+    'credits':       { id:'credits',       n:'38', label:'我的积分',   href:'../wallet/credits.html',         type:'T2', gate:'login' },
+    'pay-method':    { id:'pay-method',    n:'41', label:'支付方式',   href:'../wallet/payment-method.html',   type:'T2', gate:'login' },
+    'member':        { id:'member',        n:'05', label:'年度会员',   href:'../wallet/membership.html',       type:'T3', gate:'open',  pay:true },
+    'upgrades':      { id:'upgrades',      n:'06', label:'运营包',     href:'../vendor/upgrades.html',         type:'T3', gate:'login', pay:true },
 
-  /* 默认数组（首装态 = 现网 renderQuick 视觉顺序，11 项） */
-  var DEFAULT = [
-    'delegate', 'dist', 'invoice', 'refund',
-    'auth-center', 'my-jobs', 'org-members',
-    'industry', 'my-applies',
-    'platform-dash'
-  ];
+    /* ── 内容与足迹 ── */
+    'pub-center':    { id:'pub-center',   n:'12', label:'发布工作台', href:'../publish/index.html',          type:'T1', gate:'login' },
+    'pub-records':   { id:'pub-records',  n:'11', label:'我的发布',   href:'../publish/records.html',        type:'T1', gate:'login', dup:'me' },
+    'fav':           { id:'fav',          n:'13', label:'我的收藏',   href:'../favorite/index.html',         type:'T1', gate:'login', dup:'me' },
+    'history':       { id:'history',      n:'14', label:'浏览记录',   href:'history.html',                   type:'T2', gate:'login', dup:'me' },
+    'share':         { id:'share',         n:'37', label:'我的分享',   href:'share.html',                     type:'T1', gate:'login', dup:'me' },
+    'delegate':      { id:'delegate',      n:'10', label:'我的委托',   href:'delegates.html',                 type:'T1', gate:'login', dup:'home' },
+    'industry':      { id:'industry',      n:'16', label:'行业资讯',   href:'../industry/index.html',          type:'T2', gate:'open',  dup:'home' },
+
+    /* ── 市场与人才 ── */
+    'trade':         { id:'trade',         n:'19', label:'建企买卖',   href:'../trade/index.html',            type:'T1', gate:'open',  dup:'home' },
+    'personnel':     { id:'personnel',    n:'20', label:'人员招聘',   href:'../personnel/index.html',        type:'T1', gate:'open',  dup:'home' },
+    'agency-plaza':  { id:'agency-plaza',  n:'21', label:'服务广场',   href:'../agency/index.html',           type:'T1', gate:'open',  dup:'home' },
+    'franchise':     { id:'franchise',    n:'22', label:'资质招商',   href:'../franchise/index.html',        type:'T1', gate:'open',  dup:'home' },
+    'investment':    { id:'investment',   icon:'bank', label:'资金投资', href:'../supply/list.html?type=biz&cat=investment', type:'T1', gate:'open', dup:'home' },
+    'circles':       { id:'circles',      n:'15', label:'工程圈子', href:'../circles/index.html',         type:'T1', gate:'open',  dup:'home' },
+    'demand-pool':   { id:'demand-pool',   n:'17',  label:'合作需求', href:'../demand-pool/index.html',     type:'T1', gate:'open',  dup:'home' },
+    'resume':        { id:'resume',        n:'24', label:'简历投递',   href:'../personnel/index.html?tab=talent', type:'T3', gate:'resume' },
+    'my-applies':    { id:'my-applies',    n:'25', label:'我的投递',   href:'my-applies.html',                 type:'T1', gate:'login' },
+    'my-jobs':       { id:'my-jobs',       n:'26', label:'我的招聘',   href:'my-jobs.html',                   type:'T1', gate:'jobs' },
+
+    /* ── 认证与入驻 ── */
+    'auth-center':   { id:'auth-center',  n:'27', label:'认证中心',   href:'auth.html',                       type:'T3', gate:'open',  dup:'me' },
+    'auth-realname': { id:'auth-realname',n:'28', label:'实名认证',   href:'auth-prep.html?type=realname',    type:'T3', gate:'open',  okKey:'realname' },
+    'auth-pro':      { id:'auth-pro',      n:'29', label:'个人专业入驻', href:'auth-prep.html?type=qualification', type:'T3', gate:'open', okKey:'pro' },
+    'auth-partner':  { id:'auth-partner', n:'30', label:'个人合伙人', href:'auth-prep.html?type=partner',     type:'T3', gate:'open',  okKey:'partner' },
+    'auth-ent':      { id:'auth-ent',      n:'31', label:'企业工商认证', href:'auth-prep.html?type=enterprise', type:'T3', gate:'open',  okKey:'enterprise' },
+    'auth-entry':    { id:'auth-entry',    n:'32', label:'企业专业入驻', href:'auth-prep.html?type=entry',      type:'T3', gate:'open',  okKey:'resident' },
+    'org-members':   { id:'org-members',  n:'51', label:'企业成员',   href:'org-members.html',               type:'T1', gate:'org',   dup:'me' },
+
+    /* ── 沟通与保障 ── */
+    'message':       { id:'message',      n:'33', label:'我的消息',   href:'../message/index.html',          type:'T1', gate:'login', dup:'tab' },
+    'feedback':      { id:'feedback',     n:'34', label:'意见反馈',   href:'../help/feedback.html',           type:'T2', gate:'open',  hs:true },
+    'complaint':     { id:'complaint',    n:'18', label:'投诉举报', href:'../message/complaint.html',      type:'T2', gate:'open' },
+    'dist':          { id:'dist',         n:'35', label:'分销中心',   href:'../distribution/index.html',      type:'T3', gate:'dist' },
+    'uni-workbench': { id:'uni-workbench',n:'53', label:'合作工作台', href:'../province-agent/uni/pages/home.html', type:'T1', gate:'workbench', dup:'me' },
+
+    /* ── 设置与帮助 ── */
+    'general':       { id:'general',      n:'44', label:'通用设置',   href:'general-setting.html',            type:'T2', gate:'open' },
+    'security':      { id:'security',     n:'45', label:'账号安全',   href:'security.html',                    type:'T2', gate:'login' },
+    'notify':        { id:'notify',        n:'46', label:'通知设置',   href:'notify.html',                      type:'T2', gate:'login' },
+    'match':         { id:'match',         n:'07', label:'匹配偏好',   href:'../match/preferences.html',        type:'T2', gate:'login' },
+    'guide':         { id:'guide',         n:'43', label:'新手指引',   href:'../guide/index.html',              type:'T2', gate:'open' },
+    'help':          { id:'help',          n:'47', label:'帮助中心',   href:'../help/index.html',               type:'T2', gate:'open',  hs:true },
+    'about':         { id:'about',         n:'48', label:'关于我们',   href:'about.html',                       type:'T2', gate:'open' },
+
+    /* ── 平台治理 ── */
+    'platform-dash':{ id:'platform-dash',n:'42', label:'平台运营台', href:'../platform/dashboard.html',       type:'T1', gate:'staff' }
+  };
 
   /* ---------- 身份工具（全部防御性兜底） ---------- */
   function loggedIn() {
@@ -90,18 +95,26 @@
       return !!(window.UI && UI.state && UI.state.get && UI.state.get() && UI.state.get().loggedIn);
     } catch (e) { return false; }
   }
+  function identity() {
+    try { return (typeof deriveIdentity === 'function') ? deriveIdentity() : { primary:'guest', identities:[] }; }
+    catch (e) { return { primary:'guest', identities:[] }; }
+  }
   function access() {
     try { return (typeof window.entryAccess === 'function') ? window.entryAccess() : null; }
     catch (e) { return null; }
   }
+  function isStaff() {
+    try { return !!(window.DataBus && DataBus.isPlatformStaff && DataBus.isPlatformStaff()); }
+    catch (e) { return false; }
+  }
 
-  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/企业入驻(resident) */
+  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/入驻企业，服务商除外 */
   function canShowMyJobs() {
     try {
       if (!loggedIn()) return false;
       var a = access(); if (!a) return false;
       var ent = a.identity ? a.identity.enterprise : 'none';
-      return ent === 'verified' || ent === 'resident';
+      return (ent === 'verified' || ent === 'resident') && !a.agency;
     } catch (e) { return false; }
   }
 
@@ -116,134 +129,97 @@
     } catch (e) { return false; }
   }
 
-  /* 当前身份下"应必选"的 id 列表（auth-center 恒必选；动态项仅可见时必选） */
-  function requiredNow() {
-    var r = ['auth-center'];
-    if (canShowMyJobs()) r.push('my-jobs');
-    if (canShowOrgMembers()) r.push('org-members');
-    return r;
-  }
+  /* ---------- 常用卡列项：身份 × 状态规则驱动 ----------
+   * 返回有序 id 数组（不含末尾固定的「全部」入口），功能项控制在 8–11 个（含全部 ≤12）。
+   * 分层：T1 高频深链 → T2 偶发重要深链 → T3 权限引导。
+   * 已在 L0 Tab / 主页宫格 / 我的页卡片-KPI 承载的入口（dup 标记）不再进网格。
+   * 个人线与企业线分流：投递记录（my-applies）仅个人线展示。 */
+  function quickIds() {
+    var out = [];
+    function push(id) { if (CATALOG[id] && out.indexOf(id) < 0) out.push(id); }
+    function pushAll(arr) { arr.forEach(push); }
 
-  /* 动态必选项在当前身份下不可见 → 配置数组中保留、展示时过滤 */
-  function isHiddenDynamic(id) {
-    if (id === 'my-jobs') return !canShowMyJobs();
-    if (id === 'org-members') return !canShowOrgMembers();
-    return false;
-  }
+    if (!loggedIn()) {
+      /* G 游客：仅保留引导与帮助类，不铺其他锁位 */
+      pushAll(['auth-center', 'member', 'guide', 'help']);
+      return out;
+    }
 
-  /* ---------- 清洗管线（§2.3） ---------- */
-  function clean(ids) {
-    if (!Array.isArray(ids)) ids = [];
-    var out = [], seen = {};
-    for (var i = 0; i < ids.length; i++) {
-      var id = ids[i];
-      if (typeof id !== 'string') continue;
-      if (!CATALOG[id]) continue;          /* 剔未知 id */
-      if (seen[id]) continue;              /* 去重，保首次 */
-      seen[id] = true;
-      out.push(id);
+    var idy = identity();
+    var acc = access();
+    var primary = idy.primary;
+    var identities = idy.identities || [];
+    var isPro = identities.indexOf('pro') >= 0;
+    var isPartner = identities.indexOf('partner') >= 0;
+    var isVerified = idy.enterprise === 'verified';
+    var isResident = idy.enterprise === 'resident';
+    var isPersonal = primary === 'realname' || isPro || isPartner;
+    var isEnterprise = isVerified || isResident;
+
+    var t1 = [], t2 = [], t3 = [];
+
+    if (isPersonal) {
+      /* ── 个人人才线 ── */
+      t1.push('pub-center', 'my-applies');
+      t2.push('invoice', 'refund', 'match');
+      if (primary === 'realname') {
+        /* N 实名个人：下一轨引导个人入驻 */
+        t2.push('security');
+        t3.push('resume', 'auth-pro', 'auth-partner', 'member');
+      } else {
+        /* P 专业入驻 / K 个人合伙人 */
+        t1.unshift('resume');
+        t2.push('credits');
+        if (isPartner) {
+          t1.push('dist');
+          t3.push('member');
+        } else {
+          t3.push('auth-partner', 'dist', 'member');
+        }
+      }
+    } else if (isEnterprise) {
+      /* ── 企业线（不含个人投递记录）；服务商剔除招聘 ── */
+      t1.push('pub-center');
+      if (canShowMyJobs()) t1.push('my-jobs');
+      t2.push('invoice', 'refund', 'credits', 'pay-method', 'security');
+      if (isResident) {
+        t3.push('dist', 'member', 'upgrades');
+      } else {
+        t3.push('auth-entry', 'dist', 'member');
+      }
+    } else {
+      /* ── R 注册未实名：先引导实名 ── */
+      t1.push('pub-center', 'my-applies');
+      t2.push('invoice', 'refund', 'match', 'security');
+      t3.push('auth-realname', 'auth-pro', 'member');
     }
-    /* 必选项补回末尾 */
-    var req = requiredNow();
-    for (var k = 0; k < req.length; k++) {
-      if (out.indexOf(req[k]) < 0) out.push(req[k]);
-    }
+
+    /* 平台员工：内部线入口前置到 T1 */
+    if (isStaff()) t1.push('platform-dash');
+
+    pushAll(t1); pushAll(t2); pushAll(t3);
     return out;
   }
 
-  function writeRaw(arr) {
-    try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-
-  function load() {
-    try {
-      var raw = null;
-      try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
-      var arr = null;
-      if (raw) { try { arr = JSON.parse(raw); } catch (e) { arr = null; } }
-      if (!Array.isArray(arr)) arr = DEFAULT.slice();   /* 非法/缺失 → 默认 */
-      arr = clean(arr);
-      writeRaw(arr);                                    /* 静默写回干净数据 */
-      return arr;
-    } catch (e) {
-      var d = DEFAULT.slice();
-      writeRaw(d);
-      return d;
-    }
-  }
-
-  function save(ids) {
-    var arr = clean(ids);
-    writeRaw(arr);
-    return arr;
-  }
-
-  function reset() {
-    var arr = clean(DEFAULT.slice());
-    writeRaw(arr);
-    return arr;
-  }
-
-  /* 展示用有序 id 列表 = 配置数组过滤掉当前身份下不可见的动态必选项 */
-  function visibleIds() {
-    var arr = load();
-    var out = [];
-    for (var i = 0; i < arr.length; i++) {
-      if (isHiddenDynamic(arr[i])) continue;
-      out.push(arr[i]);
-    }
-    return out;
-  }
-
-  function isRequired(id) {
-    return requiredNow().indexOf(id) >= 0;
-  }
-
-  /* ---------- 面板操作（内部完成 save） ---------- */
-  function add(id) {
-    if (typeof id !== 'string' || !CATALOG[id]) return load();
-    var arr = load();
-    if (arr.indexOf(id) >= 0) return arr;                /* 幂等 */
-    arr.push(id);
-    return save(arr);
-  }
-
-  function remove(id) {
-    if (typeof id !== 'string') return load();
-    var arr = load();
-    if (isRequired(id)) return arr;                      /* 必选项拒绝删除 */
-    var i = arr.indexOf(id);
-    if (i < 0) return arr;
-    arr.splice(i, 1);
-    return save(arr);
-  }
-
-  /* 拖拽重排：入参为"当前可见项"的新顺序；
-   * 映射回完整配置数组时保留不可见动态项的槽位与相对顺序。 */
-  function reorder(orderedVisible) {
-    var full = load();
-    var queue = Array.isArray(orderedVisible) ? orderedVisible.slice() : [];
-    var out = [];
-    for (var i = 0; i < full.length; i++) {
-      var id = full[i];
-      if (isHiddenDynamic(id)) { out.push(id); }        /* 不可见项原地保位 */
-      else { out.push(queue.shift()); }                  /* 可见项按新顺序依次取值 */
-    }
-    while (queue.length) out.push(queue.shift());        /* 兜底：残留可见项补末尾 */
-    return save(out);
-  }
+  /* ---------- 兼容 API（自定义面板已下线，仅保留接口避免旧调用报错） ---------- */
+  function load() { return quickIds(); }
+  function save(ids) { return quickIds(); }
+  function reset() { return quickIds(); }
+  function add() { return quickIds(); }
+  function remove() { return quickIds(); }
+  function reorder() { return quickIds(); }
+  function isRequired() { return false; }
 
   window.QuickConfig = {
     KEY: KEY,
-    REQUIRED: REQUIRED,
-    FIXED: FIXED,
     CATALOG: CATALOG,
     load: load,
     save: save,
     reset: reset,
     canShowMyJobs: canShowMyJobs,
     canShowOrgMembers: canShowOrgMembers,
-    visibleIds: visibleIds,
+    quickIds: quickIds,
+    visibleIds: quickIds,
     isRequired: isRequired,
     add: add,
     remove: remove,

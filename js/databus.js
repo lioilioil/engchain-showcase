@@ -38,7 +38,9 @@ window.DataBus = (function () {
     'franchise-demand':  { cat: '资质招商', role: 'demand', detailLevel: 'brief',  bizKey: 'franchise' },
     'trade-demand':      { cat: '建企买卖', role: 'demand', detailLevel: 'brief', bizKey: 'trade' },
     'talent-supply':     { cat: '求职',   role: 'demand',  detailLevel: 'brief',  bizKey: 'talent' },
-    'agency-demand':     { cat: '服务商', role: 'demand', detailLevel: 'brief', bizKey: 'agency' }
+    'agency-demand':     { cat: '服务商', role: 'demand', detailLevel: 'brief', bizKey: 'agency' },
+    'investment-supply': { cat: '资金投资', role: 'supply', detailLevel: 'detail', bizKey: 'investment' },
+    'investment-demand': { cat: '资金投资', role: 'demand', detailLevel: 'brief', bizKey: 'investment' }
   };
   /* 旧 bizKey + 方向/深度 → typeKey 反查表（用于存量记录兜底，不臆造新定位） */
   var BIZ_TO_TYPE = {
@@ -50,7 +52,8 @@ window.DataBus = (function () {
     'trade|supply|detail': 'trade-supply', 'trade|demand|brief': 'trade-demand',
     'personnel|demand|detail': 'personnel-demand',
     'agency|supply|detail': 'agency-supply', 'agency|demand|brief': 'agency-demand',
-    'talent|demand|brief': 'talent-supply'
+    'talent|demand|brief': 'talent-supply',
+    'investment|supply|detail': 'investment-supply', 'investment|demand|brief': 'investment-demand'
   };
   /* resolveType(rec)：返回 {typeKey,cat,role,detailLevel,bizKey}；无法识别返回 null。
      只读，不修改入参。 */
@@ -105,14 +108,14 @@ window.DataBus = (function () {
         auth:{ realname:{ok:true,ts:now-DAY*30,name:'陈建国',idNo:'510107199003151232',mobile:'138****1234',idMask:'5101**********1232'}, enterprise:{ok:true,expireAt:now+YEAR,co:'四川省蜀建第九建筑工程有限公司',code:'91510107MA6C9LKD1X',legal:'陈建国',shortName:'蜀建九建',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都市武侯区天府大道北段1700号蜀建大厦15楼',address:'成都市武侯区天府大道北段1700号蜀建大厦15楼',contactName:'陈建国',contactPhone:'13800001234',contactWechat:'cj_franchise',founded:'2008-03-18',capital:'5000万元',staffSize:'101-500人',industry:'房屋建筑业',scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）施工；建筑材料销售',website:'https://www.shujian9.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*60,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*58,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*55,files:[{name:'建筑工程施工总承包贰级证书'},{name:'市政公用工程施工总承包叁级证书'}]},bank:{status:'approved',submittedAt:now-DAY*50,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*48,files:[{name:'办公场所证明'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, qual:{ok:true,list:['建筑业企业资质 · 建筑工程施工总承包贰级']}, payment:{ok:true,ts:now-DAY*60} },
         entry:{ type:'construction', types:['construction'], orderId:'EN20260601001', status:'active', active:true, paidAt:now-DAY*60, expireAt:now+YEAR, fee:2998, contact:'陈建国', tel:'13800001234', scope:'房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）', qualifications:[{name:'建筑工程施工总承包',level:'贰级',no:'D251107193',expireAt:'2027-12-31',image:''},{name:'市政公用工程施工总承包',level:'叁级',no:'D351107194',expireAt:'2028-06-30',image:''}], intro:{founded:'2008',capital:'5000',staffSize:'101-500人',desc:'四川省蜀建第九建筑工程有限公司成立于2008年，是一家集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业。公司注册资本5000万元，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级等多项资质。现有员工300余人，其中高级工程师20人，一级注册建造师15人，二级注册建造师30人。公司先后承建了成都天府新区多个重点项目，累计施工面积超过200万平方米，工程合格率100%，多次获得"四川省优质工程奖"、"成都市安全文明工地"等荣誉。公司秉承"质量第一、信誉至上"的经营理念，致力于为客户提供优质、高效、安全的建筑服务。'}, cases:[{name:'成都天府新区锦澜商业中心项目',type:'房屋建筑',amount:'32000',startDate:'2023-03-01',endDate:'2025-06-30',desc:'项目位于成都天府新区核心商务区，总建筑面积约18万平方米，包含两栋甲级写字楼、一栋商业裙楼及地下三层车库。我司承担总承包施工，涵盖基坑支护、主体结构、机电安装、装饰装修全流程。项目采用BIM技术进行全过程管理，荣获2024年度四川省建设工程"天府杯"银奖。施工期间实现零安全事故，主体结构提前45天封顶。',images:[]},{name:'成都市武侯区科华路道路改造工程',type:'市政公用',amount:'8600',startDate:'2022-05-01',endDate:'2023-11-30',desc:'项目对成都市武侯区三条主干道进行综合改造，道路总长4.2公里，包含路面翻新、雨污管网分流、绿化景观提升、照明系统更新及交通设施完善。施工期间采用半幅通行方案，最大限度减少对市民出行的影响。项目竣工验收评定为优良工程。',images:[]}], address:{province:'四川省',city:'成都市',district:'武侯区',detail:'天府大道北段1700号蜀建大厦15楼'}, website:'https://www.shujian9.example.com', attachments:[] },
         balance:{ balance:1286.50, frozen:200, totalIn:13486.50 },
-        credits:{ balance:2350 } },
+        credits:{ balance:2350 }, member:{ tier:'svip', billing:'year' } },
       { id:'u2', name:'李雅', company:'四川蓉信工程服务有限公司', account:'liya@engchain.cn', pwd:'demo8888',
         mobile:'13700002345', avatar:'李', tag:'入驻企业 · 服务商', status:'resident',
         identity:{ personal:'verified', enterprise:'resident', entryTypes:['agency'] },
         auth:{ realname:{ok:true,ts:now-DAY*45,name:'李雅',idNo:'510108198807102243',mobile:'137****2345',idMask:'5101**********2243'}, enterprise:{ok:true,expireAt:now+DAY*18,co:'四川蓉信工程服务有限公司',code:'91510100MA6C7R882Q',legal:'李雅',shortName:'蓉信工程',nameBasis:'tradeName',nameProof:[],region:'四川省·成都市',registeredAddress:'成都高新区天府三街69号新希望国际B座1806',address:'成都高新区天府三街69号新希望国际B座1806',contactName:'李雅',contactPhone:'13700002345',contactWechat:'liya_rongxin',founded:'2015-06-09',capital:'200万元',staffSize:'11-50人',industry:'专业技术服务业',scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪 · 政府采购代理',website:'https://www.rongxin-gc.example.com',dimensions:{business:{status:'approved',submittedAt:now-DAY*70,files:[{name:'营业执照'}]},legal:{status:'approved',submittedAt:now-DAY*68,files:[{name:'法定代表人身份证'}]},qualification:{status:'approved',submittedAt:now-DAY*66,files:[{name:'工程造价咨询乙级资质证书'},{name:'房地产经纪机构备案证明'}]},bank:{status:'approved',submittedAt:now-DAY*64,files:[{name:'开户许可证'}]},office:{status:'approved',submittedAt:now-DAY*62,files:[{name:'办公场所租赁合同'}]}}}, personalQual:{ok:false,list:[]}, enterpriseQual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, qual:{ok:true,list:['房地产经纪机构备案','工程造价咨询乙级']}, payment:{ok:true,ts:now-DAY*40} },
         entry:{ type:'agency', types:['agency'], orderId:'EN20260615001', status:'active', active:true, paidAt:now-DAY*40, expireAt:now+YEAR, fee:2998, contact:'李雅', tel:'13700002345', scope:'工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪', qualifications:[{name:'工程造价咨询',level:'乙级',no:'乙2023051',expireAt:'2027-09-30',image:''},{name:'房地产经纪机构备案',level:'备案',no:'川房经备〔2023〕0517号',expireAt:'2028-05-31',image:''}], intro:{founded:'2015',capital:'200',staffSize:'11-50人',desc:'四川蓉信工程服务有限公司成立于2015年，专注工程造价咨询、招标代理与工程管理服务，累计服务建筑企业60余家，承接咨询项目300余个，2025年营业收入1800万元。公司拥有工程造价咨询乙级资质与房地产经纪机构备案，团队中一级造价工程师6人、高级工程师4人。'}, cases:[{name:'成都高新区新川科技园二期造价咨询项目',type:'造价咨询',amount:'68',startDate:'2024-03-01',endDate:'2025-09-30',desc:'为总建筑面积26万平方米的科技园二期提供全过程造价咨询，涵盖投资估算、招标控制价编制、施工阶段造价控制与结算审核，累计核减工程造价1.2亿元。',images:[]},{name:'成都天府新区锦澜商业中心招标代理服务',type:'招标代理',amount:'120',startDate:'2023-01-10',endDate:'2023-12-20',desc:'承担项目施工总承包、监理、机电安装等8个标段的招标代理，编制招标文件与评标办法，完成8个标段定标，平均节资率6.8%。',images:[]}], address:{province:'四川省',city:'成都市',district:'高新区',detail:'天府三街69号新希望国际B座1806'}, website:'https://www.rongxin-gc.example.com', attachments:[] },
         balance:{ balance:8600, frozen:1200, totalIn:51200 },
-        credits:{ balance:1200 } },
+        credits:{ balance:1200 }, member:{ tier:'svip', billing:'year' } },
       { id:'u3', name:'王强', company:'成都鼎信建设工程有限公司', account:'wangqiang@engchain.cn', pwd:'demo8888',
         mobile:'13600003456', avatar:'王', tag:'企业认证', status:'enterprise',
         identity:{ personal:'verified', enterprise:'verified', entryTypes:[] },
@@ -126,7 +129,7 @@ window.DataBus = (function () {
         auth:{ realname:{ok:true,ts:now-DAY*60,name:'张敏',idNo:'510107199006122023',mobile:'139****5678',idMask:'5101**********2023'}, enterprise:{ok:false,expireAt:0}, personalQual:{ok:true,list:['一级注册建造师 · 建筑工程','注册安全工程师']}, personalEntry:{ok:true,status:'approved',note:'',submittedAt:now-DAY*50,list:[{name:'一级注册建造师（建筑工程）',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],certs:[{name:'一级注册建造师注册证书',no:'川151201801237',level:'一级',expireAt:'2027-08-31',image:''},{name:'注册安全工程师执业证',no:'202002100145',level:'中级',expireAt:'2026-11-10',image:''}],profile:{basic:{gender:'女',birth:'1990-06',location:'四川省成都市高新区',jobStatus:'在职-考虑机会',mobile:'13900005678'},education:[{school:'四川大学',major:'土木工程',degree:'本科',start:'2008-09',end:'2012-06',certFile:''},{school:'西南交通大学',major:'建筑与土木工程',degree:'硕士',start:'2012-09',end:'2015-06',certFile:''}],work:[{company:'四川省蜀建第九建筑工程有限公司',position:'项目技术负责人',start:'2015-07',end:'2022-08',desc:'负责房建项目现场技术管理，参与3个总承包项目的施工组织设计编制与现场协调，管理施工班组约80人，累计完成产值约4.2亿元。'},{company:'成都锦澜置业有限公司',position:'工程主管',start:'2022-09',end:'至今',desc:'负责地产项目工程管理，统筹总包、监理、分包单位，管控进度、质量、安全，累计管理项目面积约25万平方米。'}],project:[{name:'成都天府新区锦澜国际社区项目',role:'现场技术负责人',time:'2017-2020',desc:'26万㎡住宅社区项目，负责主体结构施工技术管理，解决深基坑、高支模等技术难题。'},{name:'成都锦澜·云庭住宅项目',role:'工程主管',time:'2022-2025',desc:'30万㎡住宅开发项目，统筹工程全流程管理，实现按期交付，业主满意度95%。'}],skills:['一级注册建造师','注册安全工程师','BIM建模','项目管理','施工组织设计','质量管控','安全管理'],jobIntent:{position:'工程项目经理',salary:'25-35K',location:'成都',workType:'全职'},intro:'10年建筑行业从业经验，拥有一级注册建造师（建筑工程）和注册安全工程师双证。熟悉房建项目全流程管理，具备丰富的现场技术管理和团队协调经验。曾参与多个大型商业综合体和住宅项目建设，累计管理面积超50万平方米。工作认真负责，具备良好的沟通协调能力和抗压能力。',resumeFile:'张敏-个人简历.pdf'}}, enterpriseQual:{ok:false,list:[]}, qual:{ok:true,list:['一级注册建造师 · 建筑工程','注册安全工程师']}, payment:{ok:false,ts:0} },
         entry:{ type:null, types:[], orderId:null, status:null, active:false, paidAt:0, expireAt:0, note:'' },
         balance:{ balance:150, frozen:0, totalIn:650 },
-        credits:{ balance:800 } },
+        credits:{ balance:800 }, member:{ tier:'vip', billing:'year' } },
       { id:'u5', name:'赵磊', company:'', account:'zhaolei@engchain.cn', pwd:'demo8888',
         mobile:'13500004567', avatar:'赵', tag:'个人认证', status:'realname',
         identity:{ personal:'verified', enterprise:'none', entryTypes:[] },
@@ -329,6 +332,8 @@ window.DataBus = (function () {
     var crSnap = JSON.parse(JSON.stringify(u.credits || { balance: 0 }));
     if (!Array.isArray(crSnap.logs)) crSnap.logs = [];
     if (window.CreditStore) CreditStore.write(crSnap);
+    /* 会员演示档按种子注入：种子带 tier 则恢复对应 VIP/SVIP，否则复位，避免上一账号会员态残留 */
+    try { if (window.MemberStore) MemberStore.restore(u.member); } catch (e) {}
     if (window.UI && UI.state) {
       UI.state.set({
         user: u.name, company: u.company || '', account: u.account || '',
@@ -531,6 +536,10 @@ window.DataBus = (function () {
       ? window.ENTERPRISE_TAXONOMY.entTypesFromEntry(e)
       : ((e.entTypes && e.entTypes.length) ? e.entTypes : types.map(function (t) { return { l1: t, l2: '', l3: '' }; }));
     u.identity = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: enterprise === 'resident' ? types : [], entTypes: entTypes };
+    /* [身份对齐 2026-12-05] 与 stores.deriveIdentity 同口径透出会员等级 / 代理角色 / 归属区域 */
+    u.identity.memberTier = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
+    u.identity.agentRole = (u.identity.agent && u.identity.agent.active) ? 'leader' : null;
+    u.identity.region = { province: (e.address && e.address.province) || '', city: (e.address && e.address.city) || '' };
   }
   /* 被审用户若为当前登录 → 同步快照 + 状态，App 端即时派生 */
   function syncSnapshotIfCurrent(u) {
@@ -1025,7 +1034,8 @@ window.DataBus = (function () {
     '建企买卖': { supply: { typeKey: 'trade-supply', bizKey: 'trade', detailLevel: 'detail' }, demand: { typeKey: 'trade-demand', bizKey: 'trade', detailLevel: 'brief' } },
     '招聘':   { demand: { typeKey: 'personnel-demand', bizKey: 'personnel', detailLevel: 'detail' } },
     '服务商': { supply: { typeKey: 'agency-supply', bizKey: 'agency', detailLevel: 'detail' }, demand: { typeKey: 'agency-demand', bizKey: 'agency', detailLevel: 'brief' } },
-    '求职':   { demand: { typeKey: 'talent-supply', bizKey: 'talent', detailLevel: 'brief' } }
+    '求职':   { demand: { typeKey: 'talent-supply', bizKey: 'talent', detailLevel: 'brief' } },
+    '资金投资': { supply: { typeKey: 'investment-supply', bizKey: 'investment', detailLevel: 'detail' }, demand: { typeKey: 'investment-demand', bizKey: 'investment', detailLevel: 'brief' } }
   };
   function cleanPlaceholder(s) { return String(s == null ? '' : s).split('××').join(''); }
   function mergeSeed(items) {
@@ -1113,12 +1123,31 @@ window.DataBus = (function () {
   /* ---- L1 统一供需发布/审核 API（publish/* → DataBus → SupplyStore → 后台审核 → App 可见） ---- */
   function publishSupply(payload) {
     if (!window.SupplyStore) return null;
+    /* [身份对齐 2026-12-05] 类型闸口：身份 × 会员等级 → 可发类型集合，越权拦截。 */
+    var _idy = (typeof window.deriveIdentity === 'function') ? window.deriveIdentity() : {};
+    var _typeKey = (payload && (payload.typeKey || payload.pubType)) || '';
+    if (window.publishGate && typeof window.publishGate.canPublishType === 'function'
+        && !window.publishGate.canPublishType(_idy, _typeKey)) {
+      var _br = window.publishGate.blockReason(_idy, _typeKey);
+      return { error: _br.reason };
+    }
+    /* 每日发布条数校验：全类型合计，自然日清零；草稿/在售不限。
+       限额取生效运营包 daily，未开通回落身份基线；-1 为不限。 */
+    if (window.OpsStore && typeof window.OpsStore.canPublishToday === 'function') {
+      var chk = window.OpsStore.canPublishToday();
+      if (!chk.ok) {
+        return { error: '今日发布已达 ' + chk.limit + ' 条上限，明日 0 点恢复；开通运营包可提升每日发布额度。' };
+      }
+    }
     var item = payload || {};
     /* 入口信封透传兜底：typeKey/pubType 互为缺省（权威补齐在发布页），不臆造其他定位键 */
     if (!item.typeKey) item.typeKey = item.pubType || '';
     if (!item.pubType) item.pubType = item.typeKey || '';
     var saved = SupplyStore.add(item);
     audit('发布供需', '运营', '供需管理', saved.title + '（待审核）');
+    if (window.OpsStore && typeof window.OpsStore.consumeDailyPublish === 'function') {
+      window.OpsStore.consumeDailyPublish();
+    }
     return saved;
   }
   function supplyApprove(id) {
@@ -2481,6 +2510,13 @@ window.DataBus = (function () {
       if (st.demoOverride) return;                    /* 历史演示标记残留 → 尊重 */
       var u = current();
       if (!u || u.status === 'guest') return;         /* 游客 → 不写身份 */
+      /* 会员演示档首屏同步：种子带 tier 且当前会员未激活 → 按种子恢复；无种子不动。
+         与 login() 注入同口径，避免刷新/直达页面丢失演示会员档。 */
+      try {
+        if (window.MemberStore && u.member && u.member.tier && u.member.tier !== 'none' && !MemberStore.isActive()) {
+          MemberStore.restore(u.member);
+        }
+      } catch (e) {}
       var a = AuthStore.read(), e = EntryStore.read();
       var snapA = u.auth || {}, snapE = u.entry || {};
       /* [S4 FIX] 一致性校验：L2 Store 与 L1 用户表快照关键字段不一致 → 重对齐 */

@@ -1417,10 +1417,17 @@
     else if (realnameOk) primary = 'realname';
     var idy = { personal: personal, partner: partnerOk, enterprise: enterprise, identities: identities, entryTypes: types, entTypes: entTypes, isGuest: false, primary: primary,
       personalEntryUserType: peUserType, personalEntryResumeComplete: peResumeComplete };
-    /* M1-2 叠加资格位只读挂接（D31 并集，不互覆盖；不写 entry.types/auth.partner）：
-       仅命中代理身份时追加 agent 块，基线用户对象键集保持不变（R-01/R-09 深相等）。 */
+    /* [身份对齐 2026-12-05] 透出会员等级 / 代理角色 / 归属区域，供标识、闸口、结算同源读取。
+       memberTier：none / vip / svip；agentRole：leader(负责人) / staff(成员)，非代理为 null；
+       region：归属省/市，企业入驻取地址，代理取授权省。 */
+    idy.memberTier = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
     var _ab = agentAccessBits();
     if (_ab.active) idy.agent = _ab;
+    idy.agentRole = _ab.active ? 'leader' : null;
+    idy.region = {
+      province: (_ab.active && _ab.agentProvince) || (e.address && e.address.province) || '',
+      city: (e.address && e.address.city) || ''
+    };
     return idy;
   }
 
@@ -1509,8 +1516,11 @@
 
   /* ---- 会员折扣：按入驻类型取积分折扣系数（v2.0 多类型并行取最高折扣） ---- */
   function creditDiscount() {
-    /* [FEAT 9.2-1] 年度解锁会员：积分折扣提升至 0.5x（最高优先级） */
+    /* [身份对齐 2026-12-05] 会员优先按 VIP/SVIP 档位取配置折扣；旧 annual 配置兜底。 */
     if (window.MemberStore && MemberStore.isActive()) {
+      var tier = (typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
+      var tierCfg = (MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
+      if (tierCfg && tierCfg.creditDiscount) return tierCfg.creditDiscount;
       var annualCfg = (MOCK.business.membership && MOCK.business.membership.membershipAnnual) || {};
       return annualCfg.creditDiscount || 0.5;
     }
@@ -1649,6 +1659,50 @@
     return role === 'demand' ? d : s;
   }
 
+  /* ---- [身份对齐 2026-12-05] 统一发布闸口（类型 key 级） ----
+     唯一判定源：发布入口、工作台宫格、编辑器拦截均读这里，禁止页面各自推导。
+     类型集合与 js/publish-types.js 16 类对齐：
+       BRIEF7 简要需求（除人才应聘）/ TALENT 人才应聘 / DETAIL8 详细类。
+     真值表（已确认口径）：
+       游客/注册 none            → 空
+       实名 verified 无会员      → BRIEF7
+       专业 professional 无会员  → BRIEF7 + TALENT
+       VIP / SVIP 个人          → DETAIL8 + BRIEF7 + TALENT
+       企业 verified / resident → BRIEF7 + DETAIL8（人才应聘为个人通道，不对企业开放）
+       省代 active              → 全类型（自带基础发布权，额度随身份/运营包） */
+  var PUB_BRIEF7 = ['material-demand', 'labor-demand', 'equipment-demand', 'transport-demand', 'franchise-demand', 'trade-demand', 'agency-demand', 'investment-demand'];
+  var PUB_TALENT = ['talent-supply'];
+  var PUB_DETAIL8 = ['material-supply', 'labor-supply', 'equipment-supply', 'transport-supply', 'franchise-supply', 'trade-supply', 'personnel-demand', 'agency-supply', 'investment-supply'];
+
+  function publishableTypes(idy) {
+    idy = idy || (typeof deriveIdentity === 'function' ? deriveIdentity() : {});
+    var ent = idy.enterprise || 'none', per = idy.personal || 'none';
+    if (idy.agent && idy.agent.active) return PUB_BRIEF7.concat(PUB_TALENT, PUB_DETAIL8);
+    var set = [];
+    if (ent === 'verified' || ent === 'resident') set = set.concat(PUB_BRIEF7, PUB_DETAIL8);
+    else if (per === 'professional') set = set.concat(PUB_BRIEF7, PUB_TALENT);
+    else if (per === 'verified') set = set.concat(PUB_BRIEF7);
+    /* 会员增量：详细类对所有身份叠加；人才应聘仅个人线叠加（企业不开放个人应聘通道） */
+    var tier = idy.memberTier || 'none';
+    if (tier === 'vip' || tier === 'svip') {
+      set = set.concat(PUB_DETAIL8);
+      if (ent === 'none') set = set.concat(PUB_TALENT);
+    }
+    return set.filter(function (v, i) { return set.indexOf(v) === i; });
+  }
+  function canPublishType(idy, typeKey) {
+    return publishableTypes(idy).indexOf(typeKey) >= 0;
+  }
+  function blockReason(idy, typeKey) {
+    if (canPublishType(idy, typeKey)) return { ok: true };
+    var per = idy.personal || 'none', ent = idy.enterprise || 'none';
+    if (per === 'none' && ent === 'none') return { ok: false, reason: '请先登录并完成实名认证后再发布信息', guide: 'realname' };
+    if (typeKey === 'investment-supply') return { ok: false, reason: '投资挂牌需企业认证或开通会员后发布', guide: 'member' };
+    if (PUB_DETAIL8.indexOf(typeKey) >= 0) return { ok: false, reason: '该详细类发布需开通会员等级', guide: 'member' };
+    if (typeKey === 'talent-supply') return { ok: false, reason: '人才应聘需专业身份或开通会员', guide: 'member' };
+    return { ok: false, reason: '当前身份暂不可发布该类型', guide: null };
+  }
+
 
   /* ---- [FEAT 9.2-1] 增值道具 Store（R6 B端增值道具） ----
      键 engchain-upgrades，结构 { items: [{id, type, targetId, startedAt, expireAt, status}] } */
@@ -1735,8 +1789,9 @@
     (s.items || []).forEach(function (it) { if (it.id === itemId) hit = it; });
     if (!hit) return { error: '名额不存在' };
     if (hit.type !== 'topListing' || hit.targetId) return { error: '该名额已使用' };
-    var cfg = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades && MOCK.business.vendorCommerce.vendorUpgrades.topListing) || {};
-    if (!cfg.enabled) return { error: '该道具未上架' };
+    var vc = (typeof MOCK !== 'undefined' && MOCK.business && MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
+    var cfg = vc.topListing || {};
+    if (cfg.enabled === false) return { error: '该道具未上架' };
     var now = Date.now();
     var activeTop = this.listActive();
     for (var i = 0; i < activeTop.length; i++) {
@@ -1981,6 +2036,56 @@
   OpsStore.limit = function (key) {
     var plan = this.activePlan();
     return plan ? (plan.limits[key] || 0) : 0;
+  };
+  /* ---- 每日发布条数限额（全类型合计，自然日清零；草稿不计、在售/草稿不限） ----
+     有效额度 = 生效运营包 limits.daily（-1=不限）；未开通包回落身份基线。 */
+  OpsStore._identity = function () {
+    try { var u = window.DataBus && DataBus.current ? DataBus.current() : null; return (u && u.identity) || {}; } catch (e) { return {}; }
+  };
+  OpsStore.dailyBase = function () {
+    var idy = this._identity();
+    var ent = idy.enterprise, per = idy.personal;
+    if (ent === 'resident') return 10;          /* 入驻企业 */
+    if (ent === 'verified') return 5;            /* 企业认证（未入驻） */
+    if (per === 'professional' || per === 'full') return 5;  /* 专业入驻个人 */
+    if (per === 'verified') return 3;            /* 实名个人 */
+    return 0;                                     /* 未认证 / 纯合伙人，不可直发 */
+  };
+  OpsStore._memberBonus = function () {
+    try {
+      var tier = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
+      if (tier === 'none') return 0;
+      var cfg = (MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
+      return (cfg && cfg.daily) || 0;
+    } catch (e) { return 0; }
+  };
+  OpsStore.dailyLimit = function () {
+    var plan = this.activePlan();
+    if (plan && plan.limits && plan.limits.daily != null) return plan.limits.daily;
+    return this.dailyBase() + this._memberBonus();
+  };
+  OpsStore._todayKey = function () {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  OpsStore.dailyUsed = function () {
+    var r = this.rec().rec;
+    var dp = r.usage && r.usage.dailyPublish;
+    return (dp && dp.date === this._todayKey()) ? (dp.count || 0) : 0;
+  };
+  OpsStore.canPublishToday = function () {
+    var lim = this.dailyLimit();
+    var used = this.dailyUsed();
+    if (lim < 0) return { ok: true, limit: -1, used: used };
+    return { ok: used < lim, limit: lim, used: used };
+  };
+  OpsStore.consumeDailyPublish = function () {
+    var r = this.rec(); var t = this._todayKey();
+    if (!r.rec.usage) r.rec.usage = {};
+    var dp = r.rec.usage.dailyPublish;
+    if (!dp || dp.date !== t) dp = { date: t, count: 0 };
+    dp.count += 1; r.rec.usage.dailyPublish = dp;
+    this._writeRec(r.state, r.uid, r.rec);
   };
   OpsStore.usage = function (key) { return this.rec().rec.usage[key] || 0; };
   OpsStore.daysLeft = function (sub) {
@@ -2532,25 +2637,38 @@
      结构：{ active, type, startedAt, expireAt, autoRenew }
      subscribe()：BalanceStore.consume 扣年费；已在有效期内则续费叠加（expireAt 在原到期日上顺延 365 天） */
   var MemberStore = makeStore('engchain-member',
-    { active: false, type: 'annual', startedAt: 0, expireAt: 0, autoRenew: false },
+    { active: false, tier: 'none', billing: 'year', startedAt: 0, expireAt: 0, autoRenew: false, type: 'annual' },
     'engchain:member');
   MemberStore.isActive = function () {
     var s = this.read();
     return !!(s.active && s.expireAt > Date.now());
   };
-  MemberStore.subscribe = function (type, payMethod) {
-    var cfg = (MOCK.business.membership && MOCK.business.membership.membershipAnnual) || { price: 999, cycle: 'year', label: '年度解锁会员' };
-    var price = Math.round((cfg.price || 999) * 100) / 100;
+  /* 当前有效会员等级：none / vip / svip；过期即时回落 none */
+  MemberStore.tier = function () {
+    if (!this.isActive()) return 'none';
+    return this.read().tier || 'none';
+  };
+  MemberStore.isActiveTier = function (t) { return this.tier() === t; };
+  MemberStore._cfg = function (tier) {
+    return (MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
+  };
+  MemberStore.subscribe = function (tier, billing, payMethod) {
+    tier = tier || 'vip';
+    billing = billing || 'year';
+    var cfg = this._cfg(tier);
+    if (!cfg) return { ok: false, reason: 'invalid_tier' };
+    var plan = (cfg.billings && cfg.billings[billing]) || cfg.billings.year;
+    var price = Math.round((plan.price || 0) * 100) / 100;
     var method = payMethod || 'balance';
     if (window.BalanceStore) {
       if (method === 'balance') {
         if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
-        BalanceStore.consume(price, 'membership', { method: 'balance', remark: (cfg.label || '年度解锁会员') + '订阅' });
+        BalanceStore.consume(price, 'membership', { method: 'balance', remark: cfg.label + '订阅' });
       } else {
         /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
         var ms = BalanceStore.read();
         ms.balance = Math.round((ms.balance - price) * 100) / 100;
-        ms.logs.unshift({ type: 'membership_sim_pay', amount: -price, method: method, reason: (cfg.label || '年度会员') + '订阅（模拟）', ts: Date.now() });
+        ms.logs.unshift({ type: 'membership_sim_pay', amount: -price, method: method, reason: cfg.label + '订阅（模拟）', ts: Date.now() });
         ms.logs.unshift({ type: 'platform_income', amount: price, method: method, reason: '会员订阅平台收入（模拟）', ts: Date.now() });
         BalanceStore.write(ms);
       }
@@ -2558,13 +2676,27 @@
     var now = Date.now();
     var s = this.read();
     var base = (s.active && s.expireAt > now) ? s.expireAt : now;
-    s.active = true; s.type = type || 'annual';
+    s.active = true; s.tier = tier; s.billing = billing; s.type = tier; /* type 兼容旧读取路径 */
     if (!s.startedAt) s.startedAt = now;
-    s.expireAt = base + 365 * 864e5;
+    s.expireAt = base + plan.days * 864e5;
     this.write(s);
-    return { ok: true, expireAt: s.expireAt };
+    return { ok: true, expireAt: s.expireAt, tier: tier, billing: billing };
   };
-  MemberStore.renew = function () { return this.subscribe(this.read().type || 'annual'); };
+  MemberStore.renew = function () {
+    var s = this.read();
+    return this.subscribe(s.tier || 'vip', s.billing || 'year');
+  };
+  /* 登录时按种子快照恢复演示会员态：无档位或 none 则复位；不扣余额、不写支付流水。
+     seed: { tier:'vip'|'svip', billing:'month'|'year' }；天数取自档位配置，可后台调整。 */
+  MemberStore.restore = function (seed) {
+    if (!seed || !seed.tier || seed.tier === 'none') { this.reset(); return; }
+    var cfg = this._cfg(seed.tier);
+    var billing = seed.billing || 'year';
+    var plan = (cfg && cfg.billings && cfg.billings[billing]) || {};
+    var now = Date.now();
+    var days = plan.days || 365;
+    this.write({ active: true, tier: seed.tier, billing: billing, startedAt: now, expireAt: now + days * 864e5, autoRenew: false, type: seed.tier });
+  };
 
 
   /* ---- [FEAT 9.2-5] 行业资讯/数据报告订阅 Store（P2） ----
@@ -3010,6 +3142,8 @@
   window.creditDiscount = creditDiscount;
   window.entryAccess = entryAccess;
   window.publishableCats = publishableCats;
+  window.publishGate = { publishableTypes: publishableTypes, canPublishType: canPublishType, blockReason: blockReason,
+    BRIEF7: PUB_BRIEF7, TALENT: PUB_TALENT, DETAIL8: PUB_DETAIL8 };
 
   window.svcCreditOf = svcCreditOf;
 

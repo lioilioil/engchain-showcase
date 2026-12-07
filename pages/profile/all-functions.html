@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>全部功能 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <style>
 /* ═══════════════════════════════════════════════════════════════
    全部功能 V2.0
@@ -166,6 +166,16 @@ body, .phone { background: var(--af-bg); }
   transition: transform 0.2s var(--af-ease);
 }
 [data-theme="dark"] .af-icon { background-image: var(--af-ic-dark, var(--af-ic)); }
+.af-icon-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary-strong), var(--primary));
+  box-shadow: 0 3px 8px rgba(176, 138, 60, .25);
+  color: #fff;
+}
+.af-icon-svg svg { width: 22px; height: 22px; position: relative; z-index: 1; }
 
 /* 状态角标（右下角 16px 圆标）：锁 = 不能进入；¥ = 付费；✓ = 已完成；耳麦 = 联系官方 */
 .af-lock {
@@ -251,10 +261,11 @@ body, .phone { background: var(--af-bg); }
   </div>
 </div>
 
-<script src="../../js/common.js?v=20261129a"></script>
-<script src="../../js/stores.js?v=20261128d"></script>
-<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/stores.js?v=20261205c"></script>
+<script src="../../js/databus.js?v=20261205c"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
+<script src="../../js/quick-config.js?v=20261205c"></script>
 <script>
 (function(){
   window.__ROOT__ = '../../';
@@ -275,75 +286,74 @@ body, .phone { background: var(--af-bg); }
        resume = 需个人入驻（实名 → 专业资质认证）解锁，蓝锁
        jobs   = 需企业认证（服务商入驻不可发招聘），蓝锁
        dist   = 需企业入驻或个人合伙人，金锁（与 entryAccess 同源）
-       vendor = 需登录+入驻（B端增值道具），游客灰锁，登录后 ¥ 角标
+       org    = 需登录且在任一企业存在成员关系，灰锁
        workbench = 合作工作台：省代准入，状态由 UI.workbenchAccess() 计算，
                    锁色沿用现有（灰=未登录/已终止，蓝=审核中/未通过，金=非合作方）
      pay   = 付费入口标识（金色 ¥ 角标；点击进入对应付费页）
      hs    = 联系官方入口标识（耳麦角标）
-     okKey = 认证类入口：已完成身份标识（personal/enterprise/partner/pro/resident），绿勾
-     icon  = '<svg...' 开头为内联 SVG，否则为 sprite 图标名
+     okKey = 认证类入口：已完成身份标识（realname/pro/partner/enterprise/resident），绿勾
+     icon  = sprite 图标名（缺省 n 编号时使用，渲染 #i-<icon>）
+     type  = T1 高频深链 / T2 偶发重要深链 / T3 权限引导；dup = 一级页面重复来源
      ═════════════════════════════════════════════════════════════ */
   var GROUPS = [
-    { name:'交易服务', items:[
-      { id:'orders',    label:'我的订单',  href:'../order/index.html',          n:'01', need:'login' },
-      { id:'wallet',    label:'我的钱包',  href:'../wallet/index.html',          n:'02', need:'login' },
-      { id:'invoice',   label:'开票记录',  href:'../wallet/invoice.html',        n:'03', need:'login' },
-      { id:'refund',    label:'退款售后',  href:'../refund/index.html',          n:'04', need:'login' },
-      { id:'member',    label:'年度会员',  href:'../wallet/membership.html',    n:'05', need:'open',  pay:true },
-      { id:'upgrades',  label:'运营包',  href:'../vendor/upgrades.html',       n:'06', need:'vendor', pay:true },
-      { id:'match',     label:'匹配偏好',  href:'../match/preferences.html',     n:'07', need:'login' },
-      { id:'delegate',  label:'我的委托',  href:'delegates.html',                n:'10', need:'login' }
+    { name:'交易与资金', items:[
+      { id:'orders',    label:'我的订单',  href:'../order/index.html',          n:'01', need:'login',  type:'T1', dup:'me' },
+      { id:'wallet',    label:'我的钱包',  href:'../wallet/index.html',          n:'02', need:'login',  type:'T1', dup:'me' },
+      { id:'invoice',   label:'开票记录',  href:'../wallet/invoice.html',        n:'03', need:'login',  type:'T2' },
+      { id:'refund',    label:'退款售后',  href:'../refund/index.html',          n:'04', need:'login',  type:'T2' },
+      { id:'credits',   label:'我的积分',  href:'../wallet/credits.html',         n:'38', need:'login',  type:'T2' },
+      { id:'pay-method',label:'支付方式', href:'../wallet/payment-method.html',  n:'41', need:'login',  type:'T2' },
+      { id:'member',    label:'年度会员', href:'../wallet/membership.html',    n:'05', need:'open',   type:'T3', pay:true },
+      { id:'upgrades',  label:'运营包',    href:'../vendor/upgrades.html',       n:'06', need:'login',  type:'T3', pay:true }
     ]},
-    { name:'内容管理', items:[
-      { id:'pub-records', label:'发布管理', href:'../publish/records.html',     n:'11', need:'login' },
-      { id:'pub-center',  label:'发布中心', href:'../publish/index.html',        n:'12', need:'login' },
-      { id:'fav',         label:'我的收藏', href:'../favorite/index.html',      n:'13', need:'login' },
-      { id:'history',     label:'浏览记录', href:'history.html',                n:'14', need:'login' },
-      { id:'industry',    label:'行业资讯', href:'../industry/index.html',       n:'16', need:'open' }
+    { name:'内容与足迹', items:[
+      { id:'pub-center',  label:'发布工作台', href:'../publish/index.html',     n:'12', need:'login',  type:'T1' },
+      { id:'pub-records',  label:'我的发布',   href:'../publish/records.html',  n:'11', need:'login',  type:'T1', dup:'me' },
+      { id:'fav',         label:'我的收藏', href:'../favorite/index.html',      n:'13', need:'login',  type:'T1', dup:'me' },
+      { id:'history',     label:'浏览记录', href:'history.html',                n:'14', need:'login',  type:'T2', dup:'me' },
+      { id:'share',       label:'我的分享', href:'share.html',                   n:'37', need:'login',  type:'T1', dup:'me' },
+      { id:'delegate',    label:'我的委托', href:'delegates.html',               n:'10', need:'login',  type:'T1', dup:'home' },
+      { id:'industry',    label:'行业资讯', href:'../industry/index.html',       n:'16', need:'open',   type:'T2', dup:'home' }
     ]},
-    { name:'市场与服务', items:[
-      { id:'trade',      label:'建企买卖', href:'../trade/index.html',           n:'19', need:'open' },
-      { id:'personnel',  label:'人员招聘', href:'../personnel/index.html',       n:'20', need:'open' },
-      { id:'agency-plaza', label:'服务广场', href:'../agency/index.html',        n:'21', need:'open' },
-      { id:'franchise',  label:'资质招商', href:'../franchise/index.html',       n:'22', need:'open' }
+    { name:'市场与人才', items:[
+      { id:'trade',      label:'建企买卖', href:'../trade/index.html',           n:'19', need:'open',   type:'T1', dup:'home' },
+      { id:'personnel',  label:'人员招聘', href:'../personnel/index.html',       n:'20', need:'open',   type:'T1', dup:'home' },
+      { id:'agency-plaza',label:'服务广场', href:'../agency/index.html',        n:'21', need:'open',   type:'T1', dup:'home' },
+      { id:'franchise',  label:'资质招商', href:'../franchise/index.html',       n:'22', need:'open',   type:'T1', dup:'home' },
+      { id:'investment', label:'资金投资', href:'../supply/list.html?type=biz&cat=investment', icon:'bank', need:'open', type:'T1', dup:'home' },
+      { id:'circles',    label:'工程圈子', href:'../circles/index.html',         n:'15', need:'open', type:'T1', dup:'home' },
+      { id:'demand-pool',label:'合作需求', href:'../demand-pool/index.html',     n:'17', need:'open', type:'T1', dup:'home' },
+      { id:'resume',     label:'简历投递', href:'../personnel/index.html?tab=talent', n:'24', need:'resume', type:'T3' },
+      { id:'my-applies', label:'我的投递', href:'my-applies.html',               n:'25', need:'login',  type:'T1' },
+      { id:'my-jobs',    label:'我的招聘', href:'my-jobs.html',                  n:'26', need:'jobs',  type:'T1' }
     ]},
-    { name:'人才服务', items:[
-      { id:'resume',   label:'简历投递', href:'my-applies.html',                 n:'24', need:'resume' },
-      { id:'my-applies', label:'我的投递', href:'my-applies.html',               n:'25', need:'login' },
-      { id:'my-jobs',  label:'我的招聘', href:'my-jobs.html',                    n:'26', need:'jobs' }
+    { name:'认证与入驻', items:[
+      { id:'auth-center', label:'认证中心', href:'auth.html',                    n:'27', need:'open',   type:'T3', dup:'me' },
+      { id:'auth-realname', label:'实名认证', href:'auth-prep.html?type=realname', n:'28', need:'open', type:'T3', okKey:'realname' },
+      { id:'auth-pro',     label:'个人专业入驻', href:'auth-prep.html?type=qualification', n:'29', need:'open', type:'T3', okKey:'pro' },
+      { id:'auth-partner', label:'个人合伙人', href:'auth-prep.html?type=partner', n:'30', need:'open', type:'T3', okKey:'partner' },
+      { id:'auth-ent',     label:'企业工商认证', href:'auth-prep.html?type=enterprise', n:'31', need:'open', type:'T3', okKey:'enterprise' },
+      { id:'auth-entry',   label:'企业专业入驻', href:'auth-prep.html?type=entry',   n:'32', need:'open', type:'T3', okKey:'resident' },
+      { id:'org-members',  label:'企业成员', href:'org-members.html',            n:'51', need:'org',    type:'T1', dup:'me' }
     ]},
-    { name:'认证入驻', items:[
-      { id:'auth-center', label:'认证中心', href:'auth.html',                    n:'27', need:'open' },
-      { id:'auth-realname', label:'实名认证', href:'auth-prep.html?type=realname', n:'28', need:'open', okKey:'realname' },
-      { id:'auth-pro',     label:'个人专业入驻', href:'auth-prep.html?type=qualification', n:'29', need:'open', okKey:'pro' },
-      { id:'auth-partner', label:'个人合伙人', href:'auth-prep.html?type=partner', n:'30', need:'open', okKey:'partner' },
-      { id:'auth-ent',     label:'企业工商认证', href:'auth-prep.html?type=enterprise', n:'31', need:'open', okKey:'enterprise' },
-      { id:'auth-entry',   label:'企业专业入驻', href:'auth-prep.html?type=entry',   n:'32', need:'open', okKey:'resident' },
-      { id:'org-members',  label:'企业成员', href:'org-members.html',            n:'51', need:'login' }
+    { name:'沟通与保障', items:[
+      { id:'message',  label:'我的消息', href:'../message/index.html',           n:'33', need:'login',  type:'T1', dup:'tab' },
+      { id:'feedback', label:'意见反馈', href:'../help/feedback.html',           n:'34', need:'open',   type:'T2', hs:true },
+      { id:'complaint',label:'投诉举报', href:'../message/complaint.html',       n:'18', need:'open', type:'T2' },
+      { id:'dist',     label:'分销中心', href:'../distribution/index.html',      n:'35', need:'dist',   type:'T3' },
+      { id:'uni-workbench', label:'合作工作台', href:'../province-agent/uni/pages/home.html', n:'53', need:'workbench', type:'T1', dup:'me' }
     ]},
-    { name:'消息互动', items:[
-      { id:'message',  label:'我的消息', href:'../message/index.html',           n:'33', need:'login' },
-      { id:'feedback', label:'意见反馈', href:'../help/feedback.html',           n:'34', need:'open', hs:true }
-    ]},
-    { name:'分销与邀请', items:[
-      { id:'dist',     label:'分销中心', href:'../distribution/index.html',      n:'35', need:'dist' },
-      { id:'share',    label:'我的分享', href:'share.html',                      n:'37', need:'login' },
-      { id:'uni-workbench', label:'合作工作台', href:'../province-agent/uni/pages/home.html', n:'53', need:'workbench' }
-    ]},
-    { name:'钱包与积分', items:[
-      { id:'credits',    label:'我的积分', href:'../wallet/credits.html',        n:'38', need:'login' },
-      { id:'pay-method', label:'支付方式', href:'../wallet/payment-method.html', n:'41', need:'login' }
+    { name:'设置与帮助', items:[
+      { id:'general',    label:'通用设置', href:'general-setting.html',          n:'44', need:'open',   type:'T2' },
+      { id:'security',   label:'账号安全', href:'security.html',                 n:'45', need:'login',  type:'T2' },
+      { id:'notify',     label:'通知设置', href:'notify.html',                   n:'46', need:'login',  type:'T2' },
+      { id:'match',      label:'匹配偏好', href:'../match/preferences.html',     n:'07', need:'login',  type:'T2' },
+      { id:'guide',      label:'新手指引', href:'../guide/index.html',           n:'43', need:'open',   type:'T2' },
+      { id:'help',       label:'帮助中心', href:'../help/index.html',            n:'47', need:'open',   type:'T2', hs:true },
+      { id:'about',      label:'关于我们', href:'about.html',                     n:'48', need:'open',   type:'T2' }
     ]},
     { name:'平台治理', items:[
-      { id:'platform-dash', label:'平台运营台', href:'../platform/dashboard.html', n:'42', need:'staff' }
-    ]},
-    { name:'系统设置', items:[
-      { id:'guide',    label:'新手指引', href:'../guide/index.html',            n:'43', need:'open' },
-      { id:'general',  label:'通用设置', href:'general-setting.html',            n:'44', need:'open' },
-      { id:'security', label:'账号安全', href:'security.html',                   n:'45', need:'login' },
-      { id:'notify',   label:'通知设置', href:'notify.html',                     n:'46', need:'login' },
-      { id:'help',     label:'帮助中心', href:'../help/index.html',              n:'47', need:'open', hs:true },
-      { id:'about',    label:'关于我们', href:'about.html',                      n:'48', need:'open' }
+      { id:'platform-dash', label:'平台运营台', href:'../platform/dashboard.html', n:'42', need:'staff', type:'T1' }
     ]}
   ];
 
@@ -362,20 +372,27 @@ body, .phone { background: var(--af-bg); }
   }
 
   /* ---------- 入口状态计算 ----------
-     返回: 'open' 可进入 | 'login' 需登录 | 'resume' 需个人入驻 | 'jobs' 需企业认证
-           | 'dist' 需入驻/合伙人 | 'vendor' 需登录(入驻) */
+     返回: 'open' 可进入 | 'login' 需登录 | 'resume' 需个人人才线 | 'jobs' 需企业招聘线
+           | 'org' 需企业成员 | 'dist' 需入驻/合伙人 | 'workbench' 省代 | 'staff' 平台员工 */
   function stateOf(en) {
     var idy = identity(), acc = access();
     switch (en.need) {
       case 'open':  return 'open';
       case 'login': return loggedIn() ? 'open' : 'login';
-      case 'vendor':
-        if (!loggedIn()) return 'login';
-        return 'open';
       case 'resume': {
         if (!loggedIn()) return 'login';
-        var ok = idy.primary === 'pro' || idy.primary === 'partner' || idy.primary === 'enterprise' || idy.primary === 'resident';
+        /* 个人人才线：仅 pro / partner 可投递；企业身份（enterprise/resident）不走简历投递 */
+        var ok = idy.identities.indexOf('pro') >= 0 || idy.identities.indexOf('partner') >= 0;
         return ok ? 'open' : 'resume';
+      }
+      case 'org': {
+        if (!loggedIn()) return 'login';
+        var hasOrg = false;
+        try {
+          var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+          if (me && window.OrgsStore && OrgsStore.orgsOf) hasOrg = OrgsStore.orgsOf(me.id).length > 0;
+        } catch (e) {}
+        return hasOrg ? 'open' : 'org';
       }
       case 'jobs': {
         if (!loggedIn()) return 'login';
@@ -438,14 +455,20 @@ body, .phone { background: var(--af-bg); }
       else if (en.hs) badge = '<span class="af-badge af-badge-hs">' + HS_SVG + '</span>';
     } else {
       var lockCls = '';
-      if (st === 'resume' || st === 'jobs' || st === 'wb-pending' || st === 'wb-rejected') lockCls = ' auth';
+      if (st === 'resume' || st === 'jobs' || st === 'org' || st === 'wb-pending' || st === 'wb-rejected') lockCls = ' auth';
       else if (st === 'dist' || st === 'wb-none') lockCls = ' entry';
       badge = '<span class="af-lock' + lockCls + '">' + LOCK_SVG + '</span>';
     }
-    var icStyle = '--af-ic:url(../../assets/af-icons/liquid-glass/icon-' + en.n + '-light.png);'
-                + '--af-ic-dark:url(../../assets/af-icons/liquid-glass/icon-' + en.n + '-dark.png);';
+    var iconInner;
+    if (en.icon) {
+      iconInner = '<div class="af-icon af-icon-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + en.icon + '"/></svg>' + badge + '</div>';
+    } else {
+      var icStyle = '--af-ic:url(../../assets/af-icons/liquid-glass/icon-' + en.n + '-light.png);'
+                  + '--af-ic-dark:url(../../assets/af-icons/liquid-glass/icon-' + en.n + '-dark.png);';
+      iconInner = '<div class="af-icon" style="' + icStyle + '">' + badge + '</div>';
+    }
     return '<div class="af-item' + (locked ? ' locked' : '') + '" data-id="' + en.id + '">' +
-      '<div class="af-icon" style="' + icStyle + '">' + badge + '</div>' +
+      iconInner +
       '<span class="af-label">' + en.label + '</span>' +
     '</div>';
   }
@@ -463,6 +486,22 @@ body, .phone { background: var(--af-bg); }
       html += '</div>';
     });
     host.innerHTML = html;
+  }
+
+  /* ---------- 两库一致性自检：GROUPS ↔ QuickConfig.CATALOG ----------
+     开发期 console 告警；key/label/href/编号任一不一致即列出，不阻断渲染。 */
+  function __quickSelfCheck() {
+    if (!window.QuickConfig || !QuickConfig.CATALOG) return;
+    var cat = QuickConfig.CATALOG, problems = [];
+    GROUPS.forEach(function(g){ g.items.forEach(function(en){
+      var c = cat[en.id];
+      if (!c) { problems.push(en.id + '：CATALOG 缺失'); return; }
+      if (c.label !== en.label) problems.push(en.id + '：label「' + en.label + '」≠「' + c.label + '」');
+      if (c.href !== en.href) problems.push(en.id + '：href 不一致');
+      if ((c.n || '') !== (en.n || '')) problems.push(en.id + '：图标编号不一致');
+    }); });
+    Object.keys(cat).forEach(function(id){ if (!byId[id]) problems.push(id + '：GROUPS 缺失'); });
+    if (problems.length) console.warn('[quickSelfCheck] ' + problems.length + ' 项不一致：\n' + problems.join('\n'));
   }
 
   /* ---------- 点击（事件委托） ---------- */
@@ -593,6 +632,7 @@ body, .phone { background: var(--af-bg); }
 
   /* ---------- 初始化 ---------- */
   renderAll();
+  __quickSelfCheck();
 
   /* 登录/认证/入驻/存储变化后重算入口状态 */
   function refresh() { renderAll(); }

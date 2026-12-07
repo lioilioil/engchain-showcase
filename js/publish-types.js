@@ -119,6 +119,18 @@
       nav: '发布找服务需求', desc: '你要办资质、做检测、上保险等，选分类直达',
       serviceCats: true
     },
+    'investment-supply': {
+      cat: '资金投资', role: 'supply', group: 'resource', detailLevel: 'brief',
+      label: '资金投资-挂牌', sub: '出资找项目 / 股权合作',
+      guideLabel: '我有资金找项目', guideSub: '出资方挂牌投资意向，对接工程与股权标的',
+      nav: '发布投资挂牌', desc: '出资找项目、联合出资或资产融资'
+    },
+    'investment-demand': {
+      cat: '资金投资', role: 'demand', group: 'resource', detailLevel: 'brief',
+      label: '资金需求-融资意向', sub: '项目找资金 / 融资',
+      guideLabel: '我有项目找资金', guideSub: '项目方发布融资、借款或联合出资意向',
+      nav: '发布融资意向', desc: '项目找资金，对接出资方'
+    },
 
   };
 
@@ -166,7 +178,9 @@
     'personnel-demand': { l1: ['construction', 'agency'] },
     'talent-supply':   null, /* 个人应聘通道，范围由现有应聘资格闸口处理 */
     'agency-supply':   { l1: ['agency'] },
-    'agency-demand':   { l1: '*' }
+    'agency-demand':   { l1: '*' },
+    'investment-supply': { l1: ['construction'] },
+    'investment-demand': { l1: '*' }
   };
   Object.keys(PUBLISH_TYPES).forEach(function (k) {
     PUBLISH_TYPES[k].publishScope = PUBLISH_SCOPES[k] || null;
@@ -211,21 +225,14 @@
   function availableTypesByAccount(acc) {
     var out = [];
     try {
-      /* acc 为 entryAccess() 返回对象（含 identity=deriveIdentity() 结果） */
+      /* acc 为 entryAccess() 返回对象（含 identity=deriveIdentity() 结果）；
+         可发类型集合以新统一闸口 publishGate 为准，再叠加企业经营类别范围判定。 */
       var idy = (acc && acc.identity) ? acc.identity : {};
-      var isEnterprise = idy.enterprise === 'verified' || idy.enterprise === 'resident';
-      var isPersonal = idy.personal === 'verified' || idy.personal === 'professional' || idy.personal === 'full';
-      var isApplicant = idy.personal === 'professional' || idy.personal === 'full';
-      var isPurePartner = idy.personal === 'partner' && !isEnterprise;
-      if (isPurePartner) return out; /* 单一合伙人身份仅分销推荐，不直接发布 */
-      Object.keys(PUBLISH_TYPES).forEach(function (k) {
+      var keys = (global.publishGate && typeof global.publishGate.publishableTypes === 'function')
+        ? global.publishGate.publishableTypes(idy) : [];
+      keys.forEach(function (k) {
         var t = PUBLISH_TYPES[k];
-        if (t.hide) return;
-        if (t.detailLevel === 'detail' && !isEnterprise) return;
-        if (t.detailLevel === 'brief' && !isEnterprise && !isPersonal) return;
-        /* 人才应聘-需求仅应聘类个人可发（企业侧不代发求职） */
-        if (t.cat === '求职' && !isApplicant) return;
-        /* 企业经营类别范围判定（供应侧收紧，需求侧不限） */
+        if (!t || t.hide) return;
         if (!scopeOkForAccount(k, acc)) return;
         out.push(k);
       });
@@ -249,19 +256,17 @@
     return all.filter(function (k) { return !role || PUBLISH_TYPES[k].role === role; });
   }
 
-  /* 单类型发布资格判定：先过现有认证闸口，再叠加企业范围；返回 { ok, reason } */
+  /* 单类型发布资格判定：先过新统一闸口（身份 × 会员），再叠加企业范围；返回 { ok, reason } */
   function canPublishType(typeKey, acc) {
     var t = PUBLISH_TYPES[typeKey];
     if (!t || t.hide) return { ok: false, reason: '类型不存在或已下架' };
     var idy = (acc && acc.identity) || {};
-    var isEnterprise = idy.enterprise === 'verified' || idy.enterprise === 'resident';
-    var isPersonal = idy.personal === 'verified' || idy.personal === 'professional' || idy.personal === 'full';
-    var isApplicant = idy.personal === 'professional' || idy.personal === 'full';
-    var isPurePartner = idy.personal === 'partner' && !isEnterprise;
-    if (isPurePartner) return { ok: false, reason: '合伙人仅可分销推荐，不能直接发布' };
-    if (t.detailLevel === 'detail' && !isEnterprise) return { ok: false, reason: '需企业认证' };
-    if (t.detailLevel === 'brief' && !isEnterprise && !isPersonal) return { ok: false, reason: '需认证' };
-    if (t.cat === '求职' && !isApplicant) return { ok: false, reason: '需专业入驻' };
+    if (global.publishGate && typeof global.publishGate.canPublishType === 'function') {
+      if (!global.publishGate.canPublishType(idy, typeKey)) {
+        var br = global.publishGate.blockReason(idy, typeKey);
+        return { ok: false, reason: br.reason };
+      }
+    }
     if (!scopeOkForAccount(typeKey, acc)) return { ok: false, reason: scopeDeniedReason(typeKey) };
     return { ok: true };
   }

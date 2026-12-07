@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 })();
 </script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
-<title>发布信息 · 工程链</title><link rel="stylesheet" href="../../css/app.css?v=20261129a"><link rel="stylesheet" href="../../css/guest-gate.css">
+<title>发布信息 · 工程链</title><link rel="stylesheet" href="../../css/app.css?v=20261205c"><link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="editor.css?v=202611222405">
 <style>
 /* 参考弹窗体系 2026-11-04 增补（兜底子类空态 / 品名板层级 / 填入定位高亮）：不改 editor.css，样式内联于本页 */
@@ -656,7 +656,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </button>
 </div>
 
-<script src="../../js/common.js?v=20261129a"></script><script src="../../js/image-source-sheet.js?v=20261122"></script><script src="../../js/publish-catalog.js"></script><script src="../../js/enterprise-taxonomy.js"></script><script src="../../js/pickx.js?v=202611221550"></script><script src="../../js/data.js?v=20261128c"></script><script src="../../js/stores.js?v=20261128d"></script><script src="../../js/publish-types.js"></script><script src="../../js/publish-type-sheet.js"></script><script src="../../js/publish-type-layouts.js?v=202611222355"></script><script src="../../js/databus.js?v=20261127"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/guest-gate.js"></script><!-- M4-1 补接：本省免解锁守卫（预览复用 detail.js UnlockStore 口径） --><script src="../../js/agent-store.js"></script><script src="../../js/agent-region.js"></script><script src="../../js/privacy-guard.js"></script><script src="../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../js/common.js?v=20261205c"></script><script src="../../js/image-source-sheet.js?v=20261122"></script><script src="../../js/publish-catalog.js"></script><script src="../../js/enterprise-taxonomy.js"></script><script src="../../js/pickx.js?v=202611221550"></script><script src="../../js/data.js?v=20261205c"></script><script src="../../js/stores.js?v=20261205c"></script><script src="../../js/publish-types.js?v=20261205c"></script><script src="../../js/publish-type-sheet.js"></script><script src="../../js/publish-type-layouts.js?v=202611222355"></script><script src="../../js/databus.js?v=20261205c"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/guest-gate.js"></script><!-- M4-1 补接：本省免解锁守卫（预览复用 detail.js UnlockStore 口径） --><script src="../../js/agent-store.js"></script><script src="../../js/agent-region.js"></script><script src="../../js/privacy-guard.js"></script><script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/unlock-pricing.js?v=20261126b"></script><script src="../../js/unlock-core.js?v=20261128a"></script><script src="../../js/file-download.js?v=2"></script><script src="../../js/sanitize.js?v=1"></script><script src="../../js/detail.js?v=20261127"></script><script src="../../js/talent-adapter.js"></script>
 <script>
 (function () {
@@ -711,9 +711,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   var suppressFreshAutosave = isFreshSwitch;
   /* P2-S2：演示参数仅限原型环境生效（localhost / 127.0.0.1 / 显式 preview=1），生产 URL 直接忽略 */
   var isProtoEnv = (location.hostname === 'localhost' || location.hostname === '127.0.0.1' || params.get('preview') === '1');
-  /* 简要类改走一句话发布页（brief-editor.html），本页仅承载详细类发布 */
+  /* 简要类改走一句话发布页（brief-editor.html），本页仅承载详细类发布；草稿续编携带 draft id 回填 */
   if (TYPE_DEF && TYPE_DEF.detailLevel === 'brief') {
-    location.replace('brief-editor.html?type=' + encodeURIComponent(typeKey));
+    var _draftQ = params.get('draft') ? '&draft=' + encodeURIComponent(params.get('draft')) : '';
+    location.replace('brief-editor.html?type=' + encodeURIComponent(typeKey) + _draftQ);
     return;
   }
   /* A1：详细类提交页统一要求企业认证。
@@ -1229,7 +1230,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var viaSeller = false;
     try { viaSeller = new URLSearchParams(location.search).get('via') === 'seller'; } catch (e) { viaSeller = false; }
     agencyLocked = viaSeller && isAgency;
-    /* v2 叠加身份矩阵白名单：按账号实时计算当前方向可发布品类（publishableCats 见 js/stores.js?v=20261128d） */
+    /* v2 叠加身份矩阵白名单：按账号实时计算当前方向可发布品类（publishableCats 见 js/stores.js?v=20261205c） */
     var allowList = [];
     try { allowList = (window.publishableCats && publishableCats(acc, role)) || []; } catch (e) { allowList = []; }
     var inAllow = function (cat) { return allowList.indexOf(cat) >= 0; };
@@ -4731,7 +4732,27 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* ===== 草稿/记录加载 ===== */
   if (draftId) {
     var draft = PublishStore.get().drafts.find(function (item) { return item.id === draftId; });
-    if (draft) { fillData(draft); }
+    if (draft) {
+      /* 续编草稿：缺定位键时从草稿类型 / 品类+方向 反推，恢复类型锁定态（对齐记录编辑反推范式） */
+      var _dk = draft.pubType || draft.typeKey || '';
+      if (!TYPE_DEF && _dk && window.PUBLISH_TYPES && PUBLISH_TYPES[_dk]) {
+        TYPE_DEF = PUBLISH_TYPES[_dk]; typeKey = _dk; role = TYPE_DEF.role;
+      }
+      if (!TYPE_DEF && window.PUBLISH_TYPES) {
+        var _dcat = draft.category || draft.cat || '', _drole = draft.role || role;
+        for (var _k in PUBLISH_TYPES) {
+          var _m = PUBLISH_TYPES[_k];
+          if (_m.cat === _dcat && _m.role === _drole) { TYPE_DEF = _m; typeKey = _k; role = _m.role; break; }
+        }
+      }
+      /* 简要类草稿转一句话发布页，携带草稿 id 回填 */
+      if (TYPE_DEF && TYPE_DEF.detailLevel === 'brief') {
+        location.replace('brief-editor.html?type=' + encodeURIComponent(typeKey) + '&draft=' + encodeURIComponent(draftId));
+        return;
+      }
+      if (TYPE_DEF) { try { lockToType(); } catch (e) { console.warn('draft retype lock', e); } }
+      fillData(draft);
+    }
   }
   if (recordId) {
     /* redesign-patch6：PublishStore 取不到时回退 SupplyStore（我的发布列表条目） */
@@ -4979,7 +5000,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       saved = DataBus.publishSupply(payload);
       if (saved && draftId) PublishStore.removeDraft(draftId);
     }
-    if (!saved) { UI.toast('发布失败，请重试', 'err'); return; }
+    if (!saved || saved.error) { UI.toast((saved && saved.error) || '发布失败，请重试', 'err'); return; }
     try { localStorage.removeItem('engchain-autosave-' + role); } catch (e) {}
     // 显示成功页（按业态差异化）
     var cat2 = data.category;

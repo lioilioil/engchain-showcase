@@ -31,7 +31,9 @@ const seedSupply = [
   { id: 'SU021', cat: '服务商', dir: 'supply', title: '工商注册/变更 建筑类公司 加急代办', company: '成都锦程企业管理服务有限公司', location: '成都·锦江', amount: '¥8,800', publisher: 'u2', status: 'on', ts: t(2), note: '' },
   { id: 'SU022', cat: '资质招商', dir: 'supply', title: '水利水电施工总承包二级 资质联营合作', company: '绵阳涪城水利水电工程有限公司', location: '绵阳·涪城', amount: '面议', publisher: 'u3', status: 'on', ts: t(4), note: '' },
   { id: 'SU023', cat: '建企买卖', dir: 'supply', title: '机电安装专业承包一级 带安许 转让', company: '德阳旌阳机电安装有限公司', location: '德阳·旌阳', amount: '¥420,000', publisher: 'u1', status: 'off', ts: t(9), note: '资料更新中，暂下架' },
-  { id: 'SU024', cat: '求职', dir: 'supply', title: '造价工程师（一级） 10 年经验 全职/项目制', company: '李×（个人）', location: '成都·天府新区', amount: '面议', publisher: 'u4', status: 'pending', ts: t(0), note: '' }
+  { id: 'SU024', cat: '求职', dir: 'supply', title: '造价工程师（一级） 10 年经验 全职/项目制', company: '李×（个人）', location: '成都·天府新区', amount: '面议', publisher: 'u4', status: 'pending', ts: t(0), note: '' },
+  { id: 'SU025', cat: '资金投资', dir: 'supply', title: '成渝城市更新项目 寻联合体出资方 股权合作 200-500万', company: '四川中建建设有限公司', location: '成都·高新区', amount: '¥3,000,000', publisher: 'u1', status: 'on', ts: t(2), note: '' },
+  { id: 'SU026', cat: '资金投资', dir: 'demand', title: '成都房建综合体项目 寻战略出资方 融资 200-500万', company: '成都武侯置业有限公司', location: '成都·武侯', amount: '200-500万', publisher: 'u5', status: 'pending', ts: t(0), note: '' }
 ]
 
 // 内存缓存

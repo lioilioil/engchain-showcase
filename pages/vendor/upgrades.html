@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>运营包 · 按身份匹配的经营方案 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <style>
   /* ============================================================
      运营包 v4 — 身份感知的四柱经营方案
@@ -530,6 +530,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <h1>不是买道具，<br>是配一套<em>能用的<br>经营方案</em>。</h1>
       <p>按身份配齐<b>发布曝光、机会推送、经营工具与标准客服</b>，开通即可用。</p>
+      <div class="ops-gate-note" style="margin-top:12px;"><svg class="ic"><use href="#i-info"/></svg><span>本页为<b>曝光额度包</b>：负责每日发布条数、置顶、团队席位等曝光额度；<b>可发类型范围与解锁折扣由会员等级（VIP/SVIP）决定</b>，两套权益分工独立、互不重复购买。</span></div>
     </div>
 
     <div id="needs-slot"></div>
@@ -598,12 +599,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261128c"></script>
-<script src="../../js/common.js?v=20261129a"></script>
-<script src="../../js/stores.js?v=20261128d"></script>
+<script src="../../js/data.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/stores.js?v=20261205c"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/databus.js?v=20261205c"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -634,6 +635,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     n = Math.round(num(n) * 100) / 100;
     return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: (n % 1 ? 2 : 0), maximumFractionDigits: 2 });
   }
+  /* 每日发布条数：-1=不限；null/undefined=未配置。席位仅企业/代理包展示，个人包无团队概念。 */
+  function dailyLimitOf(lim) { return lim && lim.daily != null ? lim.daily : null; }
+  function dailyText(lim) { var d = dailyLimitOf(lim); if (d == null) return '—'; return d < 0 ? '不限' : num(d) + ' 条/日'; }
+  function hasSeats(plan) { return !!(plan && plan.group && plan.group !== 'personal'); }
   function dateStr(ts) {
     if (!ts) return '—';
     var d = new Date(ts);
@@ -788,11 +793,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var days = OpsStore.daysLeft(sub);
     var p = OpsStore.progress(sub);
     var top = OpsStore.topStats();
+    var dLim = plan.limits && plan.limits.daily;
+    var dUsed = (OpsStore.dailyUsed ? OpsStore.dailyUsed() : 0);
+    var dailyHtml = dLim == null ? '' :
+      '<div class="ops-hstat"><b>' + (dLim < 0 ? '不限' : dUsed + '<small>/' + dLim + '</small>') + '</b><span>今日已发布</span></div>';
     var included = sub.source === 'included';
     var badge = included ? '随身份开通' : '生效中';
     var sourceNote = included ? '区域运营包随代理身份开通，续期与代理身份同步。' : '额度已发放至权益账户，可直接在发布与工作台使用。';
     var stats = '<div class="ops-hero-stats">' +
       '<div class="ops-hstat"><b>' + top.available + '<small>/' + Math.max(num(plan.limits.topSlots), top.available) + '</small></b><span>置顶名额可用</span></div>' +
+      dailyHtml +
       '</div>';
     var foot = '<div class="ops-hero-foot">' +
       '<span class="ops-auto">' + (included ? '随身份续期' :
@@ -823,10 +833,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var unit = state.billing === 'yearly' ? '/年' : '/月';
     var saved = list > price && !rec.included;
     var chips = [];
-    function chip(v, label, suffix) { if (num(v) > 0) chips.push(label + ' ' + num(v) + (suffix || '')); }
-    chip(lim.topSlots, '置顶', ' 个');
-    chip(lim.seats, '团队席位', ' 人');
-    chip((rec && rec.toolKeys || []).length, '工具', ' 项');
+    if (num(lim.topSlots) > 0) chips.push('置顶 ' + num(lim.topSlots) + ' 个');
+    if (hasSeats(rec) && num(lim.seats) > 0) chips.push('团队席位 ' + num(lim.seats) + ' 人');
+    if (lim.daily != null) chips.push(lim.daily < 0 ? '发布不限条数' : '每日 ' + num(lim.daily) + ' 条');
+    if ((rec && rec.toolKeys || []).length) chips.push('工具 ' + (rec.toolKeys || []).length + ' 项');
     var priceHtml = '';
     if (rec) {
       priceHtml = rec.included ? '<b>随身份</b>' :
@@ -998,9 +1008,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var lim = plan.limits || {};
     var qs = [];
     function q(v, label, suffix) { if (num(v) > 0) qs.push({ v: num(v), l: label, s: suffix || '' }); }
+    if (lim.daily != null) { if (lim.daily < 0) qs.push({ v: '不限', l: '每日发布', s: '' }); else q(lim.daily, '每日发布', ' 条/日'); }
     q(lim.topSlots, '置顶名额', ' 个');
     q(toolKeys.length, '经营工具', ' 项');
-    q(lim.seats, '团队席位', ' 人');
+    if (hasSeats(plan)) q(lim.seats, '团队席位', ' 人');
     var quotaHtml = qs.length ? '<div class="ops-pd-quota">' + qs.slice(0, 4).map(function (x) {
       return '<div class="ops-pd-q"><b>' + x.v + '<small>' + x.s + '</small></b><span>' + esc(x.l) + '</span></div>';
     }).join('') + '</div>' : '';
@@ -1094,6 +1105,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       /* 只展示该方案真实包含的额度，0 额度不占位 */
       var mset = [];
       if (num(lim.topSlots) || top.available) mset.push(meter('置顶名额可用', top.available, Math.max(top.available, num(lim.topSlots)), '个'));
+      if (lim.daily != null) {
+        var dUsed = d.active ? (OpsStore.dailyUsed ? OpsStore.dailyUsed() : 0) : 0;
+        if (lim.daily < 0) mset.push(meter('每日发布', '不限', 1, ''));
+        else mset.push(meter('今日已发布', dUsed, lim.daily, '条'));
+      }
       var cols = mset.length === 4 ? 2 : Math.min(mset.length, 3);
       meters = mset.length ? '<div class="ops-meters" style="grid-template-columns:repeat(' + cols + ',1fr);">' + mset.join('') + '</div>' : '';
     }
@@ -1368,7 +1384,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '<span class="price">' + (plan.included ? '随身份' : money(priceOf(plan))) + '</span></div>' +
       '<div class="ops-sheet-kv"><span>计费周期</span><b>' + (plan.included ? '随代理身份按年' : billingLabel()) + '</b></div>' +
       '<div class="ops-sheet-kv"><span>置顶名额</span><b>' + num(lim.topSlots) + ' 个</b></div>' +
-      '<div class="ops-sheet-kv"><span>团队席位</span><b>' + num(lim.seats) + ' 人</b></div>' +
+      '<div class="ops-sheet-kv"><span>每日发布</span><b>' + dailyText(lim) + '</b></div>' +
+      (hasSeats(plan) ? '<div class="ops-sheet-kv"><span>团队席位</span><b>' + num(lim.seats) + ' 人</b></div>' : '') +
       blocks +
       '<div style="margin-top:10px;"><div style="font-size:10px;font-weight:700;color:var(--text-3);margin-bottom:5px;">经营工具</div><div class="ops-sheet-note" style="margin-top:0;">' + esc(tools || '无') + '</div></div>' +
       '<div class="ops-sheet-note">方案价格为演示数据。实际开通以支付页金额为准，虚拟权益支付后即时生效。</div>' +
@@ -1394,7 +1411,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       row('月付', function (p) { return cmpPrice(p, 'monthly'); }) +
       row('年付', function (p) { return cmpPrice(p, 'yearly'); }) +
       row('置顶名额', function (p) { return num(p.limits.topSlots) + ' 个'; }) +
-      row('团队席位', function (p) { return num(p.limits.seats) ? num(p.limits.seats) + ' 人' : '—'; }) +
+      row('每日发布', function (p) { return dailyText(p.limits); }) +
+      row('团队席位', function (p) { return hasSeats(p) && num(p.limits.seats) ? num(p.limits.seats) + ' 人' : '—'; }) +
       row('经营工具', function (p) { return (p.toolKeys || []).length + ' 项'; });
     openSheet('方案与权益对比', '<div class="ops-cmp-wrap"><table class="ops-cmp">' + body + '</table></div>' +
       '<div class="ops-sheet-note">点击方案卡可查看完整权益。年付价格按 10 个月计，另赠 2 个月。</div>' +
@@ -2076,7 +2094,20 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }, false);
 
   /* ---- 启动 ---- */
+  /* 外部入口定位：?focus=top 从「我的发布 · 刷新置顶」跳入，切到发布支柱并定位方案区 */
+  var focusParams = new URLSearchParams(location.search);
+  var focusTop = focusParams.get('focus') === 'top';
+  if (focusTop) state.tab = 'publish';
   renderAll();
+  if (focusTop) {
+    var pt = $('plans-title'), ps = $('plans-sub');
+    if (pt) pt.textContent = '置顶与曝光方案';
+    if (ps) ps.textContent = '含置顶名额的方案，开通后可将信息置顶展示';
+    setTimeout(function () {
+      var sec = $('plans-sec');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 220);
+  }
   window.addEventListener('engchain:ops', renderAll);
   window.addEventListener('engchain:upgrades', renderAll);
   window.addEventListener('engchain:balance', function () { renderHero(); renderPlans(); if (state.coSheet) paintCheckout(); });

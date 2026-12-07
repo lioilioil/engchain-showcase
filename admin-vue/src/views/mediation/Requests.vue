@@ -28,7 +28,8 @@ const filters = [
     { value: '资质招商', label: '资质招商' },
     { value: '建企买卖', label: '建企买卖' },
     { value: '招聘', label: '招聘' },
-    { value: '求职', label: '求职' }
+    { value: '求职', label: '求职' },
+    { value: '资金投资', label: '资金投资' }
   ]},
   { prop: 'dir', label: '方向', type: 'select', options: [
     { value: 'supply', label: '供应' },
@@ -302,6 +303,7 @@ onMounted(loadData)
             <el-option label="建企买卖" value="建企买卖" />
             <el-option label="招聘" value="招聘" />
             <el-option label="求职" value="求职" />
+            <el-option label="资金投资" value="资金投资" />
           </el-select>
         </el-form-item>
         <el-form-item label="方向">

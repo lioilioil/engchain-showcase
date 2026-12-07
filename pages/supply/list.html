@@ -21,7 +21,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>发现 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/supply-list.css">
 <link rel="stylesheet" href="../../css/supply-cards.css?v=202611221800">
@@ -211,10 +211,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261128c"></script>
-<script src="../../js/common.js?v=20261129a"></script>
-<script src="../../js/stores.js?v=20261128d"></script>
-<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/data.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/stores.js?v=20261205c"></script>
+<script src="../../js/databus.js?v=20261205c"></script>
 <script src="../../js/ranking.js"></script>
 <script src="../../js/ec-search-state.js?v=202612050900"></script>
 <script>
@@ -282,7 +282,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
 
   /* ---- 供需方向 + 资源分类 统一映射 ---- */
-  var BIZ_MAP = { '材料':'material','设备':'equipment','劳务':'labor','运输':'transport','服务商':'agency','资质招商':'franchise','建企买卖':'trade','招聘':'personnel','求职':'talent' };
+  var BIZ_MAP = { '材料':'material','设备':'equipment','劳务':'labor','运输':'transport','服务商':'agency','资质招商':'franchise','建企买卖':'trade','招聘':'personnel','求职':'talent','资金投资':'investment' };
 
   /* 资源类分类对应的 bizKey */
   var RESOURCE_BIZ = { franchise: 'franchise', trade: 'trade', talent: 'talent' };
@@ -292,6 +292,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     trade: { category: ['全部', '建筑公司', '装饰公司', '劳务公司', '设计公司', '监理公司', '其他'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'], verified: ['全部', '已认证', '未认证'] },
     talent: { category: ['全部', '一级建造师', '二级建造师', '注册工程师', '技术工人', '项目经理', '其他'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '5千以下', '5千-1万', '1-2万', '2万以上'], verified: ['全部', '已认证', '未认证'] }
   };
+  /* 资金投资专用筛选：分类为四个子场景，预算为出资/融资区间 */
+  var INVEST_FILTERS = { category: ['全部', '项目股权合作', '设备资产融资', '债权借贷撮合', '联合出资合伙人'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'], verified: ['全部', '已认证', '未认证'] };
   /* 供需类通用筛选 */
   var MATCH_FILTERS = { category: ['全部'].concat(Object.keys(BIZ_MAP)), city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '1万以下', '1-5万', '5-20万', '20-100万', '100万以上'], verified: ['全部', '已认证', '未认证'] };
   /* 分类 → 预算/薪资 联动（依据市场公开行情：资质加盟费、建企转让价、建造师/技术工人薪资、供需类费用区间） */
@@ -329,14 +331,21 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '资质招商': ['5-20万','20-100万'],
       '建企买卖': ['20-100万','100万以上'],
       '招聘': ['面议','1万以下','1-5万'],
-      '求职': ['面议','1万以下','1-5万']
+      '求职': ['面议','1万以下','1-5万'],
+      '资金投资': ['面议','50万以下','50-200万','200-500万','500万以上']
+    },
+    investment: {
+      '项目股权合作': ['50万以下','50-200万','200-500万','500万以上'],
+      '设备资产融资': ['50万以下','50-200万','200-500万'],
+      '债权借贷撮合': ['50万以下','50-200万','200-500万'],
+      '联合出资合伙人': ['200-500万','500万以上']
     }
   };
   /* 一级 tab 的二级分类（资源/供需/服务；供需方向在筛选弹窗中选择）。
      service 子 tab 与服务广场 12 类口径一致（2026-11-04 同步扩展） */
   var SUBTABS = {
     resource: [{ key: 'all', label: '全部' }, { key: 'franchise', label: '资质招商' }, { key: 'trade', label: '建企买卖' }, { key: 'personnel', label: '企业招聘' }, { key: 'talent', label: '人才求职' }],
-    biz: [{ key: 'all', label: '全部' }, { key: 'material', label: '材料' }, { key: 'equipment', label: '设备' }, { key: 'labor', label: '劳务' }, { key: 'transport', label: '运输' }],
+    biz: [{ key: 'all', label: '全部' }, { key: 'material', label: '材料' }, { key: 'equipment', label: '设备' }, { key: 'labor', label: '劳务' }, { key: 'transport', label: '运输' }, { key: 'investment', label: '资金投资' }],
     service: [{ key: 'all', label: '全部' }, { key: '资质代办', label: '资质代办' }, { key: '工程担保', label: '工程担保' }, { key: '造价咨询', label: '造价咨询' }, { key: '劳务派遣', label: '劳务派遣' }, { key: '企业服务', label: '企业服务' }, { key: '招投标', label: '招投标' }, { key: '人才证照', label: '人才证照' }, { key: '工程检测', label: '工程检测' }, { key: '工程保险', label: '工程保险' }, { key: '监理咨询', label: '监理咨询' }, { key: '评估审计', label: '评估审计' }, { key: '认证信用', label: '认证信用' }]
   };
   /* 服务子类关键词匹配（与服务广场 CATS 判定正则同口径） */
@@ -560,12 +569,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   function getFilterConfig() {
     if (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) return RESOURCE_FILTERS[sub];
+    if (type === 'biz' && sub === 'investment') return INVEST_FILTERS;
     if (type === 'service') return MATCH_FILTERS;
     return MATCH_FILTERS;
   }
   function renderFilterGroups() {
     var cfg = getFilterConfig();
-    var linkKey = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : 'match';
+    var linkKey = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : ((type === 'biz' && sub === 'investment') ? 'investment' : 'match');
     var link = BUDGET_LINK[linkKey] || null;
     var groups = [
       { key: 'dir', label: '方向', options: ['全部', '供应（我提供）', '需求（我需要）'] },
@@ -599,7 +609,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     filterDraft = { dir: filterState.dir, category: filterState.category, city: filterState.city, budget: filterState.budget, verified: filterState.verified };
     /* 打开弹窗时清理不适用当前分类的预算/薪资筛选 */
     var cfg0 = getFilterConfig();
-    var linkKey0 = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : 'match';
+    var linkKey0 = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : ((type === 'biz' && sub === 'investment') ? 'investment' : 'match');
     var link0 = BUDGET_LINK[linkKey0] || null;
     if (link0 && filterDraft.category !== '全部' && link0[filterDraft.category] && link0[filterDraft.category].indexOf(filterDraft.budget) === -1) filterDraft.budget = '全部';
     renderFilterGroups();
@@ -678,7 +688,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (sub !== 'all') list = list.filter(function (s) { return bizOf(s) === sub; });
     } else if (type === 'biz') {
       /* 供需聚合 tab：材料/设备/劳务/运输 供+需混合，方向由筛选弹窗单选 */
-      var BIZ_KEYS = ['material', 'labor', 'equipment', 'transport'];
+      var BIZ_KEYS = ['material', 'labor', 'equipment', 'transport', 'investment'];
       list = list.filter(function (s) { return BIZ_KEYS.indexOf(bizOf(s)) >= 0; });
       if (sub !== 'all') list = list.filter(function (s) { return bizOf(s) === sub; });
     } else if (type === 'service') {
@@ -700,8 +710,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (filterState.dir === '供应（我提供）') list = list.filter(function (s) { return roleOf(s) === 'supply'; });
     if (filterState.dir === '需求（我需要）') list = list.filter(function (s) { return roleOf(s) === 'demand'; });
     if (filterState.category !== '全部') {
-      var bizKey = BIZ_MAP[filterState.category] || filterState.category;
-      list = list.filter(function (s) { return bizOf(s) === bizKey; });
+      if (type === 'biz' && sub === 'investment') {
+        var scene = filterState.category;
+        list = list.filter(function (s) { return (s.sub || s.subCate || '') === scene; });
+      } else {
+        var bizKey = BIZ_MAP[filterState.category] || filterState.category;
+        list = list.filter(function (s) { return bizOf(s) === bizKey; });
+      }
     }
     if (filterState.city !== '全部') list = list.filter(function (s) { return (s.city || s.location || '') === filterState.city || (s.city || s.location || '').indexOf(filterState.city) >= 0; });
     if (filterState.budget !== '全部') list = list.filter(function (s) { return matchBudget(s, filterState.budget); });
@@ -775,6 +790,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     var emptyTitle = searchKw ? '没有找到「' + escKw(searchKw) + '」相关的供需' : '暂无匹配';
     var emptyDesc = searchKw ? '换个关键词试试，或清除搜索浏览全部供需' : '换个筛选条件试试吧';
+    if (!searchKw && sub === 'investment') {
+      emptyTitle = '该分类下暂无资金投资信息';
+      emptyDesc = '近期暂无出资挂牌或融资意向，可稍后刷新，或发布你的投资 / 融资需求';
+    }
     var emptyActions = searchKw
       ? '<div class="es-actions"><button type="button" class="btn btn-ghost es-action" onclick="window.clearDiscoverSearch()">清除搜索</button>' +
         '<button type="button" class="btn btn-primary es-action" onclick="window.resetEmptyFilter()">重置筛选</button></div>'
@@ -841,13 +860,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   if (window.ECSearchState) {
     var searchCfg = {
       dataSource: mergedList,
-      placeholder: '搜索材料、设备、劳务、资质、人才',
+      placeholder: '搜索材料、设备、劳务、资质、人才、资金投资',
       emptyTitle: '没有找到「{kw}」相关的供需',
       emptyDesc: '换个关键词试试，或清除搜索浏览全部供需',
       historyKey: 'engchain-search-history',
       historyMax: 8,
       countSuffix: '相关供需',
-      seedWord: '盘扣脚手架',
+      seedWord: { all: '盘扣脚手架', investment: '找投资' },
+      seedWordKey: function () { return sub === 'all' ? 'all' : sub; },
       panelTitle: '供需搜索',
     intro: {
       image: '../../assets/covers/cover-material-concrete.jpg',
@@ -914,7 +934,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       setState('idle');
     }
 
-    /* 注入 2 条带 NEW 徽章的 mock 供需（保真：真实写入 SupplyStore，经事件驱动重渲染） */
+    /* 注入 3 条带 NEW 徽章的 mock 供需（含 1 条资金投资意向；保真：真实写入 SupplyStore，经事件驱动重渲染） */
     function injectFresh() {
       if (!window.SupplyStore) return;
       var s = SupplyStore.read();
@@ -922,7 +942,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var now = Date.now();
       var fresh = [
         { id: 'RF' + now + 'a', cat: '材料', dir: 'demand', title: '成都东部新区 安居工程 急需商品混凝土 C30（连续浇筑 2.4 万方）', type: 'material', bizKey: 'material', city: '成都', location: '成都 · 东部新区', match: 96, verified: true, price: '¥2,880/m³', unit: 'm³', status: 'active', ts: now - 2 * 60000, _new: true },
-        { id: 'RF' + now + 'b', cat: '劳务', dir: 'supply', title: '德阳旌阳区 安置房二期 木工班组 可随时进场（持证）', type: 'labor', bizKey: 'labor', city: '德阳', location: '德阳 · 旌阳区', match: 92, verified: true, price: '¥38/㎡', unit: '㎡', status: 'active', ts: now - 60000, _new: true }
+        { id: 'RF' + now + 'b', cat: '劳务', dir: 'supply', title: '德阳旌阳区 安置房二期 木工班组 可随时进场（持证）', type: 'labor', bizKey: 'labor', city: '德阳', location: '德阳 · 旌阳区', match: 92, verified: true, price: '¥38/㎡', unit: '㎡', status: 'active', ts: now - 60000, _new: true },
+        { id: 'RF' + now + 'c', cat: '资金投资', dir: 'demand', title: '成都青白江产业园项目 寻战略出资方 股权合作 50-200万', type: 'investment', bizKey: 'investment', typeKey: 'investment-demand', role: 'demand', sub: '项目股权合作', subCate: '项目股权合作', city: '成都', location: '成都 · 青白江', match: 90, verified: false, price: '', budget: '50-200万', unit: '', desc: '产业园标准厂房建设项目寻战略出资方股权合作，证照齐全、已开工，出资 50-200 万，欢迎工程背景出资方尽调对接。', detail: '产业园标准厂房建设项目寻战略出资方股权合作，证照齐全、已开工，出资 50-200 万，欢迎工程背景出资方尽调对接。', status: 'active', ts: now - 3 * 60000, _new: true }
       ];
       s.items = fresh.concat(items);
       SupplyStore.write(s);
@@ -937,7 +958,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       setTimeout(function () {
         resetInd();
         if (bar) { bar.classList.remove('loading'); var bt2 = bar.querySelector('span'); if (bt2) bt2.textContent = '下拉刷新 · 点击立即刷新（有新供需即时更新）'; }
-        if (window.UI && UI.toast) UI.toast('已为你更新 2 条新供需', 'ok');
+        if (window.UI && UI.toast) UI.toast('已为你更新 ' + fresh.length + ' 条新供需', 'ok');
       }, 650);
     }
 

@@ -12,7 +12,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261129a">
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <link rel="stylesheet" href="../../css/agent.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
@@ -678,24 +678,24 @@ html, body { margin:0; padding:0; background:var(--bg); }
 </div>
 </div>
 
-<script src="../../js/data.js?v=20261128c"></script>
-<script src="../../js/common.js?v=20261129a"></script>
-<script src="../../js/stores.js?v=20261128d"></script>
+<script src="../../js/data.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/stores.js?v=20261205c"></script>
 <script src="../../js/avatar-pool.js"></script>
-<script src="../../js/databus.js?v=20261127"></script>
+<script src="../../js/databus.js?v=20261205c"></script>
 <!-- 演示场景弹窗：代理体系模块，供 DEMO_SCENARIOS build() 走真实接口播种 -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-ledger.js"></script>
-<script src="../../js/agent-access.js"></script>
+<script src="../../js/agent-access.js?v=20261205c"></script>
 <script src="../../js/agent-bridge.js"></script>
 <script src="../../js/agent-apply.js"></script>
 <script src="../../js/agent-demo.js?v=20261125"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/delegates.js?v=20261128a"></script>
-<script src="../../js/quick-config.js?v=20261127a"></script>
+<script src="../../js/quick-config.js?v=20261205c"></script>
 <script src="../../js/preview-sheet.js?v=20261101ntd1"></script>
 <script>
 (function () {
@@ -1369,7 +1369,9 @@ html, body { margin:0; padding:0; background:var(--bg); }
     if (el1) el1.innerHTML = html;
   }
 
-  /* ---------- 渲染：常用功能网格 ---------- */
+  /* ---------- 渲染：常用功能网格 ----------
+   * 列项由 QuickConfig.quickIds() 按「身份 × 状态」规则驱动（自定义面板已下线）；
+   * T1 高频深链 → T2 偶发重要深链 → T3 权限引导；L0/L1 已承载项不在规则内重复陈列。 */
   function renderQuick() {
     var q = document.getElementById('pf-quick-scroll'); if (!q) return;
     var st; try { st = UI.state.get(); } catch (e) { st = {}; }
@@ -1378,27 +1380,17 @@ html, body { margin:0; padding:0; background:var(--bg); }
     var delegateCount = 0;
     try { if (window.Delegates) delegateCount = Delegates.counts().all; } catch (e) {}
 
-    /* 常用服务：配置驱动（QuickConfig.visibleIds：按身份过滤 + 用户自定义列项/排序） */
     var acc = window.entryAccess ? entryAccess() : { dist: false, agency: false };
-    var distUnlocked = acc.dist;
+    var distUnlocked = !!acc.dist;
+    var idy = currentIdentity();
+    var resumeUnlocked = !!(idy && (idy.identities.indexOf('pro') >= 0 || idy.identities.indexOf('partner') >= 0));
 
     var items = [];
-    /* P0-3：代理工作台常驻直达，仅 active 省代可见，不锁 */
-    try {
-      var _acc = window.entryAccess ? entryAccess() : null;
-      if (_acc && _acc.agent && _acc.agent.active) {
-        items.push({
-          href: workbenchHref(),
-          n: '53', title: '合作工作台'
-        });
-      }
-    } catch (e) {}
-    var qIds = (window.QuickConfig && QuickConfig.visibleIds) ? QuickConfig.visibleIds() : [];
-    if (!qIds.length) qIds = ['delegate','dist','invoice','refund','auth-center','industry','my-applies','platform-dash'];
+    var qIds = (window.QuickConfig && QuickConfig.quickIds) ? QuickConfig.quickIds() : [];
     qIds.forEach(function (id) {
       var c = (window.QuickConfig && QuickConfig.CATALOG) ? QuickConfig.CATALOG[id] : null;
       if (!c) return;
-      var it = { href: c.href, act: c.act, n: c.n, title: c.label, id: id };
+      var it = { href: c.href, n: c.n, icon: c.icon, title: c.label, id: id };
       if (id === 'delegate') it.badge = delegateCount > 0 ? String(delegateCount) : '';
       else if (id === 'my-jobs') {
         var jobBadge = '';
@@ -1412,16 +1404,16 @@ html, body { margin:0; padding:0; background:var(--bg); }
         it.badge = jobBadge;
       }
       else if (id === 'platform-dash') it.badge = '演示';
-      if (id === 'dist') { it.lock = true; it.unlockKey = 'dist'; }
+      if (id === 'dist') { it.lock = true; it.unlockKey = 'dist'; it.unlocked = distUnlocked; }
+      else if (id === 'resume') { it.lock = true; it.unlockKey = 'resume'; it.unlocked = resumeUnlocked; }
       items.push(it);
     });
 
-    /* 全部功能：快捷工具末尾「更多」入口，保留渐变底 SVG，固定最后、不可配置 */
-    items.push({ href: 'all-functions.html', ic: 'i-grid', title: '全部', nav: true });
+    /* 全部功能：快捷工具末尾「更多」入口，固定最后、不可配置 */
+    items.push({ href: 'all-functions.html', ic: 'grid', title: '全部', nav: true });
 
     q.innerHTML = items.map(function (it) {
-      var unlocked = it.unlockKey === 'dist' ? distUnlocked : false;
-      var isLocked = it.lock && !unlocked;
+      var isLocked = it.lock && !it.unlocked;
       /* E1-02 游客点击任意受限功能 → 登录引导 sheet（原无反应） */
       var click = guest && !it.nav
         ? 'onclick="requireLoginSheet(\'登录后解锁「' + it.title + '」\')"'
@@ -1438,8 +1430,9 @@ html, body { margin:0; padding:0; background:var(--bg); }
                     + '--af-ic-dark:url(../../assets/af-icons/liquid-glass/icon-' + it.n + '-dark.png);';
         iconInner = '<div class="tool-icon" style="' + icStyle + '">' + cornerMark + '</div>';
       } else {
+        var sprite = it.icon || (it.ic ? it.ic.replace(/^i-/, '') : 'grid');
         iconInner = '<div class="tool-icon has-svg">'
-          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#' + it.ic + '"/></svg>'
+          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + sprite + '"/></svg>'
           + cornerMark +
           '</div>';
       }

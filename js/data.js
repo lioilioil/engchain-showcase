@@ -26,7 +26,7 @@ window.MOCK = (function () {
         { k: '发票要求', v: '13% 增值税专用发票' }
       ],
       qual: '供应商须具备预拌混凝土生产资质及绿色环保认证，年产能 50 万方以上，距项目 30km 内有搅拌站，随车提供配合比报告与出厂合格证。',
-      verified: true, hot: true
+      verified: true, hot: true, pinned: true
     ,
       detailLevel: 'brief',
       aiAnalysis: {"tags": [{"k": "品类", "v": "材料"}, {"k": "地区", "v": "成都"}, {"k": "产品", "v": "商品混凝土 C30/C40"}, {"k": "采购额", "v": "约 ¥135 万"}, {"k": "时效", "v": "急需采购"}]}
@@ -66,7 +66,7 @@ window.MOCK = (function () {
         { k: '配套服务', v: '含运输与搭设技术指导' },
         { k: '进退场', v: '出租方送场，承租方承担退场' }
       ],
-      qual: '自有仓库现货，材料符合 JGJ231 标准并附检测报告，租赁期间材料质量问题免费调换，可开 13% 专票。', verified: true, hot: true,
+      qual: '自有仓库现货，材料符合 JGJ231 标准并附检测报告，租赁期间材料质量问题免费调换，可开 13% 专票。', verified: true, hot: true, blazing: true,
       equip: {
         specs: [
           { k: '立杆规格', v: 'Φ48.3×3.2mm，Q355B 低合金', strong: 1 },
@@ -1113,6 +1113,33 @@ window.MOCK = (function () {
         label: '年度解锁会员',
         creditDiscount: 0.5,
         benefits: ['全部详情免费解锁', '积分折扣提升至0.5x', '专属标识', '优先客服']
+      },
+      /* [身份对齐 2026-12-05] VIP/SVIP 两级会员配置。
+         价格 / 条数基线 / 折扣均为 demo 演示参数，可后台调整，不构成对外承诺。
+         - tier：会员等级，承载可发类型范围 + 解锁折扣；运营包继续承载曝光额度（条数/置顶/席位）。
+         - billings：month / year 两档周期与天数。
+         - daily：会员档位条数基线加成；最终限额取“身份基线 + 会员加成”，已购运营包 daily 覆盖。 */
+      tiers: {
+        vip: {
+          label: 'VIP 会员',
+          creditDiscount: 0.7,
+          daily: 5,
+          billings: {
+            month: { price: 39, days: 30 },
+            year:  { price: 399, days: 365 }
+          },
+          benefits: ['解锁全部详细类发布', '简要全类 + 人才应聘', '解锁折扣 0.7x', '优先客服']
+        },
+        svip: {
+          label: 'SVIP 会员',
+          creditDiscount: 0.5,
+          daily: 10,
+          billings: {
+            month: { price: 99, days: 30 },
+            year:  { price: 999, days: 365 }
+          },
+          benefits: ['全类型发布', '更高每日条数基线', '全部解锁折扣 0.5x', '专属标识 + 优先客服']
+        }
       }
     },
     /* 增值道具与经营规则：平台不设随成交额浮动的收费科目，
@@ -1239,7 +1266,7 @@ window.MOCK = (function () {
         /* ---------------- 个人经营者 ---------------- */
         { key: 'p-lite', group: 'personal', name: '轻量版', tag: '先跑起来', price: 19, annualPrice: 190, days: 30, recommended: false,
           blurb: '低成本试水：先被看见，再谈接单',
-          limits: { topSlots: 1, seats: 5 },
+          limits: { topSlots: 1, daily: 3 },
           toolKeys: ['report'],
           features: {
             publish: [
@@ -1258,7 +1285,7 @@ window.MOCK = (function () {
           } },
         { key: 'p-pro', group: 'personal', name: '专业版', tag: '最受欢迎', price: 59, annualPrice: 590, days: 30, recommended: true,
           blurb: '曝光、机会、工具一步到位',
-          limits: { topSlots: 3, seats: 5 },
+          limits: { topSlots: 3, daily: 10 },
           toolKeys: ['lead', 'report'],
           features: {
             publish: [
@@ -1279,7 +1306,7 @@ window.MOCK = (function () {
         /* ---------------- 建筑企业 ---------------- */
         { key: 'e-std', group: 'enterprise', name: '标准版', tag: '稳定获客', price: 199, annualPrice: 1990, days: 30, recommended: false,
           blurb: '先把企业门面与项目入口搭起来',
-          limits: { topSlots: 2, seats: 10 },
+          limits: { topSlots: 2, seats: 10, daily: 10 },
           toolKeys: ['lead', 'report', 'team'],
           features: {
             publish: [
@@ -1299,7 +1326,7 @@ window.MOCK = (function () {
           } },
         { key: 'e-pro', group: 'enterprise', name: '专业版', tag: '企业首选', price: 499, annualPrice: 4990, days: 30, recommended: true,
           blurb: '项目匹配、团队协作与企业门面一步到位',
-          limits: { topSlots: 6, seats: 20 },
+          limits: { topSlots: 6, seats: 20, daily: 30 },
           toolKeys: ['lead', 'report', 'team'],
           features: {
             publish: [
@@ -1319,11 +1346,11 @@ window.MOCK = (function () {
         /* ---------------- 区域代理（随身份开通） ---------------- */
         { key: 'ag-core', group: 'agent', name: '区域运营包', tag: '随身份开通', price: 0, annualPrice: 0, days: 365, recommended: true, included: true,
           blurb: '区域项目、团队、政策与数据一站统筹',
-          limits: { topSlots: 5, seats: 20 },
+          limits: { topSlots: 5, seats: 20, daily: -1 },
           toolKeys: ['lead', 'report', 'team', 'policy'],
           features: {
             publish: [
-              { k: 'publish.region', l: '区域信息优先展示', d: '本省信息在区域频道优先露出' },
+              { k: 'publish.region', l: '区域信息不限条数优先展示', d: '本省信息在区域频道优先露出，不设每日发布条数' },
               { k: 'publish.topSlots', l: '5 个区域置顶名额', d: '区域重点信息置顶' }
             ],
             push: [
@@ -1856,7 +1883,7 @@ window.MOCK = (function () {
   /* ---- 招商加盟详情 (有资质建筑企业 · 品牌加盟) ---- */
   const franchises = [
     {
-      id: 'f1', bizType: '招商加盟', cat: '加盟', sub: '建材供应链', verified: true, hot: true,
+      id: 'f1', bizType: '招商加盟', cat: '加盟', sub: '建材供应链', verified: true, hot: true, pinned: true,
       fc: {
         mode: '区域代理（经销授权）',
         fee: { join: '9.8万元（含首批铺货）', mgmt: '无年度管理费 · 厂家直供价', bill: '款到发货 · 厂家统一开票', cycle: '按进货订单结算' },
@@ -1894,7 +1921,7 @@ window.MOCK = (function () {
       ]
     },
     {
-      id: 'f2', bizType: '招商加盟', cat: '加盟', sub: '劳务联盟', verified: true, hot: false,
+      id: 'f2', bizType: '招商加盟', cat: '加盟', sub: '劳务联盟', verified: true, hot: false, official: true,
       fc: {
         mode: '城市合伙人（劳务资源整合）',
         fee: { join: '履约金5万元（退出可退）', mgmt: '项目结算分成 8%-12%', bill: '工资专户代发 · 平台协同开票', cycle: '项目结算按月兑付分成' },
@@ -1933,7 +1960,7 @@ window.MOCK = (function () {
     },
     /* ---- 资质招商企业（有资质建企 · 招募分公司） ---- */
     {
-      id: 'fc1', type: 'qualification', bizType: '招商加盟', cat: '资质招商', sub: '施工总承包', verified: true, hot: true,
+      id: 'fc1', type: 'qualification', bizType: '招商加盟', cat: '资质招商', sub: '施工总承包', verified: true, hot: true, pinned: true,
       fc: {
         mode: '分公司模式（非独立法人）',
         qualPack: [
@@ -2016,7 +2043,7 @@ window.MOCK = (function () {
       qual: '资质证书已上传并核验·安全生产许可证有效·平台内材料留存备查'
     },
     {
-      id: 'fc2', type: 'qualification', bizType: '招商加盟', cat: '资质招商', sub: '施工总承包', verified: true, hot: true,
+      id: 'fc2', type: 'qualification', bizType: '招商加盟', cat: '资质招商', sub: '施工总承包', verified: true, hot: true, blazing: true,
       fc: {
         mode: '分公司/办事处（非独立法人）',
         qualPack: [
@@ -2261,7 +2288,7 @@ window.MOCK = (function () {
   /* ---- 企业买卖详情 (有资质建筑企业 · 股权/资产) ---- */
   const trades = [
     {
-      id: 't1', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: true,
+      id: 't1', bizType: '企业买卖', cat: '买卖', sub: '股权转让', verified: true, hot: true, official: true,
       title: '【四川】建筑工程施工总承包一级公司带安许 · 无债务无诉讼 · 急转',
       maskedName: '四川宏筑建设工程有限公司', creditCode: '91510100MA6K8E1X2T',
       fullAddress: '四川省成都市高新区天府大道南段1688号', legalRep: '张建国',
@@ -3018,7 +3045,7 @@ window.MOCK = (function () {
       contact: { name: '孙顾问（重组部）', phone: '13688017788', wechat: 'sun-fenli-cd', addr: '成都·武侯区·商务总部基地' }
     },
     {
-      id: 'a5', bizType: '服务商', cat: '服务商', sub: '工程担保', verified: true, hot: true, dir: 'supply', cats: ['工程担保'],
+      id: 'a5', bizType: '服务商', cat: '服务商', sub: '工程担保', verified: true, hot: true, blazing: true, dir: 'supply', cats: ['工程担保'],
       title: '工程担保代办（投标/履约/预付款保函 全国出函）',
       budget: '¥0.8', unit: '万元/笔起 · 按担保额', location: '成都·武侯', city: '成都', distance: '—',
       tags: ['投标保函', '履约保函', '预付款担保', '电子保函'], time: ago(28), companyId: 'c-znzx',
@@ -3588,7 +3615,7 @@ window.MOCK = (function () {
   /* ---- 有资质证书的人员合作需求 (持证人才，企业求合作) ---- */
   const personnels = [
     {
-      id: 'p1', bizType: '资质人员', cat: '资质', sub: '一级注册建造师', verified: true, hot: true,
+      id: 'p1', bizType: '资质人员', cat: '资质', sub: '一级注册建造师', verified: true, hot: true, official: true,
       title: '急需一级注册建造师（建筑/市政）持证全职合作 · 唯一社保',
       budget: '¥40,000', unit: '年/证 · 面议', location: '成都·天府新区', city: '成都', distance: '8.4km',
       tags: ['一级注册建造师', '全职合作', '唯一社保', '急转'], time: ago(22), companyId: 'c-znzjs',
@@ -5263,7 +5290,9 @@ window.MOCK = (function () {
       'franchise-demand':  { cat: '资质招商', role: 'demand', detailLevel: 'brief',  bizKey: 'franchise' },
       'trade-demand':      { cat: '建企买卖', role: 'demand', detailLevel: 'brief',  bizKey: 'trade' },
       'talent-supply':     { cat: '求职',   role: 'demand',  detailLevel: 'brief',  bizKey: 'talent' },
-      'agency-demand':     { cat: '服务商', role: 'demand', detailLevel: 'brief', bizKey: 'agency' }
+      'agency-demand':     { cat: '服务商', role: 'demand', detailLevel: 'brief', bizKey: 'agency' },
+      'investment-supply': { cat: '资金投资', role: 'supply', detailLevel: 'detail', bizKey: 'investment' },
+      'investment-demand': { cat: '资金投资', role: 'demand', detailLevel: 'brief',  bizKey: 'investment' }
     };
     function backfill(x) {
       if (!x) return;
@@ -5279,7 +5308,8 @@ window.MOCK = (function () {
           'trade': (x.dir === 'demand') ? 'trade-demand' : 'trade-supply',
           'personnel': 'personnel-demand',
           'agency': (x.dir === 'demand') ? 'agency-demand' : 'agency-supply',
-          'talent': 'talent-supply'
+          'talent': 'talent-supply',
+          'investment': (x.dir === 'demand') ? 'investment-demand' : 'investment-supply'
         };
         t = byDir[x.bizKey];
       }
@@ -5295,7 +5325,8 @@ window.MOCK = (function () {
           '招聘': 'personnel-demand',
           '人才': 'talent-supply',
           '求职': 'talent-supply',
-          '服务商': (x.dir === 'demand') ? 'agency-demand' : 'agency-supply'
+          '服务商': (x.dir === 'demand') ? 'agency-demand' : 'agency-supply',
+          '资金投资': (x.dir === 'demand' || x.type === 'demand') ? 'investment-demand' : 'investment-supply'
         };
         t = byCat[x.cat];
       }
@@ -5626,6 +5657,166 @@ window.MOCK = (function () {
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '认证信用' }, { k: '需求', v: 'ISO认证' }],
           },
+        files: []
+      },
+
+      /* ===== 资金投资：3 条挂牌（详细类，复用 franchise 结构） ===== */
+      /* 1) investment-supply · 项目股权合作 */
+      {
+        id: 'IV-S-01', typeKey: 'investment-supply', bizKey: 'investment', role: 'supply', detailLevel: 'detail',
+        cat: '资金投资', sub: '项目股权合作', subCate: '项目股权合作', verified: true, hot: true,
+        fc: {
+          mode: '项目股权合作（联合体出资）',
+          fee: { join: '出资比例 20%-40%', mgmt: '按股权比例分享项目收益', bill: '对公账户共管 · 平台协同开票', cycle: '按项目节点退出/分红' },
+          protect: '意向区域：四川 / 重庆 / 贵州市政与房建项目',
+          account: '联合体出资协议，项目公司共管账户，专款专用',
+          term: '单项目周期 12-36 个月，可续投',
+          contact: { name: '周投资', title: '投资总监', phone: '138****8021', wechat: 'zhou_invest', addr: '成都市高新区天府三街投资大厦' }
+        },
+        title: '成渝城市更新项目寻联合体出资方 股权合作 200-500万',
+        budget: '¥300', unit: '万元 · 投资额', location: '成都·高新区', city: '成都', distance: '—',
+        tags: ['项目股权合作', '成渝', '联合体出资', '城市更新'], time: ago(8), companyId: 'c-znzjs',
+        desc: '出资方联合本地施工方参与成渝城市更新与市政标段，按股权比例出资 20%-40%，项目公司共管账户，按节点分红或到期退出，欢迎有工程资源的出资方对接。',
+        fields: [
+          { k: '投资方式', v: '项目股权合作 · 联合体出资' },
+          { k: '意向区域', v: '四川 / 重庆 / 贵州' },
+          { k: '出资比例', v: '20%-40%' },
+          { k: '投资额', v: '¥200-500 万' },
+          { k: '出资条件', v: '有工程资源或资金实力，接受共管账户' },
+          { k: '退出方式', v: '项目节点分红 / 到期股权回购' }
+        ],
+        qual: '出资方主体资质与资金证明经平台核验，项目背景可尽调。',
+        benefits: [
+          '股权参与：按出资比例共享项目收益与资产增值',
+          '风险共担：联合体协议明确权责，共管账户专款专用',
+          '项目背书：本地施工方落地执行，出资方不参与现场管理',
+          '退出清晰：按节点分红或到期回购，条款写入协议'
+        ],
+        joinProcess: [
+          { step: 1, title: '意向对接', desc: '沟通项目概况、出资比例与回报诉求' },
+          { step: 2, title: '资料尽调', desc: '项目可研、证照与资金证明相互核验' },
+          { step: 3, title: '协议签约', desc: '签订联合体/股权合作协议，设立共管账户' },
+          { step: 4, title: '出资共管', desc: '按节点出资，项目运营与分红定期同步' }
+        ]
+      },
+      /* 2) investment-supply · 设备资产融资 */
+      {
+        id: 'IV-S-02', typeKey: 'investment-supply', bizKey: 'investment', role: 'supply', detailLevel: 'detail',
+        cat: '资金投资', sub: '设备资产融资', subCate: '设备资产融资', verified: true,
+        fc: {
+          mode: '设备融资租赁资金支持',
+          fee: { join: '单笔 50-200 万', mgmt: '按设备残值与租期定价', bill: '对公结算 · 可开票', cycle: '按月/按项目周期回款' },
+          protect: '意向区域：重庆及川内工地设备购置',
+          account: '直租/回租结构，设备权属清晰可抵押',
+          term: '租期 12-36 个月',
+          contact: { name: '罗经理', title: '资管负责人', phone: '137****5542', wechat: 'luo_asset', addr: '重庆市渝北区金融中心' }
+        },
+        title: '工程设备融资租赁资金 塔吊/挖机/搅拌站购置 50-200万 川内',
+        budget: '¥120', unit: '万元 · 投资额', location: '重庆·渝北', city: '重庆', distance: '—',
+        tags: ['设备资产融资', '融资租赁', '川内'], time: ago(20), companyId: 'c-cdrj',
+        desc: '面向施工企业设备购置与更新提供融资租赁资金支持，覆盖塔吊、挖机、搅拌站等工程设备，直租/回租均可，设备权属清晰可抵押，按月或按项目周期回款。',
+        fields: [
+          { k: '投资方式', v: '设备融资租赁（直租/回租）' },
+          { k: '意向区域', v: '重庆 / 四川' },
+          { k: '融资额度', v: '¥50-200 万' },
+          { k: '投资额', v: '按设备残值定价' },
+          { k: '出资条件', v: '设备权属清晰，可办理抵押登记' },
+          { k: '回款周期', v: '12-36 个月' }
+        ],
+        qual: '资管主体资质与设备评估资料经平台核验。',
+        benefits: [
+          '专款专用：资金定向用于工程设备购置',
+          '结构灵活：直租/回租均可，匹配不同现金流安排',
+          '资产抵押：设备权属清晰，风控可查',
+          '周期匹配：租期与项目工期对齐'
+        ],
+        joinProcess: [
+          { step: 1, title: '设备评估', desc: '提供设备清单、发票与现状照片评估残值' },
+          { step: 2, title: '方案报价', desc: '给出租赁额度、期限与回款方案' },
+          { step: 3, title: '抵押签约', desc: '办理抵押登记，签订融资租赁合同' },
+          { step: 4, title: '放款回款', desc: '放款购置设备，按期回款结清' }
+        ]
+      },
+      /* 3) investment-supply · 联合出资合伙人 */
+      {
+        id: 'IV-S-03', typeKey: 'investment-supply', bizKey: 'investment', role: 'supply', detailLevel: 'detail',
+        cat: '资金投资', sub: '联合出资合伙人', subCate: '联合出资合伙人', verified: false,
+        fc: {
+          mode: '联合出资承接项目（合伙人制）',
+          fee: { join: '单项目联合出资 500 万以上', mgmt: '按出资份额分享项目利润', bill: '合伙人协议 · 对公走账', cycle: '项目竣工结算后分红' },
+          protect: '意向区域：云贵川市政、公路、水利项目',
+          account: '合伙人出资协议，项目利润按份额分配',
+          term: '单项目合伙，竣工结算后退出',
+          contact: { name: '普先生', title: '合伙发起人', phone: '135****7708', wechat: 'pu_partner', addr: '昆明市官渡区国贸中心' }
+        },
+        title: '云贵川市政公路项目 寻联合出资合伙人 500万以上 利润按份额分配',
+        budget: '¥500', unit: '万元 · 投资额', location: '昆明·官渡', city: '昆明', distance: '—',
+        tags: ['联合出资合伙人', '云贵川', '市政公路'], time: ago(32), companyId: 'c-gzlw',
+        desc: '发起人手握云贵川多个市政、公路、水利标段，寻有资金实力的联合出资合伙人，按出资份额共享项目利润，项目竣工结算后退出，欢迎长期合作。',
+        fields: [
+          { k: '投资方式', v: '联合出资 · 项目合伙人' },
+          { k: '意向区域', v: '云南 / 贵州 / 四川' },
+          { k: '出资门槛', v: '¥500 万以上' },
+          { k: '投资额', v: '按项目预算份额出资' },
+          { k: '出资条件', v: '资金到位及时，接受合伙人协议约束' },
+          { k: '分配方式', v: '利润按出资份额分配' }
+        ],
+        qual: '发起方项目资源与履约记录经平台核验，出资细节解锁后查看。',
+        benefits: [
+          '份额合伙：出资即占项目对应份额',
+          '利润共享：竣工结算按份额分红',
+          '资源互补：发起方负责落地，出资方不参与现场管理',
+          '长期通道：优质项目可滚动合作'
+        ],
+        joinProcess: [
+          { step: 1, title: '项目沟通', desc: '介绍标段情况、预算与利润预期' },
+          { step: 2, title: '份额协商', desc: '确认出资份额与分配条款' },
+          { step: 3, title: '签约入伙', desc: '签订合伙人协议，出资到位' },
+          { step: 4, title: '结算分红', desc: '项目竣工结算，按份额分配退出' }
+        ]
+      },
+
+      /* ===== 资金投资：3 条融资意向（简要类，复用 brief 结构） ===== */
+      /* 4) investment-demand · 项目股权合作 */
+      {
+        id: 'IV-D-01', typeKey: 'investment-demand', bizKey: 'investment', role: 'demand', detailLevel: 'brief',
+        cat: '资金投资', sub: '项目股权合作', subCate: '项目股权合作', location: '成都·武侯', city: '成都',
+        price: '', budget: '200-500万', unit: '',
+        desc: '成都房建综合体项目寻战略出资方股权合作，项目证照齐全、已开工，出让部分股权或项目份额，出资 200-500 万，欢迎工程背景出资方尽调对接。',
+        detail: '成都房建综合体项目寻战略出资方股权合作，项目证照齐全、已开工，出让部分股权或项目份额，出资 200-500 万，欢迎工程背景出资方尽调对接。',
+        tags: ['找资金', '项目股权合作', '成都'],
+        contact: { name: '蒋工', phone: '136****3310', wechat: 'jiangxj_cap' },
+        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+          tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '成都' }, { k: '子场景', v: '项目股权合作' }, { k: '融资额', v: '200-500万' }]
+        },
+        files: [{ name: '项目融资说明.pdf', size: '38KB', summary: '项目概况、股权结构与资金用途，完整内容解锁后查看。' }]
+      },
+      /* 5) investment-demand · 债权借贷撮合 */
+      {
+        id: 'IV-D-02', typeKey: 'investment-demand', bizKey: 'investment', role: 'demand', detailLevel: 'brief',
+        cat: '资金投资', sub: '债权借贷撮合', subCate: '债权借贷撮合', location: '贵阳·观山湖', city: '贵阳',
+        price: '', budget: '50-200万', unit: '',
+        desc: '贵阳市政配套项目需短期周转资金 8-12 个月，债权借款 50-200 万，有在建项目与应收工程款作还款来源，接受合理资金成本，可办理抵质押。',
+        detail: '贵阳市政配套项目需短期周转资金 8-12 个月，债权借款 50-200 万，有在建项目与应收工程款作还款来源，接受合理资金成本，可办理抵质押。',
+        tags: ['债权借贷', '短期周转', '贵阳'],
+        contact: { name: '何总', phone: '139****8823', wechat: 'he_loan' },
+        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+          tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '贵阳' }, { k: '子场景', v: '债权借贷撮合' }, { k: '融资额', v: '50-200万' }]
+        },
+        files: []
+      },
+      /* 6) investment-demand · 设备资产融资 */
+      {
+        id: 'IV-D-03', typeKey: 'investment-demand', bizKey: 'investment', role: 'demand', detailLevel: 'brief',
+        cat: '资金投资', sub: '设备资产融资', subCate: '设备资产融资', location: '深圳·南山', city: '深圳',
+        price: '', budget: '200-500万', unit: '',
+        desc: '新购盾构机与塔吊设备一批，寻求设备融资租赁资金 200-500 万，设备自用可回租，租期 24 个月，企业资质与订单齐全，欢迎资管方对接。',
+        detail: '新购盾构机与塔吊设备一批，寻求设备融资租赁资金 200-500 万，设备自用可回租，租期 24 个月，企业资质与订单齐全，欢迎资管方对接。',
+        tags: ['设备资产融资', '融资租赁', '深圳'],
+        contact: { name: '赖经理', phone: '137****2046', wechat: 'lai_equip' },
+        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+          tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '深圳' }, { k: '子场景', v: '设备资产融资' }, { k: '融资额', v: '200-500万' }]
+        },
         files: []
       }
     ];

@@ -43,6 +43,19 @@
     return true;
   }
 
+  /* [身份对齐 2026-12-05] 成员佣金结算路由口径：
+     - internal   纯代理：省代负责区域内用户佣金进省代内部账，平台不生成成员独立佣金单；
+     - individual 叠加个人合伙人：区域外用户佣金按个人合伙人身份独立结算，走成员提现出口；
+     - enterprise 入驻企业：按既有企业分销规则结算；
+     - none       无分销/代理资格。
+     两条链路独立记账、互不混同；本函数只标注路由口径，不改写既有提现门控。 */
+  function settlementRoute(acc) {
+    if (isPureAgent(acc)) return 'internal';
+    if (acc && acc.isIndividualPartner) return 'individual';
+    if (acc && acc.dist) return 'enterprise';
+    return 'none';
+  }
+
   /* 并集门控：任一资格位命中即放行对应既有入口（不新增公司主体资格） */
   function hasAny(bits, flags) {
     if (!bits) return false;
@@ -53,6 +66,7 @@
   var api = {
     legacyExitAllowed: legacyExitAllowed,
     commissionWithdrawable: commissionWithdrawable,
+    settlementRoute: settlementRoute,
     agentBlocked: agentBlocked,
     isPureAgent: isPureAgent,
     hasAny: hasAny
