@@ -64,12 +64,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .mc-row:last-child{ border-bottom:none; }
   .mc-row.head{ background:var(--bg-subtle); padding:10px 14px; }
   .mc-row.head .mc-feat{ font-size:11px; color:var(--text-3); font-weight:600; }
-  .mc-col{ text-align:center; font-size:12.5px; }
-  .mc-col.free{ color:var(--text-3); font-size:13px; }
-  .mc-col.vip{ color:var(--primary-dim); font-weight:700; font-size:13px; }
+  .mc-col{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center; line-height:1.45; padding:3px 2px; }
+  .mc-col .mc-main{ font-size:12.5px; line-height:1.4; }
+  .mc-col .mc-sub{ font-size:10.5px; line-height:1.35; color:var(--text-3); }
+  .mc-col.free{ color:var(--text-3); }
+  .mc-col.free .mc-main{ font-size:13px; }
+  .mc-col.vip{ color:var(--primary-dim); font-weight:700; }
+  .mc-col.vip .mc-main{ font-size:13px; }
+  .mc-col.vip .mc-sub{ font-weight:400; color:color-mix(in srgb, var(--primary-dim) 62%, var(--text-3)); }
   .mc-row.head .mc-col.free{ color:var(--text-3); font-size:12px; }
   .mc-row.head .mc-col.vip{ color:var(--primary-dim); font-size:12px; }
-  .mc-feat{ font-size:12.5px; color:var(--text-1); font-weight:500; }
+  .mc-feat{ font-size:12.5px; color:var(--text-1); font-weight:500; align-self:center; }
 
   /* ==== ④ 权益网格 ==== */
   .mem-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -101,11 +106,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .billing-seg button.on{ background:var(--bg-card); box-shadow:var(--shadow-sm); }
   .billing-seg button.on .bs-main{ color:var(--text-1); }
   .billing-seg button.on .bs-sub{ color:var(--primary-dim); }
+  .billing-seg button[data-billing="month"].on .bs-sub{ color:var(--info); }
 
   /* ==== 两档方案卡（档位 × 周期 四态） ==== */
   .mem-plans{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .mem-plan{ position:relative; border-radius:var(--r-l); padding:15px 13px 14px; display:flex; flex-direction:column; gap:11px; border:1px solid var(--card-border,var(--line)); background:var(--bg-card); box-shadow:var(--shadow-card); transition:transform var(--d-fast) var(--e-standard), box-shadow var(--d-fast), border-color var(--d-fast); }
+  .mem-plan{ position:relative; isolation:isolate; border-radius:var(--r-l); padding:15px 13px 14px; display:flex; flex-direction:column; gap:11px; border:1px solid var(--card-border,var(--line)); background:var(--bg-card); box-shadow:var(--shadow-card); transition:transform var(--d-fast) var(--e-standard), box-shadow var(--d-fast), border-color var(--d-fast); overflow:hidden; }
   .mem-plan:active{ transform:scale(.985); }
+
+  /* 周期差异：SVG 矢量纹样层（年付印章 / 月付日历），置于内容之下 */
+  .plan-motif{ position:absolute; top:12px; right:8px; width:80px; height:80px; z-index:0; pointer-events:none; }
+  .plan-head,.plan-price-row,.plan-anchor,.plan-benefits,.plan-btn{ position:relative; z-index:1; }
+
+  /* 年付：暖金年度氛围 —— 金色顶晕 + 暖金面 + 金色发丝边 */
+  .mem-plan.is-year{ border-color:color-mix(in srgb, var(--accent-line) 80%, var(--card-border,var(--line))); }
+  .mem-plan.is-year::after{ content:""; position:absolute; inset:0; border-radius:inherit; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(125% 95% at 100% 0%, var(--primary-soft) 0%, transparent 56%),
+      linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 32%, transparent) 0%, transparent 42%); }
+
+  /* 月付：冷蓝月度节奏 —— 蓝色顶晕 + 冷调面 + 蓝色发丝边，与年付暖金形成冷暖对照 */
+  .mem-plan.is-month{ border-color:color-mix(in srgb, var(--info) 32%, var(--card-border,var(--line))); }
+  .mem-plan.is-month::after{ content:""; position:absolute; inset:0; border-radius:inherit; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(125% 95% at 100% 0%, var(--info-soft) 0%, transparent 56%),
+      linear-gradient(180deg, color-mix(in srgb, var(--info-soft) 50%, transparent) 0%, transparent 42%); }
+  .mem-plan.is-month .plan-flex-note{ color:color-mix(in srgb, var(--info) 68%, var(--text-3)); }
+
+  /* 主推档 × 月付：去金调，换冷蓝氛围面、顶部发丝线与档位名色 */
+  .mem-plan.is-top.is-month{ background:linear-gradient(168deg, var(--info-soft) 0%, var(--bg-card) 62%); border-color:color-mix(in srgb, var(--info) 42%, var(--card-border,var(--line))); box-shadow:0 6px 18px -10px color-mix(in srgb, var(--info) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.7); }
+  .mem-plan.is-top.is-month::before{ background:linear-gradient(90deg, transparent, color-mix(in srgb, var(--info) 60%, transparent), transparent); }
+  .mem-plan.is-top.is-month .plan-name{ color:color-mix(in srgb, var(--info) 78%, var(--text-1)); }
 
   /* 档位 · 基础档 VIP：中性克制 */
   .mem-plan.is-base .plan-name{ color:var(--text-1); }
@@ -204,27 +234,27 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         </div>
         <div class="mc-row four">
           <div class="mc-feat">可发类型范围</div>
-          <div class="mc-col free">实名简要需求类</div>
-          <div class="mc-col vip">详细类 + 简要 + 人才应聘</div>
-          <div class="mc-col vip">全类型</div>
+          <div class="mc-col free"><span class="mc-main">简要需求类</span><span class="mc-sub">实名发布</span></div>
+          <div class="mc-col vip"><span class="mc-main">详细类</span><span class="mc-sub">简要 · 应聘</span></div>
+          <div class="mc-col vip top"><span class="mc-main">全类型</span></div>
         </div>
         <div class="mc-row four">
           <div class="mc-feat">解锁积分折扣</div>
-          <div class="mc-col free">原价</div>
-          <div class="mc-col vip">7 折</div>
-          <div class="mc-col vip">5 折</div>
+          <div class="mc-col free"><span class="mc-main">原价</span></div>
+          <div class="mc-col vip"><span class="mc-main">7 折</span></div>
+          <div class="mc-col vip top"><span class="mc-main">5 折</span></div>
         </div>
         <div class="mc-row four">
           <div class="mc-feat">每日条数基线</div>
-          <div class="mc-col free">身份基线</div>
-          <div class="mc-col vip">身份基线 + 加成</div>
-          <div class="mc-col vip">更高基线 + 加成</div>
+          <div class="mc-col free"><span class="mc-main">身份基线</span></div>
+          <div class="mc-col vip"><span class="mc-main">身份基线</span><span class="mc-sub">+ 条数加成</span></div>
+          <div class="mc-col vip top"><span class="mc-main">更高基线</span><span class="mc-sub">+ 条数加成</span></div>
         </div>
         <div class="mc-row four">
           <div class="mc-feat">客服响应</div>
-          <div class="mc-col free">排队</div>
-          <div class="mc-col vip">优先</div>
-          <div class="mc-col vip">优先 + 专属标识</div>
+          <div class="mc-col free"><span class="mc-main">排队</span></div>
+          <div class="mc-col vip"><span class="mc-main">优先响应</span></div>
+          <div class="mc-col vip top"><span class="mc-main">优先响应</span><span class="mc-sub">专属标识</span></div>
         </div>
       </div>
     </div>
@@ -288,6 +318,12 @@ var PB_ICONS = {
   service: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3ZM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3Z"/></svg>'
 };
 
+/* 周期差异纹样：年付 = 金色年度印章；月付 = 中性月度日历。矢量层置于卡片右上角，低对比不抢内容 */
+var PLAN_MOTIF = {
+  year: '<svg class="plan-motif" viewBox="0 0 96 96" fill="none" aria-hidden="true"><circle cx="66" cy="30" r="25" stroke="var(--primary-dim)" stroke-opacity=".20" stroke-width="1"/><circle cx="66" cy="30" r="18.5" stroke="var(--primary-dim)" stroke-opacity=".13" stroke-width="1" stroke-dasharray="2.5 3.5"/><path d="M66 19.5l2.2 5.9 5.9 2.2-5.9 2.2L66 35.7l-2.2-5.9-5.9-2.2 5.9-2.2z" fill="var(--primary-dim)" fill-opacity=".22"/></svg>',
+  month: '<svg class="plan-motif" viewBox="0 0 96 96" fill="none" aria-hidden="true"><rect x="48" y="12" width="38" height="33" rx="7" stroke="var(--info)" stroke-opacity=".28" stroke-width="1"/><path d="M48 21.5h38" stroke="var(--info)" stroke-opacity=".28" stroke-width="1"/><path d="M57 16.5v-3.5M77 16.5v-3.5" stroke="var(--info)" stroke-opacity=".36" stroke-width="1.4" stroke-linecap="round"/><g fill="var(--info)"><circle cx="57" cy="29" r="1.9" fill-opacity=".28"/><circle cx="67" cy="29" r="1.9" fill-opacity=".28"/><circle cx="77" cy="29" r="1.9" fill-opacity=".14"/><circle cx="57" cy="36.5" r="1.9" fill-opacity=".14"/><circle cx="67" cy="36.5" r="1.9" fill-opacity=".14"/><circle cx="77" cy="36.5" r="1.9" fill-opacity=".14"/></g></svg>'
+};
+
 /* 年付价值锚点：立省 = 月价×12 − 年价；折合月价 = 年价/12（前端公式，后台调价自动跟随） */
 function yearCompare(c){
   var m = (c.billings && c.billings.month) || {};
@@ -325,8 +361,9 @@ function planCard(tier){
   }
 
   var badge = isTop ? '<div class="plan-badge">推荐</div>' : '';
+  var motif = PLAN_MOTIF[state.billing] || PLAN_MOTIF.year;
 
-  return '<div class="mem-plan'+tierCls+cycleCls+'">'+badge+
+  return '<div class="mem-plan'+tierCls+cycleCls+'">'+badge+motif+
     '<div class="plan-head"><div class="plan-name">'+(c.label||tier)+'</div><div class="plan-tagline">'+(TAGLINE[tier]||'')+'</div></div>'+
     '<div class="plan-price-row"><div class="plan-price"><span class="cur">¥</span>'+(plan.price||0)+'<span class="per"> / '+(state.billing==='month'?'月':'年')+'</span></div></div>'+
     anchor+
