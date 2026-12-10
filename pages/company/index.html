@@ -15,6 +15,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="stylesheet" href="../../css/app.css?v=20261205c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
+<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261208k">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
 </head>
 <body>
@@ -63,7 +64,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="core-lock-overlay" id="controller-lock-overlay" style="display:none;">
         <div class="core-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
         <div class="core-lock-text">该企业的<b>实际控制人、持股比例、联系方式</b>为核心信息，解锁后可查看全部内容</div>
-        <button class="core-unlock-btn" id="controller-unlock-btn">
+        <button class="core-unlock-btn" id="controller-unlock-btn" data-mp-hide>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           解锁查看核心控制人信息
         </button>
@@ -81,8 +82,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="fixed-cta" style="display:flex;gap:10px;" data-lg-cta="bar">
     <button class="dab-icon" data-act="fav" onclick="UI.toast('已收藏企业','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-fav"/></svg></button>
     <button class="dab-icon" data-act="share" onclick="UI.toast('链接已复制','ok')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-share"/></svg></button>
-    <button class="dab-cta" id="join-org-btn" style="display:none;">申请加入企业</button>
-    <button class="dab-cta" id="contact-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>联系TA</button>
+    <button class="dab-cta" id="join-org-btn" data-mp-hide style="display:none;">申请加入企业</button>
+    <button class="dab-cta" id="contact-btn" data-mp-hide><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>联系TA</button>
   </div>
 </div>
 
@@ -99,6 +100,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/agent-region.js"></script>
 <script src="../../js/homepage-editor.js"></script>
 <script src="../../js/preview-sheet.js"></script>
+<script src="../../js/mp-visitor.js?v=20261208k"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
@@ -518,7 +520,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var agreed = false;
     var agreeRow = sh.body().querySelector('#unlockAgree');
     if (agreeRow) agreeRow.addEventListener('click', function (e) {
-      if (e.target.tagName === 'A') return;
+      if (e.target.tagName === 'A') {
+        e.preventDefault();
+        UI.agreementModal({
+          title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '同意', agreeRow: agreeRow,
+          onAgree: function () { agreed = true; agreeRow.classList.add('on'); },
+          onReject: function () { agreed = false; agreeRow.classList.remove('on'); }
+        });
+        return;
+      }
       agreed = !agreed; agreeRow.classList.toggle('on', agreed);
     });
 
@@ -551,9 +561,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var payBtn = sh.body().querySelector('#confirm-unlock');
     if (payBtn) payBtn.addEventListener('click', function () {
       if (!agreed) {
-        UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+        var dlg = UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
           agreed = true; if (agreeRow) agreeRow.classList.add('on'); doPay();
         }});
+        var dlgLink = dlg.querySelector('.d-text a');
+        if (dlgLink) dlgLink.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          UI.agreementModal({
+            title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '确认并继续支付', agreeRow: agreeRow,
+            onAgree: function () { agreed = true; agreeRow.classList.add('on'); dlg.close(); doPay(); }
+          });
+        });
         return;
       }
       doPay();

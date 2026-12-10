@@ -220,7 +220,9 @@ function downloadCsv() {
 // ============================================================
 // 行操作
 // ============================================================
-const visibleActions = (row) => props.actions.filter((a) => !a.if || a.if(row))
+// 行操作（归一化为数组：历史上个别视图误传对象/undefined，避免 actions.filter 崩溃）
+const safeActions = Array.isArray(props.actions) ? props.actions : []
+const visibleActions = (row) => safeActions.filter((a) => !a.if || a.if(row))
 
 // 操作列：超过 2 个收进"更多"下拉
 const MAX_VISIBLE_ACTIONS = 2
@@ -228,8 +230,8 @@ const getVisibleActions = (row) => visibleActions(row).slice(0, MAX_VISIBLE_ACTI
 const getHiddenActions = (row) => visibleActions(row).slice(MAX_VISIBLE_ACTIONS)
 
 const actionColumnWidth = computed(() => {
-  if (props.actions.length <= MAX_VISIBLE_ACTIONS) {
-    return Math.max(140, props.actions.length * 90 + 32)
+  if (safeActions.length <= MAX_VISIBLE_ACTIONS) {
+    return Math.max(140, safeActions.length * 90 + 32)
   }
   // 2个按钮 + 更多按钮
   return Math.max(180, (MAX_VISIBLE_ACTIONS + 1) * 90 + 32)
@@ -470,7 +472,7 @@ function getColumnAlign(col) {
 
       <!-- 行操作列 -->
       <el-table-column
-        v-if="actions && actions.length"
+        v-if="safeActions.length"
         label="操作"
         fixed="right"
         :width="actionColumnWidth"

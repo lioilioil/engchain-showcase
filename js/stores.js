@@ -82,7 +82,7 @@
       personalQual: { ok: false, list: [], certs: [], status: '', note: '', submittedAt: 0 },
       personalEntry: { ok: false, status: '', note: '', submittedAt: 0, list: [], certs: [],
         userType: 'jobseeker', resumeComplete: false, /* v3.1：个人入驻两类用户区分（jobseeker求职/standard标准）+ 简历完成标记 */
-        profile: { basic: { gender: '', birth: '', location: '', jobStatus: '', mobile: '', wechat: '', address: '' },
+        profile: { basic: { gender: '', birth: '', location: '', jobStatus: '', mobile: '', email: '', titleLevel: '', wechat: '', address: '' },
           education: [], work: [], project: [], skills: [],
           jobIntent: { position: '', salary: '', salaryRange: '', minAcceptable: '', certSubsidy: '', arrivalTime: '', location: '', workType: '' },
           intro: '', resumeFile: '', regStatus: null, socialSecurity: null } },
@@ -1716,8 +1716,9 @@
     var types = idy.entryTypes || [];
     var allowed = cfg.entryTypes || [];
     var canBuy = false;
-    /* 个人合伙人：可购买 topListing 和 saasTools */
-    if (isIndividualPartner && (type === 'topListing' || type === 'saasTools')) canBuy = true;
+    /* 个人合伙人：可购买运营包拆零单项与既有道具 */
+    var PARTNER_ADDONS = ['topListing', 'saasTools', 'dailyPack', 'digest', 'matchPush', 'toolLead', 'toolReport', 'toolTeam', 'toolPolicy'];
+    if (isIndividualPartner && PARTNER_ADDONS.indexOf(type) >= 0) canBuy = true;
     /* 企业入驻：检查 entryTypes 匹配 */
     if (!canBuy) {
       for (var i = 0; i < types.length; i++) {
@@ -1838,7 +1839,8 @@
       if (key === 'marketing') return; /* 营销配置非道具 */
       var allowed = cfg.entryTypes || [];
       var canBuy = false;
-      if (isIndividualPartner && (key === 'topListing' || key === 'saasTools')) canBuy = true;
+      var PARTNER_ADDONS = ['topListing', 'saasTools', 'dailyPack', 'digest', 'matchPush', 'toolLead', 'toolReport', 'toolTeam', 'toolPolicy'];
+      if (isIndividualPartner && PARTNER_ADDONS.indexOf(key) >= 0) canBuy = true;
       if (!canBuy) {
         for (var i = 0; i < types.length; i++) {
           if (allowed.indexOf(types[i]) >= 0) { canBuy = true; break; }

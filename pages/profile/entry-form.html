@@ -40,6 +40,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <!-- Step 指示器 -->
     <div class="ef-steps" id="step-indicator"></div>
 
+    <!-- 私域陪跑：顾问可协助核对/代录资料（原型演示） -->
+    <a class="ef-guide" href="../advisor/chat.html">
+      <span class="eg-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+      <span class="eg-tx">
+        <span class="eg-t">资料填写有困难？</span>
+        <span class="eg-s">顾问可协助核对资质与材料，代录后由你在线确认</span>
+      </span>
+      <span class="eg-go">找顾问</span>
+    </a>
+
     <div class="ef-fill-bar"><button class="ap-fill-btn" onclick="fillExample()"><svg class="ic" style="width:15px;height:15px;flex:none;"><use href="#i-magic"/></svg>一键填充示例</button></div>
 
     <!-- 步骤内容区 -->
@@ -932,14 +942,23 @@ function handleSubmit(){
       headerHtml+
       '<div class="text-3 fs-11" style="margin-top:2px;">入驻费（按次）· 两级审核通过后生效</div>'+
       panel.html+
-      '<label class="pay-agree" id="ef-agree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="auth.html">《入驻服务协议》</a></span></label>'+
+      '<label class="pay-agree" id="ef-agree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#entry">《入驻服务协议》</a></span></label>'+
       '<button class="btn btn-primary btn-block btn-lg" id="ef-cfm">'+panel.label(panel.defaultId)+'</button>'+
       '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>平台审核通过后身份正式生效</div>'+
     '</div>'
   );
   var agreed=false;
   var agreeRow=feeSheet.body().querySelector('#ef-agree');
-  if(agreeRow) agreeRow.addEventListener('click',function(e){ if(e.target.tagName==='A')return; agreed=!agreed; agreeRow.classList.toggle('on',agreed); });
+  if(agreeRow) agreeRow.addEventListener('click',function(e){
+    if(e.target.tagName==='A'){
+      e.preventDefault();
+      UI.agreementModal({ title: '入驻服务协议', items: [{ anchor: 'entry', title: '入驻服务协议' }], okText: '同意', agreeRow: agreeRow,
+        onAgree: function(){ agreed=true; agreeRow.classList.add('on'); },
+        onReject: function(){ agreed=false; agreeRow.classList.remove('on'); } });
+      return;
+    }
+    agreed=!agreed; agreeRow.classList.toggle('on',agreed);
+  });
 
   function confirmApply(){
     var method=panel.current();
@@ -949,7 +968,13 @@ function handleSubmit(){
   var cfm=feeSheet.body().querySelector('#ef-cfm');
   if(cfm) cfm.addEventListener('click',function(){
     if(!agreed){
-      UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="auth.html">《入驻服务协议》</a>',ok:'确认并继续提交',cancel:'取消',onOk:function(){ agreed=true; if(agreeRow)agreeRow.classList.add('on'); confirmApply(); }});
+      var dlg=UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="../agreement/user.html#entry">《入驻服务协议》</a>',ok:'确认并继续提交',cancel:'取消',onOk:function(){ agreed=true; if(agreeRow)agreeRow.classList.add('on'); confirmApply(); }});
+      var dlgLink=dlg.querySelector('.d-text a');
+      if(dlgLink) dlgLink.addEventListener('click',function(ev){
+        ev.preventDefault();
+        UI.agreementModal({ title: '入驻服务协议', items: [{ anchor: 'entry', title: '入驻服务协议' }], okText: '确认并继续提交', agreeRow: agreeRow,
+          onAgree: function(){ agreed=true; agreeRow.classList.add('on'); dlg.close(); confirmApply(); } });
+      });
       return;
     }
     confirmApply();
@@ -1114,6 +1139,12 @@ window.addEventListener('engchain:store-change', renderFee);
 .ef-suffix{font-size:12px;color:var(--text-3);flex:none;}
 .ef-char-count{width:100%;text-align:right;font-size:11px;color:var(--text-3);margin-top:2px;}
 .ef-note{font-size:11px;color:var(--text-3);line-height:1.6;padding:0 4px 8px;}
+.ef-guide{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:10px 0;border-radius:var(--r-m);background:var(--bg-card);border:1px solid var(--line);text-decoration:none;}
+.ef-guide .eg-ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary-dim);display:flex;align-items:center;justify-content:center;}
+.ef-guide .eg-tx{flex:1;min-width:0;}
+.ef-guide .eg-t{display:block;font-size:13px;font-weight:700;color:var(--text-1);}
+.ef-guide .eg-s{display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.55;}
+.ef-guide .eg-go{flex:none;font-size:12px;font-weight:600;color:var(--primary-dim);}
 
 /* 经营类型多标签 */
 .ef-ent-types{flex:1;min-width:0;}

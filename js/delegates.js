@@ -15,9 +15,15 @@
   var KEY = 'engchain_delegates';
   var LEGACY_KEY = 'franchise_delegate_v1';
   var SEED_KEY = 'engchain_delegate_seed_ver';
-  var SEED_VER = 1;                 /* 种子版本：升级后重播种子，保留本地自提记录 */
+  var SEED_VER = 2;                 /* 种子版本：升级后重播种子，保留本地自提记录 */
   var SEED_PREFIX = 'DG-SEED-';
   var _activeCheckout = null; /* 当前结账上下文（含促销价与核销键） */
+
+  /* 委托支付弹窗涉及的协议（多协议，顶部 tab 切换） */
+  var DG_AGREEMENT_ITEMS = [
+    { anchor: 'entrust', title: '委托服务协议' },
+    { anchor: 'refund-rules', title: '退款规则' }
+  ];
 
   /* ---------- 基础工具 ---------- */
   function fmtNow() {
@@ -75,7 +81,7 @@
           region: { province: '四川省', city: '成都', text: '四川省 · 成都' },
           contact: '陈建国', phone: '13800138001', backup: '',
           note: '房建总包一级资质，寻求成都及周边分公司加盟，可配合人员备案与投标支持。',
-          status: '等待承接', submitTime: ts(2 * HOUR), updateTime: ts(2 * HOUR) },
+          status: '等待承接', confirmState: 'pending', submitTime: ts(2 * HOUR), updateTime: ts(2 * HOUR) },
         { id: SEED_PREFIX + '02', biz: 'trade', bizLabel: '建企买卖', source: 'profile',
           type: '企业转让', qualLevel: '不限', mode: '项目合作', budget: '100-500万',
           region: { province: '四川省', city: '绵阳', text: '四川省 · 绵阳' },
@@ -161,6 +167,22 @@
       else c.pending++;
     }
     return c;
+  }
+
+  /* ---------- 陪跑确认（旅程二：顾问代录后由客户在线确认，状态回写） ---------- */
+  function confirmStateOf(rec) { return (rec && rec.confirmState) || ''; }
+  function confirmDelegate(id) {
+    var all = read(), hit = null;
+    for (var i = 0; i < all.length; i++) {
+      if (all[i].id === id) {
+        all[i].confirmState = 'confirmed';
+        all[i].confirmedTime = fmtNow();
+        all[i].updateTime = fmtNow();
+        hit = all[i]; break;
+      }
+    }
+    write(all);
+    return hit;
   }
 
   /* ---------- 状态元信息 ---------- */
@@ -608,7 +630,7 @@
       '<div class="dg-handoff">' +
         '<div class="dg-handoff-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg></div>' +
         '<div class="dg-handoff-title">委托已提交</div>' +
-        '<div class="dg-handoff-desc">服务方顾问将在 <b>2 小时内</b> 电话联系您，请保持电话畅通。<br>默认对接方式：<b>电话联系 + 企业微信私聊</b>，您也可主动联系我们：</div>' +
+        '<div class="dg-handoff-desc">服务方顾问将在 <b>2 小时内</b> 电话联系您，请保持电话畅通。<br>顾问会先与你核对整理后的委托信息，<b>你在线确认无误后</b> 再进入匹配；默认对接方式：<b>电话联系 + 企业微信私聊</b>，你也可主动联系我们：</div>' +
         '<div class="dg-handoff-card">' +
           '<div class="dg-handoff-card-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></div>' +
           '<div class="dg-handoff-card-body">' +
@@ -876,7 +898,7 @@
         payMethodHtml +
         /* ④ 底部置底支付区（协议 + 支付按钮 + 平台保障说明） */
         '<div class="dg-pay-footer">' +
-          '<label class="pay-agree" id="dgPayAgree" style="margin:0 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>支付即视为同意《委托服务协议》与《退款规则》</span></label>' +
+          '<label class="pay-agree" id="dgPayAgree" style="margin:0 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>支付即视为同意<a href="../agreement/user.html#entrust">《委托服务协议》</a>与<a href="../agreement/user.html#refund-rules">《退款规则》</a></span></label>' +
           '<button type="button" class="btn btn-primary btn-block btn-lg" id="dgPayGo" data-order-no="' + order.orderNo + '" data-method="' + payDefault + '">' + dgLabel(payDefault) + '</button>' +
           '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>支付由平台担保 · 未对接成功可申请退款</div>' +
         '</div>' +
@@ -940,7 +962,18 @@
     });
     /* 协议勾选 */
     var agreeRow = body.querySelector('#dgPayAgree');
-    if (agreeRow) agreeRow.addEventListener('click', function (e) { e.preventDefault(); agreeRow.classList.toggle('on'); });
+    if (agreeRow) agreeRow.addEventListener('click', function (e) {
+      if (e.target.tagName === 'A') {
+        e.preventDefault();
+        UI.agreementModal({
+          title: '委托与退款协议', items: DG_AGREEMENT_ITEMS, okText: '同意', agreeRow: agreeRow,
+          onAgree: function () { agreeRow.classList.add('on'); },
+          onReject: function () { agreeRow.classList.remove('on'); }
+        });
+        return;
+      }
+      e.preventDefault(); agreeRow.classList.toggle('on');
+    });
     if (btn) btn.addEventListener('click', confirmPay);
   }
   function confirmPay(ev) {
@@ -948,7 +981,17 @@
     if (!btn) return;
     var agree = document.getElementById('dgPayAgree');
     if (agree && !agree.classList.contains('on')) {
-      UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意《委托服务协议》与《退款规则》', ok: '确认并继续支付', cancel: '取消', onOk: function () { agree.classList.add('on'); doPay(btn); } });
+      var dlg = UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#entrust">《委托服务协议》</a>与<a href="../agreement/user.html#refund-rules">《退款规则》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () { agree.classList.add('on'); doPay(btn); } });
+      var dlgLinks = dlg.querySelectorAll('.d-text a');
+      Array.prototype.forEach.call(dlgLinks, function (lk) {
+        lk.addEventListener('click', function (ev2) {
+          ev2.preventDefault();
+          UI.agreementModal({
+            title: '委托与退款协议', items: DG_AGREEMENT_ITEMS, okText: '确认并继续支付', agreeRow: agree,
+            onAgree: function () { agree.classList.add('on'); dlg.close(); doPay(btn); }
+          });
+        });
+      });
       return;
     }
     doPay(btn);
@@ -1140,6 +1183,7 @@
     KEY: KEY, LEGACY_KEY: LEGACY_KEY, ORDER_KEY: ORDER_KEY, UNLOCK_KEY: UNLOCK_KEY,
     list: list, get: get, byBiz: byBiz, franchiseCurrent: franchiseCurrent,
     add: add, upsert: upsert, remove: remove, counts: counts,
+    confirmStateOf: confirmStateOf, confirmDelegate: confirmDelegate,
     normStatus: normStatus, statusMeta: statusMeta,
     authContact: authContact,
     parseRegion: parseRegion, regionText: regionText,

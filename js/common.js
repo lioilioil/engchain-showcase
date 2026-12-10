@@ -517,7 +517,157 @@ window.UI = (function () {
     });
     ov.querySelector('.d-cancel').addEventListener('click', () => { o.onCancel && o.onCancel(); close(); });
     ov.addEventListener('click', e => { if (e.target === ov) close(); });
+    ov.close = close;
     return ov;
+  }
+
+  /* =====================================================================
+     协议详情居中弹窗（全站统一）
+     - items: [{ anchor: 'credits', title: '信息解锁服务协议' }]，顺序即 tab 顺序
+     - okText: 右侧主按钮文案（沿用各场景原文案）
+     - checkbox / agreeRow: 同意时勾选 / 点亮，拒绝时取消
+     - onAgree / onReject: 同意 / 拒绝回调
+     - 正文一次性抓取协议中心页面并缓存；抓取或章节缺失时兜底跳转协议中心锚点页
+     ===================================================================== */
+  var AGREEMENT_PANEL = {
+    service: 'p-service', privacy: 'p-privacy', minor: 'p-minor', collect: 'p-collect', share: 'p-share',
+    recharge: 'p-recharge', credits: 'p-credits', trade: 'p-trade', auth: 'p-auth', franchise: 'p-franchise',
+    publish: 'p-publish', communication: 'p-communication', activity: 'p-activity', credit: 'p-credit', disclaimer: 'p-disclaimer',
+    entrust: 'p-entrust', 'refund-rules': 'p-refund-rules', 'enterprise-auth': 'p-enterprise-auth', entry: 'p-entry'
+  };
+  var _agreementDocCache = null;
+
+  function agreementCenterUrl() {
+    var root = window.__ROOT__ || '';
+    return root + 'pages/agreement/user.html';
+  }
+  function agreementAnchorOf(href) {
+    if (!href) return '';
+    var i = href.indexOf('#');
+    return i >= 0 ? href.slice(i + 1) : '';
+  }
+  function _loadAgreementDoc(cb) {
+    if (_agreementDocCache) { cb(_agreementDocCache); return; }
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', agreementCenterUrl(), true);
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          var doc = new DOMParser().parseFromString(xhr.responseText, 'text/html');
+          _agreementDocCache = doc;
+          cb(doc);
+        } catch (e) { cb(null); }
+      } else { cb(null); }
+    };
+    xhr.onerror = function () { cb(null); };
+    xhr.send();
+  }
+
+  function agreementModal(opts) {
+    var o = Object.assign({
+      title: '协议详情',
+      items: [],
+      okText: '同意',
+      checkbox: null,
+      agreeRow: null,
+      onAgree: null,
+      onReject: null
+    }, opts || {});
+    if (!o.items || !o.items.length) return null;
+
+    var ov = document.createElement('div');
+    ov.className = 'modal-overlay show agreement-modal';
+    ov.innerHTML =
+      '<div class="dialog agm-dialog" role="dialog" aria-modal="true">' +
+        '<div class="agm-head"><div class="agm-title"></div>' +
+        '<button type="button" class="icon-btn agm-close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>' +
+        '<div class="agm-tabs" style="display:none;"></div>' +
+        '<div class="agm-body"></div>' +
+        '<div class="agm-foot">' +
+          '<button type="button" class="agm-reject">拒绝</button>' +
+          '<button type="button" class="btn btn-primary agm-ok"></button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    document.body.style.overflow = 'hidden';
+
+    var titleEl = ov.querySelector('.agm-title');
+    var tabsEl = ov.querySelector('.agm-tabs');
+    var bodyEl = ov.querySelector('.agm-body');
+    var okBtn = ov.querySelector('.agm-ok');
+    var rejectBtn = ov.querySelector('.agm-reject');
+    titleEl.textContent = o.title;
+    okBtn.textContent = o.okText;
+
+    var closed = false;
+    var fallbackDone = false;
+    function close() {
+      if (closed) return; closed = true;
+      ov.remove();
+      document.body.style.overflow = '';
+    }
+    function goFallback() {
+      if (fallbackDone) return; fallbackDone = true;
+      close();
+      var hash = o.items[0] && o.items[0].anchor;
+      if (window.UI && UI.toast) UI.toast('协议内容加载中，请在协议中心查看', 'warn');
+      location.href = agreementCenterUrl() + (hash ? '#' + hash : '');
+    }
+    function reject() {
+      if (o.checkbox) o.checkbox.checked = false;
+      if (o.agreeRow) o.agreeRow.classList.remove('on');
+      close();
+      o.onReject && o.onReject();
+    }
+    function agree() {
+      if (o.checkbox) o.checkbox.checked = true;
+      if (o.agreeRow) o.agreeRow.classList.add('on');
+      close();
+      o.onAgree && o.onAgree();
+    }
+
+    ov.querySelector('.agm-close').addEventListener('click', reject);
+    ov.addEventListener('click', function (e) { if (e.target === ov) reject(); });
+    rejectBtn.addEventListener('click', reject);
+    okBtn.addEventListener('click', agree);
+
+    var active = o.activeIndex || 0;
+    function renderTab(i, doc) {
+      active = i;
+      Array.prototype.forEach.call(tabsEl.children, function (t, k) { t.classList.toggle('on', k === i); });
+      var item = o.items[i];
+      var panel = doc && doc.getElementById(AGREEMENT_PANEL[item.anchor]);
+      if (!panel) { goFallback(); return; }
+      var clone = panel.cloneNode(true);
+      clone.classList.add('on');
+      clone.style.display = 'block';
+      Array.prototype.forEach.call(clone.querySelectorAll('.clause'), function (c) { c.classList.add('in'); });
+      var chips = clone.querySelector('.ap-chips'); if (chips) chips.remove();
+      bodyEl.innerHTML = '';
+      bodyEl.appendChild(clone);
+      bodyEl.scrollTop = 0;
+    }
+
+    if (o.items.length > 1) {
+      o.items.forEach(function (item, i) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'agm-tab';
+        b.textContent = item.title;
+        b.addEventListener('click', function () { renderTab(i, _agreementDocCache); });
+        tabsEl.appendChild(b);
+      });
+      tabsEl.style.display = '';
+    }
+
+    _loadAgreementDoc(function (doc) {
+      if (closed) return;
+      if (!doc) { goFallback(); return; }
+      renderTab(active, doc);
+    });
+
+    return { close: close, el: ov };
   }
 
   /* ---- 返回上一页 ---- */
@@ -2019,7 +2169,7 @@ window.UI = (function () {
     }
   }
 
-  return { base, toast, sheet, dialog, dropdown, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel, companyMaskText: companyMaskText, pwpCompany: pwpCompany, nameMaskText: nameMaskText, codeMaskText: codeMaskText };
+  return { base, toast, sheet, dialog, agreementModal: agreementModal, agreementAnchorOf: agreementAnchorOf, dropdown, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel, companyMaskText: companyMaskText, pwpCompany: pwpCompany, nameMaskText: nameMaskText, codeMaskText: codeMaskText };
 })();
 
 /* ============================================================================

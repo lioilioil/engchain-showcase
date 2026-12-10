@@ -13,7 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>委托详情 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261205c">
-<link rel="stylesheet" href="../../css/delegates.css?v=20261128b">
+<link rel="stylesheet" href="../../css/delegates.css?v=20261208a">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -37,7 +37,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261205c"></script>
 <script src="../../js/stores.js?v=20261205c"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/delegates.js?v=20261128a"></script>
+<script src="../../js/delegates.js?v=20261208a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
@@ -71,6 +71,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
 
   var st = Delegates.statusMeta(d.status);
+  var cState = Delegates.confirmStateOf(d);
   var rows = [
     ['委托编号', d.id || '—'],
     ['委托方向', (d.bizLabel || (d.biz === 'franchise' ? '资质招商' : '—'))],
@@ -87,17 +88,49 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     ['更新时间', d.updateTime || '—']
   ];
 
-  var html =
+  var headHtml =
     '<div class="dg-head">' +
       '<div class="dg-status-row">' +
         '<span class="dd-status ' + st.cls + '"><span class="dot"></span>' + st.label + '</span>' +
         '<span class="dg-id">' + UI.esc(d.id || '') + '</span>' +
       '</div>' +
       '<div class="dg-tip">' + st.tip + '</div>' +
-    '</div>' +
-    '<div class="dg-card">' + rows.map(function (r) {
-      return '<div class="dg-row"><span class="k">' + r[0] + '</span><span class="v">' + UI.esc(r[1]) + '</span></div>';
-    }).join('') + '</div>';
+    '</div>';
+
+  /* 旅程二陪跑：顾问代录后待客户在线确认 */
+  var confirmCard = '';
+  if (cState === 'pending') {
+    confirmCard =
+      '<div class="dg-confirm">' +
+        '<div class="dc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 2.5v5.2c0 4.6-3 7.4-7 9.3-4-1.9-7-4.7-7-9.3V5.5L12 3z"/><path d="M9.3 12l2 2 3.4-3.6"/></svg></div>' +
+        '<div class="dc-title">顾问已代为整理，请你核对</div>' +
+        '<div class="dc-desc">以下委托信息由专属顾问根据沟通记录整理，确认无误后再进入匹配；如有出入可直接修改。</div>' +
+        '<div class="dc-summary">' +
+          '<div class="dc-s-item"><span>方向</span><b>' + UI.esc((d.bizLabel || '—') + ' · ' + (d.type || '—')) + '</b></div>' +
+          '<div class="dc-s-item"><span>地区</span><b>' + UI.esc(Delegates.regionText(d.region)) + '</b></div>' +
+          '<div class="dc-s-item"><span>说明</span><b>' + UI.esc(d.note || '—') + '</b></div>' +
+        '</div>' +
+        '<div class="dc-btns">' +
+          '<button type="button" class="btn btn-primary btn-block" id="dgConfirm">确认资料无误</button>' +
+          '<button type="button" class="btn btn-ghost btn-block" id="dgNeedEdit">需要修改</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  var cardHtml = '<div class="dg-card">' + rows.map(function (r) {
+    return '<div class="dg-row"><span class="k">' + r[0] + '</span><span class="v">' + UI.esc(r[1]) + '</span></div>';
+  }).join('') + '</div>';
+
+  var html = headHtml + confirmCard + cardHtml;
+
+  /* 已确认：回写一条确认记录 */
+  if (cState === 'confirmed') {
+    html +=
+      '<div class="dg-confirm done">' +
+        '<div class="dc-done-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></div>' +
+        '<div class="dc-done-tx"><div class="dc-done-t">资料已确认</div><div class="dc-done-s">你已核对代录资料，顾问据此推进匹配与推荐。确认时间：' + UI.esc(d.confirmedTime || '—') + '</div></div>' +
+      '</div>';
+  }
 
   var actions = '';
   if (st.label === '已承接') {
@@ -136,6 +169,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   if (callBtn) callBtn.addEventListener('click', function () { Delegates.openCallDialog(); });
   var editBtn = document.getElementById('dgEdit');
   if (editBtn) editBtn.addEventListener('click', function () {
+    location.href = 'delegate-edit.html?id=' + encodeURIComponent(d.id);
+  });
+  var confirmBtn = document.getElementById('dgConfirm');
+  if (confirmBtn) confirmBtn.addEventListener('click', function () {
+    Delegates.confirmDelegate(d.id);
+    UI.toast('已确认，顾问将据此推进匹配', 'ok');
+    setTimeout(function () { location.reload(); }, 600);
+  });
+  var needEditBtn = document.getElementById('dgNeedEdit');
+  if (needEditBtn) needEditBtn.addEventListener('click', function () {
     location.href = 'delegate-edit.html?id=' + encodeURIComponent(d.id);
   });
   var closeBtn = document.getElementById('dgClose');

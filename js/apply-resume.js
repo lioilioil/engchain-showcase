@@ -296,6 +296,15 @@
     var agreeRow = document.getElementById('ar-unlock-agree');
     if (agreeRow) {
       agreeRow.addEventListener('click', function (e) {
+        if (e.target.tagName === 'A') {
+          e.preventDefault();
+          UI.agreementModal({
+            title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '同意', agreeRow: agreeRow,
+            onAgree: function () { agreed = true; agreeRow.classList.add('on'); },
+            onReject: function () { agreed = false; agreeRow.classList.remove('on'); }
+          });
+          return;
+        }
         e.preventDefault();
         agreed = !agreed;
         agreeRow.classList.toggle('on', agreed);
@@ -320,11 +329,19 @@
     }
     if (payBtn) payBtn.addEventListener('click', function () {
       if (!agreed) {
-        UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+        var dlg = UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
           agreed = true;
           if (agreeRow) agreeRow.classList.add('on');
           doPay();
         } });
+        var dlgLink = dlg.querySelector('.d-text a');
+        if (dlgLink) dlgLink.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          UI.agreementModal({
+            title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '确认并继续支付', agreeRow: agreeRow,
+            onAgree: function () { agreed = true; agreeRow.classList.add('on'); dlg.close(); doPay(); }
+          });
+        });
         return;
       }
       doPay();

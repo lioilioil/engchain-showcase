@@ -86,7 +86,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           </div>
           <div class="form-row">
             <label class="form-label">出生年月 <span class="req">*</span></label>
-            <input type="month" class="form-input" id="f-birth" placeholder="请选择出生年月">
+            <input type="text" readonly class="form-input mp-field" id="f-birth" placeholder="请选择出生年月" data-title="出生年月" onclick="pickMonth(this)">
             <div class="field-error" id="err-birth"></div>
           </div>
           <div class="form-row">
@@ -127,6 +127,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
             <input type="text" class="form-input" id="f-wechat" placeholder="选填，便于企业联系">
           </div>
           <div class="form-row">
+            <label class="form-label">邮箱</label>
+            <input type="email" class="form-input" id="f-email" placeholder="选填，便于企业联系" maxlength="50">
+          </div>
+          <div class="form-row">
             <label class="form-label">居住区域</label>
             <input type="text" class="form-input" id="f-address" placeholder="选填，如：成都市武侯区">
           </div>
@@ -152,11 +156,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           <div style="display:flex;gap:10px;">
             <div class="form-row" style="flex:1;">
               <label class="form-label">注册日期</label>
-              <input type="month" class="form-input" id="f-regDate">
+              <input type="text" readonly class="form-input mp-field" id="f-regDate" placeholder="选择注册日期" data-title="注册日期" onclick="pickMonth(this)">
             </div>
             <div class="form-row" style="flex:1;">
               <label class="form-label">有效期至</label>
-              <input type="month" class="form-input" id="f-regExpire">
+              <input type="text" readonly class="form-input mp-field" id="f-regExpire" placeholder="选择有效期至" data-title="有效期至" onclick="pickMonth(this)">
             </div>
           </div>
           <div class="form-row">
@@ -184,7 +188,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           <div style="display:flex;gap:10px;">
             <div class="form-row" style="flex:1;">
               <label class="form-label">最近缴纳月</label>
-              <input type="month" class="form-input" id="f-ssLastMonth">
+              <input type="text" readonly class="form-input mp-field" id="f-ssLastMonth" placeholder="选择最近缴纳月" data-title="最近缴纳月" onclick="pickMonth(this)">
             </div>
             <div class="form-row" style="flex:1;display:flex;align-items:flex-end;padding-bottom:8px;">
               <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-2);cursor:pointer;">
@@ -359,6 +363,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/databus.js?v=20261205c"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/talent-adapter.js"></script>
+<script src="../../js/resume-model.js?v=20261208"></script>
+<script src="../../js/month-picker.js?v=20261208b"></script>
 <script>
 (function(){window.__ROOT__='../../';
 /* ============================================================
@@ -373,7 +379,7 @@ var userType = 'jobseeker'; /* v3.1: jobseeker投递型 / standard标准型 */
 /* ---- 草稿数据结构（与 personalEntry.profile 对齐） ---- */
 var draft = {
   certs: [],           // {name, no, image}
-  basic: { gender:'', birth:'', location:'', jobStatus:'', mobile:'', titleLevel:'' },
+  basic: { gender:'', birth:'', location:'', jobStatus:'', mobile:'', email:'', titleLevel:'', wechat:'', address:'' },
   education: [],       // {school, major, degree, start, end, certFile}
   work: [],            // {company, position, start, end, desc}
   project: [],         // {name, role, time, desc}
@@ -394,7 +400,7 @@ function loadDraft(){
     var d = JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
     if(d && typeof d==='object'){
       draft.certs = d.certs||[];
-      draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',titleLevel:''}, d.basic||{});
+      draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',email:'',titleLevel:'',wechat:'',address:''}, d.basic||{});
       draft.education = d.education||[];
       draft.work = d.work||[];
       draft.project = d.project||[];
@@ -419,7 +425,7 @@ function prefillFromEntry(pe){
   if(pe.userType) userType = pe.userType;
   if(pe.profile){
     var p = pe.profile;
-    draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',wechat:'',address:'',titleLevel:''}, p.basic||{});
+    draft.basic = Object.assign({gender:'',birth:'',location:'',jobStatus:'',mobile:'',email:'',titleLevel:'',wechat:'',address:''}, p.basic||{});
     draft.education = (p.education||[]).map(function(e){return Object.assign({},e);});
     draft.work = (p.work||[]).map(function(w){return Object.assign({industry:'',summary:'',detail:''},w);});
     draft.project = (p.project||[]).map(function(pr){return Object.assign({projectType:'',projectScale:'',startDate:'',endDate:'',description:'',detail:''},pr);});
@@ -573,6 +579,11 @@ window.fillExample = function(){
         draft.jobIntent = Object.assign({position:'',salary:'',salaryRange:'',minAcceptable:'',certSubsidy:'',arrivalTime:'',location:'',workType:''}, p.jobIntent);
         if(!draft.jobIntent.salaryRange && draft.jobIntent.salary) draft.jobIntent.salaryRange = draft.jobIntent.salary;
       }
+      /* 历史枚举值归一到共享口径，保证下拉回显可选中 */
+      if(window.ResumeModel){
+        draft.basic.jobStatus = ResumeModel.normalizeEnum(draft.basic.jobStatus, ResumeModel.JOB_STATUS);
+        draft.jobIntent.arrivalTime = ResumeModel.normalizeEnum(draft.jobIntent.arrivalTime, ResumeModel.ARRIVAL_TIME);
+      }
       draft.intro = p.intro||'';
       draft.resumeFile = p.resumeFile||'';
     }
@@ -608,15 +619,12 @@ window.uploadResume = function(){
    ============================================================ */
 function calcResumeComplete(){
   if(userType!=='jobseeker') return false;
-  var b = draft.basic;
-  var basicOk = !!(b.gender && b.birth && b.location && b.jobStatus && b.mobile);
-  var eduOk = draft.education.length>0;
-  var workOk = draft.work.length>0;
-  var ji = draft.jobIntent;
-  var salaryVal = ji.salaryRange || ji.salary;
-  var intentOk = !!(ji.position && salaryVal && ji.location && ji.workType);
-  var introOk = !!(draft.intro && draft.intro.trim().length>0);
-  return basicOk && eduOk && workOk && intentOk && introOk;
+  /* 与编辑入口 / 列表完整度同一共享口径 */
+  var profile = {
+    basic: draft.basic, education: draft.education, work: draft.work,
+    project: draft.project, skills: draft.skills, jobIntent: draft.jobIntent, intro: draft.intro
+  };
+  return (window.ResumeModel ? ResumeModel.isResumeComplete(profile) : false);
 }
 
 /* ============================================================
@@ -691,6 +699,7 @@ function collectCurrentStep(){
     draft.basic.jobStatus = document.getElementById('f-jobStatus').value;
     draft.basic.titleLevel = (document.getElementById('f-titleLevel')||{}).value || '';
     draft.basic.mobile = document.getElementById('f-mobile').value.trim();
+    draft.basic.email = (document.getElementById('f-email')||{}).value.trim();
     draft.basic.wechat = (document.getElementById('f-wechat')||{}).value.trim();
     draft.basic.address = (document.getElementById('f-address')||{}).value.trim();
     /* 注册状态 */
@@ -817,7 +826,7 @@ window.addCert = function(){
       '<input id="cert-major" placeholder="专业（如建筑工程）" class="sheet-input" style="flex:1;">'+
     '</div>'+
     '<div style="display:flex;gap:8px;margin-top:10px;">'+
-      '<input type="month" id="cert-issueDate" class="sheet-input" style="flex:1;" title="取得日期">'+
+      '<input type="text" readonly id="cert-issueDate" class="sheet-input mp-field" style="flex:1;" placeholder="取得日期" data-title="取得日期" onclick="pickMonth(this)">'+
       '<select id="cert-regStatus" class="sheet-input" style="flex:1;"><option value="">注册状态</option><option>已注册（可变更转出）</option><option>初始注册</option><option>资格证待注册</option><option>已注销</option></select>'+
     '</div>'+
     '<input id="cert-no" placeholder="证书编号（选填）" class="sheet-input" style="margin-top:10px;">'+
@@ -909,6 +918,7 @@ function renderBasic(){
     }catch(e){}
   }
   document.getElementById('f-mobile').value = draft.basic.mobile||'';
+  var em = document.getElementById('f-email'); if(em) em.value = draft.basic.email||'';
   var we = document.getElementById('f-wechat'); if(we) we.value = draft.basic.wechat||'';
   var ad = document.getElementById('f-address'); if(ad) ad.value = draft.basic.address||'';
   /* 注册状态 */
@@ -927,6 +937,18 @@ function renderBasic(){
   el = document.getElementById('f-ssTransfer'); if(el) el.checked = !!ss.canTransfer;
   el = document.getElementById('f-ssUnique'); if(el) el.checked = !!ss.uniqueSocial;
 }
+
+window.pickMonth = function(input){
+  if(!window.MonthPicker) return;
+  MonthPicker.open({
+    value: input.value,
+    title: input.getAttribute('data-title') || '选择月份',
+    onSelect: function(ym){
+      input.value = ym;
+      saveDraft();
+    }
+  });
+};
 
 window.pickCity = function(input){
   UI.cityPicker({
@@ -1002,8 +1024,8 @@ window.openEduSheet = function(editIdx){
       ['高中','大专','本科','硕士','博士'].map(function(d){return '<option value="'+d+'"'+(e.degree===d?' selected':'')+'>'+d+'</option>';}).join('')+
     '</select>'+
     '<div class="sheet-row">'+
-      '<input id="edu-start" type="month" placeholder="开始时间" class="sheet-input half" value="'+esc(e.start)+'">'+
-      '<input id="edu-end" type="month" placeholder="结束时间" class="sheet-input half" value="'+esc(e.end)+'">'+
+      '<input id="edu-start" type="text" readonly placeholder="开始时间" class="sheet-input half mp-field" data-title="开始时间" onclick="pickMonth(this)" value="'+esc(e.start)+'">'+
+      '<input id="edu-end" type="text" readonly placeholder="结束时间" class="sheet-input half mp-field" data-title="结束时间" onclick="pickMonth(this)" value="'+esc(e.end)+'">'+
     '</div>'+
     '<div class="aq-fakeup" onclick="uploadEduCert()"><svg class="ic" style="width:16px;height:16px;"><use href="#i-upload"/></svg> 上传学历证书（选填）</div>'+
     '<button class="btn btn-primary btn-block" style="margin-top:14px;" onclick="confirmEdu('+(typeof editIdx==='number'?editIdx:'null')+')">保存</button>'+
@@ -1063,8 +1085,8 @@ window.openWorkSheet = function(editIdx){
     '<input id="work-position" placeholder="职位 *" class="sheet-input" style="margin-top:10px;" value="'+esc(w.position)+'">'+
     '<select id="work-industry" class="sheet-input" style="margin-top:10px;"><option value="">所属行业</option><option>房屋建筑</option><option>市政公用</option><option>公路工程</option><option>水利水电</option><option>铁路工程</option><option>机电工程</option><option>房地产开发</option><option>其他</option></select>'+
     '<div class="sheet-row">'+
-      '<input id="work-start" type="month" placeholder="开始时间" class="sheet-input half" value="'+esc(w.start)+'">'+
-      '<input id="work-end" type="month" placeholder="结束时间" class="sheet-input half" value="'+esc(w.end)+'">'+
+      '<input id="work-start" type="text" readonly placeholder="开始时间" class="sheet-input half mp-field" data-title="开始时间" onclick="pickMonth(this)" value="'+esc(w.start)+'">'+
+      '<input id="work-end" type="text" readonly placeholder="结束时间" class="sheet-input half mp-field" data-title="结束时间" onclick="pickMonth(this)" value="'+esc(w.end)+'">'+
     '</div>'+
     '<input id="work-summary" placeholder="工作概要（一句话，选填）" class="sheet-input" style="margin-top:10px;" value="'+esc(w.summary||w.desc)+'">'+
     '<textarea id="work-detail" placeholder="详细工作内容（选填，付费解锁可见）" class="sheet-textarea" style="margin-top:10px;">'+esc(w.detail||w.desc)+'</textarea>'+
@@ -1134,8 +1156,8 @@ window.openProjSheet = function(editIdx){
       '<input id="proj-scale" placeholder="项目规模（如18万㎡）" class="sheet-input" style="flex:1;" value="'+esc(p.projectScale)+'">'+
     '</div>'+
     '<div class="sheet-row">'+
-      '<input id="proj-start" type="month" placeholder="开始时间" class="sheet-input half" value="'+esc(p.startDate)+'">'+
-      '<input id="proj-end" type="month" placeholder="结束时间" class="sheet-input half" value="'+esc(p.endDate)+'">'+
+      '<input id="proj-start" type="text" readonly placeholder="开始时间" class="sheet-input half mp-field" data-title="开始时间" onclick="pickMonth(this)" value="'+esc(p.startDate)+'">'+
+      '<input id="proj-end" type="text" readonly placeholder="结束时间" class="sheet-input half mp-field" data-title="结束时间" onclick="pickMonth(this)" value="'+esc(p.endDate)+'">'+
     '</div>'+
     '<input id="proj-desc2" placeholder="项目概要（一句话，选填）" class="sheet-input" style="margin-top:10px;" value="'+esc(p.description||p.desc)+'">'+
     '<textarea id="proj-detail" placeholder="项目详情（选填，付费解锁可见）" class="sheet-textarea" style="margin-top:10px;">'+esc(p.detail||p.desc)+'</textarea>'+
@@ -1401,7 +1423,7 @@ function renderReview(){
     html += '<div class="rv-item">工作经历：'+(p.work?p.work.length:0)+'条</div>';
     html += '<div class="rv-item">项目经历：'+(p.project?p.project.length:0)+'条</div>';
     html += '<div class="rv-item">技能：'+((p.skills||[]).join('、')||'暂无')+'</div>';
-    html += '<div class="rv-item">求职意向：'+esc(p.jobIntent?(p.jobIntent.position+' · '+p.jobIntent.salary):'')+'</div>';
+    html += '<div class="rv-item">求职意向：'+esc(p.jobIntent?(p.jobIntent.position+' · '+(p.jobIntent.salaryRange||p.jobIntent.salary||'')):'')+'</div>';
     html += '</div>';
   }
   document.getElementById('rv-summary').innerHTML = html;
@@ -1474,6 +1496,8 @@ function renderDone(){
       '<div class="detail-item"><span class="detail-label">求职状态</span><span class="detail-value">'+esc(p.basic.jobStatus||'-')+'</span></div>'+
       '<div class="detail-item"><span class="detail-label">手机号</span><span class="detail-value">'+esc(p.basic.mobile||'-')+'</span></div>'+
       '<div class="detail-item"><span class="detail-label">微信号</span><span class="detail-value">'+esc(p.basic.wechat||'-')+'</span></div>'+
+      '<div class="detail-item"><span class="detail-label">邮箱</span><span class="detail-value">'+esc(p.basic.email||'-')+'</span></div>'+
+      '<div class="detail-item"><span class="detail-label">职称级别</span><span class="detail-value">'+esc(p.basic.titleLevel||'-')+'</span></div>'+
       '<div class="detail-item"><span class="detail-label">居住区域</span><span class="detail-value">'+esc(p.basic.address||'-')+'</span></div>'+
     '</div>';
   }
@@ -1714,11 +1738,11 @@ window.addEventListener('engchain:auth', render);
 .form-row:last-child{border-bottom:none;}
 .form-label{display:block;font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:8px;}
 .form-label .req{color:var(--danger, #d44c47);}
-.form-input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;transition:border-color .2s;appearance:none;-webkit-appearance:none;}
-.form-input:focus{border-color:var(--primary);}
-select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
-.form-textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;resize:vertical;min-height:90px;line-height:1.6;font-family:inherit;}
-.form-textarea:focus{border-color:var(--primary);}
+.form-input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;transition:border-color .2s, box-shadow .2s;appearance:none;-webkit-appearance:none;height:42px;}
+.form-input:focus{border-color:var(--primary-dim);box-shadow:0 0 0 3px var(--primary-soft, rgba(176,138,60,.12));}
+select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;cursor:pointer;}
+.form-textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;resize:vertical;min-height:90px;line-height:1.6;font-family:inherit;transition:border-color .2s, box-shadow .2s;}
+.form-textarea:focus{border-color:var(--primary-dim);box-shadow:0 0 0 3px var(--primary-soft, rgba(176,138,60,.12));}
 .field-error{font-size:11.5px;color:var(--danger,#d44c47);margin-top:5px;display:none;line-height:1.4;}
 
 /* 单选组 */
@@ -1772,10 +1796,11 @@ select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://
 .aq-fakeup{margin-top:10px;border:1.5px dashed var(--line);border-radius:10px;padding:11px 12px;font-size:12.5px;color:var(--text-2);display:flex;align-items:center;gap:7px;cursor:pointer;}
 
 /* ===== Sheet 内表单样式 ===== */
-.sheet-input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;appearance:none;-webkit-appearance:none;}
-.sheet-input:focus{border-color:var(--primary);}
-select.sheet-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
-.sheet-textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;resize:vertical;min-height:80px;line-height:1.6;font-family:inherit;}
+.sheet-input{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;transition:border-color .2s, box-shadow .2s;appearance:none;-webkit-appearance:none;height:42px;}
+.sheet-input:focus{border-color:var(--primary-dim);box-shadow:0 0 0 3px var(--primary-soft, rgba(176,138,60,.12));}
+select.sheet-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;cursor:pointer;}
+.sheet-textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:13px;background:var(--bg-card);color:var(--text-1);outline:none;resize:vertical;min-height:80px;line-height:1.6;font-family:inherit;transition:border-color .2s, box-shadow .2s;}
+.sheet-textarea:focus{border-color:var(--primary-dim);box-shadow:0 0 0 3px var(--primary-soft, rgba(176,138,60,.12));}
 .sheet-row{display:flex;gap:10px;margin-top:10px;}
 .sheet-input.half{flex:1;}
 

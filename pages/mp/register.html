@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/mp/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>注册 · 工程链小程序</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261208k">
+<style>
+  .field-err{min-height:0;font-size:12px;color:var(--error);margin-top:4px;line-height:1.4;display:none;}
+  .field.has-error .input{border-color:var(--error);}
+  .auth-bg{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(176, 138, 60, .18),transparent 58%),url('../../assets/guest/bg-auth.jpg') center top/cover no-repeat,var(--bg);pointer-events:none;z-index:0;}
+  /* 新人礼权益卡：沿用 App 注册母版 reg-perk 同源风格 */
+  .reg-perk{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:0 0 18px;border-radius:16px;background:linear-gradient(135deg,rgba(176, 138, 60, .13),rgba(176, 138, 60, .03));border:1px solid rgba(176, 138, 60, .28);}
+  .reg-perk .ap-ic{font-size:20px;flex:none;line-height:1;color:var(--primary-dim);}
+  .reg-perk .ap-tx{flex:1;min-width:0;}
+  .reg-perk .ap-t{font-size:13px;font-weight:700;color:var(--text-1);}
+  .reg-perk .ap-s{display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.55;}
+  /* 顾问引导卡：沿用 App 注册母版 auth-guide 同源风格 */
+  .auth-guide{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:0 0 18px;border-radius:16px;background:var(--bg-card);border:1px solid var(--line);text-decoration:none;}
+  .auth-guide .ag-ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--primary-soft);color:var(--primary-dim);display:flex;align-items:center;justify-content:center;}
+  .auth-guide .ag-tx{flex:1;min-width:0;}
+  .auth-guide .ag-t{display:block;font-size:13px;font-weight:700;color:var(--text-1);}
+  .auth-guide .ag-s{display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.55;}
+  .auth-guide .ag-go{flex:none;font-size:12px;font-weight:600;color:var(--primary-dim);}
+  /* 微信授权占位卡（小程序补充，令牌沿用母版卡片） */
+  .wx-card{display:flex;align-items:center;gap:12px;padding:13px 15px;margin:0 0 18px;border-radius:16px;background:var(--bg-card);border:1px solid var(--line);}
+  .wx-card .wx-avatar{flex:none;width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#3B9E5A,#2C7A45);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .wx-card .wx-body{flex:1;min-width:0;}
+  .wx-card .wx-name{font-size:var(--fs-base);font-weight:600;color:var(--text-1);}
+  .wx-card .wx-state{display:inline-flex;align-items:center;gap:5px;margin-top:4px;font-size:var(--fs-xs);color:var(--success,#3C9E6E);}
+  .wx-card .wx-state .dot{width:5px;height:5px;border-radius:50%;background:currentColor;}
+  .mp-cta-bar{position:absolute;left:var(--page-pad);right:var(--page-pad);bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;}
+  /* 成功态 */
+  .done-wrap{padding:56px 28px;text-align:center;}
+  .done-icon{width:68px;height:68px;border-radius:50%;background:var(--success-soft);color:var(--success);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+  .done-icon svg{width:32px;height:32px;}
+  .done-title{font-size:var(--fs-lg);font-weight:700;color:var(--text-1);}
+  .done-sub{font-size:var(--fs-sm);color:var(--text-3);line-height:1.7;margin-top:10px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="auth-bg"></div>
+  <div class="navbar" style="position:relative;z-index:1;">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">注册</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <!-- 表单态 -->
+  <div class="scroll" id="form-view" style="padding:8px 16px 130px;position:relative;z-index:1;">
+    <div style="text-align:center;padding:10px 0 16px;">
+      <div class="fw-700 fs-title">创建工程链账号</div>
+      <div class="text-3 fs-12" style="margin-top:4px;">填写手机号完成登记，即可浏览供需与留存意向</div>
+    </div>
+
+    <!-- 新人礼权益卡（沿用母版 reg-perk） -->
+    <div class="reg-perk">
+      <span class="ap-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8L12 2z"/></svg></span>
+      <span class="ap-tx">
+        <span class="ap-t">新人登记指引（演示）</span>
+        <span class="ap-s">积分与权益规则以 App 内正式口径为准；认证、入驻等事项在 App 内办理</span>
+      </span>
+    </div>
+
+    <!-- 顾问引导卡（沿用母版 auth-guide） -->
+    <a class="auth-guide" href="../advisor/chat.html?mp=1">
+      <span class="ag-ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+      <span class="ag-tx">
+        <span class="ag-t">不知道怎么对接供需？</span>
+        <span class="ag-s">平台顾问可协助补齐资料、对接供需</span>
+      </span>
+      <span class="ag-go">联系顾问</span>
+    </a>
+
+    <!-- 微信授权占位（小程序补充） -->
+    <div class="wx-card">
+      <div class="wx-avatar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L4 21l2.1-4.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 10.5h.01M15.5 10.5h.01"/></svg></div>
+      <div class="wx-body">
+        <div class="wx-name">微信用户</div>
+        <div class="wx-state"><span class="dot"></span>微信身份待绑定（演示占位）</div>
+      </div>
+    </div>
+
+    <div class="field"><label class="field-label">手机号</label><input class="input" id="phone" inputmode="numeric" placeholder="请输入手机号" maxlength="11"><div class="field-err" id="err-phone"></div></div>
+    <div class="field"><label class="field-label">验证码</label>
+      <div class="f-flex" style="gap:10px;"><input class="input" id="sms" inputmode="numeric" placeholder="请输入验证码" maxlength="6"><button class="btn btn-ghost" type="button" id="sms-btn" style="white-space:nowrap;flex:none;">获取验证码</button></div>
+      <div class="field-err" id="err-sms"></div>
+    </div>
+
+    <div class="f-flex" style="align-items:flex-start;gap:8px;margin:10px 0 12px;">
+      <input type="checkbox" id="agree" style="width:16px;height:16px;margin-top:2px;flex:none;">
+      <label for="agree" class="text-3" style="font-size:11.5px;line-height:1.75;">已阅读并同意 <a href="../agreement/user.html" class="link-green" style="white-space:nowrap;">《用户服务协议》</a>、<a href="../agreement/user.html#privacy" class="link-green" style="white-space:nowrap;">《隐私政策》</a>，同意平台依据上述条款保管并使用你的信息用于顾问对接。</label>
+    </div>
+  </div>
+
+  <!-- 成功态 -->
+  <div class="scroll" id="done-view" style="display:none;padding:8px 16px 130px;position:relative;z-index:1;">
+    <div class="done-wrap">
+      <div class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <div class="done-title">注册成功</div>
+      <div class="done-sub">演示环境已登记手机号（Mock 登录态）；微信身份绑定、认证、入驻、解锁等完整事项请在 App 受控页办理。</div>
+    </div>
+  </div>
+
+  <div class="mp-cta-bar" id="form-bar">
+    <button class="btn btn-primary btn-lg btn-block" id="submit-btn">同意并注册</button>
+  </div>
+  <div class="mp-cta-bar" id="done-bar" style="display:none;">
+    <a class="btn btn-primary btn-lg btn-block" href="../home.html?mp=1">进入首页</a>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/mp-visitor.js?v=20261208k"></script>
+<script>
+(function(){
+  function setErr(field,msg){
+    var box=document.getElementById('err-'+field);
+    var input=document.getElementById(field);
+    if(box){box.textContent=msg||'';box.style.display=msg?'block':'none';}
+    if(input&&input.closest('.field'))input.closest('.field').classList.toggle('has-error',!!msg);
+  }
+  function valPhone(){
+    var v=document.getElementById('phone').value.trim();
+    if(!v){setErr('phone','请输入手机号');return null;}
+    if(!/^1[3-9]\d{9}$/.test(v)){setErr('phone','手机号格式不正确，需 11 位大陆手机号');return null;}
+    setErr('phone','');return v;
+  }
+  function valSms(){
+    var v=document.getElementById('sms').value.trim();
+    if(!v){setErr('sms','请输入短信验证码');return null;}
+    if(!/^\d{6}$/.test(v)){setErr('sms','验证码为 6 位数字');return null;}
+    setErr('sms','');return v;
+  }
+  document.getElementById('phone').addEventListener('input',valPhone);
+  document.getElementById('sms').addEventListener('input',valSms);
+
+  /* 获取验证码：仅前端倒计时演示，不发真实请求 */
+  var smsBtn=document.getElementById('sms-btn');
+  smsBtn.addEventListener('click',function(){
+    var v=valPhone();if(!v)return;
+    var s=60;smsBtn.disabled=true;var old=smsBtn.textContent;
+    var t=setInterval(function(){smsBtn.textContent=s+'s 后重发';if(--s<0){clearInterval(t);smsBtn.disabled=false;smsBtn.textContent=old;}},1000);
+    UI.toast('验证码已发送至 '+v,'ok');
+  });
+
+  var submitBtn=document.getElementById('submit-btn');
+  var submitting=false;
+  submitBtn.addEventListener('click',function(){
+    if(submitting) return;   /* 防重：提交中锁定，连点不重复写 Mock 态 */
+    var phone=valPhone();var sms=valSms();
+    var agree=document.getElementById('agree');
+    if(!agree.checked){UI.toast('请先阅读并同意相关协议','warn');return;}
+    if(!phone||!sms)return;
+    submitting=true;submitBtn.disabled=true;
+    /* Mock 登录态：仅前端 localStorage，不接后端、不写真实记录 */
+    try{localStorage.setItem('engchain-mp-user',JSON.stringify({phone:phone,loginAt:Date.now()}));}catch(e){}
+    document.getElementById('form-view').style.display='none';
+    document.getElementById('done-view').style.display='';
+    document.getElementById('form-bar').style.display='none';
+    document.getElementById('done-bar').style.display='';
+    UI.toast('注册成功','ok');
+  });
+})();
+</script>
+</body>
+</html>

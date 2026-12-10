@@ -23,7 +23,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .pv-wrap { display: flex; min-height: 100vh; }
 
   /* ---- 左侧导航 / 控制台 ---- */
-  .pv-side { width: 320px; flex: 0 0 320px; border-right: 1px solid var(--line); background: var(--bg-elev); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; }
+  .pv-side { width: 320px; flex: 0 0 320px; border-right: 1px solid var(--line); background: var(--bg-elev); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow: hidden; transition: width .28s ease, flex-basis .28s ease, transform .28s ease; }
+  /* 侧边栏整体折叠：收起后侧栏向左滑出、主舞台撑满；展开按钮悬浮于视口左上 */
+  body.side-collapsed .pv-side { width: 0 !important; flex-basis: 0 !important; border-right-color: transparent; transform: translateX(-100%); }
+  body.side-collapsed .pv-resizer { display: none; }
+  .side-toggle { flex: 0 0 auto; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2); border-radius: var(--r-s); cursor: pointer; transition: all var(--d-fast); }
+  .side-toggle:hover { border-color: var(--primary); color: var(--primary-dim); background: var(--primary-soft); }
+  .side-toggle svg { width: 17px; height: 17px; }
+  .side-expand { position: fixed; left: 14px; top: 14px; z-index: 80; width: 34px; height: 34px; display: none; align-items: center; justify-content: center; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2); border-radius: var(--r-s); box-shadow: var(--shadow-card); cursor: pointer; transition: all var(--d-fast); }
+  .side-expand:hover { border-color: var(--primary); color: var(--primary-dim); }
+  .side-expand svg { width: 18px; height: 18px; }
+  body.side-collapsed .side-expand { display: flex; }
   /* 侧边栏宽度拖拽：右侧边缘整条手柄（可拖）；完全置于栏内（overflow:hidden 会裁剪越界部分）。
      320px 为 CSS 兜底（≈品牌头单行宽度），真实单行宽度由 sideResizer 按 DOM 实测后以内联样式覆盖。 */
   .pv-resizer { position: absolute; top: 0; right: 0; bottom: 0; width: 10px; cursor: col-resize; z-index: 70; background: transparent; transition: background var(--d-fast); touch-action: none; }
@@ -188,13 +198,29 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     letter-spacing: .02em;
   }
   .nh-app {
+    background: rgba(59,130,246,0.12);
+    color: #3b82f6;
+  }
+  .nh-mp {
     background: var(--primary-soft);
     color: var(--primary-dim);
+  }
+  .nh-wecom {
+    background: var(--success-soft);
+    color: var(--success);
   }
   .nh-admin {
     background: rgba(100,116,139,0.12);
     color: var(--text-2);
   }
+  /* 四分区筛选 bar */
+  .nav-filter { display: flex; gap: 6px; flex-wrap: wrap; padding: 6px 16px 2px; }
+  .nav-filter button {
+    height: 28px; padding: 0 11px; border-radius: 9px; font-size: 12px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2);
+  }
+  .nav-filter button:hover { border-color: var(--gold, #B08A3C); color: var(--gold, #B08A3C); }
+  .nav-filter button.on { background: var(--primary-soft); border-color: var(--primary-dim); color: var(--primary-dim); font-weight: 600; }
   /* 目录树图标释义（统计行下方） */
   .pv-legend {
     display: flex;
@@ -337,6 +363,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .browser-stage .stage-ctrl button:hover { border-color: var(--gold, #B08A3C); color: var(--gold, #B08A3C); }
   /* 注意：必须保持 flex column（与组件 :host 布局一致），否则内容区 flex:1 塌缩、iframe 视口不跟随窗口尺寸 */
   #bw-admin { width: 100%; height: 660px; display: flex; flex-direction: column; }
+  /* 企业微信 PC 舞台：宽视口 iframe，与浏览器舞台同层次；无手机壳。
+     内部按设计基准宽 1296px 保真排版，外壳按可用宽反算等比缩放（fit），不再受全局缩放控件二次缩小 */
+  .wecom-stage { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .wecom-stage[hidden] { display: none; }
+  .wecom-stage .stage-head { width: 100%; text-align: center; }
+  .wecom-frame-wrap { position: relative; width: 100%; overflow: hidden; }
+  .wecom-frame { position: absolute; top: 0; left: 50%; width: 1296px; height: 720px; transform: translate(-50%, 0) scale(1); transform-origin: top center; }
+  .wecom-frame iframe { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: var(--r-l); background: var(--bg-card); }
   .stage-label { font-size: 12px; font-weight: 700; color: var(--text-2); letter-spacing: .04em; }
   .stage-label em { font-style: normal; color: var(--gold, #B08A3C); }
 
@@ -502,7 +536,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
            调试参数收敛为可折叠控制台，按需展开。
      ============================================================ */
   /* ---- 品牌头：金色链式徽标 + 轻量操作行 ---- */
-  .brand { display:flex; align-items:center; gap:8px; }
+  .brand { display:flex; align-items:center; gap:8px; flex:none; white-space:nowrap; }
   .brand-ic { width:24px; height:24px; flex:none; color:var(--primary); opacity:.95; }
   .pv-side-hd .sub { font-size:11.5px; color:var(--text-3); margin-top:4px; letter-spacing:.02em; }
   #reset-state.btn-xs { background:transparent; border-color:var(--line); color:var(--text-3); transition:all var(--d-fast); }
@@ -558,7 +592,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .pl .pl-copy { opacity:0; transform:translateX(-2px); transition:opacity var(--d-fast), transform var(--d-fast), color var(--d-fast), background var(--d-fast); }
   .pl:hover .pl-copy, .pl.on .pl-copy, .pl-copy:focus-visible { opacity:1; transform:none; }
   /* 过滤隐藏态 */
-  .pl.area-hide, .pv-group.group-empty { display:none !important; }
+  .pl.area-hide, .pv-group.group-empty, .pl-group.group-empty { display:none !important; }
   .pl-parent.area-hide + .pl-kids { display:none !important; }
   /* 侧边栏收窄自适应：隐藏路径列、压缩统计与摘要，保持目录树可用 */
   .pv-side.narrow .pl-path { display:none; }
@@ -589,13 +623,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <body>
 <div class="pv-wrap">
   <aside class="pv-side">
-    <div class="pv-side-hd">
+      <div class="pv-side-hd">
       <div class="pv-side-hd-row">
         <div class="brand">
           <svg class="brand-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
           工程链 <span>ENGCHAIN</span>
         </div>
         <button class="btn-xs" id="reset-state" type="button" title="重置全部演示数据（恢复 9 个种子账号初始状态）">重置演示</button>
+        <button type="button" class="side-toggle" id="side-collapse" title="收起侧边栏" aria-label="收起侧边栏">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+        </button>
       </div>
       <div class="sub">建筑供需匹配 · 高保真交互原型</div>
       <div class="pv-ops">
@@ -788,8 +825,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="pv-nav-hd">
         <div class="nh-title">目录树</div>
         <div class="nh-stats">
-          <span class="nh-badge nh-app" id="nh-app">App 0 页</span>
+          <span class="nh-badge nh-app" id="nh-app">App 0</span>
+          <span class="nh-badge nh-mp" id="nh-mp">小程序 0</span>
+          <span class="nh-badge nh-wecom" id="nh-wecom">企微 0</span>
+          <span class="nh-badge nh-admin" id="nh-admin">后台 0</span>
         </div>
+      </div>
+      <!-- 四分区筛选 bar：App demo / 小程序 / 企业微信 / 后台 -->
+      <div class="nav-filter" id="nav-filter" role="tablist" aria-label="分区筛选">
+        <button type="button" data-f="all" class="on" aria-selected="true">全部</button>
+        <button type="button" data-f="app" aria-selected="false">App demo</button>
+        <button type="button" data-f="mp" aria-selected="false">小程序</button>
+        <button type="button" data-f="wecom" aria-selected="false">企业微信</button>
+        <button type="button" data-f="admin" aria-selected="false">后台</button>
       </div>
       <!-- 目录树图标释义：快速理解各图标分类含义 -->
       <div class="pv-legend" aria-label="目录树图标释义">
@@ -860,6 +908,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <browser-window id="bw-admin" url="https://admin.engchain.cn/console" title="工程链 · 管理后台" shadow></browser-window>
       <div class="stage-label" id="browser-label">Web 浏览器 · <em>后台管理</em></div>
+    </div>
+    <!-- 企业微信 PC 环境：已制作的桌面五栏复刻，宽视口 iframe，无手机壳 / 无浏览器 chrome -->
+    <div class="wecom-stage" id="wecom-stage" hidden>
+      <div class="stage-head">
+        <div class="stage-title">工程链 · 企业微信 —— <em>PC 工作台复刻</em></div>
+        <div class="stage-sub">企业微信桌面端环境演示：会话 / 客户群 / 朋友圈 / 客服接待，页面为既有 PC 五栏复刻。</div>
+      </div>
+      <div class="wecom-frame-wrap" id="wecom-frame-wrap">
+        <div class="wecom-frame" id="wecom-frame">
+          <iframe id="frame-wecom" title="企业微信演示" loading="lazy"></iframe>
+        </div>
+      </div>
+      <div class="stage-label" id="wecom-label">企业微信 · <em>工作台</em></div>
     </div>
   </main>
 </div>
@@ -1107,6 +1168,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           ['pages/vendor/upgrades.html', '运营包', '运营包 · 增长中心'],
         ]},
       ]},
+      { name:'归类 · 顾问对接', isGroup:true, desc:'平台顾问会话与跟进', children:[
+        ['pages/advisor/followup.html', '我的顾问', '我的顾问 · 专属顾问跟进进度与待办事项'],
+        ['pages/advisor/chat.html', '顾问会话', '顾问会话 · 与平台顾问在线沟通'],
+      ]},
     ]},
     { name:'钱包·积分', pages:[
       { name:'归类 · 账户与积分', isGroup:true, desc:'钱包余额、积分账户与会员', children:[
@@ -1139,12 +1204,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           ['pages/profile/my-applies.html', '我的投递', '我的投递'],
           ['pages/profile/applies-settings.html', '投递设置', '投递偏好与通知设置'],
           ['pages/profile/resume-edit.html', '简历编辑', '编辑简历'],
-          ['pages/profile/privacy.html', '隐私设置', '隐私设置'],
+          ['pages/profile/privacy.html', '屏蔽企业', '屏蔽企业 · 被屏蔽方在持证人才中不可见你的简历'],
           ['pages/profile/edit-profile.html', '编辑资料', '编辑资料'],
           ['pages/profile/contact.html', '联系方式', '联系方式'],
           ['pages/profile/history.html', '浏览历史', '浏览历史'],
           ['pages/profile/delegates.html', '我的委托', '我的委托'],
           ['pages/profile/my-jobs.html', '我的招聘', '我的招聘 · 企业侧招聘与岗位管理'],
+          ['pages/profile/apply-list.html', '投递简历', '岗位投递人列表 · 招聘方查看收到的简历'],
           ['pages/profile/edit.html', '个人资料', '个人资料 · 编辑个人主页资料'],
           ['pages/profile/delegate-detail.html', '委托详情', '委托详情'],
           ['pages/profile/delegate-new.html', '新建委托', '新增委托'],
@@ -1201,6 +1267,37 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         ['pages/province-agent/uni/pages/settings.html', '专用设置', '专用设置 · 规则与说明弹窗（资质证书/角色与权限/税务说明/结算口径）'],
         ['pages/province-agent/uni/pages/team.html', '团队管理', '团队管理 · 成员与权限、暂停/终止、操作记录；成员直属省代，不挂合作企业、不设独立比例'],
       ]},
+    ]},
+    { name:'小程序·分享落地', pages:[
+      ['home.html?mp=1', '小程序首页 · 母版减法', '复用 App 首页母版做减法：访客态脱敏、胶囊与回流栏；受控重操作回流 App 内办理'],
+      ['pages/mp/guide.html', '服务说明落地', '小程序价值主张与服务说明落地页：脱敏介绍、注册/咨询入口'],
+      ['pages/mp/register.html', '注册绑定', '沿用 App 注册母版裁剪：微信授权占位 + 手机号验证码快速注册（Mock，不设密码/邀请码）'],
+      ['pages/mp/card-landing.html', '分享卡片落地', '对齐 App 详情母版摘要骨架：脱敏供需卡片，双承接联系顾问 / 回 App 详情'],
+      ['admin/index.html#/wecom/landing?id=C1', '卡片落地页（新原型）', '企微/小程序卡片中转落地页 · 手机壳形态：脱敏摘要 + 联系顾问 / 回 App 受控详情，不展示报价与联系方式'],
+      ['pages/mp/lead-form.html', '留下意向', '沿用 App 表单令牌：轻量留资（称呼/品类/地区/联系方式/备注），顾问会话承接'],
+      ['pages/mp/poster-preview.html', '分享卡片预览', '对齐 App 海报母版卡片：脱敏分享卡，去返佣/邀请码/礼包话术'],
+      { name:'复用 · App 访客态（脱敏浏览）', isGroup:true, desc:'等比例沿用 App 页面，访客态脱敏、胶囊与回流栏；认证/入驻/解锁回 App 内办理', children:[
+        ['pages/supply/list.html?mp=1', '供需发现·访客态', '复用 App 列表 · 访客脱敏与回流栏'],
+        ['pages/supply/detail.html?id=1001&mp=1', '供需详情·访客态', '复用 App 详情 · 价格脱敏、App 内办理占位'],
+        ['pages/company/index.html?mp=1', '企业主页·访客态', '复用 App 企业主页'],
+        ['pages/personal/index.html?mp=1', '个人主页·访客态', '复用 App 个人主页'],
+        ['pages/profile/about.html?mp=1', '关于我们·访客态', '复用 App 关于我们与合规资质'],
+        ['pages/industry/index.html?mp=1', '行业总览·访客态', '复用 App 行业总览'],
+      ]},
+    ]},
+    { name:'企微·工作台复刻', pages:[
+      ['admin/index.html#/wecom/workbench', '工作台主台', '企微工作台五栏主台：会话承接、客资台账、素材库、私域看板、发卡工具'],
+      ['admin/index.html#/wecom/reception', '会话接待', '客服首接队列与接待登记'],
+      ['admin/index.html#/wecom/groups', '客户群', '企微客户群演示'],
+      ['admin/index.html#/wecom/moments', '朋友圈', '企微朋友圈演示'],
+    ]},
+    { name:'后台·管理台', pages:[
+      ['admin/index.html#/dashboard', '后台总览', '管理后台 SPA 入口 · 数据总览（PC 浏览器窗口；演示账号 admin/admin123）'],
+      ['admin/index.html#/operations/leads', '私域客户台账', '后台 · 私域线索台账'],
+      ['admin/index.html#/operations/follows', '跟进记录', '后台 · 顾问跟进记录'],
+      ['admin/index.html#/marketing/materials', '素材库管理', '后台 · 营销素材库'],
+      ['admin/index.html#/marketing/broadcast', '群发/朋友圈', '后台 · 群发与朋友圈投放'],
+      ['admin/index.html#/analytics/private-growth', '私域看板', '后台 · 私域增长数据看板'],
     ]},
     { name:'订单', pages:[
       { name:'我的订单', src:'pages/order/index.html', desc:'我的订单 · 订单与发布的需求、机构报价在同一时间线汇总展示', children:[
@@ -1265,7 +1362,75 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   var SVC_FRONT_URL = '';             /* 前端服务基址，运行中为 http://127.0.0.1:8767/，否则为空 */
   var currentRel = 'home.html';       /* 当前 iframe 页面的相对路径（不含 http 前缀与缓存参数） */
   var currentHash = '';               /* 当前页面 hash（锚点/子路由），切换模式时保留 */
+  var currentShell = 'app';           /* 当前活动外壳分区：app / mp / wecom / admin */
   function frameSrc(rel) { return (SVC_FRONT_URL ? SVC_FRONT_URL : '') + rel; }
+
+  /* ---- 分区 → 外壳归类（与目录四分区共用同一口径，避免两套归类漂移） ----
+     mp=小程序手机壳+胶囊；wecom=企微 PC 环境；admin=后台浏览器窗口；其余=App 手机壳。 */
+  function shellOf(src) {
+    if (!src) return 'app';
+    var s = String(src);
+    var hi = s.indexOf('#'); var noHash = hi > -1 ? s.slice(0, hi) : s;
+    /* hash 内子路由：admin-vue 单页应用需按 hash 路径归类舞台 */
+    var hashPath = hi > -1 ? s.slice(hi + 1) : '';
+    var hq = hashPath.indexOf('?'); if (hq > -1) hashPath = hashPath.slice(0, hq);
+    var qi = noHash.indexOf('?');
+    var path = qi > -1 ? noHash.slice(0, qi) : noHash;
+    var query = qi > -1 ? noHash.slice(qi + 1) : '';
+    /* 复用 App 页面以访客态参数（mp=1 / visitor=1 / from=mp）进入演示时，归入小程序分区 */
+    if (/(^|&)(mp|visitor)=1/.test(query) || /(^|&)from=mp(&|$)/.test(query)) return 'mp';
+    if (path.indexOf('pages/mp/') === 0) return 'mp';
+    if (path.indexOf('pages/wecom-workbench/') === 0) return 'wecom';
+    /* 构建产物目录：admin/ 为 Pages 伺服副本，admin-vue/ 为本地源码产物；按 hash 子路由归类舞台。
+       卡片落地页是手机壳形态归小程序；/wecom/* 其余为企微 PC 五栏舞台；其余归后台浏览器窗口 */
+    if (path.indexOf('admin/') === 0 || path.indexOf('admin-vue/') === 0) {
+      if (hashPath.indexOf('/wecom/landing') === 0) return 'mp';
+      if (hashPath.indexOf('/wecom/') === 0) return 'wecom';
+      return 'admin';
+    }
+    if (path.indexOf('archive/admin-') === 0) return 'admin';
+    return 'app';
+  }
+
+  /* 统一外壳切换：按归类显隐对应舞台容器并加载页面；手机壳 frame 由调用方按 hash/时间戳加载 */
+  function applyShell(shell, src, name) {
+    var dev = document.querySelector('.device');
+    var bstage = document.getElementById('browser-stage');
+    var wstage = document.getElementById('wecom-stage');
+    var bw = document.getElementById('bw-admin');
+    var wframe = document.getElementById('frame-wecom');
+    var label = escAttr(name || '');
+    /* hash 安全：缓存破坏时间戳拼 query 位，hash 片段保留在末尾（Vue SPA #/xxx 路由不被破坏） */
+    function splitHash(s) {
+      var h = '', b = s, hi = s.indexOf('#');
+      if (hi > -1) { h = s.slice(hi); b = s.slice(0, hi); }
+      return { base: b, hash: h };
+    }
+    function stamped(s) { var p = splitHash(s); return p.base + (p.base.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + p.hash; }
+    if (shell === 'admin') {
+      if (dev) dev.style.display = 'none';
+      if (bstage) bstage.hidden = false;
+      if (wstage) wstage.hidden = true;
+      if (bw) bw.src = stamped(src);
+      var bl = document.getElementById('browser-label');
+      if (bl) bl.innerHTML = 'Web 浏览器 · <em>' + label + '</em>';
+    } else if (shell === 'wecom') {
+      if (dev) dev.style.display = 'none';
+      if (bstage) bstage.hidden = true;
+      if (wstage) wstage.hidden = false;
+      var wp = splitHash(src);
+      if (wframe) wframe.src = frameSrc(wp.base) + (wp.base.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + wp.hash;
+      var wl = document.getElementById('wecom-label');
+      if (wl) wl.innerHTML = '企业微信 · <em>' + label + '</em>';
+      fitWecom();
+      requestAnimationFrame(fitWecom);
+    } else {
+      if (bstage) bstage.hidden = true;
+      if (wstage) wstage.hidden = true;
+      if (dev) dev.style.display = '';
+    }
+    currentShell = shell;
+  }
   /* 服务状态变化（前端启动/停止）时，将当前页按新模式重新加载 */
   function syncFrameMode() {
     var base = frameSrc(currentRel);
@@ -1295,7 +1460,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function leafHtml(src, name, extraCls, isParent, desc, badge, badgeText) {
     var abs = ABS_ROOT + src;
     var caret = isParent ? '<span class="pl-caret" role="button" title="展开/收起">▾</span>' : '';
-    var area = src.indexOf('archive/admin-20261009/') === 0 ? 'admin' : 'app';
+    var area = shellOf(src);
     var badgeHtml = badge ? '<span class="pl-badge' + (extraCls.indexOf('pl-section') > -1 ? ' badge-section' : '') + '">' + (badgeText || '状态') + '</span>' : '';
     return '<a class="pl ' + extraCls + '" data-src="' + src + '" data-name="' + escAttr(name) + '" data-abs="' + abs + '" data-desc="' + escAttr(desc) + '" data-area="' + area + '" tabindex="-1">' +
       '<span class="ic">' + iconFor(extraCls) + '</span>' +
@@ -1344,36 +1509,28 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     return leafHtml(it.src, it.name, 'pl-parent', kids.length > 0, it.desc) + (kids ? '<div class="pl-kids">' + kids + '</div>' : '');
   }
 
-  /* ---- 统计目录树页面总数（App / 后台分类） ---- */
+  /* ---- 统计目录树页面总数（四分区：app / mp / wecom / admin） ---- */
   function countPages() {
-    var appCount = 0, adminCount = 0;
+    var counts = { app: 0, mp: 0, wecom: 0, admin: 0 };
     function countItem(it) {
-      if (Array.isArray(it)) {
-        var src = it[0];
-        if (src.indexOf('archive/admin-20261009/') === 0) adminCount++;
-        else appCount++;
-      } else if (it && it.isGroup) {
-        /* 纯分类容器：不计入页面统计，但递归统计子项 */
-        if (it.children) it.children.forEach(countItem);
-      } else if (it && it.src) {
+      var src = null;
+      if (Array.isArray(it)) src = it[0];
+      else if (it && it.isGroup) { if (it.children) it.children.forEach(countItem); return; }
+      else if (it && it.src) {
         /* 状态页 / 同页分页：列项展示但不计入页面统计 */
         if (it.isState || it.stateIcon || it.isSection) return;
-        if (it.src.indexOf('archive/admin-20261009/') === 0) adminCount++;
-        else appCount++;
+        src = it.src;
         if (it.children) it.children.forEach(countItem);
       }
+      if (!src) return;
+      var k = shellOf(src);
+      if (counts[k] != null) counts[k]++;
     }
     try { MODULES.forEach(function (m) { if (m.pages) m.pages.forEach(countItem); }); } catch (e) { console.warn('countPages error:', e); }
-    var total = appCount + adminCount;
-    var elTotal = document.getElementById('nh-total');
-    var elApp = document.getElementById('nh-app');
-    var elAdmin = document.getElementById('nh-admin');
-    if (elTotal) elTotal.textContent = '共 ' + total + ' 页';
-    if (elApp) elApp.textContent = 'App ' + appCount + ' 页';
-    if (elAdmin) elAdmin.textContent = '后台 ' + adminCount;
-    ['nf-all', 'nf-app', 'nf-admin'].forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.textContent = (id === 'nf-all' ? total : (id === 'nf-app' ? appCount : adminCount));
+    var labels = { app: 'App ', mp: '小程序 ', wecom: '企微 ', admin: '后台 ' };
+    ['app', 'mp', 'wecom', 'admin'].forEach(function (k) {
+      var el = document.getElementById('nh-' + k);
+      if (el) el.textContent = labels[k] + counts[k];
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', countPages);
@@ -1652,23 +1809,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (_ic) { _ic.classList.remove('flash'); void _ic.offsetWidth; _ic.classList.add('flash'); setTimeout(function () { _ic.classList.remove('flash'); }, 700); }
       if (window.UI && UI.toast) UI.toast('已复制：' + _nm + '（' + _src2 + '）', 'ok');
     });
-    /* 双模型框切换：后台类页面（archive/admin-20261009/）→ Web 浏览器模型（browser-window 组件，舞台一部分）；其余 → iPhone 模型 */
-    var isAdmin = a.dataset.src.indexOf('archive/admin-20261009/') === 0;
-    var dev = document.querySelector('.device');
-    var bstage = document.getElementById('browser-stage');
-    if (isAdmin) {
-      dev.style.display = 'none';
-      bstage.hidden = false;
-      var bw = document.getElementById('bw-admin');
-      if (bw) bw.setAttribute('src', a.dataset.src + '?t=' + Date.now());
-      document.getElementById('browser-label').innerHTML = 'Web 浏览器 · <em>' + a.dataset.name + '</em>';
-    } else {
-      bstage.hidden = true;
-      dev.style.display = '';
-      /* 缓存破坏时间戳必须拼在 query 位置（?t= / &t=），绝不能拼在 hash 之后。
-         file:// 下 hash 内出现裸 ?（如 user.html#trade?t=x）会被浏览器整体丢弃 hash，
-         导致锚点/状态页（#trade、#/detail?id=seed4）上报无 hash、侧栏无法精确高亮。 */
-      var _src = a.dataset.src, _hash = '';
+    /* 四分区外壳联动：按 shellOf 归类 → applyShell 统一显隐与加载；手机壳 frame 保留 hash/缓存破坏规则 */
+    var _src0 = a.dataset.src, _name = a.dataset.name;
+    var shell = shellOf(_src0);
+    applyShell(shell, _src0, _name);
+    if (shell === 'app' || shell === 'mp') {
+      /* 缓存破坏时间戳必须拼在 query 位置（?t= / &t=），绝不能拼在 hash 之后。 */
+      var _src = _src0, _hash = '';
       var _hi = _src.indexOf('#');
       if (_hi > -1) { _hash = _src.slice(_hi); _src = _src.slice(0, _hi); }
       currentRel = _src;
@@ -1677,10 +1824,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var _pura = document.getElementById('shell-pura');
       if (_pura && !_pura.hidden) {
         var _lp = document.getElementById('label-pura');
-        if (_lp) _lp.textContent = 'HUAWEI Pura X View · ' + a.dataset.name;
+        if (_lp) _lp.textContent = 'HUAWEI Pura X View · ' + _name;
       } else {
         var _li = document.getElementById('label-iphone');
-        if (_li) _li.textContent = 'iPhone 16 Pro · ' + a.dataset.name;
+        if (_li) _li.textContent = 'iPhone 16 Pro · ' + _name;
       }
     }
   });
@@ -1764,18 +1911,25 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     function baseOf(s) { var i = s.indexOf('?'); return i > -1 ? s.slice(0, i) : s; }
     var i;
     /* ① 精确命中（含查询串，如 detail.html?id=1009 区分不同参数页） */
-    for (i = 0; i < els.length; i++) if (els[i].dataset.src === rel) return els[i];
+    for (i = 0; i < els.length; i++) { var s0 = els[i].dataset && els[i].dataset.src; if (!s0) continue; if (s0 === rel) return els[i]; }
     /* ② 同页基础路径命中：无查询时任意条目；带查询时仅匹配「自身无查询」的条目（如 index.html?tab=1 仍高亮钱包首页） */
-    if (q) { for (i = 0; i < els.length; i++) if (els[i].dataset.src.indexOf('?') === -1 && els[i].dataset.src === path) return els[i]; }
-    else   { for (i = 0; i < els.length; i++) if (baseOf(els[i].dataset.src) === path) return els[i]; }
+    if (q) { for (i = 0; i < els.length; i++) { var s1 = els[i].dataset && els[i].dataset.src; if (!s1) continue; if (s1.indexOf('?') === -1 && s1 === path) return els[i]; } }
+    else   { for (i = 0; i < els.length; i++) { var s2 = els[i].dataset && els[i].dataset.src; if (!s2) continue; if (baseOf(s2) === path) return els[i]; } }
     /* ③ 兜底：未列出的页面 → 高亮其父分组首页节点 */
     for (i = 0; i < els.length; i++) {
       if (!els[i].classList.contains('pl-parent')) continue;
-      var dir = baseOf(els[i].dataset.src);
+      var s3 = els[i].dataset && els[i].dataset.src;
+      if (!s3) continue;
+      var dir = baseOf(s3);
       dir = dir.slice(0, dir.lastIndexOf('/') + 1);
       if (path.indexOf(dir) === 0) return els[i];
     }
     return null;
+  }
+  /* 按相对路径反查目录条目名称（用于跨分区切换时回填舞台标签），未命中返回空串 */
+  function activeNameForRel(rel) {
+    var el = selectNavByHref(rel);
+    return (el && el.dataset && el.dataset.name) || '';
   }
   function centerNav(el) {
     var scroll = document.querySelector('.pv-scroll');
@@ -1810,17 +1964,29 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!(d && d.type === 'engchain:nav' && typeof d.href === 'string')) return;
-    /* 过滤：目录树同时被 iPhone frame（App 页）与 browser-window（后台页）两套 iframe 上报 engchain:nav。
-       按 href 是否 archive/admin-20261009/ 判断来源，再按浏览器舞台可见性放行 —— 避免隐藏的后台窗口
-       （初始 src 或已加载的 admin 页）晚于 App 页上报时覆盖正确高亮。 */
+    /* 三套 iframe（手机壳 frame / 后台 bw-admin / 企微 frame-wecom）都可能上报 engchain:nav。
+       先按来源窗口只采纳当前可见舞台的上报，避免隐藏舞台旧页晚到串台；再按 shellOf 归类，
+       跨分区回流跳转（如小程序 → App 顾问会话）时同步切换外壳。 */
     var rel = relFromHref(d.href);
     var bstage = document.getElementById('browser-stage');
-    if (rel.indexOf('archive/admin-20261009/') === 0) {
-      if (bstage && bstage.hidden) return;   // 后台窗口隐藏时，忽略后台页上报
-    } else {
-      if (bstage && !bstage.hidden) return;  // 后台窗口显示时，忽略 App 页上报
-    }
+    var wstage = document.getElementById('wecom-stage');
+    var bw = document.getElementById('bw-admin');
+    var wframe = document.getElementById('frame-wecom');
+    var activeWin = frame.contentWindow;
+    if (bstage && !bstage.hidden && bw) { var bi = bw.shadowRoot ? bw.shadowRoot.querySelector('iframe') : bw.querySelector('iframe'); if (bi) activeWin = bi.contentWindow; }
+    else if (wstage && !wstage.hidden && wframe) activeWin = wframe.contentWindow;
+    if (e.source && activeWin && e.source !== activeWin) return;
+    var targetShell = shellOf(rel);
     setActiveFromHref(d.href, true);
+    if (targetShell !== currentShell) {
+      var nm = activeNameForRel(rel);
+      applyShell(targetShell, rel, nm);
+      if (targetShell === 'app' || targetShell === 'mp') {
+        var h = '', b = rel, hi = rel.indexOf('#');
+        if (hi > -1) { h = rel.slice(hi); b = rel.slice(0, hi); }
+        frame.src = frameSrc(b) + (b.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + h;
+      }
+    }
   });
   /* 首帧兜底：iframe 初次加载可能在 listener 就绪前已上报，按当前 src 同步一次 */
   setActiveFromHref(frame.getAttribute('src') || 'home.html');
@@ -2048,22 +2214,48 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       dev.style.marginBottom = Math.round(-117 * shown) + 'px';
     }
     if (bst) bst.style.transform = 'scale(' + scale + ')';
+    /* 企微舞台由 fitWecom() 按可用宽独立等比适配，不跟随全局缩放控件二次缩小 */
     var zn = document.getElementById('zoom-num');
     if (zn) {
       zn.textContent = Math.round(shown * 100) + '%';
       zn.title = '展示比例 ' + Math.round(shown * 100) + '%';
     }
     updateStateSummary();
+    fitWecom();
   }  document.getElementById('zoom-in').addEventListener('click', function () { scale = clampScale(scale + 0.05); applyScale(); saveScale(); });
   document.getElementById('zoom-out').addEventListener('click', function () { scale = clampScale(scale - 0.05); applyScale(); saveScale(); });
   document.getElementById('zoom-reset').addEventListener('click', function () { scale = 0.82; applyScale(); saveScale(); });
   applyScale();
 
+  /* 企微舞台等比适配：内部按 1296 设计宽保真排版，外层按可用宽反算 fit=min(1, 可用宽/1296)。
+     transform 不改变布局占位，故外层 wrap 高度 = 720 × fit，避免下方标签被缩放层压住。 */
+  var WECOM_DESIGN_W = 1296, WECOM_FRAME_H = 720;
+  function fitWecom() {
+    var wst = document.getElementById('wecom-stage');
+    var wrap = document.getElementById('wecom-frame-wrap');
+    var frame = document.getElementById('wecom-frame');
+    if (!wst || !frame) return;
+    var avail = (wrap && wrap.clientWidth) || wst.clientWidth || WECOM_DESIGN_W;
+    var fit = Math.min(1, avail / WECOM_DESIGN_W);
+    frame.style.transform = 'translate(-50%, 0) scale(' + fit + ')';
+    if (wrap) wrap.style.height = Math.round(WECOM_FRAME_H * fit) + 'px';
+  }
+  /* 暴露给侧栏折叠脚本在过渡结束后显式回调，避免依赖 resize 事件中转 */
+  window.__wecomFitWecom = fitWecom;
+  /* 监听企微舞台宽度变化：侧栏折叠/展开、窗口缩放导致可用宽改变时自动重算等比适配，
+     不依赖 setTimeout 猜测过渡时点 */
+  if (typeof ResizeObserver !== 'undefined') {
+    var wecomStageEl = document.getElementById('wecom-stage');
+    if (wecomStageEl) {
+      new ResizeObserver(function () { fitWecom(); }).observe(wecomStageEl);
+    }
+  }
+
   /* 窗口尺寸变化 → 重新计算（防抖） */
   var fitTimer;
   window.addEventListener('resize', function () {
     clearTimeout(fitTimer);
-    fitTimer = setTimeout(applyScale, 120);
+    fitTimer = setTimeout(function () { applyScale(); fitWecom(); }, 120);
   });
 
 
@@ -2444,7 +2636,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (b) b.click();
   });
   var btnBwOpen = document.getElementById('btn-bw-open');
-  if (btnBwOpen) btnBwOpen.addEventListener('click', function () { window.open('archive/admin-20261009/index.html', '_blank'); });
+  if (btnBwOpen) btnBwOpen.addEventListener('click', function () { window.open('admin/index.html#/dashboard', '_blank'); });
   /* ---- M5：运营周期（限时扶持期/常规定价期）切换；阶段仅作用解锁首单限时价，规费两期同价 ---- */
   function renderMode(){
     var m = window.ModeStore ? ModeStore.read() : {phase:'breakin'};
@@ -2781,11 +2973,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         b.setAttribute('aria-selected', String(on));
       });
       nav.querySelectorAll('.pl').forEach(function (pl) {
-        var area = pl.dataset.src.indexOf('archive/admin-20261009/') === 0 ? 'admin' : 'app';
+        if (pl.classList.contains('pl-group')) return;   /* 内层分组标题由 group-empty 控制，不参与条目归类 */
+        var area = pl.dataset.area || shellOf(pl.dataset.src);
         pl.classList.toggle('area-hide', f !== 'all' && f !== area);
       });
-      nav.querySelectorAll('.pv-group').forEach(function (g) {
-        var any = g.querySelector('.pl:not(.area-hide)');
+      nav.querySelectorAll('.pv-group, .pl-group').forEach(function (g) {
+        var any = g.querySelector('.pl:not(.area-hide):not(.pl-group)');
         g.classList.toggle('group-empty', !any);
       });
     }
@@ -2939,6 +3132,35 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     poll();
     setInterval(poll, POLL_MS);
   })();
+})();
+</script>
+<button type="button" class="side-expand" id="side-expand" title="展开侧边栏" aria-label="展开侧边栏">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+</button>
+<script>
+(function sideCollapse(){
+  var KEY = 'engchain-side-collapsed';
+  var body = document.body;
+  var btnC = document.getElementById('side-collapse');
+  var btnE = document.getElementById('side-expand');
+  function apply(coll){
+    body.classList.toggle('side-collapsed', coll);
+    try { localStorage.setItem(KEY, coll ? '1' : '0'); } catch(e){}
+    /* 侧栏宽度变化后，等过渡结束让企微舞台按新可用宽重算等比适配（显式回调 + resize 兜底；
+       过渡 280ms，故在 320ms / 500ms 各重算一次，覆盖过渡中途与结束后两个时点） */
+    function reflowWecom() {
+      if (typeof window.__wecomFitWecom === 'function') window.__wecomFitWecom();
+      window.dispatchEvent(new Event('resize'));
+    }
+    setTimeout(reflowWecom, 320);
+    setTimeout(reflowWecom, 500);
+  }
+  function toggle(){ apply(!body.classList.contains('side-collapsed')); }
+  if (btnC) btnC.addEventListener('click', toggle);
+  if (btnE) btnE.addEventListener('click', toggle);
+  var saved = false;
+  try { saved = localStorage.getItem(KEY) === '1'; } catch(e){}
+  if (saved) body.classList.add('side-collapsed');
 })();
 </script>
 </body>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/advisor/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>我的顾问 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<style>
+  .adv-hero{display:flex;align-items:center;gap:14px;margin:14px 16px 6px;padding:16px;background:var(--bg-card);border:1px solid var(--card-border,var(--line));border-radius:var(--r-l);box-shadow:var(--shadow-xs);}
+  .adv-hero .ah-avatar{flex:none;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,var(--primary-strong),var(--primary-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;}
+  .adv-hero .ah-info{flex:1;min-width:0;}
+  .adv-hero .ah-name{font-size:var(--fs-lg);font-weight:700;color:var(--text-1);display:flex;align-items:center;gap:6px;}
+  .adv-hero .ah-sub{font-size:var(--fs-sm);color:var(--text-3);margin-top:4px;}
+  .adv-online{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:var(--fs-xs);font-weight:600;color:var(--success);background:var(--success-soft);padding:4px 10px;border-radius:var(--r-full);}
+  .adv-online .dot{width:6px;height:6px;border-radius:50%;background:var(--success);}
+
+  .adv-card{background:var(--bg-card);border:1px solid var(--card-border,var(--line));border-radius:var(--r-l);padding:16px;box-shadow:var(--shadow-card);}
+  .adv-card + .adv-card{margin-top:12px;}
+
+  /* 阶段进度 */
+  .steps{display:flex;align-items:flex-start;}
+  .step{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;position:relative;}
+  .step .s-node{width:28px;height:28px;border-radius:50%;background:var(--bg-subtle);color:var(--text-4);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;z-index:1;}
+  .step.done .s-node{background:var(--success);color:#fff;}
+  .step.current .s-node{background:var(--primary);color:#fff;box-shadow:0 0 0 4px var(--primary-soft);}
+  .step .s-label{font-size:var(--fs-xs);color:var(--text-3);text-align:center;}
+  .step.current .s-label{color:var(--text-1);font-weight:600;}
+  .step .s-line{position:absolute;top:14px;left:-50%;width:100%;height:2px;background:var(--line);z-index:0;}
+  .step:first-child .s-line{display:none;}
+  .step.done .s-line,.step.current .s-line{background:var(--success);}
+
+  /* 待办 */
+  .todo-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--line-hairline);}
+  .todo-row:last-child{border-bottom:none;}
+  .todo-row .td-ic{flex:none;width:34px;height:34px;border-radius:var(--r-s);background:var(--primary-soft);color:var(--primary-dim);display:flex;align-items:center;justify-content:center;}
+  .todo-row .td-ic svg{width:16px;height:16px;}
+  .todo-row .td-body{flex:1;min-width:0;}
+  .todo-row .td-title{font-size:var(--fs-base);font-weight:600;color:var(--text-1);}
+  .todo-row .td-sub{font-size:var(--fs-xs);color:var(--text-3);margin-top:3px;}
+  .todo-row .td-state{flex:none;font-size:var(--fs-xs);font-weight:600;padding:4px 10px;border-radius:var(--r-full);}
+  .td-state.wait{background:var(--warning-soft);color:var(--warning-ink);}
+  .td-state.done{background:var(--success-soft);color:var(--success);}
+  a.todo-row{text-decoration:none;color:inherit;}
+  a.todo-row:active{background:var(--bg-card-2);}
+
+  /* 沟通摘要 */
+  .feed-item{display:flex;gap:11px;padding:12px 0;border-bottom:1px solid var(--line-hairline);}
+  .feed-item:last-child{border-bottom:none;}
+  .feed-item .f-dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--primary);margin-top:6px;}
+  .feed-item .f-body{flex:1;min-width:0;}
+  .feed-item .f-time{font-size:var(--fs-xs);color:var(--text-3);}
+  .feed-item .f-text{font-size:var(--fs-sm);color:var(--text-2);line-height:1.65;margin-top:3px;}
+
+  .adv-cta-bar{position:absolute;left:var(--page-pad);right:var(--page-pad);bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px));display:flex;gap:10px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">我的顾问</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll" style="padding-bottom:120px;">
+    <!-- 顾问卡 -->
+    <div class="adv-hero">
+      <div class="ah-avatar">林</div>
+      <div class="ah-info">
+        <div class="ah-name">林顾问</div>
+        <div class="ah-sub">平台建筑行业顾问 · 专属对接</div>
+      </div>
+      <span class="adv-online"><span class="dot"></span>工作时间在线</span>
+    </div>
+
+    <!-- 跟进阶段 -->
+    <div class="section-title" style="margin-top:18px;"><div class="st-left">跟进进度</div></div>
+    <div class="adv-card">
+      <div class="steps">
+        <div class="step done"><div class="s-line"></div><div class="s-node">✓</div><div class="s-label">已承接</div></div>
+        <div class="step current"><div class="s-line"></div><div class="s-node">2</div><div class="s-label">沟通中</div></div>
+        <div class="step"><div class="s-line"></div><div class="s-node">3</div><div class="s-label">资料补齐</div></div>
+        <div class="step"><div class="s-line"></div><div class="s-node">4</div><div class="s-label">推荐匹配</div></div>
+      </div>
+    </div>
+
+    <!-- 待办 -->
+    <div class="section-title" style="margin-top:18px;"><div class="st-left">待办事项</div></div>
+    <div class="adv-card">
+      <a class="todo-row" href="../profile/entry-form.html">
+        <div class="td-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div>
+        <div class="td-body">
+          <div class="td-title">完善企业名片与资质材料</div>
+          <div class="td-sub">补齐后可获得更精准的供需推荐</div>
+        </div>
+        <span class="td-state wait">待补充</span>
+      </a>
+      <a class="todo-row" href="chat.html">
+        <div class="td-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
+        <div class="td-body">
+          <div class="td-title">确认意向品类与合作地区</div>
+          <div class="td-sub">顾问将据此准备对应资源清单</div>
+        </div>
+        <span class="td-state wait">待确认</span>
+      </a>
+      <div class="todo-row">
+        <div class="td-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 3"/></svg></div>
+        <div class="td-body">
+          <div class="td-title">已提交意向，等待顾问对接</div>
+          <div class="td-sub">提交时间：今天 10:24</div>
+        </div>
+        <span class="td-state done">已完成</span>
+      </div>
+    </div>
+
+    <!-- 最近沟通 -->
+    <div class="section-title" style="margin-top:18px;"><div class="st-left">最近沟通</div></div>
+    <div class="adv-card">
+      <div class="feed-item">
+        <div class="f-dot"></div>
+        <div class="f-body">
+          <div class="f-time">刚刚</div>
+          <div class="f-text">你提交的反馈已转给林顾问跟进，处理进展会在这里同步，可随时在会话中追问。</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="f-dot"></div>
+        <div class="f-body">
+          <div class="f-time">今天 10:24</div>
+          <div class="f-text">顾问已收到你的建材供应意向，将在工作时间内尽快与你联系，确认具体需求。</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="f-dot"></div>
+        <div class="f-body">
+          <div class="f-time">昨天 16:08</div>
+          <div class="f-text">顾问提示：完整报价、联系方式与资质原文需在 App 受控页查看，小程序内仅展示脱敏信息。</div>
+        </div>
+      </div>
+      <div class="feed-item">
+        <div class="f-dot"></div>
+        <div class="f-body">
+          <div class="f-time">昨天 11:32</div>
+          <div class="f-text">顾问已根据你的地区与品类，准备了可对接的供需方向，待资料补齐后推进匹配。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="adv-cta-bar">
+    <a class="btn btn-ghost" href="../supply/detail.html?id=1001" style="flex:1;">查看供需详情</a>
+    <a class="btn btn-primary" href="chat.html" style="flex:1;">进入顾问会话</a>
+  </div>
+</div>
+<script src="../../js/common.js?v=20261205c"></script>
+</body>
+</html>

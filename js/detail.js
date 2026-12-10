@@ -42,6 +42,13 @@ window.DETAIL = (function () {
       }
     }
   });
+  /* 相对图片路径归一化：data.js 兜底封面以 assets/... 相对根目录给出，
+     详情页位于 pages/supply/，需补 ../../ 前缀；协议/绝对/..//data: 等原样保留。 */
+  function relImg(u) {
+    if (!u || typeof u !== 'string') return u;
+    if (/^(data:|https?:|\/\/|\/|blob:|\.\.\/)/.test(u)) return u;
+    return '../../' + u;
+  }
   /* ---- Markdown 轻量渲染（标题/段落/列表/引用/加粗/链接） ---- */
   function inlineMd(text) {
     text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -286,15 +293,15 @@ window.DETAIL = (function () {
       var title = String(b.title || '').trim();
       var body = String(b.body || '');
       var imgs = (Array.isArray(b.images) ? b.images : []).map(function (im) {
-        if (typeof im === 'string') return { url: im, name: '' };
-        return im && im.url ? { url: String(im.url), name: String(im.name || '') } : null;
+        if (typeof im === 'string') return { url: relImg(im), name: '' };
+        return im && im.url ? { url: relImg(String(im.url)), name: String(im.name || '') } : null;
       }).filter(Boolean);
       if (title || body.trim() || imgs.length) out.push({ title: title, body: body, images: imgs });
     });
     /* 兼容已下线的「图片展示」旧数据：并入图文详情，避免历史记录图片在详情页消失 */
     var legacy = (Array.isArray(r && r.images) ? r.images : []).map(function (src) {
       var url = typeof src === 'string' ? src : (src && src.url);
-      return url ? { url: String(url), name: String((src && src.name) || '') } : null;
+      return url ? { url: relImg(String(url)), name: String((src && src.name) || '') } : null;
     }).filter(Boolean);
     if (legacy.length) {
       var known = {};
@@ -3320,6 +3327,15 @@ window.DETAIL = (function () {
       var agreed = false;
       if (agreeRow) {
         agreeRow.addEventListener('click', function (e) {
+          if (e.target.tagName === 'A') {
+            e.preventDefault();
+            UI.agreementModal({
+              title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '同意', agreeRow: agreeRow,
+              onAgree: function () { agreed = true; agreeRow.classList.add('on'); },
+              onReject: function () { agreed = false; agreeRow.classList.remove('on'); }
+            });
+            return;
+          }
           e.preventDefault();
           agreed = !agreed;
           agreeRow.classList.toggle('on', agreed);
@@ -3346,11 +3362,19 @@ window.DETAIL = (function () {
       }
       payBtn.addEventListener('click', function () {
         if (!agreed) {
-          UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+          var dlg = UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#credits">《信息解锁服务协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
             agreed = true;
             if (agreeRow) agreeRow.classList.add('on');
             doPay();
           }});
+          var dlgLink = dlg.querySelector('.d-text a');
+          if (dlgLink) dlgLink.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            UI.agreementModal({
+              title: '信息解锁服务协议', items: [{ anchor: 'credits', title: '信息解锁服务协议' }], okText: '确认并继续支付', agreeRow: agreeRow,
+              onAgree: function () { agreed = true; agreeRow.classList.add('on'); dlg.close(); doPay(); }
+            });
+          });
           return;
         }
         doPay();

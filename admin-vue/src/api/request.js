@@ -12,6 +12,7 @@ import * as risk from './mock/risk'
 import * as reviews from './mock/reviews'
 import * as distribution from './mock/distribution'
 import * as system from './mock/system'
+import * as wecom from './mock/wecom'
 import { handleResponseError } from '@/utils/request.js'
 
 /**
@@ -121,6 +122,19 @@ export const systemApi = {
   listPhrases: mockRequest(system.listPhrases)
 }
 
+// ========== 私域承接（企微工作台）API ==========
+export const wecomApi = {
+  listLeads: mockRequest(wecom.listLeads),
+  leadExtra: wecom.leadExtra,
+  listMaterials: mockRequest(wecom.listMaterials),
+  listChannels: mockRequest(wecom.listChannels),
+  listCards: mockRequest(wecom.listCards),
+  listConversations: mockRequest(wecom.listConversations),
+  listReceptionQueue: mockRequest(wecom.listReceptionQueue),
+  listGroups: mockRequest(wecom.listGroups),
+  listMoments: mockRequest(wecom.listMoments)
+}
+
 // ========== 默认导出聚合 API ==========
 export default {
   user: userApi,
@@ -130,5 +144,6 @@ export default {
   risk: riskApi,
   review: reviewApi,
   distribution: distributionApi,
-  system: systemApi
+  system: systemApi,
+  wecom: wecomApi
 }

@@ -356,15 +356,40 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   font-size: 11.5px; line-height: 1.55; color: var(--text-3);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
+
+/* ===== 首页顶栏两行重构：标题行（眉标 + 登录）+ 搜索行（放大镜 / 种子词 / 城市）===== */
+.app-top { justify-content: flex-start; min-height: auto; gap: 10px; }
+.app-search-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 var(--page-pad) 12px;
+}
+.app-search-row .brand-search { flex: 1 1 auto; min-width: 0; }
+.app-search-row .brand-search .bs-ic { order: -1; margin-right: 6px; }
+.app-search-row .app-location { flex: 0 0 auto; }
+.auth-sheet-desc { font-size: 13px; color: var(--text-2); line-height: 1.6; margin: 2px 0 16px; }
+.auth-sheet-actions { display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 360px) {
+  .app-search-row .app-location {
+    flex: 0 0 30px; width: 30px; padding: 0; justify-content: center;
+    background: transparent; border-color: transparent; box-shadow: none;
+  }
+  .app-search-row .app-location #app-location-text,
+  .app-search-row .app-location .loc-chev { display: none; }
+}
 </style>
 </head>
 <body data-tab="home">
 <div class="phone">
-  <!-- 顶部眉标 + 位置 -->
+  <!-- 标题行：左品牌眉标，右登录入口 -->
   <div class="app-top">
     <div class="app-eyebrow">ENGCHAIN</div>
-    <!-- K 族：品牌行搜索入口（下划线形态，仅入口，行内展示种子词；点击展开内蒙版搜索态） -->
+    <!-- E1-01 登录入口（游客态胶囊；已登录显示头像/昵称） -->
+    <div id="home-auth-entry"></div>
+  </div>
+  <!-- 搜索行：左放大镜 · 中种子词搜索入口 · 右城市胶囊 -->
+  <div class="app-search-row">
     <button type="button" class="brand-search" id="brand-search" aria-label="搜索">
+      <svg class="bs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <span class="bs-seed">
         <span class="bs-seed-viewport">
           <span class="bs-seed-track" id="bs-seed-track">
@@ -376,16 +401,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           </span>
         </span>
       </span>
-      <span class="bs-spacer"></span>
-      <svg class="bs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     </button>
     <div class="app-location loc-empty" id="app-location" role="button" tabindex="0" aria-label="设置城市">
       <svg class="loc-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 21s-7-5.2-7-11a7 7 0 1 1 14 0c0 5.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
       <span id="app-location-text">设置城市</span>
       <svg class="loc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
     </div>
-    <!-- E1-01 登录入口（游客态胶囊；已登录显示头像/昵称） -->
-    <div id="home-auth-entry"></div>
   </div>
 
   <div class="scroll no-pad" style="padding-bottom:96px;">
@@ -545,6 +566,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="js/ec-search-state.js?v=202612050900"></script>
 <script src="js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="js/dynamic-island.js?v=2026100341"></script>
+<script src="js/mp-visitor.js?v=20261208k"></script>
 <style>
 /* 灵动岛「待执行信息提醒」live 组件接管顶部硬件后，隐藏 common.js 注入的静态占位灵动岛：
    iPhone 由组件自绘可 morph 的黑岛；Pura 等打孔机型 idle 只透出设备外壳自带的前置打孔。
@@ -803,7 +825,11 @@ body.di-alert-on .dynamic-island { display: none !important; }
   /* ---- E1-01 / E1-13：顶栏登录入口 + 首页按身份状态的条件横幅 ---- */
   (function () {
     var AUTH_LOGIN = (window.__ROOT__ || '') + 'pages/auth/login.html';
+    var REG_HREF = (window.__ROOT__ || '') + 'pages/auth/register.html';
     var root = window.__ROOT__ || '';
+    /* 访客态（小程序）下，登录/注册入口链接透传 mp=1，便于回流后保持访客上下文 */
+    var IS_MP = /[?&](mp|visitor)=1|from=mp/.test(location.search);
+    function authHref(h) { return IS_MP ? h + (/[?]/.test(h) ? '&mp=1' : '?mp=1') : h; }
 
     function meIdy() {
       try { if (window.deriveIdentity) return deriveIdentity(); } catch (e) {}
@@ -811,6 +837,20 @@ body.di-alert-on .dynamic-island { display: none !important; }
     }
     function meState() {
       try { return UI.state.get(); } catch (e) { return {}; }
+    }
+
+    /* 游客态点登录：底部弹出登录/注册承接层，不直接跳页 */
+    function openAuthSheet() {
+      var sh = UI.sheet();
+      sh.setText('登录 / 注册');
+      sh.html(
+        '<p class="auth-sheet-desc">登录后即可发布供需、联系洽谈、收藏关注，一站式工程合作。</p>' +
+        '<div class="auth-sheet-actions">' +
+          '<a class="btn btn-primary btn-lg btn-block" href="' + authHref(AUTH_LOGIN) + '">手机号登录</a>' +
+          '<a class="btn btn-ghost btn-lg btn-block" href="' + authHref(REG_HREF) + '">立即注册</a>' +
+        '</div>'
+      );
+      sh.show();
     }
 
     /* E1-01 顶栏右侧：游客=登录胶囊；已登录=隐藏（用户入口由侧边栏/个人中心承担，避免重复） */
@@ -821,12 +861,13 @@ body.di-alert-on .dynamic-island { display: none !important; }
       if (!st.loggedIn) {
         box.style.display = '';
         box.innerHTML =
-          '<a href="' + AUTH_LOGIN + '" style="display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);font-size:12px;font-weight:700;text-decoration:none;box-shadow:var(--btn-ring),var(--btn-lift);white-space:nowrap;">登录</a>';
+          '<button type="button" id="home-login-btn" style="display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);font-size:12px;font-weight:700;box-shadow:var(--btn-ring),var(--btn-lift);white-space:nowrap;border:none;cursor:pointer;">登录</button>';
+        var btn = box.querySelector('#home-login-btn');
+        if (btn) btn.addEventListener('click', openAuthSheet);
       } else {
         box.style.display = 'none';
       }
-
-       }
+    }
 
  /* E1-13 首页 6 级状态条件横幅：游客注册引导 / 已认证权益提示 / 入驻用户专属入口 */
     function renderStatusBanner() {

@@ -1154,6 +1154,21 @@ window.MOCK = (function () {
           effectAnchor: { text: '置顶后曝光显著提升', sub: '广场排序置前 + 金色置顶标识' } },
         saasTools: { enabled: true, price: 199, durationDays: 30, label: '经营工具', desc: '数据看板+经营分析工具30天', entryTypes: ['construction', 'agency'],
           effectAnchor: { text: '解锁全量经营数据', sub: '未开通仅看 3 天摘要' } },
+        /* —— 运营包拆零单项（演示价，待业务确认后替换；30 天有效期，与运营包额度合并） —— */
+        dailyPack: { enabled: true, price: 29, durationDays: 30, count: 30, label: '发布条数加包', desc: '每日发布额度补充，30 天内有效', entryTypes: ['construction', 'agency'],
+          effectAnchor: { text: '补充曝光条数', sub: '与运营包每日额度合并计算' } },
+        digest: { enabled: true, price: 29, durationDays: 30, label: '机会摘要订阅', desc: '每日匹配机会摘要推送，30 天', entryTypes: ['construction', 'agency'],
+          effectAnchor: { text: '不错过匹配机会', sub: '每天一条与你能力匹配的汇总' } },
+        matchPush: { enabled: true, price: 39, durationDays: 30, label: '精准匹配订阅', desc: '按品类 / 区域匹配招标采购，30 天', entryTypes: ['construction', 'agency'],
+          effectAnchor: { text: '品类与区域定向', sub: '只推与经营能力相关的机会' } },
+        toolLead: { enabled: true, price: 29, durationDays: 30, label: '项目匹配工具', desc: '供需项目与用工需求匹配，30 天', entryTypes: ['construction', 'agency'], toolKey: 'lead',
+          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
+        toolReport: { enabled: true, price: 29, durationDays: 30, label: '行业资讯工具', desc: '行业动态与政策资讯浏览，30 天', entryTypes: ['construction', 'agency'], toolKey: 'report',
+          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
+        toolTeam: { enabled: true, price: 39, durationDays: 30, label: '团队成员工具', desc: '邀请与管理企业团队成员，30 天', entryTypes: ['construction', 'agency'], toolKey: 'team',
+          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
+        toolPolicy: { enabled: true, price: 29, durationDays: 30, label: '政策库工具', desc: '住建政策与平台规则查询，30 天', entryTypes: ['construction', 'agency'], toolKey: 'policy',
+          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
         /* 营销层配置（非独立SKU）：newGift=首购立减；限时倒计时统一走 limitedOffer + pay-promo.js */
         marketing: {
           newGift: { enabled: true, label: '新客礼', desc: '首次购买任一增值道具立减 ¥20', discount: 20, quota: 50, used: 27 }

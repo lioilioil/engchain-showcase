@@ -1,0 +1,295 @@
+/* ============================================================
+ * 小程序访客态适配层样式（mp-visitor.js 配套）
+ * 仅在 URL 带 mp=1 / visitor=1 / from=mp 时由 JS 生效；
+ * 不带参数直访 App 时本文件不产生任何可见变化。
+ * 口径：访客可浏览脱敏摘要；报价 / 联系方式 / 资质原文回 App；
+ *       重操作（发布 / 下单 / 解锁 / 认证 / 钱包 / 加入企业）隐藏；
+ *       收藏 / 分享 / 复制等轻动作保留。
+ * ============================================================ */
+
+/* 访客态：业务页内标记为重操作的元素一律隐藏，不参与布局 */
+[data-mp="1"] [data-mp-hide] {
+  display: none !important;
+}
+
+/* 访客态注入的底部回流 CTA 栏（对齐 mp/guide 回流栏视觉） */
+.mp-cta-bar {
+  position: absolute;
+  left: var(--page-pad);
+  right: var(--page-pad);
+  bottom: calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+  z-index: var(--fa-z-bar, 40);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* 由原固定栏迁入的收藏 / 分享轻动作图标行 */
+.mp-light-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+.mp-light-acts .dab-icon {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--r-full);
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.mp-light-acts .dab-icon svg { width: 18px; height: 18px; }
+.mp-cta-bar .mp-alt {
+  text-align: center;
+  font-size: var(--fs-sm, 12.5px);
+  color: var(--text-3);
+  padding: 2px 0 0;
+  line-height: 1.6;
+}
+.mp-cta-bar .mp-alt b { color: var(--text-2); font-weight: 600; }
+
+/* 访客态滚动区为底部回流栏预留空间（内联 padding 优先；未指定时回落默认值）。
+   普通栏（无轻动作行）132px；含收藏/分享轻动作行的栏更高，预留 176px。 */
+[data-mp="1"] .scroll { padding-bottom: 132px; }
+[data-mp="1"] .scroll.mp-with-light { padding-bottom: 176px; }
+
+/* 访客态来源触点轻条（插在 navbar 下方，浅底一行） */
+.mp-src-strip {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px var(--page-pad);
+  background: var(--primary-soft, rgba(176,138,60,.08));
+  font-size: var(--fs-xs, 11px);
+  color: var(--primary-dim, #7A5C1E);
+  border-bottom: 1px solid var(--line-hairline, var(--line));
+}
+.mp-src-strip .ms-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--primary, #B08A3C);
+}
+.mp-src-strip .ms-label { font-weight: 600; }
+
+/* 访客态价格脱敏占位：与卡片价格位同排，弱化为引导语 */
+[data-mp="1"] .hc-price { color: var(--text-3); }
+[data-mp="1"] .hc-price .hc-val { color: var(--primary-dim, #7A5C1E); font-weight: 600; }
+[data-mp="1"] .hc-price .hc-pre,
+[data-mp="1"] .hc-price .hc-unit { color: var(--text-3); }
+
+/* 访客态：供需详情受控区块隐藏 —— 付费解锁区、资质证照、解锁提示与底部解锁/联系操作栏，仅保留顾问承接 */
+[data-mp="1"] #lock,
+[data-mp="1"] #unlock-fields-note,
+[data-mp="1"] .cert-gallery,
+[data-mp="1"] .detail-actionbar { display: none !important; }
+
+/* 访客态：App 主导航 TabBar 在小程序访客态保留，作为小程序内主框架（4 分页 + 中间发布球）。
+   注：回流 CTA 栏不得与底栏同层叠加，见下方回流栏让位规则。 */
+
+/* 访客态：回顶悬浮球与底部回流栏位置重叠，一并隐藏（小程序原生滚动可回顶） */
+[data-mp="1"] .engchain-backtop { display: none !important; }
+
+/* ============================================================
+ * 小程序右上角胶囊（高保真，微信原生规格）
+ * 左侧「更多」三点 · 竖分隔 · 右侧「关闭」圆圈 ×
+ * 更多 / 关闭仅视觉占位，不绑定真实分享菜单与退出行为。
+ * ============================================================ */
+.mp-capsule {
+  position: absolute;
+  top: var(--mc-top, 24px);
+  right: 7px;
+  transform: translateY(-50%);
+  z-index: 30;
+  flex: none;
+  width: 87px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 13px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .66);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(0, 0, 0, .06);
+  color: rgba(24, 24, 24, .9);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: background-color .15s ease, transform .12s ease, border-color .15s ease;
+}
+.mp-capsule .mc-more {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.mp-capsule .mc-more i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mp-capsule .mc-divider {
+  width: 1px;
+  height: 16px;
+  background: rgba(0, 0, 0, .12);
+}
+.mp-capsule .mc-close {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mp-capsule .mc-close svg { width: 18px; height: 18px; display: block; }
+.mp-capsule:hover { background: rgba(255, 255, 255, .82); }
+.mp-capsule:active { background: rgba(255, 255, 255, .9); transform: translateY(-50%) scale(.95); }
+
+/* 胶囊作为 .phone 直接子级绝对定位，水平贴屏右 7px，垂直由 JS 对齐导航中线 */
+
+/* 胶囊绝对定位的参照祖先：标题行 / 三栏顶栏需为定位上下文，避免胶囊回退到整屏 phone 定位 */
+[data-mp="1"] .app-top,
+[data-mp="1"] .topbar { position: relative; }
+
+/* ============================================================
+ * 访客态胶囊避让与极值排版（仅 [data-mp="1"] 生效，不影响 App/后台）
+ * 右侧槽位与胶囊固定不被弹性项压缩；标题在返回钮与胶囊之间弹性收缩截断。
+ * ============================================================ */
+[data-mp="1"] .navbar .nav-right,
+[data-mp="1"] .topbar .topbar-right,
+[data-mp="1"] .app-top > .nav-right {
+  flex: 0 0 auto;
+  flex-shrink: 0;
+  min-width: 0;
+}
+.mp-capsule { flex: 0 0 auto; flex-shrink: 0; }
+
+/* navbar：标题由绝对居中改为返回钮 / 标题 / 胶囊三段弹性布局；
+   长标题在剩余空间内收缩省略，不再侵入胶囊区域 */
+[data-mp="1"] .navbar .nav-title {
+  position: static;
+  left: auto;
+  top: auto;
+  transform: none;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  text-align: center;
+}
+
+/* topbar（发现页三栏）：母版为 grid、中列 auto，长标题会撑破轨道；
+   访客态改为 flex 三段：左标识固定、标题弹性收缩省略、右图标+胶囊固定不挤出。 */
+[data-mp="1"] .topbar { display: flex; align-items: center; column-gap: 8px; grid-template-columns: none; }
+[data-mp="1"] .topbar .topbar-left { flex: 0 0 auto; min-width: 0; }
+[data-mp="1"] .topbar .topbar-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+  justify-self: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-mp="1"] .topbar .topbar-right { flex: 0 0 auto; min-width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-cta-bar, .mp-src-strip, .mp-capsule { animation: none !important; transition: none !important; }
+}
+
+/* 访客态受控动作占位徽标：标注该事项需在 App 内办理（按钮 / 解锁胶囊） */
+.mp-app-only {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: var(--r-full, 999px);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  background: var(--bg-elev, rgba(0,0,0,.05));
+  color: var(--text-3);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+/* ============================================================
+ * 消息页：仅系统消息只读（CSS 兜底，JS 已做条目级过滤）
+ * ============================================================ */
+[data-mp="1"] .notice-subbar,
+[data-mp="1"] .ps-private-card { display: none !important; }
+
+/* ============================================================
+ * 详情访客态：首屏锁定 + 底部 30% 渐变遮罩 + 底部解锁栏
+ * ============================================================ */
+.mp-paywall-mask {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 30%;
+  background: linear-gradient(to top, rgba(255, 255, 255, .5) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+  z-index: 20;
+}
+.mp-paywall-bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--bg-card, #fff);
+  border-top: 1px solid var(--line);
+}
+.mp-pw-light {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 11px;
+}
+.mp-pw-light svg { width: 22px; height: 22px; }
+.mp-pw-go {
+  flex: 1;
+  height: 42px;
+  border: none;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, var(--primary, #B08A3C), var(--primary-dim, #8A6A28));
+  box-shadow: 0 4px 12px -3px var(--primary-dim, #8A6A28);
+}
+
+/* ============================================================
+ * 我的页访客态：极简通用入口清单
+ * ============================================================ */
+[data-mp="1"] .wb-ident-cluster,
+[data-mp="1"] .promo-card { display: none !important; }
+.mp-mini-menu {
+  margin: 4px 0 12px;
+  background: var(--bg-card, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l, 16px);
+  overflow: hidden;
+}
+.mp-mm-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  color: var(--text-1);
+  text-decoration: none;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.mp-mm-item:last-child { border-bottom: none; }
+.mp-mm-item svg { width: 20px; height: 20px; color: var(--primary-dim, #8A6A28); flex: none; }
+.mp-mm-item span { flex: 1; }
+.mp-mm-chevron { color: var(--text-3); font-style: normal; }

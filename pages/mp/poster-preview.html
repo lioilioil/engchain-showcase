@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/mp/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>分享卡片预览 · 工程链小程序</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261208k">
+<style>
+  .pv-scroll{padding:16px 16px 140px;}
+  .pv-note{margin:0 2px 14px;font-size:var(--fs-sm);color:var(--text-3);line-height:1.7;}
+
+  /* ===== 海报卡：对齐 distribution/poster 母版 poster-card 令牌与骨架 ===== */
+  .poster-card{position:relative;overflow:hidden;background:radial-gradient(130% 120% at 86% -12%, rgba(238,214,151,.16) 0%, transparent 55%),linear-gradient(160deg,#0b0f1a,#101a2e 60%,#0f2418);border:1px solid rgba(176,138,60,.25);border-radius:22px;padding:22px;color:#F4F2EE;box-shadow:0 14px 34px rgba(16,26,46,.28);}
+  .pg-glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 100% 0%,rgba(238,214,151,.14) 0%,transparent 55%);}
+  .pg-sheen{position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:screen;background:linear-gradient(72deg,transparent 44%,rgba(255,244,220,.07) 50%,transparent 56%);animation:dh-sheen 8.5s cubic-bezier(.4,0,.2,1) infinite;}
+  .pg-line{position:absolute;left:12px;right:12px;top:0;height:1px;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(244,231,200,.5),transparent);}
+  @keyframes dh-sheen{0%,100%{transform:translateX(-18%);}55%,85%{transform:translateX(18%);}}
+
+  .poster-brand{display:flex;align-items:center;gap:11px;position:relative;}
+  .poster-logo{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#B08A3C,#7A5C1E);color:#fff;font-size:21px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(176,138,60,.35);}
+  .poster-brand-t{flex:1;min-width:0;}
+  .poster-title{font-weight:700;font-size:14.5px;}
+  .poster-sub{font-size:10.5px;margin-top:2px;opacity:.6;}
+  .poster-tag{font-size:9px;font-weight:700;letter-spacing:.04em;border-radius:6px;padding:3px 8px;white-space:nowrap;background:linear-gradient(135deg,#E3C88E,#B08A3C);color:#2A1810;}
+
+  .poster-referrer{position:relative;display:flex;align-items:center;gap:10px;margin-top:16px;}
+  .pr-avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#E3C88E,#B08A3C);color:#2A1810;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 3px 10px rgba(0,0,0,.25);}
+  .pr-meta{display:flex;align-items:baseline;gap:5px;}
+  .pr-by{font-size:11px;opacity:.6;}
+  .pr-name{font-size:13.5px;font-weight:700;}
+  .pr-badge{margin-left:auto;font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:999px;letter-spacing:.05em;color:#E3C88E;border-color:rgba(176,138,60,.35);background:rgba(176,138,60,.10);}
+
+  .poster-slogan{position:relative;font-size:25px;font-weight:800;line-height:1.32;margin:16px 0 14px;letter-spacing:-.4px;}
+
+  .poster-proof{position:relative;display:flex;align-items:center;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.08);}
+  .pp-cell{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;}
+  .pp-cell b{font-size:15px;font-weight:800;font-family:var(--font-num);}
+  .pp-cell span{font-size:9.5px;opacity:.7;}
+  .pp-sep{width:1px;height:22px;background:rgba(255,255,255,.12);}
+
+  .poster-benefits{position:relative;display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+  .pb-item{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;border:1px solid rgba(176,138,60,.3);border-radius:999px;padding:4px 10px;}
+  .pb-item svg{width:10px;height:10px;}
+
+  .poster-qr{position:relative;margin-top:14px;border-radius:16px;padding:14px;text-align:center;background:rgba(176,138,60,.10);border:1px solid rgba(176,138,60,.22);}
+  .qr-box{display:flex;flex-direction:column;align-items:center;gap:8px;}
+  .qr-wrap{position:relative;padding:9px;background:#F7F5F1;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+  .qr-fake{width:88px;height:88px;background:repeating-conic-gradient(#1A1F26 0 25%,transparent 0 50%) 50%/14px 14px;border-radius:4px;}
+  .qr-corner{position:absolute;width:11px;height:11px;border:3px solid #B08A3C;}
+  .qr-c1{left:2px;top:2px;border-right:none;border-bottom:none;border-radius:4px 0 0 0;}
+  .qr-c2{right:2px;top:2px;border-left:none;border-bottom:none;border-radius:0 4px 0 0;}
+  .qr-c3{left:2px;bottom:2px;border-right:none;border-top:none;border-radius:0 0 0 4px;}
+  .qr-c4{right:2px;bottom:2px;border-left:none;border-top:none;border-radius:0 0 4px 0;}
+  .qr-hint{font-size:9.5px;opacity:.55;}
+  .poster-foot{position:relative;text-align:center;font-size:10.5px;margin-top:12px;letter-spacing:.06em;opacity:.6;}
+
+  .pv-points{display:flex;flex-direction:column;gap:10px;margin-top:16px;}
+  .pv-point{display:flex;gap:10px;background:var(--bg-card);border:1px solid var(--line);border-radius:14px;padding:13px 14px;}
+  .pv-point .pt-ic{flex:none;width:30px;height:30px;border-radius:9px;background:var(--primary-soft);color:var(--primary-dim);display:flex;align-items:center;justify-content:center;}
+  .pv-point .pt-ic svg{width:15px;height:15px;}
+  .pv-point .pt-t{font-size:13px;font-weight:600;color:var(--text-1);}
+  .pv-point .pt-d{font-size:11.5px;color:var(--text-3);line-height:1.6;margin-top:3px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">分享卡片预览</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll pv-scroll">
+    <div class="pv-note">对外扩散使用的脱敏分享卡片：不含邀请码、返佣比例与礼包话术；报价、联系方式、资质原文需在 App 受控页查看。</div>
+
+    <!-- 脱敏分享卡片（对齐 App 推广海报母版骨架） -->
+    <div class="poster-card">
+      <span class="pg-glow" aria-hidden="true"></span>
+      <span class="pg-sheen" aria-hidden="true"></span>
+      <span class="pg-line" aria-hidden="true"></span>
+
+      <div class="poster-brand">
+        <div class="poster-logo">链</div>
+        <div class="poster-brand-t">
+          <div class="poster-title">工程链 ENGCHAIN</div>
+          <div class="poster-sub">供需匹配 · 精准撮合</div>
+        </div>
+        <span class="poster-tag">平台认证</span>
+      </div>
+
+      <div class="poster-referrer">
+        <div class="pr-avatar">顾</div>
+        <div class="pr-meta">
+          <div class="pr-by">由</div>
+          <div class="pr-name">演示顾问</div>
+        </div>
+        <div class="pr-badge">演示顾问</div>
+      </div>
+
+      <div class="poster-slogan">把工程需求，<br>交给平台来撮合</div>
+
+      <div class="poster-proof">
+        <div class="pp-cell"><b class="mono">12,000+</b><span>入驻企业</span></div>
+        <span class="pp-sep"></span>
+        <div class="pp-cell"><b class="mono">86,000+</b><span>认证工程师</span></div>
+        <span class="pp-sep"></span>
+        <div class="pp-cell"><b class="mono">4,200+</b><span>撮合项目</span></div>
+      </div>
+
+      <div class="poster-benefits">
+        <div class="pb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>认证企业</div>
+        <div class="pb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>精准匹配</div>
+        <div class="pb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>防跳单</div>
+        <div class="pb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>顾问对接</div>
+      </div>
+
+      <div class="poster-qr">
+        <div class="qr-box">
+          <div class="qr-wrap">
+            <div class="qr-fake"></div>
+            <span class="qr-corner qr-c1"></span><span class="qr-corner qr-c2"></span><span class="qr-corner qr-c3"></span><span class="qr-corner qr-c4"></span>
+          </div>
+          <div class="qr-hint">扫码进入落地页 · 由平台顾问对接（演示）</div>
+        </div>
+      </div>
+
+      <div class="poster-foot">平台合规撮合 · 信息脱敏展示 · 统计数字为演示占位</div>
+    </div>
+
+    <div class="pv-points">
+      <div class="pv-point">
+        <div class="pt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <div><div class="pt-t">可对外展示</div><div class="pt-d">平台背书、品类方向、地区概览、顾问对接入口与脱敏信任状。</div></div>
+      </div>
+      <div class="pv-point">
+        <div class="pt-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div><div class="pt-t">受控不外露</div><div class="pt-d">具体报价、联系方式、资质证书原文、持股与实控人信息，统一回 App 受控页查看。</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mp-cta-bar">
+    <a class="btn btn-primary btn-lg btn-block" href="../advisor/chat.html?mp=1&src=poster-preview">联系平台顾问</a>
+    <div class="mp-alt">报价 · 联系方式 · 资质原文，需在 <b>App 受控页</b>查看与对接</div>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/mp-visitor.js?v=20261208k"></script>
+</body>
+</html>

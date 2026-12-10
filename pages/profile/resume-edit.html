@@ -40,6 +40,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .form-row-input::placeholder { color: var(--text-4); }
 .form-row-arrow { color: var(--text-4); margin-left: 8px; font-size: 16px; }
 .form-row-value { flex: 1; text-align: right; font-size: 13px; color: var(--text-2); }
+/* 行内下拉选择：透明底右对齐，保留 chevron 指示，与表单输入同一行高节奏 */
+.form-row-input.select-row {
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 2px center;
+  padding-right: 22px; cursor: pointer;
+}
+.form-row-input.select-row option { color: var(--text-1); }
 
 /* 多行文本 */
 .form-row-textarea { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -68,24 +76,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .skill-add { display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 20px; border: 1px dashed var(--line); color: var(--text-3); font-size: 12px; cursor: pointer; }
 .skill-add:active { background: var(--bg-card-2); }
 
+/* 底部弹层单选选项行（沿用列表选项：全宽行 + 按压反馈 + 选中勾选） */
+.opt-row { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 14px 16px; border: none; background: none; border-bottom: 1px solid var(--line-hairline); font-size: 14px; color: var(--text-1); text-align: left; cursor: pointer; transition: background .15s; font-family: inherit; }
+.opt-row:last-child { border-bottom: none; }
+.opt-row:active { background: var(--bg-card-2); }
+.opt-row .opt-label { flex: 1; min-width: 0; }
+.opt-row.active { color: var(--primary-dim); font-weight: 600; }
+.opt-check { width: 17px; height: 17px; color: var(--primary-dim); flex: none; margin-left: 12px; }
+
 /* 保存按钮 */
 .save-bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--bg) 30%); z-index: var(--fa-z-bar); }
 .save-bar .btn { height: 46px; font-size: 15px; font-weight: 700; }
 
-/* 弹窗 */
-.modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
-.modal-mask.show { display: flex; }
-.modal-box { background: var(--bg-card); border-radius: 16px; width: 100%; max-width: 340px; overflow: hidden; }
-.modal-head { padding: 16px; border-bottom: 1px solid var(--line); font-size: 15px; font-weight: 700; color: var(--text-1); text-align: center; }
+/* 弹窗（面板玻璃材质由 liquid-popup.css 统一覆盖；此处只管几何与交互） */
+.modal-mask { position: fixed; inset: 0; z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
+.modal-mask.show { display: flex; animation: modal-fade-in .22s ease; }
+@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.modal-box { background: var(--bg-card); border-radius: 18px; width: 100%; max-width: 340px; overflow: hidden; animation: modal-up .26s cubic-bezier(.22,.9,.32,1); }
+@keyframes modal-up { from { transform: translateY(18px) scale(.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+.modal-head { padding: 18px 16px 14px; border-bottom: 1px solid var(--line-hairline); font-size: 15px; font-weight: 700; color: var(--text-1); text-align: center; letter-spacing: .2px; }
 .modal-body { padding: 16px; }
-.modal-field { margin-bottom: 12px; }
+.modal-field { margin-bottom: 13px; }
 .modal-field:last-child { margin-bottom: 0; }
-.modal-field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px; }
-.modal-field input, .modal-field textarea, .modal-field select { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--text-1); background: var(--bg); outline: none; box-sizing: border-box; font-family: inherit; }
-.modal-field input:focus, .modal-field textarea:focus, .modal-field select:focus { border-color: var(--primary-dim); }
-.modal-field textarea { min-height: 70px; resize: none; }
+.modal-field label { display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 7px; }
+.modal-field input, .modal-field textarea, .modal-field select { width: 100%; height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; color: var(--text-1); background: var(--bg); outline: none; box-sizing: border-box; font-family: inherit; transition: border-color .2s, box-shadow .2s; }
+.modal-field textarea { height: auto; min-height: 72px; padding: 10px 12px; line-height: 1.6; resize: none; }
+.modal-field input:focus, .modal-field textarea:focus, .modal-field select:focus { border-color: var(--primary-dim); box-shadow: 0 0 0 3px var(--primary-soft, rgba(176,138,60,.12)); }
+.modal-field select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; cursor: pointer; }
 .modal-foot { display: flex; gap: 10px; padding: 0 16px 16px; }
-.modal-btn { flex: 1; height: 40px; border-radius:11px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; }
+.modal-btn { flex: 1; height: 42px; border-radius: 11px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; transition: opacity .15s, transform .15s; }
+.modal-btn:active { transform: scale(.97); opacity: .88; }
 .modal-btn.cancel { background: var(--bg-card-2); color: var(--text-2); }
 .modal-btn.confirm { background: linear-gradient(180deg, #B08A3C, #8A6A28); color: #fff; }
 
@@ -145,7 +165,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">姓名</span>
-        <input class="form-row-input" id="f-name" placeholder="请输入真实姓名" maxlength="20">
+        <span class="form-row-value" id="f-name">—</span>
       </div>
       <div class="form-row">
         <span class="form-row-label">手机号</span>
@@ -165,7 +185,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">性别</span>
-        <select class="form-row-input" id="f-gender">
+        <select class="form-row-input select-row" id="f-gender">
           <option value="">请选择</option>
           <option value="男">男</option>
           <option value="女">女</option>
@@ -173,7 +193,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">出生年月</span>
-        <input class="form-row-input" id="f-birth" type="month">
+        <input class="form-row-input mp-field" id="f-birth" type="text" readonly placeholder="请选择出生年月" data-title="出生年月" onclick="pickMonth(this)">
       </div>
       <div class="form-row">
         <span class="form-row-label">微信号</span>
@@ -185,7 +205,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">职称</span>
-        <select class="form-row-input" id="f-titlelevel">
+        <select class="form-row-input select-row" id="f-titlelevel">
           <option value="">请选择（选填）</option>
           <option value="正高级">正高级</option>
           <option value="高级">高级</option>
@@ -209,11 +229,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">期望薪资</span>
-        <input class="form-row-input" id="f-salary" placeholder="如：15-25K" maxlength="20">
+        <input class="form-row-input" id="f-salaryrange" placeholder="如：20-30万/年 或 15-25K/月" maxlength="30">
       </div>
       <div class="form-row">
-        <span class="form-row-label">薪资区间</span>
-        <input class="form-row-input" id="f-salaryrange" placeholder="如：20-30万/年 或 15-25K/月" maxlength="30">
+        <span class="form-row-label">最低可接受</span>
+        <input class="form-row-input" id="f-minacceptable" placeholder="选填，可接受的最低薪资" maxlength="20">
+      </div>
+      <div class="form-row">
+        <span class="form-row-label">证书补贴</span>
+        <input class="form-row-input" id="f-certsubsidy" placeholder="选填，如：3万/年" maxlength="20">
       </div>
       <div class="form-row">
         <span class="form-row-label">期望城市</span>
@@ -221,7 +245,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       </div>
       <div class="form-row">
         <span class="form-row-label">工作性质</span>
-        <select class="form-row-input" id="f-worktype">
+        <select class="form-row-input select-row" id="f-worktype">
           <option value="">请选择工作性质</option>
           <option value="全职">全职</option>
           <option value="兼职">兼职</option>
@@ -273,6 +297,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <span class="add-btn" onclick="openSkillModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>添加</span>
       </div>
       <div class="skill-tags" id="skill-tags"></div>
+    </div>
+
+    <!-- 注册状态 / 社保（只读，在个人专业入驻流程中维护） -->
+    <div class="form-group" id="reg-social-card" style="display:none;">
+      <div class="form-group-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        资质与注册信息
+      </div>
+      <div id="reg-social-body"></div>
     </div>
 
     <!-- 个人简介 -->
@@ -333,6 +366,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="modal-field"><label>学历</label>
         <select id="edu-degree">
           <option value="">请选择学历</option>
+          <option value="高中">高中</option>
           <option value="大专">大专</option>
           <option value="本科">本科</option>
           <option value="硕士">硕士</option>
@@ -355,8 +389,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="modal-body">
       <div class="modal-field"><label>公司名称</label><input id="work-company" placeholder="请输入公司名称"></div>
       <div class="modal-field"><label>职位</label><input id="work-position" placeholder="请输入职位"></div>
+      <div class="modal-field"><label>所属行业</label>
+        <select id="work-industry">
+          <option value="">请选择行业</option>
+          <option>房屋建筑</option><option>市政公用</option><option>公路工程</option>
+          <option>水利水电</option><option>铁路工程</option><option>机电工程</option>
+          <option>房地产开发</option><option>其他</option>
+        </select>
+      </div>
       <div class="modal-field"><label>起止时间</label><input id="work-time" placeholder="如：2020.03-至今"></div>
-      <div class="modal-field"><label>工作描述</label><textarea id="work-desc" placeholder="简要描述工作内容和业绩"></textarea></div>
+      <div class="modal-field"><label>工作概要</label><input id="work-summary" placeholder="一句话概述工作职责（选填）"></div>
+      <div class="modal-field"><label>工作描述</label><textarea id="work-desc" placeholder="详细描述工作内容和业绩（选填）"></textarea></div>
     </div>
     <div class="modal-foot">
       <button class="modal-btn cancel" onclick="closeModal('work-modal')">取消</button>
@@ -372,6 +415,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="modal-body">
       <div class="modal-field"><label>项目名称</label><input id="proj-name" placeholder="请输入项目名称"></div>
       <div class="modal-field"><label>担任角色</label><input id="proj-role" placeholder="如：项目经理/技术负责人"></div>
+      <div class="modal-field"><label>项目类型</label>
+        <select id="proj-type">
+          <option value="">请选择类型</option>
+          <option>房建工程</option><option>市政工程</option><option>公路工程</option>
+          <option>水利工程</option><option>装饰装修</option><option>机电安装</option><option>其他</option>
+        </select>
+      </div>
+      <div class="modal-field"><label>项目规模</label><input id="proj-scale" placeholder="如：18万㎡（选填）"></div>
       <div class="modal-field"><label>起止时间</label><input id="proj-time" placeholder="如：2021.06-2022.12"></div>
       <div class="modal-field"><label>项目描述</label><textarea id="proj-desc" placeholder="简要描述项目内容和你的贡献"></textarea></div>
     </div>
@@ -401,6 +452,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261205c"></script>
 <script src="../../js/common.js?v=20261205c"></script>
 <script src="../../js/stores.js?v=20261205c"></script>
+<script src="../../js/databus.js?v=20261205c"></script>
+<script src="../../js/talent-adapter.js"></script>
+<script src="../../js/resume-model.js?v=20261208"></script>
+<script src="../../js/month-picker.js?v=20261208b"></script>
 <script>
 (function(){
   /* 来源回链：从发布门控跳入时，保存/返回回到对应发布动作；无来源时走历史返回 */
@@ -414,16 +469,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   window.resumeGoBack = resumeGoBack;
 
-  /* 简历数据 */
+  /* 简历数据（与入驻页同一 profile 模型；name 仅作只读展示，phone 仅掩码展示） */
   var resume = {
-    name: '', phone: '138****8866', email: '', location: '', jobStatus: '在职-考虑机会',
+    name: '', phone: '', email: '', location: '', jobStatus: '',
     gender: '', birth: '', wechat: '', address: '', titleLevel: '',
-    position: '', salary: '', salaryRange: '', city: '', workType: '', arrival: '一个月内',
+    position: '', salaryRange: '', minAcceptable: '', certSubsidy: '',
+    city: '', workType: '', arrival: '',
     education: [], work: [], projects: [], skills: [], intro: '',
-    resumeFile: null
+    resumeFile: null, regStatus: null, socialSecurity: null
   };
 
   /* 时间格式转换工具：与 auth-qualification 数据同源 */
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];}); }
   function rangeToTime(start, end) {
     if (!start && !end) return '';
     return (start || '') + '-' + (end || '至今');
@@ -443,29 +500,34 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     return copy;
   }
 
-  /* 从 AuthStore 加载（与 auth-qualification 数据同源） */
+  /* 从 AuthStore 加载（与 auth-qualification 同一份 profile，经共享模型归一） */
   function loadResume() {
     try {
       var auth = AuthStore.read();
       var pe = auth.personalEntry || {};
-      var profile = pe.profile || {};
+      var rawProfile = pe.profile || {};
+      var profile = (window.ResumeModel && ResumeModel.normalizeProfile)
+        ? ResumeModel.normalizeProfile(rawProfile) : rawProfile;
       var basic = profile.basic || {};
-      resume.name = basic.name || auth.realname.name || '';
-      resume.phone = basic.mobile || '138****8866';
+      var ji = profile.jobIntent || {};
+      /* 姓名以实名为准，只读展示；手机号仅掩码展示，不回写 */
+      resume.name = (auth.realname && auth.realname.name) || basic.name || '';
+      resume.phone = basic.mobile ? ResumeModel.maskPhone(basic.mobile) : '';
       resume.email = basic.email || '';
       resume.location = basic.location || '';
-      resume.jobStatus = basic.jobStatus || '在职-考虑机会';
+      resume.jobStatus = basic.jobStatus || '';
       resume.gender = basic.gender || '';
       resume.birth = basic.birth || '';
       resume.wechat = basic.wechat || '';
       resume.address = basic.address || '';
       resume.titleLevel = basic.titleLevel || '';
       resume.intro = profile.intro || '';
-      /* 兼容两种时间格式：start/end（入驻页）和 time（编辑页） */
       resume.education = (profile.education || []).map(function(e){ return normalizeItemForUI(e, 'time'); });
       resume.work = (profile.work || []).map(function(w){ return normalizeItemForUI(w, 'time'); });
       resume.projects = (profile.project || []).map(function(p){ return normalizeItemForUI(p, 'time'); });
       resume.skills = profile.skills || [];
+      resume.regStatus = profile.regStatus || null;
+      resume.socialSecurity = profile.socialSecurity || null;
       /* 兼容 resumeFile 两种格式：字符串（入驻页）和对象（编辑页旧版） */
       var rf = profile.resumeFile;
       if (typeof rf === 'string') {
@@ -475,42 +537,71 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       } else {
         resume.resumeFile = null;
       }
-      var ji = profile.jobIntent || {};
       resume.position = ji.position || '';
-      resume.salary = ji.salary || '';
-      resume.salaryRange = ji.salaryRange || '';
+      resume.salaryRange = ResumeModel.salaryOf(ji);
+      resume.minAcceptable = ji.minAcceptable || '';
+      resume.certSubsidy = ji.certSubsidy || '';
       resume.city = ji.location || '';
       resume.workType = ji.workType || '';
-      resume.arrival = ji.arrivalTime || '一个月内';
+      resume.arrival = ji.arrivalTime || '';
     } catch(e) {}
   }
 
   /* 填充表单 */
   function fillForm() {
-    document.getElementById('f-name').value = resume.name;
-    document.getElementById('f-phone').textContent = resume.phone;
+    document.getElementById('f-name').textContent = resume.name || '—';
+    document.getElementById('f-phone').textContent = resume.phone || '—';
     document.getElementById('f-email').value = resume.email;
     document.getElementById('f-location').value = resume.location;
-    document.getElementById('f-jobstatus').textContent = resume.jobStatus + ' ›';
+    document.getElementById('f-jobstatus').textContent = (resume.jobStatus || '请选择') + ' ›';
     document.getElementById('f-gender').value = resume.gender;
     document.getElementById('f-birth').value = resume.birth;
     document.getElementById('f-wechat').value = resume.wechat;
     document.getElementById('f-address').value = resume.address;
     document.getElementById('f-titlelevel').value = resume.titleLevel;
     document.getElementById('f-position').value = resume.position;
-    document.getElementById('f-salary').value = resume.salary;
     document.getElementById('f-salaryrange').value = resume.salaryRange;
+    document.getElementById('f-minacceptable').value = resume.minAcceptable;
+    document.getElementById('f-certsubsidy').value = resume.certSubsidy;
     document.getElementById('f-city').value = resume.city;
     document.getElementById('f-worktype').value = resume.workType;
-    document.getElementById('f-arrival').textContent = resume.arrival + ' ›';
+    document.getElementById('f-arrival').textContent = (resume.arrival || '请选择') + ' ›';
     document.getElementById('f-intro').value = resume.intro;
     document.getElementById('f-intro-count').textContent = resume.intro.length;
+    renderRegSocial();
     renderEduList();
     renderWorkList();
     renderProjectList();
     renderSkillTags();
     renderResumeFile();
     updateProgress();
+  }
+
+  /* 注册状态 / 社保只读回显卡（无值整块隐藏） */
+  function renderRegSocial() {
+    var card = document.getElementById('reg-social-card');
+    var body = document.getElementById('reg-social-body');
+    var rs = resume.regStatus, ss = resume.socialSecurity;
+    var hasRs = rs && rs.status;
+    var hasSs = ss && ss.status;
+    if (!hasRs && !hasSs) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    var rows = [];
+    if (hasRs) {
+      rows.push('<div class="form-row"><span class="form-row-label">注册状态</span><span class="form-row-value">' + esc(rs.status) + '</span></div>');
+      if (rs.registerUnit) rows.push('<div class="form-row"><span class="form-row-label">注册单位</span><span class="form-row-value">' + esc(rs.registerUnit) + '</span></div>');
+      if (rs.registerDate) rows.push('<div class="form-row"><span class="form-row-label">注册日期</span><span class="form-row-value">' + esc(rs.registerDate) + '</span></div>');
+      if (rs.expireDate) rows.push('<div class="form-row"><span class="form-row-label">有效期至</span><span class="form-row-value">' + esc(rs.expireDate) + '</span></div>');
+      if (rs.registerMajor) rows.push('<div class="form-row"><span class="form-row-label">注册专业</span><span class="form-row-value">' + esc(rs.registerMajor) + '</span></div>');
+    }
+    if (hasSs) {
+      rows.push('<div class="form-row"><span class="form-row-label">社保状态</span><span class="form-row-value">' + esc(ss.status) + '</span></div>');
+      if (ss.payUnit) rows.push('<div class="form-row"><span class="form-row-label">缴纳单位</span><span class="form-row-value">' + esc(ss.payUnit) + '</span></div>');
+      if (ss.lastPayMonth) rows.push('<div class="form-row"><span class="form-row-label">最近缴纳</span><span class="form-row-value">' + esc(ss.lastPayMonth) + '</span></div>');
+      rows.push('<div class="form-row"><span class="form-row-label">可否转注册</span><span class="form-row-value">' + (ss.canTransfer ? '可转注册' : '不可转注册') + '</span></div>');
+      rows.push('<div class="form-row"><span class="form-row-label">社保唯一性</span><span class="form-row-value">' + (ss.uniqueSocial ? '唯一社保' : '非唯一社保') + '</span></div>');
+    }
+    body.innerHTML = rows.join('') + '<div class="fs-12 text-3" style="margin-top:8px;">资质与注册信息在个人专业入驻流程中维护</div>';
   }
 
   /* 渲染简历文件状态 */
@@ -654,28 +745,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     box.innerHTML = html;
   }
 
-  /* 计算完成度 */
+  /* 构造临时 profile 供共享完整度函数计算（与入驻/列表同一口径） */
+  function buildProfileForProgress() {
+    return {
+      basic: { gender: resume.gender, birth: resume.birth, location: resume.location, jobStatus: resume.jobStatus, mobile: resume.phone, wechat: resume.wechat, address: resume.address, titleLevel: resume.titleLevel },
+      jobIntent: { position: resume.position, salaryRange: resume.salaryRange, location: resume.city, workType: resume.workType },
+      education: resume.education, work: resume.work, project: resume.projects, skills: resume.skills,
+      intro: resume.intro, resumeFile: resume.resumeFile ? 'x' : ''
+    };
+  }
+
+  /* 计算完成度（共享口径） */
   function updateProgress() {
-    /* 进度条为完善度加分项；门控硬门槛以入驻提交口径为准，二者独立 */
-    var total = 17, filled = 0;
-    if (resume.name) filled++;
-    if (resume.email) filled++;
-    if (resume.location) filled++;
-    if (resume.position) filled++;
-    if (resume.salary || resume.salaryRange) filled++;
-    if (resume.education.length) filled++;
-    if (resume.work.length) filled++;
-    if (resume.projects.length) filled++;
-    if (resume.skills.length) filled++;
-    if (resume.intro) filled++;
-    if (resume.resumeFile) filled++;
-    if (resume.gender) filled++;
-    if (resume.birth) filled++;
-    if (resume.wechat) filled++;
-    if (resume.address) filled++;
-    if (resume.titleLevel) filled++;
-    if (resume.workType) filled++;
-    var pct = Math.round(filled / total * 100);
+    var prog = (window.ResumeModel && ResumeModel.resumeProgress)
+      ? ResumeModel.resumeProgress(buildProfileForProgress())
+      : { filled: 0, total: 18, pct: 0 };
+    var pct = prog.pct;
     document.getElementById('rpb-pct').textContent = pct + '%';
     document.getElementById('rpb-fill').style.width = pct + '%';
     var hint = '';
@@ -689,6 +774,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 弹窗控制 */
   window.openModal = function(id) { document.getElementById(id).classList.add('show'); };
   window.closeModal = function(id) { document.getElementById(id).classList.remove('show'); };
+  window.pickMonth = function(input) {
+    if(!window.MonthPicker) return;
+    MonthPicker.open({
+      value: input.value,
+      title: input.getAttribute('data-title') || '选择月份',
+      onSelect: function(ym) { input.value = ym; }
+    });
+  };
   window.openEduModal = function() { openModal('edu-modal'); };
   window.openWorkModal = function() { openModal('work-modal'); };
   window.openProjectModal = function() { openModal('project-modal'); };
@@ -696,9 +789,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   /* 求职状态选择 */
   window.openJobStatusSheet = function() {
-    var options = ['在职-考虑机会', '在职-暂不考虑', '离职-正在找工作', '应届毕业生'];
+    var options = ResumeModel.JOB_STATUS;
+    var checkSvg = '<svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     var html = options.map(function(opt) {
-      return '<div style="padding:14px 16px;border-bottom:1px solid var(--line-hairline);cursor:pointer;font-size:14px;color:' + (opt===resume.jobStatus?'var(--primary-dim)':'var(--text-1)') + ';" onclick="selectJobStatus(\'' + opt + '\')">' + opt + '</div>';
+      var active = opt === resume.jobStatus;
+      return '<button type="button" class="opt-row' + (active ? ' active' : '') + '" onclick="selectJobStatus(\'' + opt + '\')">' +
+        '<span class="opt-label">' + opt + '</span>' + (active ? checkSvg : '') + '</button>';
     }).join('');
     var sh = UI.sheet();
     sh.setText('选择求职状态');
@@ -709,9 +805,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   /* 到岗时间选择 */
   window.openArrivalSheet = function() {
-    var options = ['随时到岗', '一周内', '一个月内', '三个月内', '不确定'];
+    var options = ResumeModel.ARRIVAL_TIME;
+    var checkSvg = '<svg class="opt-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
     var html = options.map(function(opt) {
-      return '<div style="padding:14px 16px;border-bottom:1px solid var(--line-hairline);cursor:pointer;font-size:14px;color:' + (opt===resume.arrival?'var(--primary-dim)':'var(--text-1)') + ';" onclick="selectArrival(\'' + opt + '\')">' + opt + '</div>';
+      var active = opt === resume.arrival;
+      return '<button type="button" class="opt-row' + (active ? ' active' : '') + '" onclick="selectArrival(\'' + opt + '\')">' +
+        '<span class="opt-label">' + opt + '</span>' + (active ? checkSvg : '') + '</button>';
     }).join('');
     var sh = UI.sheet();
     sh.setText('选择到岗时间');
@@ -743,13 +842,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   window.addWork = function() {
     var company = document.getElementById('work-company').value.trim();
     var position = document.getElementById('work-position').value.trim();
+    var industry = document.getElementById('work-industry').value;
     var time = document.getElementById('work-time').value.trim();
+    var summary = document.getElementById('work-summary').value.trim();
     var desc = document.getElementById('work-desc').value.trim();
     if (!company) { UI.toast('请输入公司名称', 'warn'); return; }
-    resume.work.push({ company: company, position: position, time: time || '至今', desc: desc });
+    resume.work.push({ company: company, position: position, industry: industry, summary: summary, time: time || '至今', desc: desc, detail: desc });
     document.getElementById('work-company').value = '';
     document.getElementById('work-position').value = '';
+    document.getElementById('work-industry').value = '';
     document.getElementById('work-time').value = '';
+    document.getElementById('work-summary').value = '';
     document.getElementById('work-desc').value = '';
     closeModal('work-modal');
     renderWorkList();
@@ -762,12 +865,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   window.addProject = function() {
     var name = document.getElementById('proj-name').value.trim();
     var role = document.getElementById('proj-role').value.trim();
+    var projectType = document.getElementById('proj-type').value;
+    var projectScale = document.getElementById('proj-scale').value.trim();
     var time = document.getElementById('proj-time').value.trim();
     var desc = document.getElementById('proj-desc').value.trim();
     if (!name) { UI.toast('请输入项目名称', 'warn'); return; }
-    resume.projects.push({ name: name, role: role, time: time || '至今', desc: desc });
+    resume.projects.push({ name: name, role: role, projectType: projectType, projectScale: projectScale, time: time || '至今', desc: desc, description: desc, detail: desc });
     document.getElementById('proj-name').value = '';
     document.getElementById('proj-role').value = '';
+    document.getElementById('proj-type').value = '';
+    document.getElementById('proj-scale').value = '';
     document.getElementById('proj-time').value = '';
     document.getElementById('proj-desc').value = '';
     closeModal('project-modal');
@@ -798,9 +905,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     updateProgress();
   });
 
-  /* 保存简历（与 auth-qualification 数据同源：合并而非覆盖） */
+  /* 保存简历（与 auth-qualification 同一份 profile：合并而非覆盖） */
   window.saveResume = function() {
-    resume.name = document.getElementById('f-name').value.trim();
     resume.email = document.getElementById('f-email').value.trim();
     resume.location = document.getElementById('f-location').value.trim();
     resume.gender = document.getElementById('f-gender').value;
@@ -809,8 +915,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     resume.address = document.getElementById('f-address').value.trim();
     resume.titleLevel = document.getElementById('f-titlelevel').value;
     resume.position = document.getElementById('f-position').value.trim();
-    resume.salary = document.getElementById('f-salary').value.trim();
     resume.salaryRange = document.getElementById('f-salaryrange').value.trim();
+    resume.minAcceptable = document.getElementById('f-minacceptable').value.trim();
+    resume.certSubsidy = document.getElementById('f-certsubsidy').value.trim();
     resume.city = document.getElementById('f-city').value.trim();
     resume.workType = document.getElementById('f-worktype').value;
     resume.intro = document.getElementById('f-intro').value.trim();
@@ -820,28 +927,33 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (!auth.personalEntry) auth.personalEntry = {};
       if (!auth.personalEntry.profile) auth.personalEntry.profile = {};
       var profile = auth.personalEntry.profile;
+      var existingBasic = profile.basic || {};
+      var existingJi = profile.jobIntent || {};
 
-      /* basic：合并已有字段；手机号为展示掩码，不含明文时不回写，避免把脱敏串写回明文字段 */
-      profile.basic = profile.basic || {};
-      profile.basic.name = resume.name;
-      if (resume.phone && resume.phone.indexOf('*') === -1) profile.basic.mobile = resume.phone;
-      profile.basic.email = resume.email;
-      profile.basic.location = resume.location;
-      profile.basic.jobStatus = resume.jobStatus;
-      profile.basic.gender = resume.gender;
-      profile.basic.birth = resume.birth;
-      profile.basic.wechat = resume.wechat;
-      profile.basic.address = resume.address;
-      profile.basic.titleLevel = resume.titleLevel;
+      /* basic：姓名以实名为准（不回写 basic.name，并清理历史残留）；手机号为实名/既有明文，本页不回写 */
+      profile.basic = Object.assign({}, existingBasic, {
+        email: resume.email,
+        location: resume.location,
+        jobStatus: resume.jobStatus,
+        gender: resume.gender,
+        birth: resume.birth,
+        wechat: resume.wechat,
+        address: resume.address,
+        titleLevel: resume.titleLevel
+      });
+      delete profile.basic.name;
 
-      /* jobIntent：合并已有字段，保留 minAcceptable/certSubsidy 等未在本页编辑的项 */
-      profile.jobIntent = profile.jobIntent || {};
-      profile.jobIntent.position = resume.position;
-      profile.jobIntent.salary = resume.salary;
-      profile.jobIntent.salaryRange = resume.salaryRange;
-      profile.jobIntent.location = resume.city;
-      profile.jobIntent.workType = resume.workType;
-      profile.jobIntent.arrivalTime = resume.arrival;
+      /* jobIntent：合并保留未在本页编辑的项；salary 与 salaryRange 双写兼容旧读取 */
+      profile.jobIntent = Object.assign({}, existingJi, {
+        position: resume.position,
+        salary: resume.salaryRange,
+        salaryRange: resume.salaryRange,
+        minAcceptable: resume.minAcceptable,
+        certSubsidy: resume.certSubsidy,
+        location: resume.city,
+        workType: resume.workType,
+        arrivalTime: resume.arrival
+      });
 
       /* education：合并已有子项的扩展字段（certFile等），将time转为start/end */
       profile.education = (resume.education || []).map(function(item, idx) {
@@ -876,18 +988,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         profile.resumeFile = '';
       }
 
-      /* 完成度回写：与入驻提交同一口径（基础资料 + 教育 + 工作 + 意向 + 自我介绍），供发布门控与人才条目激活复用 */
-      var cb = profile.basic || {};
-      var cji = profile.jobIntent || {};
-      var cSalary = cji.salaryRange || cji.salary;
-      var cBasicOk = !!(cb.gender && cb.birth && cb.location && cb.jobStatus && cb.mobile);
-      var cEduOk = (profile.education || []).length > 0;
-      var cWorkOk = (profile.work || []).length > 0;
-      var cIntentOk = !!(cji.position && cSalary && cji.location && cji.workType);
-      var cIntroOk = !!(profile.intro && String(profile.intro).trim());
-      auth.personalEntry.resumeComplete = cBasicOk && cEduOk && cWorkOk && cIntentOk && cIntroOk;
+      /* 完成标记：与入驻提交 / 列表门控共享同一口径 */
+      var resumeComplete = (window.ResumeModel && ResumeModel.isResumeComplete)
+        ? ResumeModel.isResumeComplete(profile) : false;
+      auth.personalEntry.resumeComplete = resumeComplete;
+      var userType = auth.personalEntry.userType || 'jobseeker';
 
       AuthStore.write(auth);
+
+      /* 保存后重投影人才条目：与入驻提交同一 TalentAdapter 路径（完成则增/更新，未完成或 standard 则移除） */
+      try {
+        if (window.TalentAdapter && window.SupplyStore) {
+          var curAcct = (UI.state && UI.state.get) ? UI.state.get().account : '';
+          var tid = TalentAdapter.talentIdFor(curAcct);
+          if (userType === 'jobseeker' && resumeComplete) {
+            var realname = auth.realname || {};
+            var peForTalent = auth.personalEntry || {};
+            var talent = TalentAdapter.profileToTalent(peForTalent, realname);
+            talent.id = tid;
+            var oldTalent = SupplyStore.byId(tid);
+            if (oldTalent) talent.status = oldTalent.status || 'active';
+            var supplyItem = TalentAdapter.talentToSupplyItem(talent, curAcct, curAcct);
+            if (oldTalent) SupplyStore.remove(tid);
+            SupplyStore.add(supplyItem);
+          } else {
+            var existingTalent = SupplyStore.byId(tid);
+            if (existingTalent) SupplyStore.remove(tid);
+          }
+        }
+      } catch (te) { console.warn('talent republish error', te); }
+
       UI.toast('简历保存成功', 'ok');
       setTimeout(function() { resumeGoBack(); }, 800);
     } catch(e) {

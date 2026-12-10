@@ -244,7 +244,15 @@ document.getElementById('cta').addEventListener('click', function(){
 (function(){
   var r = document.getElementById('agree');
   r.addEventListener('click', function(e){
-    if (e.target.tagName === 'A') return;
+    if (e.target.tagName === 'A') {
+      e.preventDefault();
+      UI.agreementModal({
+        title: '积分充值协议', items: [{ anchor: 'credits', title: '积分充值协议' }], okText: '同意', agreeRow: r,
+        onAgree: function () { r.classList.add('on'); },
+        onReject: function () { r.classList.remove('on'); }
+      });
+      return;
+    }
     this.classList.toggle('on');
   });
 })();
@@ -254,11 +262,19 @@ function doPay(){
   if (banned()) { UI.toast('账号已被封禁，无法充值', 'warn'); return; }
   var row = document.getElementById('agree');
   if (!row.classList.contains('on')) {
-    UI.dialog({
+    var dlg = UI.dialog({
       title: '先确认协议',
       text: '充值积分属于虚拟商品，到账即生效、不支持退款。请阅读并同意<a href="../agreement/user.html#credits">《积分充值协议》</a>。',
       ok: '同意并继续', cancel: '再看看',
       onOk: function(){ row.classList.add('on'); doPay(); }
+    });
+    var dlgLink = dlg.querySelector('.d-text a');
+    if (dlgLink) dlgLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      UI.agreementModal({
+        title: '积分充值协议', items: [{ anchor: 'credits', title: '积分充值协议' }], okText: '同意并继续', agreeRow: row,
+        onAgree: function () { row.classList.add('on'); dlg.close(); doPay(); }
+      });
     });
     return;
   }

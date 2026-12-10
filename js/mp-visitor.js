@@ -1,0 +1,577 @@
+/* ============================================================
+ * 小程序访客态适配层（mp-visitor.css 配套）
+ * 判定：URL 含 mp=1 / visitor=1 / from=mp 即进入访客态。
+ * 非访客态：本脚本直接 return，对 App 直访页面零改动。
+ *
+ * 职责：
+ *  1. 读取并留存来源触点 src（渠道码/会话/海报/小程序/线下），供归因；
+ *  2. 给 body 打 data-mp / data-src 标记，配套 CSS 隐藏 [data-mp-hide]；
+ *  3. 卡片报价脱敏：非面议价格替换为「咨询顾问」；
+ *  4. 站内链接透传 mp=1 & src，保证点进详情仍是访客态；
+ *  5. 注入底部回流 CTA（联系平台顾问）与来源轻条；
+ *  6. 暴露 window.MpVisitor 供业务页按需取用。
+ * 轻动作（收藏/分享/复制链接）不在本层隐藏，由各页按口径保留。
+ * ============================================================ */
+(function () {
+  'use strict';
+
+  var q = new URLSearchParams(location.search);
+  var inMpDir = /\/pages\/mp\//.test(location.pathname);
+  var active = q.get('mp') === '1' || q.get('visitor') === '1' || q.get('from') === 'mp' || inMpDir;
+  if (!active) return;
+
+  var src = q.get('src') || q.get('ch') || '';
+  var SRC_LABEL = {
+    channel: '渠道码', session: '会话', poster: '海报',
+    mp: '小程序', offline: '线下'
+  };
+  /* 根路径：尊重页面显式设置的 __ROOT__（首页为合法空串 ''，不可回落）；
+     未设置时按 location.pathname 深度推算，与 common.js autoBootstrap 口径一致。
+     避免空串被 `||` 误判为缺省而回落 '../../'，导致子路径部署下 css / 站内链接跳出仓库根。 */
+  function resolveMpRoot() {
+    if (typeof window.__ROOT__ === 'string' && window.__ROOT__) return window.__ROOT__;
+    var p = location.pathname;
+    if (p.indexOf('/pages/') === -1) return '';
+    var rest = p.split('/pages/')[1] || '';
+    var seg = rest.split('/').filter(Boolean).length;
+    return '../'.repeat(Math.max(seg, 1));
+  }
+  var root = resolveMpRoot();
+  var srcLabel = SRC_LABEL[src] || '';
+
+  function qsString(extra) {
+    var pairs = ['mp=1'];
+    if (src) pairs.push('src=' + encodeURIComponent(src));
+    if (extra) pairs.push(extra);
+    return pairs.join('&');
+  }
+
+  var advisorHref = root + 'pages/advisor/chat.html?' + qsString();
+  var mpRegHref = root + 'pages/mp/register.html?' + qsString();
+
+  /* 访客态：App 登录/注册入口统一导向小程序注册页（轻注册，不走 App 账号密码体系） */
+  var AUTH_PAGE_RE = /pages\/auth\/(login|register)\.html/;
+  function rewriteAuthLinks(scope) {
+    var links = (scope || document).querySelectorAll('a[href]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      if (a.dataset.mpAuthDone === '1') continue;
+      var href = a.getAttribute('href') || '';
+      if (AUTH_PAGE_RE.test(href)) a.setAttribute('href', mpRegHref);
+      a.dataset.mpAuthDone = '1';
+    }
+  }
+
+  function isInternal(href) {
+    if (!href) return false;
+    return !/^(https?:|mailto:|tel:|sms:|#|javascript:|data:)/i.test(href);
+  }
+
+  /* 给站内相对链接追加访客态参数，保留路径、锚点与既有查询 */
+  function withMp(href) {
+    if (!isInternal(href)) return href;
+    var hash = '';
+    var rest = href;
+    var hi = rest.indexOf('#');
+    if (hi > -1) { hash = rest.slice(hi); rest = rest.slice(0, hi); }
+    var qi = rest.indexOf('?');
+    var path = qi > -1 ? rest.slice(0, qi) : rest;
+    var params = qi > -1 ? new URLSearchParams(rest.slice(qi + 1)) : new URLSearchParams();
+    params.set('mp', '1');
+    if (src) params.set('src', src);
+    return path + '?' + params.toString() + hash;
+  }
+
+  window.MpVisitor = {
+    active: true,
+    src: src,
+    srcLabel: srcLabel,
+    advisorHref: advisorHref,
+    withMp: withMp
+  };
+
+  var barInjected = false;
+  var stripInjected = false;
+  var capsuleReady = false;
+
+  /* 访客态自动配套注入适配层样式表：复用 App 母版页（如 home.html?mp=1）未必手动 link，
+     已手动 link 的页面不重复注入。版本号与各页 link 保持一致以破除缓存。 */
+  function ensureVisitorCss() {
+    if (document.querySelector('link[href*="mp-visitor.css"]')) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = root + 'css/mp-visitor.css?v=20261208k';
+    document.head.appendChild(link);
+  }
+
+  /* 高保真胶囊内部结构：左侧更多三点 · 竖分隔 · 右侧关闭圆圈 ×（仅视觉占位） */
+  function capsuleHTML() {
+    return '<span class="mc-more"><i></i><i></i><i></i></span>' +
+      '<span class="mc-divider"></span>' +
+      '<span class="mc-close"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="7.2"/><path d="M6.3 6.3l5.4 5.4M11.7 6.3l-5.4 5.4"/></svg></span>';
+  }
+
+  function fillCapsule(el) {
+    if (el.dataset.mcReady === '1') return;
+    el.classList.add('mp-capsule');
+    el.innerHTML = capsuleHTML();
+    el.dataset.mcReady = '1';
+  }
+
+  /* 胶囊水平贴屏右 7px（参照满宽 .phone），垂直对齐目标导航中线；
+     导航祖先可能带页边距内缩，挂导航槽会被连带内缩，故统一挂到 .phone 下由 JS 测位。 */
+  function positionCapsule(cap, nav) {
+    var phone = document.querySelector('.phone') || document.body;
+    var pRect = phone.getBoundingClientRect();
+    var nRect = nav ? nav.getBoundingClientRect() : null;
+    var centerY = nRect ? nRect.top + nRect.height / 2 : (pRect.top + 22);
+    cap.style.top = Math.round(centerY - pRect.top) + 'px';
+  }
+
+  function attachCapsule(cap, nav) {
+    var phone = document.querySelector('.phone') || document.body;
+    phone.appendChild(cap);
+    positionCapsule(cap, nav);
+    requestAnimationFrame(function () { positionCapsule(cap, nav); });
+    setTimeout(function () { positionCapsule(cap, nav); }, 120);
+    window.addEventListener('resize', function () { positionCapsule(cap, nav); });
+  }
+
+  /* 访客态右上角胶囊：优先填充页面既有占位；无占位则创建后挂到 .phone 下测位 */
+  function injectCapsule() {
+    if (capsuleReady) return;
+    var nav = document.querySelector('.navbar, .topbar, .mp-topbar, .app-top');
+    var existing = document.querySelector('.mp-capsule');
+    if (existing) { fillCapsule(existing); attachCapsule(existing, nav); capsuleReady = true; return; }
+    var cap = document.createElement('div');
+    cap.className = 'mp-capsule';
+    cap.setAttribute('role', 'button');
+    cap.setAttribute('aria-label', '小程序胶囊');
+    cap.innerHTML = capsuleHTML();
+    cap.dataset.mcReady = '1';
+    attachCapsule(cap, nav);
+    capsuleReady = true;
+  }
+
+  /* 价格脱敏：面议(is-nego)保留，其余报价/预算/薪资/投资额替换为引导语。
+     覆盖共享卡 .hc-price（含 hc-val/pre/unit 子节点）与企业/个人页内联卡 .sc-price（纯文本）。 */
+  function sanitizePrices(scope) {
+    var prices = (scope || document).querySelectorAll('.hc-price, .sc-price, .hh-price');
+    for (var i = 0; i < prices.length; i++) {
+      var p = prices[i];
+      if (p.dataset.mpSanitized === '1') continue;
+      if (p.classList.contains('is-nego')) { p.dataset.mpSanitized = '1'; continue; }
+      /* 首页重点项目横幅 .hh-price：纯文本 + .unit 后缀，无 hc-val 子节点 */
+      if (p.classList.contains('hh-price') && !p.querySelector('.hc-val')) {
+        if (/面议|协商|另议/.test(p.textContent)) { p.dataset.mpSanitized = '1'; continue; }
+        p.textContent = '咨询顾问';
+        p.dataset.mpSanitized = '1';
+        continue;
+      }
+      /* 内联纯文本价格（.sc-price）：整段替换为引导语 */
+      if (p.classList.contains('sc-price') && !p.querySelector('.hc-val')) {
+        if (/面议|协商|另议/.test(p.textContent)) { p.dataset.mpSanitized = '1'; continue; }
+        p.textContent = '咨询顾问';
+        p.dataset.mpSanitized = '1';
+        continue;
+      }
+      var val = p.querySelector('.hc-val');
+      if (!val) continue;
+      if (/面议|协商|另议/.test(val.textContent)) { p.dataset.mpSanitized = '1'; continue; }
+      val.textContent = '咨询顾问';
+      var pre = p.querySelector('.hc-pre');
+      if (pre) pre.textContent = '';
+      var unit = p.querySelector('.hc-unit');
+      if (unit) unit.textContent = '';
+      p.dataset.mpSanitized = '1';
+    }
+  }
+
+  /* 详情页受控金额兜底脱敏：结构化速览标签 / 信息要点 / 参数行中，
+     已走既有 pwp 掩码机制的节点跳过；含金额特征且未受保护的文本弱化为引导语。 */
+  var MONEY_RE = /¥|￥|万元|预算|报价|单价|采购额|投资额|转让费|租金|意向金额|服务费|代理费/;
+  function sanitizeDetailMoney(scope) {
+    var nodes = (scope || document).querySelectorAll('.tag-gold, .ap-v, .spt-v, .jc-price, .pw-inline-price');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.dataset.mpMoneyDone === '1') continue;
+      if (el.querySelector('.pwp-real, .pwp-mask, .pw-inline')) { el.dataset.mpMoneyDone = '1'; continue; }
+      if (/面议|协商|另议/.test(el.textContent)) { el.dataset.mpMoneyDone = '1'; continue; }
+      if (MONEY_RE.test(el.textContent)) {
+        el.textContent = '咨询顾问';
+        el.dataset.mpMoneyDone = '1';
+      }
+    }
+  }
+
+  /* 信息流内嵌轮播 `.ac-sub`：纯文本摘要内嵌报价 / 预算（如 ¥0.32/吨/天、预算 ¥135万），
+     未走卡片价格结构，不在其他脱敏选择器内；访客态剥离金额数值与计价语境，弱化为引导语。 */
+  var PRICE_TOKEN_RE = /[¥￥]\s?[0-9,]+(?:\.[0-9]+)?(?:\s*(?:万|元|吨|月|年|%|天))?(?:\/(?:吨\/天|吨\/月|吨|天|月))?/;
+  function sanitizeInfeedSub(scope) {
+    var subs = (scope || document).querySelectorAll('.ac-sub');
+    for (var i = 0; i < subs.length; i++) {
+      var el = subs[i];
+      if (el.dataset.mpInfeedDone === '1') continue;
+      if (MONEY_RE.test(el.textContent)) {
+        var txt = el.textContent
+          .replace(PRICE_TOKEN_RE, '咨询顾问')
+          .replace(/\/(吨\/天|吨\/月|吨|天|月)/g, '')
+          .replace(/预算\s*咨询顾问/, '预算 · 咨询顾问')
+          .replace(/\s*·\s*/g, ' · ')
+          .replace(/^ · | · $/g, '');
+        el.textContent = txt || '报价 · 预算详情咨询顾问';
+      }
+      el.dataset.mpInfeedDone = '1';
+    }
+  }
+
+  function tagInternalLinks(scope) {    var links = (scope || document).querySelectorAll('a[href]');    for (var i = 0; i < links.length; i++) {
+      var a = links[i];
+      if (a.dataset.mpTagged === '1') continue;
+      var raw = a.getAttribute('href');
+      if (isInternal(raw)) a.setAttribute('href', withMp(raw));
+      a.dataset.mpTagged = '1';
+    }
+  }
+
+  /* 受控动作占位：认证 / 入驻 / 解锁 / 开通 / 投递 / 联系方式等重操作，访客态仅保留占位，
+     标注「App 内办理」并拦截点击，不触发真实解锁 / 扣费 / 提交；顾问对接类轻动作除外。 */
+  var APP_ONLY_RE = /解锁|认证|入驻|开通|会员|投递|委托|发布|查看联系方式|查看电话|查看微信|联系TA|免费解锁|立即解锁/;
+  var ALLOW_RE = /联系平台顾问|添加企微顾问|查看顾问会话|返回|进入小程序首页|收藏|分享|复制链接|查看全部|查看更多/;
+  function annotateAppOnly(scope) {
+    var sel = '[data-pw-unlock], .pw-inline, .dab-cta, .at-cta, .cc-phone-btn, .btn-primary, a.btn, button.btn';
+    var els = (scope || document).querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.dataset.mpAppOnly === '1') continue;
+      if (el.hasAttribute('data-mp-hide')) continue;
+      if (el.classList.contains('pw-blur')) continue;
+      var t = el.textContent.trim();
+      if (!t || ALLOW_RE.test(t) || !APP_ONLY_RE.test(t)) continue;
+      el.dataset.mpAppOnly = '1';
+      var tag = document.createElement('span');
+      tag.className = 'mp-app-only';
+      tag.textContent = 'App 内办理';
+      el.appendChild(tag);
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.UI && UI.toast) UI.toast('该事项需在 App 内办理', 'warn');
+      }, true);
+    }
+  }
+
+  /* 金刚区首行：访客态由原独立频道页改为直达发现结果流（type/cat 深链），
+     对齐发现页 SUBTABS 已支持品类，避免死链；withMp 自动补 mp=1/src。 */
+  var KINGKONG_MAP = [
+    { from: /pages\/franchise\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=franchise' },
+    { from: /pages\/trade\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=trade' },
+    { from: /pages\/personnel\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=personnel' },
+    { from: /pages\/demand-pool\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=all' }
+  ];
+  function rewriteKingkong(scope) {
+    var items = (scope || document).querySelectorAll('.kk-row-a .kk-item[href]');
+    for (var i = 0; i < items.length; i++) {
+      var el = items[i];
+      if (el.dataset.mpKkDone === '1') continue;
+      var href = el.getAttribute('href') || '';
+      for (var k = 0; k < KINGKONG_MAP.length; k++) {
+        if (KINGKONG_MAP[k].from.test(href)) {
+          el.setAttribute('href', withMp(KINGKONG_MAP[k].to));
+          break;
+        }
+      }
+      el.dataset.mpKkDone = '1';
+    }
+  }
+
+  /* 消息页访客态：仅保留系统类通知；摘除邀请/业务动作按钮与卡片链接；
+     条目点击仍走既有详情 sheet（只读查看）。分类子栏与顾问私域卡隐藏。 */
+  function slimMessages(scope) {
+    if (!document.body || document.body.dataset.tab !== 'message') return;
+    var root = scope || document;
+    var priv = root.querySelectorAll('.ps-private-card');
+    for (var i = 0; i < priv.length; i++) priv[i].style.display = 'none';
+    var sub = root.querySelectorAll('.notice-subbar');
+    for (var s = 0; s < sub.length; s++) sub[s].style.display = 'none';
+    var items = root.querySelectorAll('.n-item');
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k];
+      if (it.dataset.mpMsgDone === '1') continue;
+      var cat = it.querySelector('.n-cat');
+      var catTxt = cat ? cat.textContent.trim() : '';
+      if (catTxt !== '系统') { it.style.display = 'none'; it.dataset.mpMsgDone = '1'; continue; }
+      var acts = it.querySelectorAll('.inv-act-row, .n-acts');
+      for (var a = 0; a < acts.length; a++) {
+        if (acts[a].parentNode) acts[a].parentNode.removeChild(acts[a]);
+      }
+      it.dataset.mpMsgDone = '1';
+    }
+  }
+
+  /* 详情访客态：锁定首屏，底部起至 30% 屏高做 50%→0% 渐变遮罩；
+     底部固定 收藏 / 分享 / 去 App 解锁 三按钮；既有字段级脱敏保留。 */
+  var paywallReady = false;
+  function lockDetail() {
+    if (paywallReady) return;
+    var phone = document.querySelector('.phone');
+    if (!phone) return;
+    if (!document.querySelector('#lock, .detail-actionbar, #hero')) return;
+    var oldBar = phone.querySelector('.detail-actionbar');
+    if (oldBar) oldBar.style.display = 'none';
+    var lead = phone.querySelector('.advisor-lead-card');
+    if (lead) lead.style.display = 'none';
+
+    var mask = document.createElement('div');
+    mask.className = 'mp-paywall-mask';
+    var bar = document.createElement('div');
+    bar.className = 'mp-paywall-bar';
+    bar.innerHTML =
+      '<button type="button" class="mp-pw-light" data-pw="fav">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.3l-6.2 3.7 1.7-7.1L2 9.2l7.2-.6L12 2l2.8 6.6 7.2.6-5.5 4.7 1.7 7.1z"/></svg>' +
+        '<span>收藏</span></button>' +
+      '<button type="button" class="mp-pw-light" data-pw="share">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>' +
+        '<span>分享</span></button>' +
+      '<button type="button" class="mp-pw-go" data-pw="unlock">去 App 解锁</button>';
+    phone.appendChild(mask);
+    phone.appendChild(bar);
+
+    var scroller = phone.querySelector('.scroll');
+    if (scroller) scroller.style.overflow = 'hidden';
+
+    bar.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-pw]');
+      if (!btn) return;
+      var act = btn.dataset.pw;
+      if (act === 'fav') { if (window.UI && UI.toast) UI.toast('收藏需登录后同步到 App', 'warn'); }
+      else if (act === 'share') { if (window.UI && UI.toast) UI.toast('链接已复制，可分享给好友', 'ok'); }
+      else { location.href = advisorHref; }
+    });
+    paywallReady = true;
+  }
+
+  /* 我的页访客态：剥离钱包/积分/认证/代理/经营通知/服务网格/历史/身份切换/页脚，
+     仅保留头部身份态与极简通用入口清单。 */
+  function slimProfile() {
+    if (!document.body || document.body.dataset.tab !== 'me') return;
+    var hideIds = ['#org-identity-bar', '#wb-ident-card', '#wb-agent-card', '#wb-task-card', '#pf-quick-card', '.me-footer', '.wb-ident-cluster', '.promo-card'];
+    hideIds.forEach(function (sel) { var el = document.querySelector(sel); if (el) el.style.display = 'none'; });
+    var cards = document.querySelectorAll('.wb-card');
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].querySelector('#pf-wallet-balance')) cards[i].style.display = 'none';
+    }
+    var hist = document.getElementById('pf-history');
+    if (hist && hist.closest('.wb-card')) hist.closest('.wb-card').style.display = 'none';
+    var demo = document.getElementById('pf-demo-entry');
+    if (demo) demo.style.display = 'none';
+
+    if (!document.querySelector('.mp-mini-menu')) {
+      var menu = document.createElement('div');
+      menu.className = 'mp-mini-menu';
+      menu.innerHTML =
+        '<a class="mp-mm-item" href="javascript:void(0)" data-mm="fav">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17.3l-6.2 3.7 1.7-7.1L2 9.2l7.2-.6L12 2l2.8 6.6 7.2.6-5.5 4.7 1.7 7.1z"/></svg>' +
+          '<span>我的收藏</span><i class="mp-mm-chevron">›</i></a>' +
+        '<a class="mp-mm-item" href="javascript:void(0)" data-mm="history">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>' +
+          '<span>浏览历史</span><i class="mp-mm-chevron">›</i></a>' +
+        '<a class="mp-mm-item" href="' + advisorHref + '" data-mm="advisor">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27 1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
+          '<span>联系顾问</span><i class="mp-mm-chevron">›</i></a>' +
+        '<a class="mp-mm-item" href="' + root + 'pages/profile/about.html?' + qsString() + '" data-mm="about">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>' +
+          '<span>关于我们</span><i class="mp-mm-chevron">›</i></a>' +
+        '<a class="mp-mm-item" href="javascript:void(0)" data-mm="settings">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 1-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-1.65-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 1 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09"/></svg>' +
+          '<span>设置</span><i class="mp-mm-chevron">›</i></a>';
+      var content = document.querySelector('.profile-content') || phone;
+      if (content) content.appendChild(menu);
+      menu.addEventListener('click', function (e) {
+        var item = e.target.closest('.mp-mm-item');
+        if (!item) return;
+        var mm = item.dataset.mm;
+        if (mm === 'fav' || mm === 'history') {
+          e.preventDefault();
+          if (typeof requireLoginSheet === 'function') requireLoginSheet('登录后查看' + (mm === 'fav' ? '收藏' : '浏览历史'));
+          else if (window.UI && UI.toast) UI.toast('请先登录', 'warn');
+        } else if (mm === 'settings') {
+          e.preventDefault();
+          if (window.UI && UI.toast) UI.toast('设置项请在 App 内查看', 'warn');
+        }
+      });
+    }
+  }
+
+  /* 金刚区/频道入口分流：仅已接入访客态脱敏的频道放行站内；
+     未适配受控频道点击拦截并引导 App，避免进入未脱敏页面。客服入口走顾问会话，不在此拦截。 */
+  var VISITOR_OK_CH = /pages\/(supply\/list|company\/index|personal\/index|industry\/index|profile\/about)/;
+  function guardChannels(scope) {
+    var els = (scope || document).querySelectorAll('.kk-item[href], .kk-item[data-action]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.dataset.mpChanDone === '1') continue;
+      var href = el.getAttribute('href') || '';
+      var act = el.getAttribute('data-action') || '';
+      if (act === 'kefu') { el.dataset.mpChanDone = '1'; continue; }
+      if (VISITOR_OK_CH.test(href)) { el.dataset.mpChanDone = '1'; continue; }
+      el.dataset.mpChanDone = '1';
+      el.dataset.mpChanBlock = '1';
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (window.UI && UI.toast) UI.toast('该频道请在 App 内查看', 'warn');
+      }, true);
+    }
+  }
+
+  /* 访客态仅保留明亮模式：强制移除暗色，拦截一切暗色回写；不写 localStorage，不改全局主题偏好。
+     覆盖三种回写来源：common.js 初始化读存储、UI.theme.set 运行时切换、宿主 postMessage 下发暗色。 */
+  function forceLight() {
+    var root = document.documentElement;
+    function stripDark() {
+      if (root.getAttribute('data-theme') === 'dark') root.removeAttribute('data-theme');
+    }
+    function hookThemeSetter() {
+      try {
+        if (window.UI && UI.theme && typeof UI.theme.set === 'function' && !UI.theme.__mpForced) {
+          var origSet = UI.theme.set.bind(UI.theme);
+          UI.theme.set = function (t) { if (t === 'dark') { stripDark(); return; } origSet('light'); };
+          UI.theme.__mpForced = true;
+        }
+      } catch (e) {}
+    }
+    stripDark();
+    hookThemeSetter();
+    /* 宿主经 postMessage 下发暗色时忽略并复位 */
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (d && d.type === 'engchain:theme' && d.theme === 'dark') stripDark();
+    }, true);
+    /* 兜底：属性被外部改回 dark 时再次移除 */
+    if (window.MutationObserver) {
+      var moT = new MutationObserver(stripDark);
+      moT.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    }
+    /* common.js 可能晚于本脚本初始化：DOMContentLoaded 后补挂 setter 拦截 */
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', hookThemeSetter);
+    }
+  }
+
+  function injectSrcStrip() {
+    if (stripInjected || !srcLabel) return;
+    var phone = document.querySelector('.phone') || document.body;
+    var navbar = phone.querySelector('.navbar, .mp-topbar');
+    var strip = document.createElement('div');
+    strip.className = 'mp-src-strip';
+    strip.innerHTML = '<span class="ms-dot"></span><span>来自</span><span class="ms-label">' +
+      (window.UI ? UI.esc(srcLabel) : srcLabel) + '</span><span>· 小程序访客浏览</span>';
+    if (navbar && navbar.parentNode === phone) {
+      phone.insertBefore(strip, navbar.nextSibling);
+    } else {
+      phone.insertBefore(strip, phone.firstChild);
+    }
+    stripInjected = true;
+  }
+
+  function injectCtaBar() {
+    if (barInjected) return;
+    var phone = document.querySelector('.phone');
+    if (!phone) return;
+    /* 会话页自带底部输入栏：不注入固定回流栏，避免与输入区叠加遮挡 */
+    if (phone.querySelector('.chat-inputbar')) { barInjected = true; return; }
+    /* 主 Tab 页（body[data-tab]，带底部 4+1 主导航）：固定回流栏让位底栏，避免双底栏叠加遮挡 */
+    if (document.body && document.body.dataset.tab) { barInjected = true; return; }
+    /* 中转页已自绘回流栏：不重复注入 */
+    if (phone.querySelector(':scope > .mp-cta-bar')) { barInjected = true; return; }
+    /* 详情页流内已带私域承接卡（联系顾问 / 添加企微顾问）：不重复注入固定回流栏，避免双 CTA 叠加遮挡 */
+    if (phone.querySelector('.advisor-lead-card')) { barInjected = true; return; }
+    /* 迁移原固定底部栏的收藏 / 分享轻动作图标，保留原有事件绑定；原栏整体隐藏，避免双栏重叠 */
+    var oldBar = phone.querySelector(':scope > .fixed-cta');
+    var lightIcons = oldBar ? Array.prototype.slice.call(oldBar.querySelectorAll('.dab-icon')) : [];
+
+    var bar = document.createElement('div');
+    bar.className = 'mp-cta-bar';
+    var lightRow = lightIcons.length ? '<div class="mp-light-acts"></div>' : '';
+    bar.innerHTML =
+      lightRow +
+      '<a class="btn btn-primary btn-lg btn-block" href="' + advisorHref + '">' +
+        '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px;"><path d="M22 16.92v3a2 2 0 0 1 -2.18 2 19.79 19.79 0 0 1 -8.63 -3.07 19.5 19.5 0 0 1 -6 -6 19.79 19.79 0 0 1 -3.07 -8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1 -.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27 -1.27a2 2 0 0 1 2.11 -.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>' +
+        '联系平台顾问' +
+      '</a>' +
+      '<div class="mp-alt">报价 · 联系方式 · 资质原文，需在 <b>App 受控页</b>查看与对接</div>';
+    phone.appendChild(bar);
+
+    if (lightIcons.length) {
+      var wrap = bar.querySelector('.mp-light-acts');
+      lightIcons.forEach(function (ic) { wrap.appendChild(ic); });
+      var scLight = phone.querySelector('.scroll');
+      if (scLight) scLight.classList.add('mp-with-light');
+    }
+    if (oldBar) oldBar.style.display = 'none';
+    barInjected = true;
+  }
+
+  /* 访客态抑制「浏览补给」惊喜弹窗：小程序轻量浏览不打断；
+     stub 弹窗渲染入口，并兜底移除已挂载的弹窗根节点（含遮罩/动效层）。 */
+  function suppressWonderPromo() {
+    try {
+      if (window.WonderPopup && typeof WonderPopup.show === 'function') {
+        WonderPopup.show = function () { return null; };
+      }
+    } catch (e) {}
+    var roots = document.querySelectorAll('.wp-root');
+    for (var i = 0; i < roots.length; i++) {
+      if (roots[i].parentNode) roots[i].parentNode.removeChild(roots[i]);
+    }
+  }
+
+  function apply(scope) {
+    document.body.setAttribute('data-mp', '1');
+    if (src) document.body.setAttribute('data-src', src);
+    sanitizePrices(scope);
+    sanitizeDetailMoney(scope);
+    sanitizeInfeedSub(scope);
+    tagInternalLinks(scope);
+    rewriteAuthLinks(scope);
+    annotateAppOnly(scope);
+    rewriteKingkong(scope);
+    guardChannels(scope);
+    injectCapsule();
+    injectSrcStrip();
+    slimMessages(scope);
+    lockDetail();
+    slimProfile();
+    injectCtaBar();
+    suppressWonderPromo();
+  }
+
+  function boot() {
+    ensureVisitorCss();
+    forceLight();
+    apply();
+    /* 兜底：晚于本脚本加载的弹窗引擎在解析完成后再次收口 */
+    setTimeout(suppressWonderPromo, 0);
+    setTimeout(suppressWonderPromo, 600);
+    /* 兜底业务脚本异步渲染的卡片：观察后续插入节点再脱敏/透传 */
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function (muts) {
+        for (var i = 0; i < muts.length; i++) {
+          var added = muts[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var node = added[j];
+            if (node.nodeType === 1) apply(node);
+          }
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

@@ -47,11 +47,21 @@ const PAGE_COMPONENTS = {
   '/risk/credit-score': () => import('@/views/risk/CreditScore.vue'),
   '/risk/reviews': () => import('@/views/risk/Reviews.vue'),
   '/operations/supply': () => import('@/views/operations/Supply.vue'),
+  '/operations/leads': () => import('@/views/operations/Leads.vue'),
+  '/operations/follows': () => import('@/views/operations/Follows.vue'),
+  '/marketing/materials': () => import('@/views/marketing/Materials.vue'),
+  '/marketing/broadcast': () => import('@/views/marketing/Broadcast.vue'),
+  '/analytics/private-growth': () => import('@/views/analytics/PrivateGrowth.vue'),
   '/finance/points-dashboard': () => import('@/views/finance/PointsDashboard.vue'),
   '/finance/revenue': () => import('@/views/finance/Revenue.vue'),
   '/companies/detail/:id': () => import('@/views/companies/Detail.vue'),
   '/mediation/orders': () => import('@/views/mediation/Orders.vue'),
-  '/mediation/sellers': () => import('@/views/mediation/Sellers.vue')
+  '/mediation/sellers': () => import('@/views/mediation/Sellers.vue'),
+  // 私域承接（企微工作台）
+  '/wecom/workbench': () => import('@/views/wecom/Workbench.vue'),
+  '/wecom/reception': () => import('@/views/wecom/Reception.vue'),
+  '/wecom/groups': () => import('@/views/wecom/Groups.vue'),
+  '/wecom/moments': () => import('@/views/wecom/Moments.vue')
 }
 
 // ============ 菜单数据（12 组 / 41 项）============
@@ -69,13 +79,26 @@ export const MENU_GROUPS = [
     items: [
       { title: '供需管理', path: '/operations/supply' },
       { title: '订单管理', path: '/operations/orders' },
-      { title: '消息中心', path: '/operations/messages' }
+      { title: '消息中心', path: '/operations/messages' },
+      { title: '私域客户台账', path: '/operations/leads' },
+      { title: '跟进记录', path: '/operations/follows' }
+    ]
+  },
+  {
+    group: '私域承接',
+    items: [
+      { title: '工作台主台', path: '/wecom/workbench' },
+      { title: '会话接待', path: '/wecom/reception' },
+      { title: '客户群', path: '/wecom/groups' },
+      { title: '朋友圈', path: '/wecom/moments' }
     ]
   },
   {
     group: '营销中心',
     items: [
-      { title: '增值道具', path: '/marketing/props' }
+      { title: '增值道具', path: '/marketing/props' },
+      { title: '素材库管理', path: '/marketing/materials' },
+      { title: '群发/朋友圈', path: '/marketing/broadcast' }
     ]
   },
   {
@@ -137,7 +160,8 @@ export const MENU_GROUPS = [
     group: '数据分析',
     items: [
       { title: '运营周报', path: '/analytics/operations' },
-      { title: '增长分析', path: '/analytics/growth' }
+      { title: '增长分析', path: '/analytics/growth' },
+      { title: '私域看板', path: '/analytics/private-growth' }
     ]
   },
   {
@@ -190,6 +214,12 @@ const routes = [
     meta: { title: '登录', public: true }
   },
   {
+    // 小程序卡片落地：客户视角脱敏详情，独立全屏承载，不套后台 Layout 骨架
+    path: '/wecom/landing',
+    component: () => import('@/views/wecom/Landing.vue'),
+    meta: { title: '卡片落地', public: true }
+  },
+  {
     path: '/',
     component: Layout,
     redirect: '/dashboard',
@@ -231,8 +261,8 @@ router.beforeEach((to, from, next) => {
     return
   }
 
-  // 独立页 design-system / 403 / 404 不做分组权限拦截
-  if (to.path === '/design-system' || to.path === '/403' || to.path === '/404' || to.path === '/500') {
+  // 独立页 design-system / 403 / 404 / 卡片落地 不做分组权限拦截
+  if (to.path === '/design-system' || to.path === '/403' || to.path === '/404' || to.path === '/500' || to.path === '/wecom/landing') {
     next()
     return
   }

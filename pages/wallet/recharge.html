@@ -236,10 +236,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   cta.onclick = function () {
     var rowAgreed = document.getElementById('agreeRow').classList.contains('on');
     if (!rowAgreed) {
-      UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#recharge">《充值协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
+      var dlg = UI.dialog({ title: '确认协议', text: '请确认您已阅读并同意<a href="../agreement/user.html#recharge">《充值协议》</a>', ok: '确认并继续支付', cancel: '取消', onOk: function () {
         document.getElementById('agreeRow').classList.add('on');
         document.getElementById('cta').click();
       }});
+      var dlgLink = dlg.querySelector('.d-text a');
+      if (dlgLink) dlgLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        UI.agreementModal({
+          title: '充值协议', items: [{ anchor: 'recharge', title: '充值协议' }], okText: '确认并继续支付', agreeRow: document.getElementById('agreeRow'),
+          onAgree: function () { var r = document.getElementById('agreeRow'); r.classList.add('on'); document.getElementById('cta').classList.remove('btn-pay-disabled'); dlg.close(); document.getElementById('cta').click(); }
+        });
+      });
       return;
     }
     var rawAmt = (document.getElementById('amount').value || '').trim();
@@ -284,7 +292,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* [PayBar] 协议勾选点亮按钮 */
   var agreeRow = document.getElementById('agreeRow');
   if (agreeRow) agreeRow.addEventListener('click', function (e) {
-    if (e.target.tagName === 'A') return;
+    if (e.target.tagName === 'A') {
+      e.preventDefault();
+      var row = this;
+      UI.agreementModal({
+        title: '充值协议', items: [{ anchor: 'recharge', title: '充值协议' }], okText: '同意', agreeRow: row,
+        onAgree: function () { row.classList.add('on'); document.getElementById('cta').classList.remove('btn-pay-disabled'); },
+        onReject: function () { row.classList.remove('on'); document.getElementById('cta').classList.add('btn-pay-disabled'); }
+      });
+      return;
+    }
     var on = this.classList.toggle('on');
     document.getElementById('cta').classList.toggle('btn-pay-disabled', !on);
   });

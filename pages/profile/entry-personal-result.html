@@ -29,6 +29,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261205c"></script>
 <script src="../../js/stores.js?v=20261205c"></script>
 <script src="../../js/databus.js?v=20261205c"></script>
+<script src="../../js/resume-model.js?v=20261208"></script>
 <script>
 (function(){window.__ROOT__='../../';
 function esc(s){if(s==null)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -170,7 +171,7 @@ function renderJobIntent(pe){
   return '<div class="section-title"><div class="st-left">求职意向</div></div>'+
     '<div class="group ap-group">'+
       row('期望职位',val(ji.position))+
-      row('期望薪资',val(ji.salary))+
+      row('期望薪资',val(ji.salaryRange || ji.salary))+
       row('期望地点',val(ji.location))+
       '<div class="ap-field ap-field-ro" style="border:none;"><label>工作性质</label><b class="fs-13 text-2">'+(ji.workType?'<span class="tag tag-gold">'+esc(ji.workType)+'</span>':'—')+'</b></div>'+
     '</div>';
@@ -211,17 +212,10 @@ function render(){
   var utLabel=ut==='jobseeker'?'投递型':'标准型';
   var utCls=ut==='jobseeker'?'pr-ut-job':'pr-ut-std';
   var pf=pe.profile||{};
-  var tf=0,ff=0;
-  if(pf.basic){tf+=5;if(pf.basic.gender)ff++;if(pf.basic.birth)ff++;if(pf.basic.location)ff++;if(pf.basic.jobStatus)ff++;if(pf.basic.mobile)ff++;}
-  tf+=1;if(pf.education&&pf.education.length)ff++;
-  tf+=1;if(pf.work&&pf.work.length)ff++;
-  tf+=1;if(pf.project&&pf.project.length)ff++;
-  tf+=1;if(pf.skills&&pf.skills.length)ff++;
-  if(pf.jobIntent){tf+=4;if(pf.jobIntent.position)ff++;if(pf.jobIntent.salary)ff++;if(pf.jobIntent.location)ff++;if(pf.jobIntent.workType)ff++;}
-  tf+=1;if(pf.intro&&pf.intro.trim())ff++;
-  var pct=tf?Math.round(ff/tf*100):0;
-  /* 完整度 100% 时视为简历已完成，避免"100% · 未完成"自相矛盾 */
-  if(pct>=100) rc=true;
+  /* 完整度与完成标记：与入驻 / 编辑 / 我的投递共享同一口径 */
+  var prog = (window.ResumeModel && ResumeModel.resumeProgress) ? ResumeModel.resumeProgress(pf) : { pct: 0 };
+  var pct = prog.pct;
+  if(!rc && ResumeModel && ResumeModel.isResumeComplete && ResumeModel.isResumeComplete(pf)) rc=true;
   root.innerHTML=
     '<div class="pr-hero"><span class="pr-glow"></span>'+
     '<span class="pr-h-ic"><svg class="ic" style="width:26px;height:26px;"><use href="#i-user"/></svg></span>'+

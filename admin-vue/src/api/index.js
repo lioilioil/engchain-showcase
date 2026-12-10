@@ -14,7 +14,8 @@ export const {
   risk: riskApi,
   review: reviewApi,
   distribution: distributionApi,
-  system: systemApi
+  system: systemApi,
+  wecom: wecomApi
 } = request
 
 export default request

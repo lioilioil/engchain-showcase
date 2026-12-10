@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/mp/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>留下意向 · 工程链小程序</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261208k">
+<style>
+  .form-head{text-align:center;padding:14px 0 18px;}
+  .form-head h1{font-family:var(--font-display);font-size:var(--fs-title);font-weight:700;color:var(--text-1);}
+  .form-head p{font-size:var(--fs-xs);color:var(--text-3);margin-top:6px;line-height:1.6;}
+  .field{margin-bottom:16px;}
+  .field-err{min-height:0;font-size:12px;color:var(--error);margin-top:4px;line-height:1.4;display:none;}
+  .field.has-error .input{border-color:var(--error);}
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{padding:8px 14px;border-radius:var(--r-full);border:1px solid var(--line-strong);background:var(--bg-card);color:var(--text-2);font-size:var(--fs-sm);font-weight:500;cursor:pointer;transition:all var(--d-fast);}
+  .chip.active{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-dim);font-weight:600;}
+  .privacy{display:flex;gap:9px;margin:16px 2px;font-size:var(--fs-xs);color:var(--text-3);line-height:1.65;}
+  .privacy svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--text-4);}
+  .mp-cta-bar{position:absolute;left:var(--page-pad);right:var(--page-pad);bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px));}
+  /* 成功态（沿用 App 成功页令牌） */
+  .done-wrap{padding:60px 28px;text-align:center;}
+  .done-icon{width:68px;height:68px;border-radius:50%;background:var(--success-soft);color:var(--success);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+  .done-icon svg{width:32px;height:32px;}
+  .done-title{font-size:var(--fs-lg);font-weight:700;color:var(--text-1);}
+  .done-sub{font-size:var(--fs-sm);color:var(--text-3);line-height:1.7;margin-top:10px;}
+  .done-consult{margin-top:18px;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-l);text-align:left;}
+  .done-consult .dc-avatar{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--primary-strong),var(--primary-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;}
+  .done-consult .dc-name{font-size:var(--fs-base);font-weight:600;color:var(--text-1);}
+  .done-consult .dc-sub{font-size:var(--fs-xs);color:var(--text-3);margin-top:3px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">留下意向</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <!-- 表单态 -->
+  <div class="scroll" id="form-view" style="padding:0 4px 124px;">
+    <div class="form-head">
+      <h1>留下合作意向</h1>
+      <p>填写后由平台顾问对接供需，敏感与完整信息以 App 受控页为准</p>
+    </div>
+
+    <div class="field">
+      <label class="field-label">称呼<span class="req">*</span></label>
+      <input class="input" id="f-name" type="text" placeholder="怎么称呼你" maxlength="20">
+      <div class="field-err" id="err-name"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">意向品类</label>
+      <div class="chip-row" id="f-type">
+        <span class="chip active" data-v="建材供应">建材供应</span>
+        <span class="chip" data-v="劳务协作">劳务协作</span>
+        <span class="chip" data-v="设备租赁">设备租赁</span>
+        <span class="chip" data-v="工程分包">工程分包</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">所在地区</label>
+      <input class="input" id="f-region" type="text" placeholder="城市 / 区县" maxlength="20">
+    </div>
+
+    <div class="field">
+      <label class="field-label">手机号<span class="req">*</span></label>
+      <input class="input" id="f-contact" inputmode="numeric" placeholder="请输入手机号" maxlength="11">
+      <div class="field-err" id="err-contact"></div>
+      <div class="field-err" style="display:block;color:var(--text-3);margin-top:6px;">该信息不会对外公开，平台仅用于顾问与你取得联系。</div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">补充需求</label>
+      <textarea class="textarea" id="f-note" placeholder="可简单说明供需情况、时间要求等（选填）" maxlength="200"></textarea>
+    </div>
+
+    <div class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>提交即表示同意平台依据 <a href="../agreement/user.html#privacy" class="link-green" style="white-space:nowrap;">《隐私政策》</a> 保管并使用以上信息用于顾问对接；完整报价、资质与联系方式仍以 App 受控页为准。</span>
+    </div>
+  </div>
+
+  <!-- 成功态 -->
+  <div class="scroll" id="done-view" style="display:none;padding:0 4px 124px;">
+    <div class="done-wrap">
+      <div class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+      <div class="done-title">意向已提交</div>
+      <div class="done-sub">你的需求已进入平台顾问跟进队列，<br>顾问会尽快通过企微与你对接。</div>
+      <div class="done-consult">
+        <div class="dc-avatar">顾</div>
+        <div>
+          <div class="dc-name">演示顾问</div>
+          <div class="dc-sub">演示身份 · 顾问承接对接咨询（真实归属由后端回传）</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mp-cta-bar" id="form-bar">
+    <button class="btn btn-primary btn-lg btn-block" id="submit-btn">提交意向</button>
+  </div>
+  <div class="mp-cta-bar" id="done-bar" style="display:none;">
+    <div class="btn-row">
+      <a class="btn btn-ghost" href="../home.html?mp=1">返回首页</a>
+      <a class="btn btn-primary" href="../advisor/chat.html?mp=1&src=lead-form">查看顾问会话</a>
+    </div>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261205c"></script>
+<script src="../../js/mp-visitor.js?v=20261208k"></script>
+<script>
+(function(){
+  var typeChips = document.getElementById('f-type');
+  typeChips.addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip) return;
+    typeChips.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('active'); });
+    chip.classList.add('active');
+  });
+
+  var submit = document.getElementById('submit-btn');
+  function setErr(id, msg){
+    var box = document.getElementById('err-' + id);
+    var input = document.getElementById(id === 'name' ? 'f-name' : 'f-contact');
+    if (box){ box.textContent = msg || ''; box.style.display = msg ? 'block' : 'none'; }
+    if (input && input.closest('.field')) input.closest('.field').classList.toggle('has-error', !!msg);
+  }
+  function valName(){
+    var v = document.getElementById('f-name').value.trim();
+    if(!v){ setErr('name','请填写称呼'); return null; }
+    setErr('name',''); return v;
+  }
+  function valContact(){
+    var v = document.getElementById('f-contact').value.trim();
+    if(!v){ setErr('contact','请填写手机号'); return null; }
+    if(!/^1[3-9]\d{9}$/.test(v)){ setErr('contact','手机号格式不正确，需 11 位大陆手机号'); return null; }
+    setErr('contact',''); return v;
+  }
+  document.getElementById('f-name').addEventListener('input', valName);
+  document.getElementById('f-contact').addEventListener('input', valContact);
+
+  var submitting = false;
+  submit.addEventListener('click', function(){
+    if(submitting) return;   /* 防重：提交中锁定，连点不重复切态 */
+    var name = valName(), contact = valContact();
+    if(!name || !contact) return;
+    submitting = true; submit.disabled = true;
+    /* Mock 提交：不接后端、不写真实记录 */
+    document.getElementById('form-view').style.display = 'none';
+    document.getElementById('done-view').style.display = '';
+    document.getElementById('form-bar').style.display = 'none';
+    document.getElementById('done-bar').style.display = '';
+    UI.toast('意向提交成功','ok');
+  });
+})();
+</script>
+</body>
+</html>

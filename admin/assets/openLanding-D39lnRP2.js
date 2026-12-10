@@ -1,0 +1,1 @@
+function t(n){const o=`id=${encodeURIComponent(n.id||"")}&src=${encodeURIComponent(n.src||"")}`,e=`${location.pathname}${location.search}#/wecom/landing?${o}`;window.open(e,"_blank","width=412,height=866,noopener,menubar=no,toolbar=no")}export{t as o};
