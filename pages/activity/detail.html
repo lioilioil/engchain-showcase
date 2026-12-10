@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/activity/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>活动详情 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<style>
+.act-cover{position:relative;margin:14px var(--page-pad) 0;border-radius:var(--r-l);overflow:hidden;aspect-ratio:16/9;background:linear-gradient(135deg,#3A2F1D 0%,#6B5326 58%,#8A6A2E 100%);}
+.act-cover img{width:100%;height:100%;object-fit:cover;display:block;}
+.act-cover .act-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,13,9,0) 40%,rgba(16,13,9,.62) 100%);}
+.act-body{padding:14px var(--page-pad) 24px;}
+.act-tag{display:inline-flex;align-items:center;gap:6px;font-family:var(--font-display);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--primary-strong);}
+.act-tag::before{content:"";width:14px;height:1px;background:var(--primary);opacity:.6;}
+.act-title{font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.3;letter-spacing:-.01em;color:var(--text-1);margin:8px 0 10px;}
+.act-meta{display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--text-3);}
+.act-meta .am-row{display:flex;align-items:center;gap:7px;min-width:0;}
+.act-meta svg{flex:none;width:14px;height:14px;opacity:.7;}
+.act-section{margin-top:18px;}
+.act-section h4{font-family:var(--font-display);font-size:13.5px;font-weight:700;color:var(--text-1);margin:0 0 10px;display:flex;align-items:center;gap:7px;}
+.act-section p{font-size:13px;line-height:1.75;color:var(--text-2);margin:0 0 10px;}
+.act-cond{background:var(--bg-card);border:1px solid var(--card-border,var(--line));border-radius:var(--r-l);padding:14px 15px;display:flex;flex-direction:column;gap:10px;}
+.act-cond .cc-row{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;line-height:1.6;color:var(--text-2);}
+.act-cond .cc-row svg{flex:none;width:15px;height:15px;margin-top:2px;color:var(--primary-dim);}
+.act-foot{position:sticky;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px var(--page-pad) calc(var(--sp-4) + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line-hairline);}
+.act-foot .btn{flex:1;}
+.act-empty{padding:48px var(--page-pad);text-align:center;color:var(--text-3);font-size:13px;}
+</style>
+</head>
+<body data-tab="activity">
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">活动详情</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll" id="act-scroll" style="padding-bottom:0;">
+    <!-- 内容由脚本按 ?id= 渲染 -->
+  </div>
+
+  <div class="act-foot" id="act-foot" hidden>
+    <a class="btn btn-ghost" href="../../home.html">返回首页</a>
+    <a class="btn btn-primary" href="../advisor/chat.html">咨询平台顾问</a>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261205c"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* 活动 MOCK 种子：真实环境由运营后台下发（活动标题/时间/地点/封面/正文/参与条件）。
+     与首页运营弹窗 activity 类型的 target.id 对应。 */
+  var ACTIVITIES = [
+    {
+      id: 'act-001',
+      tag: '线下对接 · 成都',
+      title: '开春建材集采对接会 · 供需双方面谈',
+      time: '2026-03-18 14:00 – 17:30',
+      place: '成都 · 天府新区国际会议中心 3 号厅',
+      cover: '../../assets/covers/hpm-activity.jpg',
+      desc: [
+        '本场面向建材供方与工程需方集中撮合，现场按品类分区面谈，供方展示现货规格与库存，需方提交采购意向与交期要求。',
+        '平台顾问全程陪同对接，报价、联系方式与资质原文在 App 受控规则下查看，不在现场纸质散发。'
+      ],
+      conditions: ['完成实名认证即可报名参与', '企业用户可提前预约面谈时段', '现场需出示报名记录核验入场']
+    },
+    {
+      id: 'act-002',
+      tag: '渠道招募 · 全国',
+      title: '省级服务商招募季 · 合作席位开放申请',
+      time: '2026-03-01 至 2026-03-31',
+      place: '线上申请 · 平台合作工作台',
+      cover: '../../assets/covers/cover-agency-consult.jpg',
+      desc: [
+        '面向有本地工程资源与服务能力的服务商开放合作席位，按区域与品类分配对接线索，提供标准化签约与结算规则。',
+        '申请提交后由平台顾问跟进资质核验与面谈，具体合作政策以签约文本为准。'
+      ],
+      conditions: ['持有效营业执照或个体经营资质', '具备对应品类的本地服务团队', '接受平台服务规范与履约考核']
+    },
+    {
+      id: 'act-003',
+      tag: '线上双选 · 本周',
+      title: '工程人才双选周 · 持证岗位在线对接',
+      time: '2026-03-10 至 2026-03-16',
+      place: '线上 · 人才招聘频道',
+      cover: '../../assets/covers/cover-talent-portrait.jpg',
+      desc: [
+        '施工、造价、监理、项目管理等持证岗位集中上线，企业与人才在线互选，意向达成后由顾问跟进面试安排。',
+        '简历与证书信息仅对通过核验的用人方展示，保护个人隐私。'
+      ],
+      conditions: ['人才需完善简历与持证信息', '企业账号需完成实名认证', '双选意向不构成录用承诺']
+    }
+  ];
+
+  var scroll = document.getElementById('act-scroll');
+  var foot = document.getElementById('act-foot');
+
+  function readId() {
+    try { return new URLSearchParams(location.search).get('id') || ''; } catch (e) { return ''; }
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function find(id) {
+    if (!id) return ACTIVITIES[0];
+    for (var i = 0; i < ACTIVITIES.length; i++) if (ACTIVITIES[i].id === id) return ACTIVITIES[i];
+    return null;
+  }
+
+  function render(act) {
+    if (!act) {
+      scroll.innerHTML = '<div class="act-empty">活动不存在或已下线，返回首页看看其他内容</div>';
+      foot.hidden = true;
+      return;
+    }
+    var cover = act.cover
+      ? '<div class="act-cover"><img src="' + esc(act.cover) + '" alt="" onerror="this.parentNode.style.background=\'linear-gradient(135deg,#3A2F1D,#6B5326)\';this.remove()"><span class="act-cover-shade"></span></div>'
+      : '<div class="act-cover"></div>';
+    var descHtml = act.desc.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('');
+    var condHtml = act.conditions.map(function (c) {
+      return '<div class="cc-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>' + esc(c) + '</span></div>';
+    }).join('');
+
+    scroll.innerHTML =
+      cover +
+      '<div class="act-body">' +
+        '<span class="act-tag">' + esc(act.tag) + '</span>' +
+        '<h1 class="act-title">' + esc(act.title) + '</h1>' +
+        '<div class="act-meta">' +
+          '<div class="am-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>' + esc(act.time) + '</span></div>' +
+          '<div class="am-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-5.2-7-11a7 7 0 1 1 14 0c0 5.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg><span>' + esc(act.place) + '</span></div>' +
+        '</div>' +
+        '<div class="act-section"><h4>活动介绍</h4>' + descHtml + '</div>' +
+        '<div class="act-section"><h4>参与条件</h4><div class="act-cond">' + condHtml + '</div></div>' +
+      '</div>';
+    foot.hidden = false;
+  }
+
+  render(find(readId()));
+})();
+</script>
+</body>
+</html>

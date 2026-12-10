@@ -1,0 +1,174 @@
+/* ============================================================================
+   工程链 ENGCHAIN — 首页居中运营弹窗 HomePromoModal（v1.0）
+   ----------------------------------------------------------------------------
+   形态：进入首页后居中弹出的模态运营位，3:4 纯运营图，多图左右轮播 + 自动切换。
+   · 关闭钮：倒计时结束后才在图片下方悬浮淡入；前 3 秒不可关闭；遮罩不关闭。
+   · 内容类型：auth / entry / activity / wecom / external / internal / image。
+   视觉沿用全局变量：圆角、阴影、暗色自适应；不堆 emoji，图标用内联 SVG。
+   业务逻辑在 js/home-promo-modal.js；本文件只负责呈现。
+   ============================================================================ */
+
+.hpm-root {
+  position: fixed;
+  inset: 0;
+  z-index: 170;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font);
+}
+
+/* 深色毛玻璃遮罩：背景锁定，不响应点击关闭 */
+.hpm-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 28%, rgba(22, 20, 16, .58), rgba(8, 7, 6, .86) 80%);
+  -webkit-backdrop-filter: blur(8px) saturate(1.08);
+  backdrop-filter: blur(8px) saturate(1.08);
+  opacity: 0;
+  transition: opacity var(--d-norm, .32s) var(--e-standard, ease);
+}
+
+/* 弹窗主体：3:4 运营图，圆角卡片 + 轻投影 */
+.hpm-dialog {
+  position: relative;
+  width: min(76vw, 300px);
+  opacity: 0;
+  transform: scale(.9) translateY(10px);
+  transition:
+    opacity .34s var(--e-out, cubic-bezier(.16,1,.3,1)),
+    transform .34s var(--e-out, cubic-bezier(.16,1,.3,1));
+}
+.hpm-root.is-show .hpm-dialog { opacity: 1; transform: scale(1) translateY(0); }
+.hpm-root.is-leave .hpm-dialog { opacity: 0; transform: scale(.94) translateY(6px); }
+.hpm-root.is-leave .hpm-scrim { opacity: 0; }
+
+.hpm-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bg-card-2, #f3f0ea);
+  box-shadow: 0 24px 50px -18px rgba(10, 9, 7, .55), 0 4px 14px -6px rgba(10, 9, 7, .3);
+}
+
+/* 底部渐变蒙版：从图底向上由透明过渡到深墨，托住图内标题与指示点；
+   纯 UI 层叠压，不参与点击；明暗主题通用。 */
+.hpm-stage::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40%;
+  background: linear-gradient(180deg, rgba(12, 10, 8, 0) 0%, rgba(12, 10, 8, .62) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hpm-track {
+  display: flex;
+  height: 100%;
+  transition: transform .42s cubic-bezier(.16, 1, .3, 1);
+  will-change: transform;
+}
+
+.hpm-slide {
+  flex: 0 0 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.hpm-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+/* 可跳转的图：轻反馈；纯图（image）保持默认指针 */
+.hpm-slide.is-link { cursor: pointer; }
+.hpm-slide.is-link:active { opacity: .92; }
+
+/* 轮播指示点：悬浮在图底，半透明深底保证对比度 */
+.hpm-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(16, 13, 9, .34);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.hpm-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .6);
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  transition: all .28s var(--e-standard, ease);
+}
+.hpm-dot.is-active {
+  width: 17px;
+  border-radius: 3px;
+  background: #E3C88E;
+}
+
+/* 关闭钮：悬浮于图片下方居中；倒计时结束前 hidden 不渲染、不可点 */
+.hpm-close {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 16px);
+  transform: translateX(-50%) translateY(8px);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, .16);
+  background: rgba(255, 253, 248, .9);
+  color: var(--text-1, #211d16);
+  box-shadow: 0 8px 22px -8px rgba(10, 9, 7, .5);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .3s var(--e-standard, ease), transform .3s var(--e-out, cubic-bezier(.16,1,.3,1)), background .2s;
+}
+/* hidden 属性必须压过作者 display，保证倒计时内按钮不占位、不可点 */
+.hpm-close[hidden] { display: none !important; }
+.hpm-close.is-ready { display: inline-flex; opacity: 1; transform: translateX(-50%) translateY(0); }
+.hpm-close:active { transform: translateX(-50%) scale(.92); }
+.hpm-close svg { width: 18px; height: 18px; }
+
+/* 暗色：关闭钮改用深炭毛玻璃，保持低对比优雅 */
+[data-theme="dark"] .hpm-close {
+  background: rgba(34, 31, 27, .86);
+  border-color: rgba(224, 190, 128, .18);
+  color: #F4F2EE;
+}
+
+/* 小屏收紧宽度，避免图贴边 */
+@media (max-width: 360px) {
+  .hpm-dialog { width: 82vw; }
+  .hpm-root { padding: 18px; }
+}
+
+/* 减少动态：关闭位位移与缩放过渡，保留淡入 */
+@media (prefers-reduced-motion: reduce) {
+  .hpm-dialog, .hpm-track, .hpm-close, .hpm-scrim { transition: opacity .2s ease; }
+  .hpm-dialog, .hpm-close { transform: none !important; }
+}
