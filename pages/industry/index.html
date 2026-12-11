@@ -12,8 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>行业资讯 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261205c">
-<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261208k">
+<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/mp-visitor.css?v=20261211a">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <style>
 /* ═══════════════════════════════════════════════════════════
@@ -27,16 +27,47 @@ body { background: var(--bg); }
 
 .news-list { display: flex; flex-direction: column; gap: 12px; padding: 0 0 34px; }
 
-/* 分类子栏：横向滚动 pill，最左侧为「全部」 */
-.news-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 2px 16px 12px; }
-.news-cats::-webkit-scrollbar { display: none; }
-.cat-chip {
-  flex: 0 0 auto; display: inline-flex; align-items: center; height: 30px; min-height: 30px; padding: 0 13px;
-  font-size: 11.5px; font-weight: 500; line-height: 1; color: var(--text-2);
-  background: var(--bg-card); border: 1px solid var(--line); border-radius: var(--r-full);
-  cursor: pointer; transition: all .15s; white-space: nowrap; font-family: inherit;
+/* ── 顶栏「筛选」入口激活标记：文字右上角小金点 ── */
+.nf-dot {
+  position: absolute; top: 1px; right: -7px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--primary); box-shadow: 0 0 0 1.5px var(--bg);
 }
-.cat-chip.on { color: var(--text-inv); background: linear-gradient(135deg, var(--primary), var(--primary-dim)); border-color: transparent; font-weight: 600; }
+.nf-dot[hidden] { display: none; }
+
+/* ── 筛选弹窗：分组 / 多选 chips / 自定义日期 ── */
+.flt-group { margin-bottom: 20px; }
+.flt-group:last-child { margin-bottom: 4px; }
+.flt-group-title {
+  font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: .04em;
+  margin-bottom: 10px;
+}
+.flt-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.flt-tag {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 15px;
+  border-radius: var(--r-full); background: var(--bg-card); border: 1px solid var(--line);
+  color: var(--text-2); font-size: 12.5px; font-weight: 500; font-family: inherit;
+  cursor: pointer; white-space: nowrap; transition: all var(--d-fast) var(--e-standard);
+}
+.flt-tag:active { transform: scale(.96); }
+.flt-tag.on {
+  background: var(--primary-soft); border-color: var(--accent-line, var(--primary));
+  color: var(--primary-dim); font-weight: 600;
+}
+.flt-date-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.flt-date-input {
+  flex: 1; min-width: 0; height: 42px; padding: 0 12px;
+  background: var(--bg-card); border: 1.5px solid var(--line); border-radius: var(--r-m);
+  font-size: 13px; font-family: var(--font-num); color: var(--text-1); color-scheme: light;
+  transition: border-color var(--d-fast), box-shadow var(--d-fast);
+}
+.flt-date-input:focus { border-color: var(--primary); box-shadow: var(--shadow-focus); outline: none; }
+.flt-date-sep { flex: none; font-size: 12px; color: var(--text-3); }
+[data-theme="dark"] .flt-date-input { color-scheme: dark; }
+
+/* 弹窗底部操作栏：重置（次）+ 查看 N 条（主） */
+.flt-foot { display: flex; gap: 10px; }
+.flt-foot .btn-ghost { flex: none; padding: 0 22px; }
+.flt-foot .btn-primary { flex: 1; }
 
 .news-card {
   text-align: left; width: 100%; cursor: pointer; font-family: inherit;
@@ -200,21 +231,20 @@ body { background: var(--bg); }
   <div class="navbar">
     <button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="nav-title">行业资讯</div>
-    <div class="nav-right"></div>
+    <div class="nav-right"><button type="button" class="nav-text-btn" id="filter-btn">筛选<span class="nf-dot" hidden></span></button></div>
   </div>
 
   <div class="scroll" id="news-scroll" style="padding-bottom:30px;">
     <div class="news-head">
       <div class="news-head-sub" id="news-head-sub">平台发布 · 工程行业动态与咨询</div>
     </div>
-    <div class="news-cats" id="news-cats"></div>
     <div class="news-list" id="news-list"></div>
   </div>
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261205c"></script>
-<script src="../../js/stores.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261210b"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -232,11 +262,15 @@ body { background: var(--bg); }
     });
   }
 
-  /* 确定性浏览量：320–2900，同一篇文章多次打开保持稳定（演示口径，非真实计数） */
+  /* 确定性浏览量：320–2900，同一篇文章多次打开保持稳定（演示口径，非真实计数）；
+     FNV-1a 哈希后均匀映射，使低 / 中 / 高浏览量档位均有覆盖 */
   function viewsOf(id) {
-    var h = 0;
-    for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-    return 320 + (h % 2580);
+    var h = 2166136261;
+    for (var i = 0; i < id.length; i++) {
+      h ^= id.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return 320 + Math.floor((h % 100000) / 100000 * 2580);
   }
 
   /* 已读状态：复用 ReportStore（engchain-reports.readIds）；Store 未接入时全部视为未读 */
@@ -294,23 +328,73 @@ body { background: var(--bg); }
   var ARTICLES = buildArticles();
   var listEl = document.getElementById('news-list');
   var headSub = document.getElementById('news-head-sub');
-  var catsEl = document.getElementById('news-cats');
+  var filterBtn = document.getElementById('filter-btn');
+  var filterDot = filterBtn.querySelector('.nf-dot');
 
-  /* 分类子栏：全部居左，其余按资讯出现顺序去重 */
-  var currentCat = '全部';
-  var CATEGORIES = ['全部'];
+  /* 资讯分类：按资讯出现顺序去重（供筛选弹窗多选，空选择 = 全部） */
+  var CATEGORIES = [];
   ARTICLES.forEach(function (a) { if (CATEGORIES.indexOf(a.category) < 0) CATEGORIES.push(a.category); });
+
+  /* ── 筛选条件：分类多选 / 发布时间 / 热度 / 浏览量 ── */
+  var FILTER_DEFAULTS = { cats: [], range: 'all', from: '', to: '', hot: 'all', views: 'all' };
+  var FILTER = Object.assign({}, FILTER_DEFAULTS);
 
   function formatViews(n) { return Number(n).toLocaleString('zh-CN'); }
 
-  function renderCats() {
-    catsEl.innerHTML = CATEGORIES.map(function (c) {
-      return '<button type="button" class="cat-chip' + (c === currentCat ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
-    }).join('');
+  /* ── 日期工具：a.date 为 YYYY-MM-DD，可直接字典序比较 ── */
+  function toDateStr(d) {
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + day;
+  }
+  function daysAgo(n) {
+    var d = new Date();
+    d.setDate(d.getDate() - n);
+    return toDateStr(d);
+  }
+
+  function matchFilter(f, a) {
+    if (f.cats.length && f.cats.indexOf(a.category) < 0) return false;
+    if (f.range === '7d' || f.range === '30d' || f.range === '90d') {
+      if (a.date < daysAgo(Number(f.range.slice(0, -1)))) return false;
+    } else if (f.range === 'custom') {
+      if (f.from && a.date < f.from) return false;
+      if (f.to && a.date > f.to) return false;
+    }
+    if (f.hot === 'pin' && !a.pin) return false;
+    if (f.hot === 'rec' && !a.rec) return false;
+    if (f.views === 'low' && a.views >= 1000) return false;
+    if (f.views === 'mid' && (a.views < 1000 || a.views >= 2000)) return false;
+    if (f.views === 'high' && a.views < 2000) return false;
+    return true;
   }
 
   function visibleArticles() {
-    return currentCat === '全部' ? ARTICLES : ARTICLES.filter(function (a) { return a.category === currentCat; });
+    return ARTICLES.filter(function (a) { return matchFilter(FILTER, a); });
+  }
+
+  function isFilterActive(f) {
+    return f.cats.length > 0 || f.range !== 'all' || f.hot !== 'all' || f.views !== 'all';
+  }
+
+  /* 列表副标题的已选条件摘要 */
+  function filterSummary(f) {
+    var parts = [];
+    if (f.cats.length) parts.push(f.cats.join('、'));
+    if (f.range === '7d') parts.push('近7天');
+    else if (f.range === '30d') parts.push('近30天');
+    else if (f.range === '90d') parts.push('近90天');
+    else if (f.range === 'custom' && (f.from || f.to)) parts.push((f.from || '起始') + ' 至 ' + (f.to || '至今'));
+    if (f.hot === 'pin') parts.push('仅置顶');
+    else if (f.hot === 'rec') parts.push('仅推荐');
+    if (f.views === 'low') parts.push('浏览1000以下');
+    else if (f.views === 'mid') parts.push('浏览1000–2000');
+    else if (f.views === 'high') parts.push('浏览2000以上');
+    return parts.join(' · ');
+  }
+
+  function updateFilterBtn() {
+    filterDot.hidden = !isFilterActive(FILTER);
   }
 
   function renderList() {
@@ -320,10 +404,13 @@ body { background: var(--bg); }
     }
     var items = visibleArticles();
     if (!items.length) {
-      listEl.innerHTML = '<div class="news-empty">该分类下暂无资讯内容</div>';
+      listEl.innerHTML = '<div class="news-empty">当前筛选条件下暂无资讯内容，可调整筛选条件后重试</div>';
+      var s0 = filterSummary(FILTER);
+      headSub.textContent = '平台发布 · 共 0 条' + (s0 ? ' · ' + s0 : '') + ' · 按发布日期最新排序';
       return;
     }
-    headSub.textContent = '平台发布 · 共 ' + items.length + ' 条 · 按发布日期最新排序';
+    var summary = filterSummary(FILTER);
+    headSub.textContent = '平台发布 · 共 ' + items.length + ' 条' + (summary ? ' · ' + summary : '') + ' · 按发布日期最新排序';
     listEl.innerHTML = items.map(function (a) {
       var read = isRead(a.id);
       return '<button type="button" class="news-card' + (read ? ' is-read' : '') + '" data-id="' + esc(a.id) + '">' +
@@ -537,13 +624,151 @@ body { background: var(--bg); }
     if (currentSheet) { currentSheet.close(); currentSheet = null; }
   }
 
-  catsEl.addEventListener('click', function (e) {
-    var chip = e.target.closest('.cat-chip');
-    if (!chip) return;
-    currentCat = chip.dataset.cat;
-    renderCats();
-    renderList();
-  });
+  /* ── 右上角「筛选」自下而上弹窗：分类多选 / 发布时间 / 热度 / 浏览量 ── */
+  function countDraft(draft) {
+    return ARTICLES.filter(function (a) { return matchFilter(draft, a); }).length;
+  }
+
+  function optionRow(entries, key, getOn) {
+    return entries.map(function (o) {
+      return '<button type="button" class="flt-tag' + (getOn(o[0]) ? ' on' : '') + '" data-' + key + '="' + esc(o[0]) + '">' + esc(o[1]) + '</button>';
+    }).join('');
+  }
+
+  function openFilterSheet() {
+    if (!window.UI) return;
+    /* 草稿：确定前不污染已生效条件；遮罩 / X 关闭即丢弃 */
+    var draft = Object.assign({}, FILTER);
+    draft.cats = FILTER.cats.slice();
+
+    var sh = UI.sheet();
+    sh.setText('筛选资讯');
+
+    var catTags = '<button type="button" class="flt-tag' + (draft.cats.length === 0 ? ' on' : '') + '" data-cat="">不限</button>' +
+      CATEGORIES.map(function (c) {
+        return '<button type="button" class="flt-tag' + (draft.cats.indexOf(c) >= 0 ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+      }).join('');
+
+    var rangeTags = optionRow([['all', '全部'], ['7d', '近7天'], ['30d', '近30天'], ['90d', '近90天']], 'r', function (k) { return draft.range === k; });
+    var hotTags = optionRow([['all', '全部'], ['pin', '仅置顶'], ['rec', '仅推荐']], 'h', function (k) { return draft.hot === k; });
+    var viewTags = optionRow([['all', '全部'], ['low', '1000 以下'], ['mid', '1000–2000'], ['high', '2000 以上']], 'v', function (k) { return draft.views === k; });
+    var today = toDateStr(new Date());
+
+    sh.html(
+      '<div class="flt-group"><div class="flt-group-title">资讯分类（可多选）</div><div class="flt-tags" id="flt-cats">' + catTags + '</div></div>' +
+      '<div class="flt-group"><div class="flt-group-title">发布时间</div><div class="flt-tags" id="flt-range">' + rangeTags + '</div>' +
+        '<div class="flt-date-row">' +
+          '<input type="date" class="flt-date-input" id="flt-from" aria-label="开始日期" max="' + today + '" value="' + draft.from + '">' +
+          '<span class="flt-date-sep">至</span>' +
+          '<input type="date" class="flt-date-input" id="flt-to" aria-label="结束日期" max="' + today + '" value="' + draft.to + '">' +
+        '</div></div>' +
+      '<div class="flt-group"><div class="flt-group-title">热度</div><div class="flt-tags" id="flt-hot">' + hotTags + '</div></div>' +
+      '<div class="flt-group"><div class="flt-group-title">浏览量</div><div class="flt-tags" id="flt-views">' + viewTags + '</div></div>'
+    );
+
+    var body = sh.body();
+    var fromInput = body.querySelector('#flt-from');
+    var toInput = body.querySelector('#flt-to');
+    var applyBtn;
+
+    function refreshCount() { applyBtn.textContent = '查看 ' + countDraft(draft) + ' 条'; }
+
+    /* 分类多选：空选择 = 全部；「不限」一键清空 */
+    body.querySelector('#flt-cats').addEventListener('click', function (e) {
+      var tag = e.target.closest('.flt-tag');
+      if (!tag) return;
+      var c = tag.dataset.cat;
+      if (c === '') { draft.cats = []; }
+      else {
+        var i = draft.cats.indexOf(c);
+        if (i >= 0) draft.cats.splice(i, 1); else draft.cats.push(c);
+      }
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-cats .flt-tag'), function (t) {
+        var tc = t.dataset.cat;
+        t.classList.toggle('on', tc === '' ? draft.cats.length === 0 : draft.cats.indexOf(tc) >= 0);
+      });
+      refreshCount();
+    });
+
+    /* 时间快捷单选；选中即清空自定义起止 */
+    body.querySelector('#flt-range').addEventListener('click', function (e) {
+      var tag = e.target.closest('.flt-tag');
+      if (!tag) return;
+      draft.range = tag.dataset.r;
+      draft.from = ''; draft.to = '';
+      fromInput.value = ''; toInput.value = '';
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-range .flt-tag'), function (t) {
+        t.classList.toggle('on', t.dataset.r === draft.range);
+      });
+      refreshCount();
+    });
+
+    /* 自定义起止日期 → custom 模式 */
+    function onDateChange() {
+      draft.range = 'custom';
+      draft.from = fromInput.value;
+      draft.to = toInput.value;
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-range .flt-tag'), function (t) { t.classList.remove('on'); });
+      refreshCount();
+    }
+    fromInput.addEventListener('change', onDateChange);
+    toInput.addEventListener('change', onDateChange);
+
+    /* 热度单选 */
+    body.querySelector('#flt-hot').addEventListener('click', function (e) {
+      var tag = e.target.closest('.flt-tag');
+      if (!tag) return;
+      draft.hot = tag.dataset.h;
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-hot .flt-tag'), function (t) {
+        t.classList.toggle('on', t.dataset.h === draft.hot);
+      });
+      refreshCount();
+    });
+
+    /* 浏览量档位单选 */
+    body.querySelector('#flt-views').addEventListener('click', function (e) {
+      var tag = e.target.closest('.flt-tag');
+      if (!tag) return;
+      draft.views = tag.dataset.v;
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-views .flt-tag'), function (t) {
+        t.classList.toggle('on', t.dataset.v === draft.views);
+      });
+      refreshCount();
+    });
+
+    /* 底部操作栏：重置（次）+ 查看 N 条（主）；data-static 绕过框架自动提升，与详情弹窗同法 */
+    var foot = sh.querySelector('.sheet-foot');
+    foot.setAttribute('data-static', '');
+    foot.innerHTML = '<div class="flt-foot">' +
+      '<button type="button" class="btn btn-ghost" id="flt-reset">重置</button>' +
+      '<button type="button" class="btn btn-primary" id="flt-apply">查看 0 条</button>' +
+    '</div>';
+    foot.style.display = 'block';
+    applyBtn = foot.querySelector('#flt-apply');
+    refreshCount();
+
+    foot.querySelector('#flt-reset').addEventListener('click', function () {
+      draft = Object.assign({}, FILTER_DEFAULTS);
+      draft.cats = [];
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-cats .flt-tag'), function (t) { t.classList.toggle('on', t.dataset.cat === ''); });
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-range .flt-tag'), function (t) { t.classList.toggle('on', t.dataset.r === 'all'); });
+      fromInput.value = ''; toInput.value = '';
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-hot .flt-tag'), function (t) { t.classList.toggle('on', t.dataset.h === 'all'); });
+      Array.prototype.forEach.call(body.querySelectorAll('#flt-views .flt-tag'), function (t) { t.classList.toggle('on', t.dataset.v === 'all'); });
+      refreshCount();
+    });
+
+    applyBtn.addEventListener('click', function () {
+      FILTER = draft;
+      updateFilterBtn();
+      renderList();
+      sh.close();
+    });
+
+    sh.show();
+  }
+
+  filterBtn.addEventListener('click', openFilterSheet);
 
   listEl.addEventListener('click', function (e) {
     var card = e.target.closest('.news-card');
@@ -553,13 +778,13 @@ body { background: var(--bg); }
     if (e.key === 'Escape' && currentSheet) closeDetail();
   });
 
-  renderCats();
+  updateFilterBtn();
   renderList();
   /* 深链直达：复制 / 收藏回填进入时按 ?id= 自动打开对应资讯 */
   var qid = new URLSearchParams(location.search).get('id');
   if (qid) openDetail(qid);
 })();
 </script>
-<script src="../../js/mp-visitor.js?v=20261208k"></script>
+<script src="../../js/mp-visitor.js?v=20261211a"></script>
 </body>
 </html>

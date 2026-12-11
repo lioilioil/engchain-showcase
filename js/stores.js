@@ -508,6 +508,7 @@
   /* [FIX BM-050] recharge 保持干净：只做充值入账（balance += amt, totalIn += amt），
      不夹带任何返佣/外部 monkey-patch 钩子。返佣请显式调用下方 rebate()。 */
   BalanceStore.recharge = function (amount, method, extra) {
+    if (window.DataBus && typeof DataBus.isClosing === 'function' && DataBus.isClosing()) return null;
     var s = this.read(); var amt = Math.round(amount * 100) / 100;
     s.balance += amt; s.totalIn += amt;
     s.logs.unshift({
@@ -3099,6 +3100,32 @@
     });
   };
 
+  /* ---- 账号注销申请 Store（engchain-close） ----
+     status: none 正常 / pending 注销审核中（冷静期 + 复核中）/ approved 复核通过待冷静期满 /
+             rejected 复核驳回 / closed 已注销
+     issues: 提交时未结事项快照 [{ key, label, detail, href }]
+     notes:  注销流程站内信留痕 [{ ts, title, body }] */
+  var CloseStore = makeStore('engchain-close', {
+    status: 'none',
+    uid: '', account: '', name: '', identity: '', mobile: '',
+    submittedAt: 0, reviewDueAt: 0, closeDueAt: 0,
+    reviewedAt: 0, reviewer: '', rejectReason: '',
+    issues: [],
+    notes: []
+  }, 'engchain:close');
+  CloseStore.REVIEW_WINDOW = 48 * 3600 * 1000;   /* 平台复核时限 48h */
+  CloseStore.COOLING_PERIOD = 7 * 864e5;         /* 冷静期 7 天 */
+  CloseStore.isActive = function () {
+    var s = this.read();
+    return s.status === 'pending' || s.status === 'approved';
+  };
+  CloseStore.addNote = function (title, body) {
+    var s = this.read();
+    s.notes = s.notes || [];
+    s.notes.unshift({ ts: Date.now(), title: title, body: body || '' });
+    this.write(s);
+  };
+
   window.AuthStore = AuthStore;
   window.EntryStore = EntryStore;
   window.CreditStore = CreditStore;
@@ -3123,6 +3150,7 @@
   window.FavoriteStore = FavoriteStore;
   window.ContactRemarkStore = ContactRemarkStore;
   window.SupplyStore = SupplyStore;
+  window.CloseStore = CloseStore;
   window.ApplyStore = ApplyStore;
   window.SvcRatingStore = SvcRatingStore;
   window.ReviewStore = ReviewStore;

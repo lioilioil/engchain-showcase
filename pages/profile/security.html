@@ -12,19 +12,63 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>账号与安全 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261205c">
+<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<style>
+  /* 右上角注销文字链接 */
+  .sec-close-link { font-size: 13px; color: var(--error); font-weight: 500; line-height: 1; }
+  .sec-close-link:active { opacity: .6; }
+  /* 底部高危区入口 */
+  .sec-close-entry { width: 100%; margin-top: 10px; height: 42px; border-radius: var(--r-md, 12px);
+    background: transparent; border: 1px solid rgba(179, 38, 30, .22); color: var(--error);
+    font-weight: 600; font-size: 14px; }
+  .sec-close-entry:active { background: var(--error-soft, rgba(179,38,30,.10)); }
+  /* 驳回提示条 */
+  .sec-reject-banner { background: var(--error-soft, rgba(179,38,30,.08)); border: 1px solid rgba(179,38,30,.18);
+    border-radius: var(--r-l, 16px); padding: 14px 14px 12px; margin-bottom: 14px; }
+  .sec-reject-head { display: flex; align-items: center; gap: 8px; color: var(--error); }
+  .sec-reject-head svg { width: 17px; height: 17px; flex: none; }
+  .sec-reject-title { font-size: 14px; font-weight: 600; }
+  .sec-reject-reason { font-size: 12.5px; color: var(--text-2); line-height: 1.6; margin: 8px 0 12px; }
+  /* 弹窗内清单 / 输入框 */
+  .sec-issue-list { text-align: left; margin: 12px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .sec-issue { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-card-2, rgba(0,0,0,.03)); border-radius: 12px; }
+  .sec-issue-body { flex: 1; min-width: 0; }
+  .sec-issue-label { font-size: 13px; font-weight: 600; color: var(--text-1); }
+  .sec-issue-detail { font-size: 11.5px; color: var(--text-3); margin-top: 2px; line-height: 1.5; }
+  .sec-issue-cta { flex: none; font-size: 12px; font-weight: 600; color: var(--primary-dim); white-space: nowrap; }
+  .sec-issue-empty { text-align: left; font-size: 12.5px; color: var(--text-3); margin-top: 12px; }
+  .sec-confirm-input { width: 100%; margin-top: 14px; height: 44px; padding: 0 14px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--bg-card-2, rgba(0,0,0,.03)); font-size: 14px; color: var(--text-1); outline: none; }
+  .sec-confirm-input:focus { border-color: var(--primary-dim); }
+  .sec-confirm-input.mismatch { border-color: var(--error); }
+  .sec-tip { text-align: left; font-size: 11.5px; color: var(--text-3); line-height: 1.6; margin-top: 10px; }
+  .sec-agree { margin-top: 12px; text-align: left; }
+  .row.is-readonly { opacity: .55; pointer-events: none; }
+</style>
 </head>
 <body>
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="nav-title">账号与安全</div>
-    <div class="nav-right"></div>
+    <div class="nav-right"><a class="sec-close-link" id="nav-close-link" href="javascript:void(0)"></a></div>
   </div>
 
   <div class="scroll" style="padding-top:8px;">
+    <!-- 复核驳回提示条 -->
+    <div class="sec-reject-banner" id="sec-reject-banner" style="display:none;">
+      <div class="sec-reject-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        <span class="sec-reject-title">注销申请未通过</span>
+      </div>
+      <div class="sec-reject-reason" id="sec-reject-reason"></div>
+      <div class="sec-reject-actions">
+        <button type="button" class="btn btn-ghost" id="sec-reject-ok" style="flex:1;height:38px;font-size:13px;">我知道了</button>
+      </div>
+    </div>
+
     <div class="group-label">账号设置</div>
-    <div class="group">
+    <div class="group" id="sec-account-group">
       <a class="row" href="edit-profile.html"><span class="label">头像与昵称</span><span class="value text-2">点击修改</span><span class="arrow">›</span></a>
       <div class="row"><span class="label">登录手机号</span><span class="value mono" id="sec-mobile">未绑定</span></div>
       <div class="row"><span class="label">登录密码</span><span class="value text-2">已设置</span></div>
@@ -34,12 +78,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div style="margin-top:16px;">
       <a href="../auth/login.html" class="btn btn-ghost" style="width:100%;color:var(--primary-dim);border-color:rgba(176, 138, 60, .38);background:rgba(176, 138, 60, .07);font-weight:600;">切换账号</a>
       <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px;color:var(--text-3);border-color:var(--line);background:transparent;font-weight:500;font-size:13px;" onclick="logout()">退出登录</button>
+      <button type="button" class="sec-close-entry" id="sec-close-entry" style="display:none;"></button>
     </div>
   </div>
 </div>
 
-<script src="../../js/common.js?v=20261205c"></script>
-<script src="../../js/stores.js?v=20261205c"></script>
+<script src="../../js/data.js?v=20261205c"></script>
+<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261210b"></script>
+<script src="../../js/databus.js?v=20261210b"></script>
 <script>
 /* [Auth 连通] 登录手机号从 realname.mobile 脱敏展示 */
 (function(){
@@ -52,6 +99,118 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }catch(e){}
 })();
 </script>
-<script>window.__ROOT__='../../';window.logout=function(){if(!window.UI||!UI.dialog){location.href='../auth/login.html';return;}UI.dialog({title:'退出登录',text:'确定要退出当前账号？退出后需重新登录。',ok:'退出',cancel:'取消',danger:true,onOk:function(){try{if(window.DataBus&&DataBus.logout)DataBus.logout();else UI.state.set({loggedIn:false});}catch(e){}location.href='../auth/login.html';}});};</script>
+<script>
+window.__ROOT__='../../';
+window.logout=function(){if(!window.UI||!UI.dialog){location.href='../auth/login.html';return;}UI.dialog({title:'退出登录',text:'确定要退出当前账号？退出后需重新登录。',ok:'退出',cancel:'取消',danger:true,onOk:function(){try{if(window.DataBus&&DataBus.logout)DataBus.logout();else UI.state.set({loggedIn:false});}catch(e){}location.href='../auth/login.html';}});};
+
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  function close(){return window.DataBus?DataBus.closeRequest():{status:'none',issues:[],notes:[]};}
+  function guest(){return !window.DataBus||DataBus.isGuest();}
+  var _issues=[];
+
+  function issueHtml(list){
+    if(!list.length) return '<div class="sec-issue-empty">未发现未结事项，可继续申请注销。</div>';
+    var rows=list.map(function(it){
+      return '<div class="sec-issue"><div class="sec-issue-body"><div class="sec-issue-label">'+it.label+'</div><div class="sec-issue-detail">'+it.detail+'</div></div><span class="sec-issue-cta" data-href="'+it.href+'">去处理 ›</span></div>';
+    }).join('');
+    return '<div class="sec-issue-list">'+rows+'</div><div class="sec-tip">请先处理以上事项后再申请注销。</div>';
+  }
+
+  function openLayer(inner){
+    var ov=document.createElement('div');
+    ov.className='modal-overlay show';
+    ov.innerHTML='<div class="dialog" role="dialog" aria-modal="true">'+inner+'</div>';
+    document.body.appendChild(ov);
+    return ov;
+  }
+  function closeLayer(ov){ ov.remove(); }
+
+  /* 第一步：风险告知 + 未结事项 + 须知勾选 */
+  function openStep1(){
+    if(guest()) return;
+    _issues=DataBus.detectCloseIssues();
+    var hasIssue=_issues.length>0;
+    var ov=openLayer(
+      '<div class="d-head"><div class="d-title">注销账号</div><button class="icon-btn d-close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>'+
+      '<div class="d-text">注销后，您的实名信息、企业/个人入驻资料、简历、资质证书、发布的供求与投递记录、钱包与积分等关联信息将被清除，<b>不可恢复</b>。</div>'+
+      issueHtml(_issues)+
+      '<label class="pay-agree sec-agree" id="sec-agree"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并知晓<a href="close-account.html">《账号注销须知》</a></span></label>'+
+      '<div class="d-actions"><button class="btn btn-ghost d-cancel">取消</button><button class="btn btn-danger d-next">下一步</button></div>'
+    );
+    var agreed=false;
+    var agree=ov.querySelector('#sec-agree');
+    var next=ov.querySelector('.d-next');
+    function refresh(){ var off=hasIssue||!agreed; next.disabled=off; next.style.opacity=off?.5:1; }
+    agree.addEventListener('click',function(){ agreed=!agreed; this.classList.toggle('on',agreed); refresh(); });
+    refresh();
+    ov.querySelector('.d-close').addEventListener('click',function(){closeLayer(ov);});
+    ov.querySelector('.d-cancel').addEventListener('click',function(){closeLayer(ov);});
+    ov.querySelectorAll('.sec-issue-cta').forEach(function(a){
+      a.addEventListener('click',function(){ var h=this.getAttribute('data-href'); if(h) location.href=h; });
+    });
+    next.addEventListener('click',function(){ if(hasIssue||!agreed) return; closeLayer(ov); openStep2(); });
+  }
+
+  /* 第二步：确认词二次校验 */
+  function openStep2(){
+    var ov=openLayer(
+      '<div class="d-head"><div class="d-title">确认注销</div><button class="icon-btn d-close" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>'+
+      '<div class="d-text">再次确认：账号注销后<b>不可恢复</b>，全部关联信息将被删除。</div>'+
+      '<input class="sec-confirm-input" id="sec-confirm-input" type="text" placeholder="请输入「注销账号」以确认" autocomplete="off">'+
+      '<div class="d-actions"><button class="btn btn-ghost d-back">返回</button><button class="btn btn-danger d-ok">确认注销</button></div>'
+    );
+    var input=ov.querySelector('#sec-confirm-input'), ok=ov.querySelector('.d-ok');
+    function refresh(){ var match=input.value.trim()==='注销账号'; ok.disabled=!match; ok.style.opacity=match?1:.5; input.classList.toggle('mismatch',input.value.length>0&&!match); }
+    input.addEventListener('input',refresh); refresh();
+    ov.querySelector('.d-close').addEventListener('click',function(){closeLayer(ov);});
+    ov.querySelector('.d-back').addEventListener('click',function(){closeLayer(ov);openStep1();});
+    ok.addEventListener('click',function(){ if(input.value.trim()!=='注销账号') return; closeLayer(ov); doSubmit(); });
+  }
+
+  function doSubmit(){
+    if(window.DataBus) DataBus.requestClose(_issues);
+    if(window.UI&&UI.toast) UI.toast('注销申请已提交','ok');
+    location.href='index.html';
+  }
+
+  function openRevoke(){
+    if(!window.UI||!UI.dialog){ return; }
+    UI.dialog({title:'撤销注销申请',text:'撤销后账号恢复正常使用，全部功能权限保留。',ok:'确认撤销',cancel:'再想想',danger:true,onOk:function(){
+      try{ DataBus.revokeClose(); }catch(e){}
+      render();
+    }});
+  }
+
+  function render(){
+    var c=close(), g=guest();
+    var link=$('nav-close-link'), entry=$('sec-close-entry');
+    var active=(c.status==='pending'||c.status==='approved');
+    if(g||c.status==='closed'){
+      link.style.display='none'; entry.style.display='none';
+    }else{
+      link.style.display=''; entry.style.display='';
+      var txt=active?'撤销注销申请':'注销账号';
+      link.textContent=txt; entry.textContent=txt;
+      link.onclick=active?openRevoke:openStep1;
+      entry.onclick=active?openRevoke:openStep1;
+    }
+    var group=$('sec-account-group');
+    if(group) group.classList.toggle('is-readonly',active);
+    var banner=$('sec-reject-banner');
+    if(c.status==='rejected'){
+      banner.style.display='';
+      $('sec-reject-reason').textContent=c.rejectReason?('驳回原因：'+c.rejectReason):'账号已恢复正常使用。';
+    }else{ banner.style.display='none'; }
+  }
+
+  $('sec-reject-ok').addEventListener('click',function(){
+    try{ DataBus.dismissCloseResult(); }catch(e){}
+    render();
+  });
+  window.addEventListener('engchain:close',render);
+  render();
+})();
+</script>
 </body>
 </html>

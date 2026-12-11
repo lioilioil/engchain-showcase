@@ -2538,6 +2538,28 @@ window.OrbGuideTip = OrbGuideTip;
       document.head.appendChild(dockCss);
     }
 
+    // G6 弱网/断网提示组件：全量页面统一挂载（样式 + 脚本按需动态注入，避免逐页改 HTML）
+    try {
+      if (!document.querySelector('link[href*="network-banner.css"]')) {
+        const netCss = document.createElement('link');
+        netCss.rel = 'stylesheet';
+        netCss.href = (window.__ROOT__ || '') + 'css/network-banner.css?v=20261210a';
+        document.head.appendChild(netCss);
+      }
+      if (!window.EngchainNetworkBanner) {
+        const netJs = document.createElement('script');
+        netJs.src = (window.__ROOT__ || '') + 'js/network-banner.js?v=20261210a';
+        netJs.addEventListener('load', function () {
+          if (window.EngchainNetworkBanner && typeof window.EngchainNetworkBanner.init === 'function') {
+            window.EngchainNetworkBanner.init();
+          }
+        });
+        document.body.appendChild(netJs);
+      } else if (typeof window.EngchainNetworkBanner.init === 'function') {
+        window.EngchainNetworkBanner.init();
+      }
+    } catch (e) {}
+
     /* ---- Pura X View 侧边栏布局（短屏触发，resize 时也检查，支持运行中切换视口高度） ---- */
     function ensurePuraSidebar() {
       if (!phone) return;
@@ -4303,4 +4325,25 @@ window.PayOrder = (function () {
     return first ? (first.id != null ? first.id : first.key) : '';
   }
   return { KEY: KEY, LABEL: LABEL, get: get, set: set, sort: sort, defaultId: defaultId };
+})();
+
+/* ================= 账号注销审核中 · 全局只读锁标记 =================
+   pending / approved 状态下，给 body 挂 data-closing-lock，供各页面视觉置灰与守卫判断；
+   游客、normal、rejected、closed 均不挂锁。事件驱动同步，避免跨页面残留。 */
+(function () {
+  function sync() {
+    if (!document.body) return;
+    var closing = !!(window.DataBus && typeof DataBus.isClosing === 'function' && DataBus.isClosing());
+    var st = (window.UI && UI.state) ? UI.state.get() : {};
+    var isGuest = st.loggedIn === false || st.status === 'guest';
+    document.body.toggleAttribute('data-closing-lock', closing && !isGuest);
+  }
+  function boot() {
+    sync();
+    ['engchain:close', 'engchain:login', 'engchain:state', 'engchain:store-change'].forEach(function (ev) {
+      window.addEventListener(ev, sync);
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

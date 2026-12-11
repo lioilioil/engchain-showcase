@@ -344,6 +344,13 @@ window.DataBus = (function () {
         demoOverride: undefined /* 真实登录：清除 preview 演示状态覆盖标记（JSON 序列化后键被移除） */
       });
     }
+    /* 切换账号：注销快照归属校验，异账号清掉旧注销态 */
+    try {
+      if (window.CloseStore) {
+        var _cs = CloseStore.read();
+        if (_cs.status !== 'none' && _cs.uid && _cs.uid !== u.id) CloseStore.reset();
+      }
+    } catch (e) {}
     /* 登录历史：去重置顶，限 5 条 */
     var h = history().filter(function (x) { return x !== id; });
     h.unshift(id);
@@ -371,6 +378,143 @@ window.DataBus = (function () {
     clearWorkbenchStack();   /* 切走即重置：退出登录同样丢弃工作台场景键/状态机/回声 */
     window.dispatchEvent(new CustomEvent('engchain:login', { detail: { id: 'u7' } }));
     audit('退出登录', '账号', '', '当前账号已登出');
+    return true;
+  }
+
+  /* =====================================================================
+     账号注销链路（engchain-close）
+     状态机：none → pending（冷静期+复核中）→ approved（复核通过待冷静期满）/ rejected（驳回）→ closed
+     ===================================================================== */
+  function closeRequest() { return window.CloseStore ? CloseStore.read() : { status: 'none', issues: [], notes: [] }; }
+  function isClosing() { return !!(window.CloseStore && CloseStore.isActive()); }
+
+  /* 未结事项检测：余额/冻结、待结算佣金、未到期/审核中入驻、在架/待审供求、未结案违规 */
+  function detectCloseIssues() {
+    var issues = [];
+    if (isGuest()) return issues;
+    var u = current();
+    if (!u) return issues;
+    var uid = u.id;
+    try {
+      var bal = window.BalanceStore ? BalanceStore.read() : {};
+      var avail = Math.round(((bal.balance || 0) - (bal.frozen || 0)) * 100) / 100;
+      if ((bal.balance || 0) > 0 || (bal.frozen || 0) > 0) {
+        issues.push({ key: 'balance', label: '钱包余额 / 冻结资金', detail: '可用 ¥' + avail.toFixed(2) + '，冻结 ¥' + (bal.frozen || 0).toFixed(2), href: '../wallet/index.html' });
+      }
+    } catch (e) {}
+    try {
+      var flows = loadDistFlows() || [];
+      var pending = flows.filter(function (f) { return String(f.uid) === String(uid) && (f.status === 'pending' || f.status === 'first_ok'); });
+      if (pending.length) issues.push({ key: 'commission', label: '待结算推广佣金', detail: '共 ' + pending.length + ' 笔待结算', href: '../distribution/earnings.html' });
+    } catch (e) {}
+    try {
+      var es = window.EntryStore ? EntryStore.read() : {};
+      if (es && es.active && es.expireAt && es.expireAt > Date.now()) {
+        issues.push({ key: 'entry', label: '未到期入驻服务', detail: '服务有效期至 ' + new Date(es.expireAt).toLocaleDateString(), href: 'entry.html' });
+      } else if (es && (es.status === 'pending' || es.status === 'first_ok')) {
+        issues.push({ key: 'entry-pending', label: '入驻申请审核中', detail: '资料提交后待平台审核', href: 'entry.html' });
+      }
+    } catch (e) {}
+    try {
+      var mineActive = (window.SupplyStore ? SupplyStore.listActive() : []).filter(function (i) { return String(i.publisher) === String(uid) || String(i.owner) === String(uid); });
+      var minePending = window.SupplyStore ? SupplyStore.listMinePending(uid) : [];
+      if (mineActive.length) issues.push({ key: 'supply-active', label: '在架供求信息', detail: '共 ' + mineActive.length + ' 条展示中', href: '../supply/list.html' });
+      if (minePending.length) issues.push({ key: 'supply-pending', label: '待审核供求信息', detail: '共 ' + minePending.length + ' 条审核中', href: '../supply/list.html' });
+    } catch (e) {}
+    try {
+      var viols = loadViolations().filter(function (v) { return String(v.uid) === String(uid) && v.status === 'open'; });
+      if (viols.length) issues.push({ key: 'violation', label: '未处理违规记录', detail: '共 ' + viols.length + ' 条待处理，请先联系客服', href: 'contact.html' });
+    } catch (e) {}
+    return issues;
+  }
+
+  /* 提交注销申请（issues 由弹窗检测后回传快照） */
+  function requestClose(issues) {
+    if (isGuest()) return { ok: false, msg: '未登录' };
+    var u = current();
+    if (!u) return { ok: false, msg: '未登录' };
+    var now = Date.now();
+    CloseStore.write({
+      status: 'pending',
+      uid: u.id, account: u.account || '', name: u.name || '', identity: u.tag || '', mobile: u.mobile || '',
+      submittedAt: now, reviewDueAt: now + CloseStore.REVIEW_WINDOW, closeDueAt: now + CloseStore.COOLING_PERIOD,
+      reviewedAt: 0, reviewer: '', rejectReason: '',
+      issues: issues || detectCloseIssues(),
+      notes: []
+    });
+    CloseStore.addNote('注销申请已提交', '平台将在 48 小时内完成复核，7 天冷静期内可随时撤销注销。');
+    try { pushDirectMessage(u.id, '注销申请已提交', '平台将在 48 小时内完成复核，7 天冷静期内可随时撤销注销。'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('engchain:close', { detail: CloseStore.read() }));
+    audit('提交注销', '账号', u.name, '进入注销审核中');
+    return { ok: true };
+  }
+
+  /* 撤销注销（冷静期内可随时撤回） */
+  function revokeClose() {
+    var s = closeRequest();
+    if (s.status !== 'pending' && s.status !== 'approved') return { ok: false, msg: '当前状态不可撤销' };
+    var uid = s.uid;
+    CloseStore.reset();
+    try { if (uid) pushDirectMessage(uid, '注销申请已撤销', '账号已恢复正常使用，全部功能权限保留。'); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('engchain:close', { detail: CloseStore.read() }));
+    audit('撤销注销', '账号', s.name || '', '注销申请已撤回');
+    return { ok: true };
+  }
+
+  /* admin 复核回写：action = approve / reject */
+  function reviewClose(action, reason, reviewer) {
+    var s = closeRequest();
+    if (s.status !== 'pending') return { ok: false, msg: '当前状态不可复核' };
+    var now = Date.now();
+    if (action === 'approve') {
+      s.status = 'approved'; s.reviewedAt = now; s.reviewer = reviewer || '平台管理员'; s.rejectReason = '';
+      CloseStore.write(s);
+      CloseStore.addNote('复核已通过', '账号将在冷静期满后完成注销，届时个人资料与发布内容将被清除。');
+      try { if (s.uid) pushDirectMessage(s.uid, '注销申请已通过复核', '账号将在冷静期满后完成注销，届时个人资料与发布内容将被清除。'); } catch (e) {}
+    } else {
+      s.status = 'rejected'; s.reviewedAt = now; s.reviewer = reviewer || '平台管理员'; s.rejectReason = reason || '';
+      CloseStore.write(s);
+      CloseStore.addNote('复核未通过', reason ? '驳回原因：' + reason : '账号已恢复正常使用。');
+      try { if (s.uid) pushDirectMessage(s.uid, '注销申请未通过', reason ? '驳回原因：' + reason : '账号已恢复正常使用。'); } catch (e) {}
+    }
+    window.dispatchEvent(new CustomEvent('engchain:close', { detail: CloseStore.read() }));
+    return { ok: true };
+  }
+
+  /* 驳回结果知悉后清除快照，账号回到 normal */
+  function dismissCloseResult() {
+    var s = closeRequest();
+    if (s.status !== 'rejected') return { ok: false };
+    CloseStore.reset();
+    window.dispatchEvent(new CustomEvent('engchain:close', { detail: CloseStore.read() }));
+    return { ok: true };
+  }
+
+  /* 真实注销：全量清空个人业务数据，转游客态 */
+  function finalizeClose() {
+    logout();
+    /* engchain-state 保留：清完业务键后显式写回游客态，避免重载后回退默认登录账号 */
+    var KEEP = ['engchain-theme', 'engchain-sidenav', 'engchain-state'];
+    try {
+      var keys = [];
+      for (var i = 0; i < LS.length; i++) {
+        var k = LS.key(i);
+        if (!k) continue;
+        /* 兼容连字符 engchain-、冒号 engchain:、下划线 engchain_ 三种命名前缀 */
+        var isDemoKey = k.indexOf('engchain-') === 0 || k.indexOf('engchain:') === 0 || k.indexOf('engchain_') === 0;
+        if (isDemoKey && KEEP.indexOf(k) < 0) keys.push(k);
+      }
+      keys.forEach(function (k) { LS.removeItem(k); });
+    } catch (e) {}
+    var guestState = {
+      loggedIn: false, status: 'guest', member: false,
+      user: '', company: '', account: '', mobile: '',
+      demoOverride: null, displayOrgId: null, currentOrgId: null, orgRole: '', orgName: ''
+    };
+    try { LS.setItem('engchain-state', JSON.stringify(guestState)); } catch (e) {}
+    if (window.UI && UI.state) UI.state.set(guestState);
+    window.dispatchEvent(new CustomEvent('engchain:close', { detail: { status: 'closed' } }));
+    audit('账号注销', '账号', '', '复核通过，个人数据已清空，转为游客态');
     return true;
   }
 
@@ -760,6 +904,7 @@ window.DataBus = (function () {
      'balance'|'wechat'|'alipay'|'corp'。企业认证收费统一经 BalanceStore.consume 扣减并写 logs，
      logs.method 记录所选方式；非余额通道标注"模拟支付"。选对公转账(corp)不扣款，生成 CorpPay 待审记录。 */
   function authApply(type, payload, fee, payMethod) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可提交认证资料' };
     payload = payload || {};
     var u = current();
     if (!u) return { error: '未登录' };
@@ -864,6 +1009,7 @@ window.DataBus = (function () {
   /* App 端 → 后台：入驻申请（三类统一进入后台两级审核队列；partner 免费审核制） */
   /* [FEAT 9.2-2] 增加 cycle 参数：once=一次性 / yearly=年度订阅 */
   function entryApply(type, payload, fee, payMethod) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可提交入驻申请' };
     payload = payload || {};
     var u = current();
     if (!u) return { error: '未登录' };
@@ -1122,6 +1268,7 @@ window.DataBus = (function () {
 
   /* ---- L1 统一供需发布/审核 API（publish/* → DataBus → SupplyStore → 后台审核 → App 可见） ---- */
   function publishSupply(payload) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可发布供求' };
     if (!window.SupplyStore) return null;
     /* [身份对齐 2026-12-05] 类型闸口：身份 × 会员等级 → 可发类型集合，越权拦截。 */
     var _idy = (typeof window.deriveIdentity === 'function') ? window.deriveIdentity() : {};
@@ -1281,6 +1428,7 @@ window.DataBus = (function () {
      没有任何创建入口，导致付费解锁等购买行为无单可查。这里补上唯一写入口。
      幂等：同一 user + 同一 supplyId + 5 秒内重复提交只保留一条（防双击重复下单）。 */
   function addOrder(payload) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可下单或支付' };
     var p = payload || {};
     var a = loadOrders();
     var now = Date.now();
@@ -1510,6 +1658,7 @@ window.DataBus = (function () {
     return rec.count;
   }
   function withdrawalApply(uid, amount, method, extra) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可申请提现' };
     var amt = Math.round(amount * 100) / 100;
     if (amt <= 0 || !window.BalanceStore) return null;
     /* [FIX BM-035] 先校验当日提现次数，再冻结资金 */
@@ -1758,6 +1907,7 @@ window.DataBus = (function () {
   }
   /* ---- 发票全链路（L3）：通过 InvoiceStore 统一读写，与旧 engchain-invoices 数组兼容 ---- */
   function invoiceApply(payload) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可申请开票' };
     if (!window.InvoiceStore) return { error: 'InvoiceStore 未加载' };
     var u = current();
     var item = InvoiceStore.apply(Object.assign({
@@ -2553,6 +2703,10 @@ window.DataBus = (function () {
     users: loadUsers, byId: byId, byMobile: byMobile, current: current, history: history,
     login: login, logout: logout, resetAll: resetAll, audit: audit, syncUser: syncUser, stats: stats, isGuest: isGuest,
     ensureCurrentSynced: ensureCurrentSynced,
+    /* 账号注销链路 */
+    closeRequest: closeRequest, isClosing: isClosing, detectCloseIssues: detectCloseIssues,
+    requestClose: requestClose, revokeClose: revokeClose, reviewClose: reviewClose,
+    dismissCloseResult: dismissCloseResult, finalizeClose: finalizeClose,
     seed: seedUsers,
     /* Phase 2 运营中心 */
     SUPPLY_KEY: SUPPLY_KEY, supply: loadSupply, supplyAudit: supplyAudit,

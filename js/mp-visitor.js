@@ -21,6 +21,30 @@
   if (!active) return;
 
   var src = q.get('src') || q.get('ch') || '';
+
+  /* 轻注册 Mock 态：localStorage engchain-mp-user（phone/loginAt/bind）。
+     仅前端演示，不接后端、不与 App 账号打通；bind 缺省 pending，URL ?bind= 可覆盖用于验收演示。 */
+  var BIND_STATES = ['bound', 'pending', 'manual'];
+  var BIND_META = {
+    bound:   { label: '已绑定 App 账号', cls: 'mp-bound',  desc: '已与 App 账号关联，身份与权益沿用 App 侧。' },
+    pending: { label: '待匹配绑定',     cls: 'mp-pending', desc: '资料已登记，待与 App 账号匹配；可补填手机号或添加顾问后回填绑定。' },
+    manual:  { label: '人工核实中',     cls: 'mp-manual',  desc: '账号信息待人工核实，期间保留双来源记录，不会自动合并。' }
+  };
+  function maskPhone(phone) {
+    if (!phone) return '';
+    return String(phone).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
+  }
+  function readAccount() {
+    var acc = null;
+    try { acc = JSON.parse(localStorage.getItem('engchain-mp-user') || 'null'); } catch (e) { acc = null; }
+    if (!acc || !acc.phone) return null;
+    var bind = BIND_STATES.indexOf(acc.bind) > -1 ? acc.bind : 'pending';
+    var qBind = q.get('bind');
+    if (BIND_STATES.indexOf(qBind) > -1) bind = qBind;
+    return { phone: acc.phone, loginAt: acc.loginAt, bind: bind };
+  }
+  var account = readAccount();
+  var isRegistered = !!account;
   var SRC_LABEL = {
     channel: '渠道码', session: '会话', poster: '海报',
     mp: '小程序', offline: '线下'
@@ -46,7 +70,6 @@
     return pairs.join('&');
   }
 
-  var advisorHref = root + 'pages/advisor/chat.html?' + qsString();
   var mpRegHref = root + 'pages/mp/register.html?' + qsString();
 
   /* 访客态：App 登录/注册入口统一导向小程序注册页（轻注册，不走 App 账号密码体系） */
@@ -82,12 +105,22 @@
     return path + '?' + params.toString() + hash;
   }
 
+  function bindTagHTML() {
+    if (!isRegistered) return '';
+    var meta = BIND_META[account.bind];
+    return '<span class="mp-bind-tag ' + meta.cls + '"><span class="mbt-dot"></span>' + meta.label + '</span>';
+  }
+
   window.MpVisitor = {
     active: true,
     src: src,
     srcLabel: srcLabel,
-    advisorHref: advisorHref,
-    withMp: withMp
+    withMp: withMp,
+    account: account,
+    isRegistered: isRegistered,
+    maskPhone: maskPhone,
+    BIND_META: BIND_META,
+    bindTagHTML: bindTagHTML
   };
 
   var barInjected = false;
@@ -100,7 +133,7 @@
     if (document.querySelector('link[href*="mp-visitor.css"]')) return;
     var link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = root + 'css/mp-visitor.css?v=20261208k';
+    link.href = root + 'css/mp-visitor.css?v=20261211a';
     document.head.appendChild(link);
   }
 
@@ -237,7 +270,7 @@
   /* 受控动作占位：认证 / 入驻 / 解锁 / 开通 / 投递 / 联系方式等重操作，访客态仅保留占位，
      标注「App 内办理」并拦截点击，不触发真实解锁 / 扣费 / 提交；顾问对接类轻动作除外。 */
   var APP_ONLY_RE = /解锁|认证|入驻|开通|会员|投递|委托|发布|查看联系方式|查看电话|查看微信|联系TA|免费解锁|立即解锁/;
-  var ALLOW_RE = /联系平台顾问|添加企微顾问|查看顾问会话|返回|进入小程序首页|收藏|分享|复制链接|查看全部|查看更多/;
+  var ALLOW_RE = /联系平台顾问|添加企微顾问|联系顾问|返回|进入小程序首页|收藏|分享|复制链接|查看全部|查看更多/;
   function annotateAppOnly(scope) {
     var sel = '[data-pw-unlock], .pw-inline, .dab-cta, .at-cta, .cc-phone-btn, .btn-primary, a.btn, button.btn';
     var els = (scope || document).querySelectorAll(sel);
@@ -346,7 +379,10 @@
       var act = btn.dataset.pw;
       if (act === 'fav') { if (window.UI && UI.toast) UI.toast('收藏需登录后同步到 App', 'warn'); }
       else if (act === 'share') { if (window.UI && UI.toast) UI.toast('链接已复制，可分享给好友', 'ok'); }
-      else { location.href = advisorHref; }
+      else {
+        if (typeof window.openKefu === 'function') window.openKefu();
+        else if (window.UI && UI.toast) UI.toast('请在 App 内联系顾问', 'warn');
+      }
     });
     paywallReady = true;
   }
@@ -376,7 +412,7 @@
         '<a class="mp-mm-item" href="javascript:void(0)" data-mm="history">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>' +
           '<span>浏览历史</span><i class="mp-mm-chevron">›</i></a>' +
-        '<a class="mp-mm-item" href="' + advisorHref + '" data-mm="advisor">' +
+        '<a class="mp-mm-item" href="javascript:void(0)" data-mm="advisor">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27 1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
           '<span>联系顾问</span><i class="mp-mm-chevron">›</i></a>' +
         '<a class="mp-mm-item" href="' + root + 'pages/profile/about.html?' + qsString() + '" data-mm="about">' +
@@ -398,13 +434,17 @@
         } else if (mm === 'settings') {
           e.preventDefault();
           if (window.UI && UI.toast) UI.toast('设置项请在 App 内查看', 'warn');
+        } else if (mm === 'advisor') {
+          e.preventDefault();
+          if (typeof window.openKefu === 'function') window.openKefu();
+          else if (window.UI && UI.toast) UI.toast('请在 App 内联系顾问', 'warn');
         }
       });
     }
   }
 
   /* 金刚区/频道入口分流：仅已接入访客态脱敏的频道放行站内；
-     未适配受控频道点击拦截并引导 App，避免进入未脱敏页面。客服入口走顾问会话，不在此拦截。 */
+     未适配受控频道点击拦截并引导 App，避免进入未脱敏页面。客服入口直接唤起企微客服弹窗，不在此拦截。 */
   var VISITOR_OK_CH = /pages\/(supply\/list|company\/index|personal\/index|industry\/index|profile\/about)/;
   function guardChannels(scope) {
     var els = (scope || document).querySelectorAll('.kk-item[href], .kk-item[data-action]');
@@ -496,10 +536,10 @@
     var lightRow = lightIcons.length ? '<div class="mp-light-acts"></div>' : '';
     bar.innerHTML =
       lightRow +
-      '<a class="btn btn-primary btn-lg btn-block" href="' + advisorHref + '">' +
+      '<button type="button" class="btn btn-primary btn-lg btn-block" onclick="window.openKefu&&openKefu()">' +
         '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px;"><path d="M22 16.92v3a2 2 0 0 1 -2.18 2 19.79 19.79 0 0 1 -8.63 -3.07 19.5 19.5 0 0 1 -6 -6 19.79 19.79 0 0 1 -3.07 -8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1 -.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27 -1.27a2 2 0 0 1 2.11 -.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>' +
         '联系平台顾问' +
-      '</a>' +
+      '</button>' +
       '<div class="mp-alt">报价 · 联系方式 · 资质原文，需在 <b>App 受控页</b>查看与对接</div>';
     phone.appendChild(bar);
 
@@ -530,6 +570,8 @@
   function apply(scope) {
     document.body.setAttribute('data-mp', '1');
     if (src) document.body.setAttribute('data-src', src);
+    if (isRegistered) document.body.setAttribute('data-mp-registered', '1');
+    else document.body.removeAttribute('data-mp-registered');
     sanitizePrices(scope);
     sanitizeDetailMoney(scope);
     sanitizeInfeedSub(scope);

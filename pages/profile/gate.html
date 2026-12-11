@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/profile/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>权限门控 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/guest-gate.css">
+<style>
+  .gg-benefits{display:flex;flex-direction:column;gap:9px;width:100%;margin:0 0 26px;text-align:left;}
+  .gg-benefits .gb-item{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--text-2);line-height:1.5;}
+  .gg-benefits .gb-item svg{width:15px;height:15px;color:var(--primary-dim);flex:none;}
+  .gg-benefits .gb-item b{color:var(--text-1);font-weight:600;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="gg gg--screen" role="region" aria-label="权限门控">
+    <div class="gg-bg" aria-hidden="true"></div>
+    <div class="gg-inner">
+      <div class="gg-orb" aria-hidden="true">
+        <svg class="gg-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" id="gate-icon"></svg>
+      </div>
+      <div class="gg-badge" id="gate-badge"></div>
+      <h1 class="gg-title" id="gate-title"></h1>
+      <p class="gg-note" id="gate-note"></p>
+      <div class="gg-benefits" id="gate-benefits"></div>
+      <a class="gg-btn" id="gate-btn" href="#">去认证
+        <svg class="gg-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a class="gg-alt" href="javascript:history.back()" id="gate-alt">返回上一页</a>
+    </div>
+    <div class="gg-foot"><span class="gg-trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 2.5v5.2c0 4.6-3 7.4-7 9.3-4-1.9-7-4.7-7-9.3V5.5L12 3z"/><path d="M9.3 12l2 2 3.4-3.6"/></svg>信息加密传输 · 安全认证</span></div>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261210b"></script>
+<script>
+(function(){
+  window.__ROOT__ = '../../';
+  var level = new URLSearchParams(location.search).get('level') === 'enterprise' ? 'enterprise' : 'realname';
+
+  var st = UI.state.get();
+  var auth = (window.AuthStore && AuthStore.read) ? AuthStore.read() : {};
+
+  /* 未登录：回登录页；已达对应层级：返回上一页，不拦截 */
+  function back() { if (history.length > 1) history.back(); else location.href = '../../home.html'; }
+  if (!st.loggedIn) { location.href = '../auth/login.html'; return; }
+  if (level === 'realname' && auth.realname && auth.realname.ok) { back(); return; }
+  if (level === 'enterprise' && auth.enterprise && auth.enterprise.ok) { back(); return; }
+
+  var ICONS = {
+    realname: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.8-5.6 7-5.6s6.2 1.8 7 5.6"/>',
+    enterprise: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18"/>'
+  };
+  var COPY = {
+    realname: {
+      badge: '未实名',
+      title: '实名认证后继续',
+      note: '该功能需完成实名认证后使用，核验身份有助于保护交易与对接双方权益。',
+      benefits: ['真实身份核验，对接信息可追溯', '解锁受控联系方式与供需对接', '交易与进度记录可查'],
+      btn: '去实名认证',
+      href: 'auth-personal.html'
+    },
+    enterprise: {
+      badge: '未企业认证',
+      title: '企业认证后继续',
+      note: '企业供需、资质展示与合作事项，需完成企业认证后使用。',
+      benefits: ['企业资质与主体信息对外展示', '解锁对公合作与企业受控信息', '供需匹配优先推送给认证企业'],
+      btn: '去企业认证',
+      href: 'auth-enterprise.html'
+    }
+  }[level];
+
+  document.getElementById('gate-icon').innerHTML = ICONS[level];
+  document.getElementById('gate-badge').textContent = COPY.badge;
+  document.getElementById('gate-title').textContent = COPY.title;
+  document.getElementById('gate-note').textContent = COPY.note;
+  document.getElementById('gate-benefits').innerHTML = COPY.benefits.map(function(b){
+    return '<div class="gb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>' + b + '</span></div>';
+  }).join('');
+  var btn = document.getElementById('gate-btn');
+  btn.textContent = COPY.btn;
+  btn.href = COPY.href;
+  btn.insertAdjacentHTML('beforeend', '<svg class="gg-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/auth/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>重新登录 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<style>
+  .auth-bg{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 0%,rgba(176, 138, 60, .18),transparent 58%),url('../../assets/guest/bg-auth.jpg') center top/cover no-repeat,var(--bg);pointer-events:none;z-index:0;}
+  .auth-wrap{position:relative;z-index:2;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;padding:32px 16px;}
+  .auth-brand{text-align:center;margin-bottom:28px;}
+  .auth-logo{width:64px;height:64px;border-radius:19px;background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:0 8px 20px rgba(176, 138, 60, .28),0 1px 0 rgba(255,255,255,.5) inset;}
+  .auth-title{font-weight:700;font-size:18px;letter-spacing:.02em;}
+  .auth-sub{font-size:12px;color:var(--text-3);margin-top:4px;}
+  .auth-form{background:var(--bg-card);border:1px solid var(--line);border-radius:20px;padding:22px 20px;box-shadow:var(--shadow-card);}
+  .expired-tip{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;margin-bottom:18px;border-radius:var(--r-m);background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 24%,transparent);}
+  .expired-tip .et-ic{flex:none;width:30px;height:30px;border-radius:var(--r-s);background:var(--warning-soft);color:var(--warning-ink);display:flex;align-items:center;justify-content:center;}
+  .expired-tip .et-ic svg{width:15px;height:15px;}
+  .expired-tip .et-t{font-size:var(--fs-sm);font-weight:600;color:var(--text-1);}
+  .expired-tip .et-d{font-size:var(--fs-xs);color:var(--text-3);margin-top:3px;line-height:1.6;}
+  .auth-alt{display:block;text-align:center;margin-top:18px;font-size:12.5px;color:var(--text-3);text-decoration:none;}
+  .auth-lock{text-align:center;font-size:11px;color:var(--text-3);margin-top:18px;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="auth-bg"></div>
+  <div class="auth-wrap">
+    <div class="auth-brand">
+      <div class="auth-logo">链</div>
+      <div class="auth-title">工程链 ENGCHAIN</div>
+      <div class="auth-sub">连接建筑供需 · 精准撮合 · 交易担保</div>
+    </div>
+
+    <div class="auth-form">
+      <div class="expired-tip">
+        <span class="et-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/><path d="M10.3 3.8 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/></svg></span>
+        <span>
+          <span class="et-t">登录状态已失效</span>
+          <span class="et-d">为保障账号安全，当前登录已过期。请重新登录，登录后将回到之前浏览的页面。</span>
+        </span>
+      </div>
+
+      <div class="field"><label class="field-label">手机号</label><input class="input" id="phone" placeholder="请输入手机号" maxlength="11"></div>
+      <div class="field"><label class="field-label">验证码</label>
+        <div class="f-flex" style="gap:10px;"><input class="input" id="code" placeholder="请输入验证码" maxlength="6"><button class="btn btn-ghost" type="button" id="code-btn" style="white-space:nowrap;flex:none;">获取验证码</button></div>
+      </div>
+
+      <button class="btn btn-primary btn-block btn-lg" id="relogin-btn">重新登录</button>
+      <p class="auth-lock"><svg class="ic" style="width:13px;height:13px;vertical-align:-2px;margin-right:3px;color:var(--success);"><use href="#i-lock"/></svg>信息加密传输 · 安全登录</p>
+    </div>
+
+    <a class="auth-alt" href="../../home.html">返回首页浏览</a>
+  </div>
+</div>
+
+<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261210b"></script>
+<script>
+(function(){
+  window.__ROOT__ = '../../';
+
+  /* 回跳来源页：from 参数合法且同域则跳回；来源缺失或不可用兜底回首页 */
+  function safeFrom() {
+    var q = new URLSearchParams(location.search);
+    var from = q.get('from');
+    if (!from) return '../../home.html';
+    try {
+      var u = new URL(from, location.href);
+      if (u.origin !== location.origin) return '../../home.html';
+      return from;
+    } catch (e) { return '../../home.html'; }
+  }
+
+  var codeBtn = document.getElementById('code-btn');
+  codeBtn.addEventListener('click', function(){
+    var phone = document.getElementById('phone').value.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) { UI.toast('请输入正确的手机号', 'warn'); return; }
+    UI.toast('验证码已发送', 'ok');
+    var sec = 60; codeBtn.disabled = true; var old = codeBtn.textContent;
+    var t = setInterval(function(){ sec--; if(sec<=0){clearInterval(t);codeBtn.disabled=false;codeBtn.textContent=old;} else { codeBtn.textContent = sec + 's 后重发'; } }, 1000);
+  });
+
+  document.getElementById('relogin-btn').addEventListener('click', function(){
+    var phone = document.getElementById('phone').value.trim();
+    if (!/^1[3-9]\d{9}$/.test(phone)) { UI.toast('请输入正确的手机号', 'warn'); return; }
+    var code = document.getElementById('code').value.trim();
+    if (!/^\d{6}$/.test(code)) { UI.toast('请输入 6 位验证码', 'warn'); return; }
+    try { UI.state.set({ loggedIn: true, account: phone }); } catch(e){}
+    if (window.DataBus && DataBus.ensureCurrentSynced) { try { DataBus.ensureCurrentSynced(); } catch(e){} }
+    UI.toast('登录成功', 'ok');
+    setTimeout(function(){ location.href = safeFrom(); }, 700);
+  });
+})();
+</script>
+</body>
+</html>
