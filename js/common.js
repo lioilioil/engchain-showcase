@@ -530,7 +530,7 @@ window.UI = (function () {
      - 正文一次性抓取协议中心页面并缓存；抓取或章节缺失时兜底跳转协议中心锚点页
      ===================================================================== */
   var AGREEMENT_PANEL = {
-    service: 'p-service', privacy: 'p-privacy', minor: 'p-minor', collect: 'p-collect', share: 'p-share',
+    service: 'p-service', privacy: 'p-privacy', minor: 'p-minor', collect: 'p-collect', share: 'p-share', operator: 'p-operator',
     recharge: 'p-recharge', credits: 'p-credits', trade: 'p-trade', auth: 'p-auth', franchise: 'p-franchise',
     publish: 'p-publish', communication: 'p-communication', activity: 'p-activity', credit: 'p-credit', disclaimer: 'p-disclaimer',
     entrust: 'p-entrust', 'refund-rules': 'p-refund-rules', 'enterprise-auth': 'p-enterprise-auth', entry: 'p-entry'
@@ -572,7 +572,6 @@ window.UI = (function () {
       rejectText: '拒绝',
       checkbox: null,
       agreeRow: null,
-      hideTabs: false,
       onAgree: null,
       onReject: null
     }, opts || {});
@@ -652,7 +651,7 @@ window.UI = (function () {
       bodyEl.scrollTop = 0;
     }
 
-    if (!o.hideTabs && o.items.length > 1) {
+    if (o.items.length > 1) {
       o.items.forEach(function (item, i) {
         var b = document.createElement('button');
         b.type = 'button';
@@ -787,7 +786,7 @@ window.UI = (function () {
          带 data-f="1" 的 path 是「可填充面」：选中时只填这些闭合面（房身/罗盘外环/气泡/头像外环），
          细节笔画（门、指针、人像）保持空心，避免整枚图标糊成一块实心色。 */
       { key: 'home',     label: '首页', href: root + 'home.html',                          icon: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path data-f="1" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path data-f="1" d="M10 12h4v4h-4l0 -4"/>' },
-      { key: 'discover', label: '发现', href: root + 'pages/supply/list.html',               icon: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' },
+      { key: 'discover', label: '供需', href: root + 'pages/supply/list.html',               icon: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' },
       { key: 'message',  label: '消息', href: root + 'pages/message/index.html',             icon: '<path data-f="1" d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/>' },
       { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',             icon: '<path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>' },
     ];
@@ -1956,7 +1955,7 @@ window.UI = (function () {
   window.helpCopyWecom = helpCopyWecom;
 
   /* ---- 数字滚动 Count-up（v1.1 交互升级 · M1-⑫）
-     复用 wonder-popup 已验证的 easeOutCubic 实现，抽为公共方法，
+     基于 easeOutCubic 缓动抽为公共方法，
      供钱包余额 / 分销收益 / 积分 / KPI 等业务数字页使用。
      约定：进入视口触发一次；reduced-motion 直接置终值；opts.format 支持千分位。 ---- */
   function countUp(el, target, opts) {
@@ -2574,7 +2573,7 @@ window.OrbGuideTip = OrbGuideTip;
         var activeTab = document.body.dataset.tab || 'home';
         var SIDEBAR_TABS = [
           { key: 'home',     label: '首页', href: root + 'home.html',                    icon: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3Z"/>' },
-          { key: 'discover', label: '发现', href: root + 'pages/supply/list.html',       icon: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
+          { key: 'discover', label: '供需', href: root + 'pages/supply/list.html',       icon: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
           { key: 'message',  label: '消息', href: root + 'pages/message/index.html',     icon: '<path d="M21 12a8 8 0 1 0-3.2 6.4L21 21l-.6-3.2A8 8 0 0 0 21 12Z"/>' },
           { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',     icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' }
         ];
@@ -3597,7 +3596,7 @@ window.ListFooter = (function () {
     /* 已在封禁页则不跳转 */
     if (location.pathname.indexOf('banned.html') >= 0) return;
     /* 登录页不跳转（让登录流程完成） */
-    if (location.pathname.indexOf('login.html') >= 0 || location.pathname.indexOf('register.html') >= 0) return;
+    if (location.pathname.indexOf('login.html') >= 0) return;
     injectBannedBanner();
   }
   if (document.readyState === 'loading') {

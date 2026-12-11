@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>账号与安全 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
   /* 右上角注销文字链接 */
   .sec-close-link { font-size: 13px; color: var(--error); font-weight: 500; line-height: 1; }
@@ -84,9 +85,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 /* [Auth 连通] 登录手机号从 realname.mobile 脱敏展示 */
 (function(){
@@ -101,9 +103,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script>
 <script>
 window.__ROOT__='../../';
+/* [C1] 未登录游客：整门登录引导，隐藏安全设置，门内不显手机号 */
+(function(){var st=(window.UI&&UI.state)?UI.state.get():{};if(st&&st.loggedIn)return;var sc=document.querySelector('.scroll');if(sc)sc.style.display='none';window.GuestGate&&GuestGate.open({mode:'overlay',icon:'lock',badge:'游客模式',title:'登录后管理账号安全',note:'手机号绑定、登录与安全选项仅对登录用户可见。',benefits:['查看绑定手机与账号状态','管理登录与隐私安全选项','安全信息仅自己可见'],btnText:'去登录',btnHref:'../auth/login.html'});})();
 window.logout=function(){if(!window.UI||!UI.dialog){location.href='../auth/login.html';return;}UI.dialog({title:'退出登录',text:'确定要退出当前账号？退出后需重新登录。',ok:'退出',cancel:'取消',danger:true,onOk:function(){try{if(window.DataBus&&DataBus.logout)DataBus.logout();else UI.state.set({loggedIn:false});}catch(e){}location.href='../auth/login.html';}});};
 
 (function(){
+  if(!((window.UI&&UI.state)?UI.state.get():{}).loggedIn) return;
   var $=function(id){return document.getElementById(id);};
   function close(){return window.DataBus?DataBus.closeRequest():{status:'none',issues:[],notes:[]};}
   function guest(){return !window.DataBus||DataBus.isGuest();}

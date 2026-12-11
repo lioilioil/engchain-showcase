@@ -79,7 +79,7 @@
   cfg.slides = (w.HOME_PROMO_CONFIG && w.HOME_PROMO_CONFIG.slides) || DEFAULTS.slides;
 
   var current = null;
-  var CLOSING_SELECTOR = '.wp-root, .modal-overlay, .deliver-modal, .kefu-modal, .hpm-root';
+  var CLOSING_SELECTOR = '.modal-overlay, .deliver-modal, .kefu-modal, .hpm-root';
 
   function reduced() {
     try { return w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }

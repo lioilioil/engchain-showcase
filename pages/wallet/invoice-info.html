@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>开票信息管理 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
   /* 发票抬头卡片 —— 对齐「管理银行卡」卡片视觉语言（bank-cards.html）与 app.css 全局 tag/明细规范 */
   .iv-card { border:1px solid var(--card-border, var(--line)); border-radius:14px; background:var(--bg-card); padding:14px 16px; margin-bottom:10px; position:relative; overflow:hidden; }
@@ -56,11 +57,25 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function () {
+  /* [C1] 未登录游客：整门登录引导，隐藏抬头列表/新增按钮/说明，门内不显税号等隐私 */
+  var _st = (window.UI && UI.state) ? UI.state.get() : {};
+  if (!(_st && _st.loggedIn)) {
+    var _sc = document.querySelector('.scroll'); if (_sc) _sc.style.display = 'none';
+    window.GuestGate && GuestGate.open({
+      mode: 'overlay', icon: 'doc', badge: '游客模式',
+      title: '登录后管理开票信息',
+      note: '发票抬头与纳税人识别号等开票信息仅对登录用户可见。',
+      benefits: ['查看与保存常用发票抬头', '设置默认抬头、编辑或删除', '开票信息仅自己可见'],
+      btnText: '去登录', btnHref: '../auth/login.html'
+    });
+    return;
+  }
   window.__ROOT__ = '../../';
   var TITLE_KEY = 'engchain-invoice-titles';
 

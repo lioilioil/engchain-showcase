@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>我的订单 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <style>
@@ -109,10 +110,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/domain.js"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function(){
   window.__ROOT__='../../';
@@ -360,6 +362,20 @@ function currentUser() {
   /* 监听订单 / 评价变更事件，触发刷新 */
   window.addEventListener('engchain:orders', function () { invalidateCache(); scheduleRender(); });
   window.addEventListener('engchain:review', function () { invalidateCache(); scheduleRender(); });
+  /* [C2] 未登录游客：渲染统一私有列表空态（主去登录 + 次链去逛逛），不渲染骨架/订单，隐藏筛选栏 */
+  var _st = (window.UI && UI.state) ? UI.state.get() : {};
+  if (!(_st && _st.loggedIn)) {
+    var _chips = document.getElementById('status-chips'); if (_chips) _chips.style.display = 'none';
+    var _cnt = document.getElementById('order-count'); if (_cnt) _cnt.style.display = 'none';
+    var _em = document.getElementById('order-empty'); if (_em) _em.style.display = 'none';
+    window.GuestGate && GuestGate.emptyList({
+      el: document.getElementById('order-list'),
+      label: '订单',
+      desc: '登录后即可查看你的全部订单与交易进度，数据仅自己可见。',
+      browseHref: '../supply/list.html'
+    });
+    return;
+  }
   /* [PERF] 立即渲染：不等待350ms */
   showSkeleton();
   scheduleRender();

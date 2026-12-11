@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>佣金提现 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
 /* 佣金提现页（对齐钱包提现页流程；视觉对齐分销中心金色主题） */
 .cw-balance { position:relative; overflow:hidden; border-radius:20px; padding:18px 14px; margin-bottom:14px;
@@ -114,10 +115,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/domain.js"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -292,6 +294,21 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var form = document.getElementById('cw-form');
     var guide = document.getElementById('cw-guide');
     var cta = document.getElementById('cw-cta');
+    /* [C1] 未登录游客：整门登录引导，隐藏佣金余额/表单/记录/提交，门内不显金额 */
+    var _st = (window.UI && UI.state) ? UI.state.get() : {};
+    if (!(_st && _st.loggedIn)) {
+      if (form) form.style.display = 'none';
+      if (guide) guide.style.display = 'none';
+      if (cta) cta.style.display = 'none';
+      window.GuestGate && GuestGate.open({
+        mode: 'overlay', icon: 'wallet', badge: '游客模式',
+        title: '登录后查看佣金提现',
+        note: '可提现佣金、到账银行卡与提现记录仅对登录用户可见。',
+        benefits: ['查看可提现佣金余额与明细', '提交佣金提现申请并跟踪进度', '提现记录与到账信息仅自己可见'],
+        btnText: '去登录', btnHref: '../auth/login.html'
+      });
+      return;
+    }
     if (isDistributor()) {
       if (form) form.style.display = '';
       if (guide) guide.style.display = 'none';

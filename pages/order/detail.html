@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>订单详情 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
@@ -84,11 +85,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 window.__ROOT__='../../';
 
@@ -163,7 +165,7 @@ function handleAction(o, action) {
   }
 }
 
-/* 客服入口：全站统一联系客服弹窗（js/common.js?v=20261210b openKefu，含热线/企业微信二维码/复制链接） */
+/* 客服入口：全站统一联系客服弹窗（js/common.js?v=20261211a openKefu，含热线/企业微信二维码/复制链接） */
 function showKefu() {
   if (window.openKefu) window.openKefu();
 }
@@ -439,6 +441,21 @@ function openReviewSheet(orderId) {
 }
 
 function render() {
+  /* [C1] 未登录游客：整门登录引导，隐藏订单详情/操作条，门内不显金额与对接信息 */
+  var _st = (window.UI && UI.state) ? UI.state.get() : {};
+  if (!(_st && _st.loggedIn)) {
+    var _box = document.getElementById('detail-content'); if (_box) _box.innerHTML = '';
+    var _cta = document.getElementById('cta-bar'); if (_cta) _cta.style.display = 'none';
+    var _sc = document.querySelector('.scroll'); if (_sc) _sc.style.display = 'none';
+    window.GuestGate && GuestGate.open({
+      mode: 'overlay', icon: 'list', badge: '游客模式',
+      title: '登录后查看订单详情',
+      note: '订单金额、支付状态与对接信息仅对登录用户可见。',
+      benefits: ['查看订单金额与支付/服务状态', '跟踪订单进度与验收结果', '对接信息与交易记录仅自己可见'],
+      btnText: '去登录', btnHref: '../auth/login.html'
+    });
+    return;
+  }
   var id = getOrderId();
   var box = document.getElementById('detail-content');
   var cta = document.getElementById('cta-bar');

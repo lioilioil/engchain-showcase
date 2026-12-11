@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>设置 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
 /* 认证与入驻：两行式行卡片（名称 + 状态标签 / 状态说明） */
 .cr { align-items: flex-start; }
@@ -82,9 +83,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';})();
 </script>
@@ -94,6 +96,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
    —— 已办理 / 即将到期 / 已过期 → 信息页；审核中 → 进度页；未办理 / 待补充 → 资料准备页 */
 (function(){
   'use strict';
+  /* [C1] 未登录游客：整门登录引导，隐藏设置列表，弹 C1 门 */
+  var _st=(window.UI&&UI.state)?UI.state.get():{};
+  if(!(_st&&_st.loggedIn)){
+    var _sc=document.querySelector('.scroll');if(_sc)_sc.style.display='none';
+    window.GuestGate&&GuestGate.open({
+      mode:'overlay',icon:'lock',badge:'游客模式',
+      title:'登录后使用设置',
+      note:'账号设置、实名认证与安全选项仅对登录用户可见。',
+      benefits:['管理账号与安全选项','查看认证与入驻状态','设置项仅自己可见'],
+      btnText:'去登录',btnHref:'../auth/login.html'
+    });
+    return;
+  }
   var SOON_DAYS = 30;
   var ITEMS = [
     { k:'realname',       name:'实名认证',     ic:'i-shield',    sub:'身份证 + 人脸核验，长期有效',

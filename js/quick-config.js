@@ -49,13 +49,13 @@
     'industry':      { id:'industry',      n:'16', label:'行业资讯',   href:'../industry/index.html',          type:'T2', gate:'open',  dup:'home' },
 
     /* ── 市场与人才 ── */
-    'trade':         { id:'trade',         n:'19', label:'建企买卖',   href:'../trade/index.html',            type:'T1', gate:'open',  dup:'home' },
-    'personnel':     { id:'personnel',    n:'20', label:'人员招聘',   href:'../personnel/index.html',        type:'T1', gate:'open',  dup:'home' },
+    'trade':         { id:'trade',         n:'19', label:'建企股转',   href:'../trade/index.html',            type:'T1', gate:'open',  dup:'home' },
+    'personnel':     { id:'personnel',    n:'20', label:'建工人才',   href:'../personnel/index.html',        type:'T1', gate:'open',  dup:'home' },
     'agency-plaza':  { id:'agency-plaza',  n:'21', label:'服务广场',   href:'../agency/index.html',           type:'T1', gate:'open',  dup:'home' },
-    'franchise':     { id:'franchise',    n:'22', label:'资质招商',   href:'../franchise/index.html',        type:'T1', gate:'open',  dup:'home' },
-    'investment':    { id:'investment',   icon:'bank', label:'资金投资', href:'../supply/list.html?type=biz&cat=investment', type:'T1', gate:'open', dup:'home' },
+    'franchise':     { id:'franchise',    n:'22', label:'建企招商',   href:'../franchise/index.html',        type:'T1', gate:'open',  dup:'home' },
+    'investment':    { id:'investment',   icon:'bank', label:'资融互通', href:'../supply/list.html?type=biz&cat=investment', type:'T1', gate:'open', dup:'home' },
     'circles':       { id:'circles',      n:'15', label:'工程圈子', href:'../circles/index.html',         type:'T1', gate:'open',  dup:'home' },
-    'demand-pool':   { id:'demand-pool',   n:'17',  label:'合作需求', href:'../demand-pool/index.html',     type:'T1', gate:'open',  dup:'home' },
+    'demand-pool':   { id:'demand-pool',   n:'17',  label:'供需广场', href:'../demand-pool/index.html',     type:'T1', gate:'open',  dup:'home' },
     'resume':        { id:'resume',        n:'24', label:'简历投递',   href:'../personnel/index.html?tab=talent', type:'T3', gate:'resume' },
     'my-applies':    { id:'my-applies',    n:'25', label:'我的投递',   href:'my-applies.html',                 type:'T1', gate:'login' },
     'my-jobs':       { id:'my-jobs',       n:'26', label:'我的招聘',   href:'my-jobs.html',                   type:'T1', gate:'jobs' },

@@ -12,10 +12,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工程链 ENGCHAIN · 高保真交互原型(总览)</title>
-<link rel="stylesheet" href="css/app.css?v=20261205c">
+<link rel="stylesheet" href="css/app.css?v=20261211a">
 <link rel="stylesheet" href="css/iphone-frame.css">
 <link rel="stylesheet" href="css/pura-frame.css">
-<link rel="stylesheet" href="css/wonder-popup.css">
 <script src="vendor/browser-window.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -543,7 +542,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   #reset-state.btn-xs:hover { border-color:var(--primary-dim); color:var(--primary-dim); background:var(--primary-soft); }
   .pv-ops { display:flex; gap:8px; margin-top:12px; }
   .pv-ops .pv-showcase-btn { flex:1 1 auto; justify-content:center; margin-top:0; padding:7px 10px; font-size:11.5px; }
-  #btn-wonder-demo.pv-showcase-btn { flex:0 0 auto; padding:7px 12px; font-size:11px; background:linear-gradient(135deg,#d9ad63,#b08644); box-shadow:0 2px 10px rgba(217,173,99,.4); }
   /* ---- 演示场景卡：标题行规整 ---- */
   .pv-quick { margin-top:14px; }
   .pv-quick .pv-row .k { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-3); }
@@ -638,7 +636,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="pv-ops">
         <button type="button" id="btn-showcase" class="pv-showcase-btn" title="无外壳纯应用展示，根据窗口自动适配">全局展示</button>
         <button type="button" id="btn-model" class="pv-showcase-btn" style="background:var(--bg-card);border:1px solid var(--line);color:var(--text-2);" title="切换手机外壳模型">模型展示</button>
-        <button type="button" id="btn-wonder-demo" class="pv-showcase-btn" title="跳过频控，直接弹出「长时间无有效动作浏览」惊喜时刻营销弹窗，可反复体验（预算与幂等结算仍生效）">惊喜时刻</button>
       </div>
 
       <!-- 固定展示：五轨道身份 × 状态场景选择器（起点/审核中/驳回/平台内部，与认证中心"身份成长路径"同构）；标题行点击展开/收起状态详情，默认收起 -->
@@ -985,7 +982,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
   </div>
 <script src="js/data.js?v=20261205c"></script>
-<script src="js/common.js?v=20261205c"></script>
+<script src="js/common.js?v=20261211a"></script>
 <script src="js/stores.js?v=20261205c"></script>
 <script src="js/databus.js?v=20261205c"></script>
 <!-- 演示场景切换器：加载代理体系模块，供 DEMO_SCENARIOS build() 走真实接口播种（不改变页面既有展示） -->
@@ -998,73 +995,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="js/agent-referral.js"></script>
 <script src="js/agent-apply.js"></script>
 <script src="js/agent-demo.js?v=20261125"></script>
-<script src="js/wonder-engine.js"></script>
-<script src="js/wonder-popup.js"></script>
-<script>
-/* preview 专属：左侧边栏「惊喜时刻 · 主动触发」按钮 —— 跳过频控，在手机模型窗口（iframe 内 home.html）弹出
-   「长时间无有效动作浏览」营销弹窗，便于演示台反复查看与体验（预算与幂等结算仍生效）。
-   弹窗挂载在 iframe 文档内，以手机屏（390×844，overflow:hidden + 圆角）为显示边界，不再溢出到浏览器视口。
-   若 iframe 内引擎未就绪（首次加载中），短暂轮询等待 ≤3s；file:// 直开可能被跨源拦截，提示改用本地服务器访问。 */
-(function () {
-  function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(function () {
-    var btn = document.getElementById('btn-wonder-demo');
-    if (!btn) return;
-
-    /* 读取手机模型 iframe（id=frame，src=home.html）内的 wonder 引擎。
-       同源（本地服务器）可直接访问；file:// 直开可能被跨源拦截 → 返回 { error:'cross-origin' }；
-       iframe 尚未加载完成时返回 null（not-ready）。 */
-    function frameEngine() {
-      var fr = document.getElementById('frame');
-      if (!fr || !fr.contentWindow) return null;
-      try {
-        var iw = fr.contentWindow;
-        if (!iw.WonderEngine) return null;
-        return { eng: iw.WonderEngine, pop: iw.WonderPopup || null };
-      } catch (e) { return { error: 'cross-origin' }; }
-    }
-
-    /* 在 iframe 内触发：若弹窗已开先关闭（点击开关语义），重置频控后主动弹出 */
-    function fireInFrame(fe) {
-      if (fe.pop && fe.pop.isOpen()) { try { fe.pop.close(); } catch (e) {} return { fired: false, reason: 'closed-existing' }; }
-      try { fe.eng.debugResetFreq(); } catch (e) {}
-      return fe.eng.fire({ bypassGate: true }) || { fired: false, reason: 'no-result' };
-    }
-
-    function report(r) {
-      if (!r || !r.fired) {
-        if (r && r.reason === 'blocked-queued') { console.warn('[wonder-demo] 手机预览页有弹窗在场，已排队，关闭后自动补弹'); }
-        else console.warn('[wonder-demo] 主动触发被拦截:', r && r.reason);
-      }
-    }
-
-    btn.addEventListener('click', function () {
-      var fe = frameEngine();
-      /* 跨源（file:// 直开）：无法访问 iframe 内引擎，提示改用本地服务器 */
-      if (fe && fe.error) {
-        console.warn('[wonder-demo] 跨源无法访问手机预览页引擎，请通过本地服务器访问 preview.html（如 http://127.0.0.1:8766/preview.html）');
-        return;
-      }
-      /* 引擎未就绪：轮询等待 iframe 加载（≤3s，每 200ms 一次） */
-      if (!fe) {
-        var waited = 0;
-        var timer = setInterval(function () {
-          waited += 200;
-          fe = frameEngine();
-          if (fe || waited >= 3000) {
-            clearInterval(timer);
-            if (!fe) { console.warn('[wonder-demo] 手机预览页（home.html）引擎尚未就绪，请稍候再试'); return; }
-            if (fe.error) { console.warn('[wonder-demo] 跨源无法访问手机预览页引擎，请通过本地服务器访问 preview.html（如 http://127.0.0.1:8766/preview.html）'); return; }
-            report(fireInFrame(fe));
-          }
-        }, 200);
-        return;
-      }
-      report(fireInFrame(fe));
-    });
-  });
-})();
-</script>
 <script>
 (function () {
   var STATE_KEY = 'engchain-state';
@@ -1078,12 +1008,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         { name:'搜索态 · 全局搜索', src:'home.html?search=1', stateIcon:true, desc:'首页内蒙版搜索态；深链 home.html?search=1&q=<词> 可复现带结果态' },
       ]},
       ['pages/circles/index.html', '工程圈子', '工程圈子 · 同行交流与人脉圈'],
-      ['pages/demand-pool/index.html', '合作需求', '合作需求 · 关注与投递的需求聚合'],
+      ['pages/demand-pool/index.html', '供需广场', '供需广场 · 关注与投递的需求聚合'],
       ['pages/industry/index.html', '行业总览', '行业总览'],
     ]},
     { name:'供需·匹配', pages:[
       { name:'归类 · 供需发现', isGroup:true, desc:'供需列表与详情样例', children:[
-        { name:'发现·首页', src:'pages/supply/list.html', desc:'发现 · 供需列表首页', children:[
+        { name:'供需·首页', src:'pages/supply/list.html', desc:'供需 · 列表首页', children:[
           ['pages/supply/detail.html?id=1001', '详情·材料采购', '供需详情 · 材料采购（id=1001）'],
           ['pages/supply/detail.html?id=1009', '详情·材料供应', '供需详情 · 材料供应（id=1009）'],
           ['pages/supply/detail.html?id=1004', '详情·劳务用工', '供需详情 · 劳务用工（id=1004）'],
@@ -1094,22 +1024,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         ]},
       ]},
       { name:'归类 · 机会频道', isGroup:true, desc:'招商 / 买卖 / 招聘三类机会', children:[
-        { name:'资质招商·首页', src:'pages/franchise/index.html', desc:'资质招商', children:[
-          ['pages/supply/detail.html?id=fc1', '资质招商·企业详情', '供需详情 · 企业详情（id=fc1）'],
-          { name:'搜索态 · 资质招商', src:'pages/franchise/index.html?search=1&q=建筑', stateIcon:true, desc:'蒙版搜索态；深链 pages/franchise/index.html?search=1&q=<词> 可复现带结果态' },
-          { name:'搜索结果·建筑', src:'pages/franchise/index.html?q=建筑', isSection:true, desc:'资质招商 · 关键词命中（?q=建筑）' },
+        { name:'建企招商·首页', src:'pages/franchise/index.html', desc:'建企招商', children:[
+          ['pages/supply/detail.html?id=fc1', '建企招商·企业详情', '供需详情 · 企业详情（id=fc1）'],
+          { name:'搜索态 · 建企招商', src:'pages/franchise/index.html?search=1&q=建筑', stateIcon:true, desc:'蒙版搜索态；深链 pages/franchise/index.html?search=1&q=<词> 可复现带结果态' },
+          { name:'搜索结果·建筑', src:'pages/franchise/index.html?q=建筑', isSection:true, desc:'建企招商 · 关键词命中（?q=建筑）' },
         ]},
-        { name:'建企买卖·首页', src:'pages/trade/index.html', desc:'建企买卖', children:[
+        { name:'建企股转·首页', src:'pages/trade/index.html', desc:'建企股转', children:[
           ['pages/supply/detail.html?id=t1', '企业买卖·M&A', '供需详情 · M&A（id=t1）'],
           ['pages/trade/broker.html', '转让经纪·收购流程', '转让经纪 · 联系经纪/收购流程/需求委托表单'],
-          { name:'搜索态 · 建企买卖', src:'pages/trade/index.html?search=1&q=建筑', stateIcon:true, desc:'蒙版搜索态；深链 pages/trade/index.html?search=1&q=<词> 可复现带结果态' },
-          { name:'搜索结果·建筑', src:'pages/trade/index.html?q=建筑', isSection:true, desc:'建企买卖 · 关键词命中（?q=建筑）' },
+          { name:'搜索态 · 建企股转', src:'pages/trade/index.html?search=1&q=建筑', stateIcon:true, desc:'蒙版搜索态；深链 pages/trade/index.html?search=1&q=<词> 可复现带结果态' },
+          { name:'搜索结果·建筑', src:'pages/trade/index.html?q=建筑', isSection:true, desc:'建企股转 · 关键词命中（?q=建筑）' },
         ]},
-        { name:'人员招聘·首页', src:'pages/personnel/index.html', desc:'人员招聘', children:[
+        { name:'建工人才·首页', src:'pages/personnel/index.html', desc:'建工人才', children:[
           ['pages/supply/detail.html?id=p1', '企业招聘·需求详情', '供需详情 · 需求详情（id=p1）'],
           ['pages/supply/detail.html?id=talent1', '人才详情·一级注册建造师', '供需详情 · 一级注册建造师（id=talent1）'],
-          { name:'搜索态 · 人员招聘', src:'pages/personnel/index.html?search=1&q=一级注册建造师', stateIcon:true, desc:'蒙版搜索态；深链 pages/personnel/index.html?search=1&q=<词> 可复现带结果态' },
-          { name:'搜索结果·一级注册建造师', src:'pages/personnel/index.html?q=一级注册建造师', isSection:true, desc:'人员招聘 · 关键词命中（?q=一级注册建造师）' },
+          { name:'搜索态 · 建工人才', src:'pages/personnel/index.html?search=1&q=一级注册建造师', stateIcon:true, desc:'蒙版搜索态；深链 pages/personnel/index.html?search=1&q=<词> 可复现带结果态' },
+          { name:'搜索结果·一级注册建造师', src:'pages/personnel/index.html?q=一级注册建造师', isSection:true, desc:'建工人才 · 关键词命中（?q=一级注册建造师）' },
         ]},
       ]},
     ]},
@@ -1336,8 +1266,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       ]},
     ]},
     { name:'注册登录', pages:[
-      ['pages/auth/login.html', '登录', '登录'],
-      ['pages/auth/register.html', '注册', '注册'],
+      ['pages/auth/login.html', '登录 / 注册', '登录与注册合一：本机号码一键登录 / 验证码 / 密码，新号验证码登录即注册'],
       { name:'账号已封禁', src:'pages/auth/banned.html', stateIcon:true, desc:'账号已封禁 · 违规封禁状态页' },
     ]},
   ];
@@ -1356,7 +1285,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   })();
 
   /* ---- 本地服务 · 动态/静态浏览（由侧边栏服务控制面板维护） ----
-     前端服务运行中：iframe 经 http://127.0.0.1:8767/ 前缀加载 → 动态浏览（跳转/数据联动/惊喜时刻全可用）；
+     前端服务运行中：iframe 经 http://127.0.0.1:8767/ 前缀加载 → 动态浏览（跳转/数据联动全可用）；
      前端服务未运行：iframe 保持相对路径直开 → 静态浏览（外观可看，跨页联动受浏览器限制）。 */
   var SVC_CTL_URL = 'http://127.0.0.1:8999';
   var SVC_FRONT_URL = '';             /* 前端服务基址，运行中为 http://127.0.0.1:8767/，否则为空 */
@@ -3062,9 +2991,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         lines.push('控制服务未运行，按钮暂不可用：请双击 D:\\Engchain3.0\\start_control.bat 启动后自动恢复。');
       } else if (frontRunning) {
         if (location.protocol === 'file:') {
-          lines.push('动态浏览已开启：页面经本地服务访问，跳转 / 数据联动 / 惊喜时刻全部可用。当前为文件方式打开，建议经 <a href="' + SVC_FRONT_URL + 'preview.html" target="_blank">http://127.0.0.1:8767/preview.html</a> 打开获得完整体验。');
+          lines.push('动态浏览已开启：页面经本地服务访问，跳转 / 数据联动全部可用。当前为文件方式打开，建议经 <a href="' + SVC_FRONT_URL + 'preview.html" target="_blank">http://127.0.0.1:8767/preview.html</a> 打开获得完整体验。');
         } else {
-          lines.push('动态浏览：页面经本地服务访问，跳转 / 数据联动 / 惊喜时刻全部可用。');
+          lines.push('动态浏览：页面经本地服务访问，跳转 / 数据联动全部可用。');
         }
       } else {
         lines.push('静态浏览：页面以文件方式直开，可查看外观与基础交互，跨页联动受限。启动前端后自动切换为动态浏览。');

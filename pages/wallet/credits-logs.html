@@ -12,8 +12,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>积分明细 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
 <link rel="stylesheet" href="../../css/credits.css">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 </head>
 <body>
 <div class="phone">
@@ -46,10 +47,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/credits-core.js"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function(){
 window.__ROOT__='../../';
@@ -164,9 +166,21 @@ document.getElementById('lg-chips').addEventListener('click', function(e){
   renderLogs();
 });
 
-renderLogs();
-CC.onData(renderLogs);
-CC.intro('.lg-sum,.lg-chip,.lg-month,.lg-list');
+/* [C1] 未登录游客：整门登录引导，隐藏余额与积分明细，门内不显积分数字 */
+if (!loggedIn()) {
+  var _sc = document.querySelector('.scroll'); if (_sc) _sc.style.display = 'none';
+  window.GuestGate && GuestGate.open({
+    mode: 'overlay', icon: 'doc', badge: '游客模式',
+    title: '登录后查看积分明细',
+    note: '积分余额、收支记录与有效期仅对登录用户可见。',
+    benefits: ['查看积分余额与本月收支汇总', '按类型筛选并追溯每笔记录', '积分有效期与消费记录可查'],
+    btnText: '去登录', btnHref: '../auth/login.html'
+  });
+} else {
+  renderLogs();
+  CC.onData(renderLogs);
+  CC.intro('.lg-sum,.lg-chip,.lg-month,.lg-list');
+}
 })();
 </script>
 </body>

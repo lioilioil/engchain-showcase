@@ -12,7 +12,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>修改委托 · 工程链</title>
-<link rel="stylesheet" href="../../css/app.css?v=20261210b">
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/delegates.css?v=20261208a">
 </head>
 <body>
@@ -33,13 +34,27 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261210b"></script>
+<script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/delegates.js?v=20261208a"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
+  /* [C1] 未登录游客：整门登录引导，隐藏委托编辑表单，门内不显预算/联系人 */
+  var _st = (window.UI && UI.state) ? UI.state.get() : {};
+  if (!(_st && _st.loggedIn)) {
+    var _sc = document.querySelector('.scroll'); if (_sc) _sc.style.display = 'none';
+    window.GuestGate && GuestGate.open({
+      mode: 'overlay', icon: 'list', badge: '游客模式',
+      title: '登录后编辑委托',
+      note: '委托需求、预算区间与联系人信息仅对登录用户可见。',
+      benefits: ['修改已提交的委托需求', '调整预算、资质与地区要求', '联系人与对接信息仅自己可见'],
+      btnText: '去登录', btnHref: '../auth/login.html'
+    });
+    return;
+  }
 
   document.getElementById('navBack').addEventListener('click', function () {
     if (history.length > 1) history.back();

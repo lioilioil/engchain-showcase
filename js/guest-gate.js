@@ -27,7 +27,18 @@
     edit:     '<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/>',
     check:    '<circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.2l2.6 2.6 5-5.4"/>',
     share:    '<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="6" r="2.6"/><circle cx="17.5" cy="18" r="2.6"/><path d="M8.3 10.7l6.9-3.7M8.3 13.3l6.9 3.7"/>',
-    image:    '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.5-4.5 3 3L16 12l3 3.5"/>'
+    image:    '<rect x="4" y="5" width="16" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l4.5-4.5 3 3L16 12l3 3.5"/>',
+    bank:     '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    phone:    '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    doc:      '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    building: '<rect x="4" y="4" width="16" height="17" rx="1.5"/><path d="M9 9h2M13 9h2M9 13h2M13 13h2M10 21v-3h4v3"/>',
+    wallet:   '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M16 12.5h.01M3 10h18"/>',
+    heart:    '<path d="M12 20s-7-4.6-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.4-7 10-7 10z"/>',
+    clock:    '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/>',
+    chat:     '<path d="M4 5h16v11H8l-4 4V5z"/>',
+    list:     '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    file:     '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+    chart:    '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
   };
 
   var ARROW = '<svg class="gg-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -57,6 +68,13 @@
     html += '  <h1 class="gg-title">' + esc(o.title || '登录后查看') + '</h1>';
     if (o.note) html += '  <p class="gg-note">' + esc(o.note) + '</p>';
     if (o.perk) html += '  <div class="gg-perk"><span class="gg-perk-ic"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-star"/></svg></span><span>' + esc(o.perk) + '</span></div>';
+    if (Array.isArray(o.benefits) && o.benefits.length) {
+      html += '  <div class="gg-benefits">';
+      o.benefits.forEach(function (b) {
+        html += '    <div class="gb-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>' + esc(b) + '</span></div>';
+      });
+      html += '  </div>';
+    }
     html += '  <a class="gg-btn" href="' + esc(btnHref) + '">' + esc(btnText) + ARROW + '</a>';
     if (o.altText) html += '  <a class="gg-alt" href="' + esc(o.altHref || '#') + '">' + esc(o.altText) + '</a>';
     html += '</div>';
@@ -134,5 +152,26 @@
     return true;
   }
 
-  w.GuestGate = { open: open, checkIdentity: checkIdentity };
+  /* ---- C2 私有列表统一空态基座（批次 D 由收藏/历史/消息/订单等页套用） ----
+     opts: el 容器(缺省 .scroll) / label 如「收藏」 / desc / loginHref / browseHref(去逛逛) / icon */
+  function emptyList(opts) {
+    var o = opts || {};
+    var el = o.el || document.querySelector('.scroll') || document.body;
+    var label = o.label || '内容';
+    var loginHref = o.loginHref || '../auth/login.html';
+    var browseHref = o.browseHref || '';
+    var ic = ICONS[o.icon] || ICONS.heart;
+    var html = '<div class="empty-state empty-motion">'
+      + '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);">' + ic + '</svg></div>'
+      + '<div class="e-title">登录后查看你的' + esc(label) + '</div>'
+      + '<div class="e-desc">' + esc(o.desc || ('登录后即可查看并管理你的' + label + '，数据仅自己可见')) + '</div>'
+      + '<div class="es-actions">'
+      + '<a class="btn es-cta es-action" href="' + esc(loginHref) + '">去登录</a>'
+      + (browseHref ? '<a class="es-link es-action" href="' + esc(browseHref) + '" style="color:var(--primary-dim,#7A5C1E);font-size:13px;font-weight:600;text-decoration:none;padding:0 10px;">去逛逛 ›</a>' : '')
+      + '</div></div>';
+    el.innerHTML = html;
+    return el;
+  }
+
+  w.GuestGate = { open: open, checkIdentity: checkIdentity, emptyList: emptyList };
 })(window);

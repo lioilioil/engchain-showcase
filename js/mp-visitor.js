@@ -73,7 +73,7 @@
   var mpRegHref = root + 'pages/mp/register.html?' + qsString();
 
   /* 访客态：App 登录/注册入口统一导向小程序注册页（轻注册，不走 App 账号密码体系） */
-  var AUTH_PAGE_RE = /pages\/auth\/(login|register)\.html/;
+  var AUTH_PAGE_RE = /pages\/auth\/login\.html/;
   function rewriteAuthLinks(scope) {
     var links = (scope || document).querySelectorAll('a[href]');
     for (var i = 0; i < links.length; i++) {
@@ -553,20 +553,6 @@
     barInjected = true;
   }
 
-  /* 访客态抑制「浏览补给」惊喜弹窗：小程序轻量浏览不打断；
-     stub 弹窗渲染入口，并兜底移除已挂载的弹窗根节点（含遮罩/动效层）。 */
-  function suppressWonderPromo() {
-    try {
-      if (window.WonderPopup && typeof WonderPopup.show === 'function') {
-        WonderPopup.show = function () { return null; };
-      }
-    } catch (e) {}
-    var roots = document.querySelectorAll('.wp-root');
-    for (var i = 0; i < roots.length; i++) {
-      if (roots[i].parentNode) roots[i].parentNode.removeChild(roots[i]);
-    }
-  }
-
   function apply(scope) {
     document.body.setAttribute('data-mp', '1');
     if (src) document.body.setAttribute('data-src', src);
@@ -586,16 +572,12 @@
     lockDetail();
     slimProfile();
     injectCtaBar();
-    suppressWonderPromo();
   }
 
   function boot() {
     ensureVisitorCss();
     forceLight();
     apply();
-    /* 兜底：晚于本脚本加载的弹窗引擎在解析完成后再次收口 */
-    setTimeout(suppressWonderPromo, 0);
-    setTimeout(suppressWonderPromo, 600);
     /* 兜底业务脚本异步渲染的卡片：观察后续插入节点再脱敏/透传 */
     if (window.MutationObserver) {
       var mo = new MutationObserver(function (muts) {
