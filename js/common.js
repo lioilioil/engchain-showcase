@@ -569,6 +569,7 @@ window.UI = (function () {
       title: '协议详情',
       items: [],
       okText: '同意',
+      rejectText: '拒绝',
       checkbox: null,
       agreeRow: null,
       onAgree: null,
@@ -599,6 +600,7 @@ window.UI = (function () {
     var rejectBtn = ov.querySelector('.agm-reject');
     titleEl.textContent = o.title;
     okBtn.textContent = o.okText;
+    rejectBtn.textContent = o.rejectText;
 
     var closed = false;
     var fallbackDone = false;

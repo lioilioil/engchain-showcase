@@ -1213,6 +1213,40 @@ body.di-alert-on .dynamic-island { display: none !important; }
 <script src="js/wonder-popup.js"></script>
 <script src="js/wonder-bootstrap.js"></script>
 <script src="js/home-promo-modal.js?v=20261210"></script>
+<script>
+/* 首启授权：未同意《用户协议与隐私政策》时居中弹出协议弹窗。
+   同意 → 写入标记并关闭，随后补弹首页居中运营广告/正常浏览；
+   关闭（拒绝按钮 / 右上角 X / 点遮罩）→ 返回登录页。仅首次（localStorage 标记）。 */
+(function () {
+  var AGREED_KEY = 'engchain-agreed';
+  var agreed = false;
+  try { agreed = localStorage.getItem(AGREED_KEY) === '1'; } catch (e) {}
+  if (agreed) return;
+
+  function launch() {
+    if (!(window.UI && UI.agreementModal)) return;
+    UI.agreementModal({
+      title: '用户协议与隐私政策',
+      items: [
+        { anchor: 'service', title: '用户服务协议' },
+        { anchor: 'privacy', title: '隐私政策' }
+      ],
+      okText: '同意',
+      rejectText: '关闭',
+      onAgree: function () {
+        try { localStorage.setItem(AGREED_KEY, '1'); } catch (e) {}
+        /* 协议关闭后补弹首页居中运营广告；无可投片则静默不弹 */
+        setTimeout(function () { if (window.HomePromoModal) HomePromoModal.show(); }, 150);
+      },
+      onReject: function () {
+        location.href = 'pages/auth/login.html';
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', launch);
+  else launch();
+})();
+</script>
 </body>
 </html>
 
