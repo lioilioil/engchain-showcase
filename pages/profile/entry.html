@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>企业专业入驻 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/agent.css">
 </head>
 <body>
@@ -63,6 +64,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -80,6 +82,19 @@ var feats={
 };
 var names={construction:'建筑企业',agency:'服务商企业',provinceAgent:'省级总代（省代）'};
 function money(n){return '¥'+Number(n).toLocaleString();}
+
+/* [Q8 · D型] 游客点「申请入驻/去入驻/申请省代/先去认证」先弹统一登录门 */
+document.addEventListener('click',function(e){
+  if(!window.GuestGate)return;
+  var t=e.target.closest('button,a');if(!t)return;
+  var _v=(function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(x){return true;}})();
+  if(!_v)return;
+  var oc=t.getAttribute('onclick')||'';
+  if(/entry-form\.html|auth-personal\.html|auth-qualification\.html/.test(oc) && /申请|入驻|省代|认证/.test(t.textContent)){
+    e.preventDefault();e.stopPropagation();
+    GuestGate.open({mode:'overlay',icon:'users',badge:'游客模式',title:'登录后申请入驻',note:'企业/服务商/省代入驻申请需先登录账号，登录后选择类型并填写资料。',benefits:['登录后选择入驻类型并填写企业资料','提交后经平台初审、终审两级审核','审核通过后开通对应经营身份与权益'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+  }
+},true);
 
 function render(){
   var a=AuthStore.read(),e=EntryStore.read(),idy=deriveIdentity();

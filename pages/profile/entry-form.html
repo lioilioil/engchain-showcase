@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>入驻资料 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/agent.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
@@ -77,6 +78,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
@@ -999,6 +1001,11 @@ document.getElementById('btn-prev').onclick=function(){
   if(currentStep>0){currentStep--;saveDraft();renderAll();window.scrollTo(0,0);}
 };
 document.getElementById('btn-next').onclick=function(){
+  /* [Q8 · D型] 游客先弹统一登录门，不推进步骤、不提交/支付 */
+  if(window.GuestGate && (function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(e){return true;}})()){
+    GuestGate.open({mode:'overlay',icon:'users',badge:'游客模式',title:'登录后填写入驻资料',note:'入驻表单可先浏览，推进步骤、确认提交与缴费需先登录账号。',benefits:['登录后分步骤填写企业资料与资质','确认提交后进入平台两级审核','审核通过后开通经营身份与权益'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+    return;
+  }
   if(currentStep===4){handleSubmit();return;}
   var fn=[validateStep1,validateStep2,validateStep3,validateStep4][currentStep];
   if(fn&&!fn())return;

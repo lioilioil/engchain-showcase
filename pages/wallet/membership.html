@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>年度会员 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
   .mem-scroll{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding-top:12px; padding-bottom:140px; }
 
@@ -294,6 +295,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function(){
 window.__ROOT__='../../';
@@ -381,6 +383,20 @@ function renderPlans(){
 }
 
 window.doSubscribe = function(tier){
+  /* [B型收口 · Q7 第一级] 游客点开通先弹统一登录引导，不进支付面板、不暴露余额 */
+  var _memVisitor = (function(){
+    try { var s = JSON.parse(localStorage.getItem('engchain-state') || '{}'); return !(s && s.loggedIn); } catch (e) { return true; }
+  })();
+  if (window.GuestGate && _memVisitor) {
+    GuestGate.open({
+      mode: 'overlay', icon: 'key', badge: '游客模式',
+      title: '登录后开通会员',
+      note: 'VIP / SVIP 会员权益需登录后开通，开通即享对应发布类型解锁与专属折扣。',
+      benefits: ['登录即可查看会员档位与权益对比', '开通后解锁对应发布类型与专属折扣', '信息加密传输，安全支付'],
+      btnText: '去登录 / 注册', btnHref: '../auth/login.html'
+    });
+    return;
+  }
   var c = tierCfg(tier);
   var plan = (c.billings && c.billings[state.billing]) || {};
   var price = Math.round((plan.price||0)*100)/100;

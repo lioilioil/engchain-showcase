@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>个人专业入驻 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -361,6 +362,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/talent-adapter.js"></script>
 <script src="../../js/resume-model.js?v=20261208"></script>
@@ -1267,6 +1269,11 @@ window.updateIntroCount = function(){
    提交
    ============================================================ */
 window.submitEntry = function(){
+  /* [Q8 · D型] 游客先弹统一登录门，不提交专业入驻申请 */
+  if(window.GuestGate && (function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(e){return true;}})()){
+    GuestGate.open({mode:'overlay',icon:'shield',badge:'游客模式',title:'登录后提交专业入驻',note:'个人专业入驻申请需先登录账号，登录后可继续填写资质、工作经历并提交。',benefits:['登录后完善资质与工作经历','提交后平台人工核验，预计1-3个工作日','核验通过后开通专业服务身份'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+    return;
+  }
   collectCurrentStep();
   // 全量验证（standard类型跳过简历步骤验证）
   for(var s=1;s<=5;s++){
@@ -1418,12 +1425,16 @@ function renderReview(){
   if(pe.profile){
     var p = pe.profile;
     html += '<div class="card" style="margin-bottom:8px;"><div class="fw-600 fs-14" style="margin-bottom:8px;">简历概要</div>';
-    html += '<div class="rv-item">基本信息：'+esc(p.basic?(p.basic.gender+' · '+p.basic.location):'')+'</div>';
+    var _g=(p.basic&&p.basic.gender)?p.basic.gender:'—';
+    var _loc=(p.basic&&p.basic.location)?p.basic.location:'—';
+    html += '<div class="rv-item">基本信息：'+esc(_g+' · '+_loc)+'</div>';
     html += '<div class="rv-item">教育经历：'+(p.education?p.education.length:0)+'条</div>';
     html += '<div class="rv-item">工作经历：'+(p.work?p.work.length:0)+'条</div>';
     html += '<div class="rv-item">项目经历：'+(p.project?p.project.length:0)+'条</div>';
     html += '<div class="rv-item">技能：'+((p.skills||[]).join('、')||'暂无')+'</div>';
-    html += '<div class="rv-item">求职意向：'+esc(p.jobIntent?(p.jobIntent.position+' · '+(p.jobIntent.salaryRange||p.jobIntent.salary||'')):'')+'</div>';
+    var _pos=(p.jobIntent&&p.jobIntent.position)?p.jobIntent.position:'—';
+    var _sal=(p.jobIntent&&(p.jobIntent.salaryRange||p.jobIntent.salary))?(p.jobIntent.salaryRange||p.jobIntent.salary):'—';
+    html += '<div class="rv-item">求职意向：'+esc(_pos+' · '+_sal)+'</div>';
     html += '</div>';
   }
   document.getElementById('rv-summary').innerHTML = html;

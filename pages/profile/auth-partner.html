@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>个人合伙人申请 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -157,6 +158,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
 var form={intent:'',channel:[],other:'',intro:'',experience:''};
@@ -297,6 +299,11 @@ window.fillExample=function(){
 };
 
 window.submitForm=function(){
+  /* [Q8 · D型] 游客先弹统一登录门，不提交合伙人申请 */
+  if(window.GuestGate && (function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(e){return true;}})()){
+    GuestGate.open({mode:'overlay',icon:'users',badge:'游客模式',title:'登录后申请合伙人',note:'合伙人分销申请需先登录账号，登录后回到本页提交意向与推广渠道。',benefits:['登录后选择分销意向并填写推广渠道','平台审核通过后开通个人合伙人身份','分销权益全站生效，申请进度可查'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+    return;
+  }
   if(!form.intent){UI.toast('请选择分销意向','warn');return;}
   if(!form.channel.length){UI.toast('请至少选择一个推广渠道','warn');return;}
   if(form.intro.trim().length<20){UI.toast('个人简介至少20字，当前'+form.intro.trim().length+'字','warn');return;}

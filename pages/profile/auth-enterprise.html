@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>企业工商认证 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
 </head>
 <body>
@@ -275,6 +276,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function(){window.__ROOT__='../../';
@@ -447,6 +449,9 @@ function render(){
   else{box='form-box';initForm(a);}
   document.getElementById(box).style.display='block';
   document.querySelector('.ae-scroll').style.paddingBottom=(box==='form-box')?'96px':'28px';
+  /* 审核中/驳回/已通过/门禁态：隐藏独立支付提交栏，仅表单态可见，避免审核中重复支付/提交 */
+  var cta=document.querySelector('.ae-cta');
+  if(cta){ cta.style.display=(box==='form-box')?'':'none'; }
 }
 function initForm(a){
   document.getElementById('in-co').value=a.enterprise.co||st.company||'';
@@ -773,6 +778,11 @@ window.submitAnnualReview = function(){
 function validUscc(c){return /^[0-9A-HJ-NPQRTUWXY]{18}$/.test(c.toUpperCase());}
 
 window.payEnterprise=function(){
+  /* [Q8 · D型] 游客先弹统一登录门，不进入企业认证支付/提交 */
+  if(window.GuestGate && (function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(e){return true;}})()){
+    GuestGate.open({mode:'overlay',icon:'shield',badge:'游客模式',title:'登录后提交企业认证',note:'企业工商认证与缴费需先登录账号，登录后填写执照信息并进入审核。',benefits:['登录后填写企业名称、信用代码与法人信息','缴费后进入平台两级审核，通过后全站生效','认证信息加密留档，变更可申请复核'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+    return;
+  }
   var co=document.getElementById('in-co').value.trim();
   var shortName=document.getElementById('in-short').value.trim();
   var code=document.getElementById('in-code').value.trim().toUpperCase();

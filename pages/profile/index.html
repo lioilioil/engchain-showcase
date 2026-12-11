@@ -766,7 +766,9 @@ html, body { margin:0; padding:0; background:var(--bg); }
     var st = {};
     try { st = UI.state.get(); } catch (e) {}
 
-    var name = st.user || (st.loggedIn ? '工程用户' : '游客');
+    /* 游客隔离：未登录不渲染 engchain-state 残留 user，统一显示「游客」 */
+    var _g = (!st || st.loggedIn !== true || st.status === 'guest');
+    var name = _g ? '游客' : (st.user || '工程用户');
     var nameEl = document.getElementById('pf-username');
     if (nameEl) nameEl.textContent = name;
     var avatarEl = document.getElementById('pf-avatar');
@@ -1285,6 +1287,10 @@ html, body { margin:0; padding:0; background:var(--bg); }
         '<div class="wb-stat" onclick="pfKpiJump(\'' + fourthKey + '\')"><div class="wb-stat-label">' + fourthLabel + '</div><div class="wb-stat-num" id="pf-kpi-' + fourthKey + '">0</div></div>';
     }
 
+    /* 游客隔离：未登录不读取收藏/发布/订单/团队任何种子计数，四格保持 0 */
+    var _kg = (function () { try { var s = UI.state.get(); return !s || s.loggedIn !== true || s.status === 'guest'; } catch (e) { return true; } })();
+    if (_kg) { animateNum('pf-kpi-fav', 0); animateNum('pf-kpi-pub', 0); animateNum('pf-kpi-order', 0); animateNum('pf-' + fourthKey, 0); return; }
+
     var fav = 0, pub = 0, order = 0, fourth = 0;
     try {
       /* 收藏数 */
@@ -1376,10 +1382,14 @@ html, body { margin:0; padding:0; background:var(--bg); }
   }
   function renderWallet() {
     var bal = 0;
-    try {
-      var wal = (window.DataBus && DataBus.wallet) ? DataBus.wallet() : JSON.parse(localStorage.getItem('engchain-balance') || '{}');
-      bal = wal.balance != null ? wal.balance : 0;
-    } catch (e) {}
+    /* 游客隔离：未登录不读 BalanceStore / engchain-balance 残留余额，余额与积分一律 0 */
+    var _gw = (function () { try { var s = UI.state.get(); return !s || s.loggedIn !== true || s.status === 'guest'; } catch (e) { return true; } })();
+    if (!_gw) {
+      try {
+        var wal = (window.DataBus && DataBus.wallet) ? DataBus.wallet() : JSON.parse(localStorage.getItem('engchain-balance') || '{}');
+        bal = wal.balance != null ? wal.balance : 0;
+      } catch (e) {}
+    }
     var txt = Number(bal).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     var b1 = document.getElementById('pf-wallet-balance');
     if (b1) {
@@ -2055,6 +2065,14 @@ html, body { margin:0; padding:0; background:var(--bg); }
     var card = document.getElementById('wb-task-card');
     var list = document.getElementById('pf-notify-list');
     var countEl = document.getElementById('pf-notify-count');
+    /* 游客隔离：未登录不渲染任何待办/通知池，角标清零、列表与卡片隐藏 */
+    var _gn = (function () { try { var s = UI.state.get(); return !s || s.loggedIn !== true || s.status === 'guest'; } catch (e) { return true; } })();
+    if (_gn) {
+      if (countEl) { countEl.textContent = '0'; countEl.style.display = 'none'; }
+      if (list) list.innerHTML = '';
+      if (card) card.style.display = 'none';
+      return;
+    }
     /* 已读过滤：nid 命中本地已读列表的条目不参与排序/计数/渲染 */
     var dismissed = ntDismissedList();
     var items = NT_POOL.filter(function (it) { return !it.nid || dismissed.indexOf(it.nid) < 0; });

@@ -16,6 +16,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/mp-visitor.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
 </head>
 <body>
@@ -93,6 +94,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -453,7 +455,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   function _cnRate() { var r = (MOCK.business.credits || {}).cnyToCreditRate; return (typeof r === 'number' && r > 0) ? r : 1; }
 
+  /* [B型收口] 游客判定：与全站同口径（engchain-state.loggedIn 缺失或为假即游客） */
+  function _isVisitor() {
+    try { var s = JSON.parse(localStorage.getItem('engchain-state') || '{}'); return !(s && s.loggedIn); } catch (e) { return true; }
+  }
   function openCompanyUnlockSheet() {
+    /* [B型收口 · Q7 第一级] 游客点受控位先弹统一登录引导，不进支付面板、不暴露积分/余额 */
+    if (window.GuestGate && _isVisitor()) {
+      GuestGate.open({
+        mode: 'overlay', icon: 'user', badge: '游客模式',
+        title: '登录后查看企业核心信息',
+        note: '实际控制人、持股比例与联系方式需登录后解锁，完成实名认证即可发起对接、洽谈合作。',
+        benefits: ['登录即查看企业完整档案与联系方式', '实名认证后可发起对接、洽谈合作', '信息加密传输，平台不售卖联系方式'],
+        btnText: '去登录 / 注册', btnHref: '../auth/login.html'
+      });
+      return;
+    }
     var sh = UI.sheet();
     sh.setText('解锁查看核心控制人信息');
     var cost = (MOCK.business.credits && MOCK.business.credits.consume && MOCK.business.credits.consume.material) || 98;

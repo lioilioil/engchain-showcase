@@ -220,23 +220,27 @@
 
 /* —— 底部主操作坞（已移除：Hero 右上角改为常驻状态徽章，状态操作由下方身份列表 / 成长路径触达） —— */
 .at-cta{ -webkit-tap-highlight-color:transparent; width:100%; height:50px; border:0; cursor:pointer;
-  border-radius:var(--r-l); font-size:15px; font-weight:700; letter-spacing:.01em; color:var(--text-inv);
-  background:linear-gradient(135deg,var(--primary-strong),var(--primary)); box-shadow:var(--shadow-float);
+  border-radius:var(--r-l); font-size:15px; font-weight:700; letter-spacing:.01em; color:#F4F1EA;
+  background:linear-gradient(180deg,var(--action) 0%,var(--action-deep) 100%);
+  box-shadow:0 8px 20px rgba(23,19,15,.28),0 1px 0 rgba(255,255,255,.12) inset,0 0 0 1px rgba(176,138,60,.28);
   display:flex; align-items:center; justify-content:center; gap:8px;
-  transition:transform var(--d-fast) var(--e-out); font-family:var(--font); }
-.at-cta:active{ transform:scale(.98); }
+  transition:transform var(--d-fast) var(--e-out),box-shadow var(--d-fast); font-family:var(--font); }
+.at-cta:active{ transform:scale(.98); box-shadow:0 4px 12px rgba(23,19,15,.28),0 1px 0 rgba(255,255,255,.1) inset; }
 .at-cta svg{ width:17px; height:17px; }
 
 /* —— 半屏身份详情 —— */
-.at-scrim{ position:absolute; inset:0; z-index:50; background:rgba(10,10,10,.5);
+.at-scrim{ position:absolute; inset:0; z-index:50; background:rgba(28,24,19,.46);
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
   opacity:0; pointer-events:none; transition:opacity var(--d-norm) var(--e-out); }
+.at-scrim::before{ content:''; position:absolute; inset:0; background:radial-gradient(120% 60% at 50% 0%,rgba(176,138,60,.08),transparent 60%); pointer-events:none; }
 .at-scrim.show{ opacity:1; pointer-events:auto; }
 .at-sheet{ position:absolute; left:0; right:0; bottom:0; z-index:51; background:var(--bg);
-  border-radius:var(--r-2xl) var(--r-2xl) 0 0; box-shadow:var(--shadow-xl);
+  border-radius:var(--r-2xl) var(--r-2xl) 0 0; box-shadow:0 -12px 40px rgba(22,22,22,.18);
   transform:translateY(102%); transition:transform var(--d-slow) var(--e-emph);
-  max-height:88%; display:flex; flex-direction:column; }
+  max-height:88%; display:flex; flex-direction:column; overflow:hidden; }
+.at-sheet::before{ content:''; position:absolute; top:0; left:50%; transform:translateX(-50%); width:56px; height:2px; border-radius:2px; background:linear-gradient(90deg,transparent,rgba(176,138,60,.55),transparent); }
 .at-sheet.show{ transform:translateY(0); }
-.at-grab{ width:38px; height:4px; border-radius:2px; background:var(--line-strong); margin:9px auto 0; flex:none; }
+.at-grab{ width:40px; height:4px; border-radius:2px; background:var(--line-strong); margin:10px auto 0; flex:none; }
 .at-sheet-body{ padding:6px 18px calc(20px + env(safe-area-inset-bottom,0px)); overflow-y:auto; }
 .at-sb-banner{ height:118px; border-radius:var(--r-l); overflow:hidden; position:relative; margin:8px 0 14px;
   background:#0E171D; border:1px solid var(--line); }
@@ -264,6 +268,7 @@
 
 </style>
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928183624">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 </head>
 <body>
 <div class="phone">
@@ -362,6 +367,7 @@
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script>
 /* 认证中心
    —— 五状态推导 / 跳转 / 实时刷新逻辑保持与真实数据流一致 —— */
@@ -688,7 +694,24 @@
     $('at-sheet').classList.add('show');
     lockAtScroll();
     var cta = $('at-sb-cta');
-    if (cta) cta.addEventListener('click', function(){ go(ctaHref); });
+    if (cta) cta.addEventListener('click', function(){
+      /* [Q8 · D型] 游客点开通/申请动作先弹统一登录门，再到认证起点 */
+      if (window.GuestGate && _authVisitor()) {
+        GuestGate.open({
+          mode: 'overlay', icon: 'key', badge: '游客模式',
+          title: '登录后继续认证',
+          note: '开通认证身份需先登录账号，登录后回到当前认证步骤完成核验。',
+          benefits: ['登录后查看认证身份与权益要求', '完成对应认证后解锁发布与对接权限', '信息加密传输，安全核验'],
+          btnText: '去登录 / 注册', btnHref: '../auth/login.html'
+        });
+        return;
+      }
+      go(ctaHref);
+    });
+  }
+  /* [Q8] 游客判定：与全站同口径（engchain-state.loggedIn 缺失或为假即游客） */
+  function _authVisitor() {
+    try { var s = JSON.parse(localStorage.getItem('engchain-state') || '{}'); return !(s && s.loggedIn); } catch (e) { return true; }
   }
   function closeSheet(){
     resetSheetState();

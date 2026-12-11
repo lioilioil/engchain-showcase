@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>实名认证 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 </head>
 <body>
 <div class="phone">
@@ -116,6 +117,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211a"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function(){window.__ROOT__='../../';
@@ -125,6 +127,26 @@ function fmtTs(t){if(!t)return '—';var d=new Date(t);return d.getFullYear()+'-
 function maskMobile(m){return m?m.replace(/^(\d{3})\d{4}(\d{4})$/,'$1****$2'):'—';}
 
 if(a.realname.ok){showDone();}
+
+/* [Q8 · D型] 游客点「免费提交并人脸核验」先弹统一登录门，不进入活体核验 */
+(function(){
+  function _visitor(){ try{ var s=JSON.parse(localStorage.getItem('engchain-state')||'{}'); return !(s&&s.loggedIn); }catch(e){ return true; } }
+  var btn=document.getElementById('submit-btn');
+  if(btn){
+    btn.addEventListener('click', function(e){
+      if(window.GuestGate && _visitor()){
+        e.preventDefault(); e.stopPropagation();
+        GuestGate.open({
+          mode:'overlay', icon:'user', badge:'游客模式',
+          title:'登录后完成实名认证',
+          note:'实名提交与人脸核验需先登录账号，登录后回到本步骤完成三要素验证。',
+          benefits:['登录后填写实名信息并完成人脸核验','实名认证通过后解锁全部业务身份','信息加密存储，不对外展示'],
+          btnText:'去登录 / 注册', btnHref:'../auth/login.html'
+        });
+      }
+    }, true);
+  }
+})();
 function showDone(){
   document.getElementById('form-box').style.display='none';
   document.getElementById('done-box').style.display='block';
@@ -314,12 +336,12 @@ window.addEventListener('engchain:store-change', function (e) { if (e && e.detai
 .ap-done-ic .ic{width:21px;height:21px;}
 .ap-update-badge{display:inline-flex;align-items:center;margin-left:8px;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--primary);background:var(--primary-soft);border:1px solid rgba(176, 138, 60, .4);vertical-align:middle;line-height:1.4;}
 /* 人脸浮层 */
-.ap-mask{position:absolute;inset:0;z-index:100;background:rgba(11,14,19,.92);display:none;align-items:center;justify-content:center;flex-direction:column;}
+.ap-mask{position:absolute;inset:0;z-index:100;background:radial-gradient(120% 90% at 50% 38%, rgba(40,33,26,.94), rgba(20,16,12,.96));display:none;align-items:center;justify-content:center;flex-direction:column;}
 .ap-mask.show{display:flex;}
-.ap-face-box{text-align:center;color:#fff;}
-.ap-oval{position:relative;width:168px;height:168px;border-radius:50%;border:2px solid rgba(176, 138, 60, .6);margin:0 auto 26px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:rgba(255,255,255,.04);}
-.ap-face-lg{width:72px;height:72px;color:rgba(255,255,255,.35);}
-.ap-scan{position:absolute;left:8px;right:8px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--primary),transparent);box-shadow:0 0 12px rgba(238,214,151,.8);animation:ap-scan 1.4s ease-in-out infinite;}
+.ap-face-box{text-align:center;color:#F4F1EA;}
+.ap-oval{position:relative;width:168px;height:168px;border-radius:50%;border:2px solid rgba(176,138,60,.65);margin:0 auto 26px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 38%, rgba(176,138,60,.10), rgba(255,255,255,.03));box-shadow:0 0 0 8px rgba(176,138,60,.06), inset 0 0 28px rgba(176,138,60,.10);}
+.ap-face-lg{width:72px;height:72px;color:rgba(244,241,234,.32);}
+.ap-scan{position:absolute;left:10px;right:10px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,rgba(214,178,108,.95),transparent);box-shadow:0 0 14px rgba(214,178,108,.7);animation:ap-scan 1.4s ease-in-out infinite;}
 @keyframes ap-scan{0%,100%{top:14px;}50%{top:148px;}}
 .ap-up{position:relative;overflow:hidden;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;}
 .ap-up .up-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}

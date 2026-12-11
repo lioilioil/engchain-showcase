@@ -1023,8 +1023,9 @@ window.DETAIL = (function () {
       return '<div class="fs-cell"><div class="fs-n">' + cfgText(s.v) + '</div><div class="fs-k">' + cfgText(s.k) + '</div></div>';
     }).join('') + '<div class="fs-note">注册人员满足资质维护与投标需要，具体人员名册与证书编号留资后由招商顾问提供</div></div>';
   }
-  /* ④ 招商联系卡：经营信息全免费公开，仅联系方式在「解锁与对方沟通权限」付费解锁后原地开放 */
-  function franchContact(r, c, locked) {
+  /* ④ 招商联系卡：经营信息全免费公开；revealPublic=true（资质招商企业详情）时仅联系人姓名/电话保留解锁，
+     微信/详细地址等其余信息明文可见；老版机会条目（未传 revealPublic）维持原打码口径 */
+  function franchContact(r, c, locked, revealPublic) {
     var fc = r.fc || {};
     var lc = fc.contact || {};
     var cc = c.contact || {};
@@ -1035,14 +1036,23 @@ window.DETAIL = (function () {
     var addr = lc.addr || r.location || '';
     var freeName = rawName.charAt(0) + '顾问';
     function row(k, v, action) { return '<div class="cc-row"><span class="k">' + k + '</span><span class="v">' + v + '</span>' + (action || '') + '</div>'; }
+    /* 微信：公开则明文可复制，否则整值模糊 */
+    var wxHtml = revealPublic
+      ? row('微信号', cfgText(wx), ccAction('copy', wx, false))
+      : (wx ? row('微信号', Lock.full(wx, locked), ccAction('copy', wx, locked)) : '');
+    /* 地址：公开则明文可导航，否则就近掩码 */
+    var addrHtml = revealPublic
+      ? row('总部 / 对接地址', cfgText(addr), ccAction('nav', addr, false))
+      : row('总部 / 对接地址', Lock.partial(addr, locked, cfgText(r.location) + ' · 详细地址留资可见'), ccAction('nav', addr, locked));
+    var inlineSub = revealPublic ? '招商顾问 1 对 1 · 完整联系电话' : '招商顾问 1 对 1 · 电话 / 微信 / 详细地址';
     return '<div class="contact-card">' +
       '<div class="cc-list">' +
         row('招商顾问', Lock.partial(rawName + ' · ' + title, locked, freeName + ' · ' + title), ccAction('contact', rawName, locked)) +
         row('联系电话', Lock.partial(phone, locked), ccAction('phone', phone, locked)) +
-        (wx ? row('微信号', Lock.full(wx, locked), ccAction('copy', wx, locked)) : '') +
-        row('总部 / 对接地址', Lock.partial(addr, locked, cfgText(r.location) + ' · 详细地址留资可见'), ccAction('nav', addr, locked)) +
+        wxHtml +
+        addrHtml +
       '</div>' +
-      Lock.inline(locked, '解锁与对方沟通权限', '招商顾问 1 对 1 · 电话 / 微信 / 详细地址', unlockCreditText(r)) +
+      Lock.inline(locked, '解锁与对方沟通权限', inlineSub, unlockCreditText(r)) +
       '</div>';
   }
   /* ---- 招商加盟 ---- */
@@ -1059,19 +1069,19 @@ window.DETAIL = (function () {
       { label: '年中标项目', value: r.annualProjects ? r.annualProjects + '个' : '', sub: '近3年平均' },
       { label: '已加盟分公司', value: r.branchCount ? r.branchCount + '家' : '', sub: '全国分布' }
     ].filter(function (s) { return !!s.value; });
+    /* [解除遮挡·qualification] 企业名称等经营信息公开明文，不再 pwpCompany 打码；仅联系人姓名/电话保留解锁 */
     var detailInfo = [
-      { k: '企业名称', v: r.name || '', lock: 'company' },
+      { k: '企业名称', v: r.name || '' },
       { k: '注册地区', v: r.registeredArea || '' }
     ];
-    /* [掩码优化 G3] 自定义身份行（法人/股东/信用代码/账户/联系人/官网/详细地址等）未解锁整段模糊；
-       公开类（规模/年限/地区/经营范围）保留。与上方关键数据卡/名称/地区重复的键不再列出 */
+    /* [解除遮挡·qualification] 自定义身份行（法人/股东/信用代码/账户等）随经营信息一并公开明文，不再整段模糊；
+       与上方关键数据卡/名称/地区重复的键不再列出 */
     var _shownKeys = { '企业名称': 1, '注册地区': 1, '注册资本': 1, '注册资金': 1, '成立时间': 1, '成立': 1 };
-    var _identityKey = /法定代表人|法人|股东|股权|信用代码|社会信用|银行|账户|开户行|账号|联系人|姓名|电话|手机|微信|QQ|官网|网址|邮箱|详细地址|住址/;
     ((fc && fc.companyInfo) || []).forEach(function (row) {
       if (!row || typeof row !== 'object') return;
       var kk = String(row.k || '').trim(), vv = String(row.v || '').trim();
       if (!kk || !vv || _shownKeys[kk]) return;
-      detailInfo.push({ k: kk, v: vv, lock: _identityKey.test(kk) ? true : undefined });
+      detailInfo.push({ k: kk, v: vv });
     });
     var detailRows = detailInfo.filter(function (x) { return x.v; });
     if (keyStats.length || detailRows.length) {
@@ -1083,15 +1093,15 @@ window.DETAIL = (function () {
             '<div class="fbi-value">' + s.value + '</div>' +
             '</div>';
         }).join('') + '</div>';
-      basicHtml += dList(detailRows, locked);
+      basicHtml += dList(detailRows, false);
       h += sec('企业基本信息', basicHtml);
     }
     var qualList = (fc && fc.qualPack) || r.qualPack || [];
     if (qualList.length) {
       var qualRows = [];
-      if (fc.safety) qualRows.push({ k: '安全生产许可 / 管理体系', v: fc.safety.no, lock: true, suffix: ' · 有效期至 ' + cfgText(fc.safety.expiry) });
+      if (fc.safety) qualRows.push({ k: '安全生产许可 / 管理体系', v: fc.safety.no, suffix: ' · 有效期至 ' + cfgText(fc.safety.expiry) });
       if (fc.safety && fc.safety.note) qualRows.push({ k: '备注说明', v: cfgText(fc.safety.note) });
-      h += sec('资质与证照', tradeQualPack(qualList, locked) + (qualRows.length ? '<div class="qual-extra-table">' + dList(qualRows, locked) + '</div>' : ''));
+      h += sec('资质与证照', tradeQualPack(qualList, false) + (qualRows.length ? '<div class="qual-extra-table">' + dList(qualRows, false) + '</div>' : ''));
     }
     /* 已移除：原此处把发布者自填的 r.qual 文本包装成「✓ 平台核验·资质与证照已核验」徽章，
        属用户自填内容冒充平台背书。核验状态只能来自真实企业认证（qualPack 权威源，见上方「资质与证照」），不再渲染该自填核验条。 */
@@ -1103,7 +1113,7 @@ window.DETAIL = (function () {
         certHtml += '<div class="cert-item" onclick="DETAIL.viewCert(\'' + cname + '\',\'' + c.no + '\',\'' + c.date + '\',\'' + c.expire + '\')">';
         certHtml += '<div class="ci-expire">有效至 ' + c.expire + '</div>';
         certHtml += '<div class="ci-img"><div class="ci-seal">资质<br>证书</div><div class="ci-title-sm">' + c.name + '</div></div>';
-        certHtml += '<div class="ci-info"><div class="ci-name">' + c.name + '</div><div class="ci-no">编号：' + Lock.partial(c.no, locked, '编号待解锁') + '</div></div>';
+        certHtml += '<div class="ci-info"><div class="ci-name">' + c.name + '</div><div class="ci-no">编号：' + cfgText(c.no) + '</div></div>';
         certHtml += '</div>';
       });
       certHtml += '</div>';
@@ -1174,8 +1184,8 @@ window.DETAIL = (function () {
     var _introTrade = r.descMd ? r.descMd : introText(r, 'tradeDetail');
     if (_introTrade) {
       var introHtml = r.descMd
-        ? '<div class="md-content">' + renderMarkdown(sanitizeMdText(r.descMd, locked, { selfName: selfNameOf(r, c) })) + '</div>'
-        : '<div class="ds-text">' + sanitizeInline(_introTrade, locked, { selfName: selfNameOf(r, c) }) + '</div>';
+        ? '<div class="md-content">' + renderMarkdown(sanitizeMdText(r.descMd, false, { selfName: selfNameOf(r, c) })) + '</div>'
+        : '<div class="ds-text">' + sanitizeInline(_introTrade, false, { selfName: selfNameOf(r, c) }) + '</div>';
       h += sec('企业介绍', introHtml);
     }
     /* 可提供宣传资料：仅为“资料名称声明”（编辑器 taglist），不伪装成已上传 PDF */
@@ -1189,10 +1199,10 @@ window.DETAIL = (function () {
         }).join('') + '</div>' +
         '<div class="ds-text" style="margin-top:8px;color:var(--text-2);">发布方声明可提供以上资料，完整原件见下方附件或联系后索取。</div>');
     }
-    /* 真实上传的原件：来源于发布时专业分页「附件资料」(r.files)，解锁后查看/下载 */
-    h += attachFilesSec(r, locked);
-    /* 招商联系方式（免费留资后开放）+ 加盟流程 */
-    h += sec('招商联系方式', franchContact(r, c, locked));
+    /* 真实上传的原件：来源于发布时专业分页「附件资料」(r.files)；qualification 经营信息公开，去除磨砂锁层 */
+    h += attachFilesSec(r, false);
+    /* 招商联系方式（仅联系人姓名/电话保留解锁；微信/详细地址等其余信息公开）+ 加盟流程 */
+    h += sec('招商联系方式', franchContact(r, c, locked, true));
     if (fc.flow && fc.flow.length) h += sec('加盟流程（' + fc.flow.length + ' 步）', stepTimeline(fc.flow));
     return h;
   }
@@ -2928,9 +2938,12 @@ window.DETAIL = (function () {
     if ($('cert')) {
       var home = (rec.bizKey === 'talent' || rec.bizKey === 'franchise' || rec.bizKey === 'trade') ? null : ('../company/index.html?id=' + c.id);
       var isAgency = rec.bizKey === 'agency';
+      /* [解除遮挡·qualification] 资质招商企业详情的平台认证卡：企业名与认证档案公开明文，不再打码/解锁胶囊；其他品类维持付费墙 */
+      var certLocked = !unlocked;
+      if (rec.type === 'qualification') certLocked = false;
       /* 简要类：账号信息用简版组件（基础认证标识 + 联系方式），不渲染企业完整认证卡 */
       certHtml = briefMode ? briefAccountHtml(rec, c)
-        : (rec.bizKey === 'talent' ? talentCertHtml(rec, !unlocked) : UI.certCard(c, { home: home, compact: true, goldV: isAgency, locked: !unlocked }));
+        : (rec.bizKey === 'talent' ? talentCertHtml(rec, !unlocked) : UI.certCard(c, { home: home, compact: true, goldV: isAgency, locked: certLocked }));
       // V4.0: 认证卡已改为页内 Tab 结构，无需弹窗点击事件
       // V4.1: 认证卡位移至「用户提交信息（业务正文）」与「平台信息（平台保障）」之间
       $('cert').style.display = 'none';
