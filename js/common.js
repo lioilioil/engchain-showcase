@@ -572,6 +572,7 @@ window.UI = (function () {
       rejectText: '拒绝',
       checkbox: null,
       agreeRow: null,
+      hideTabs: false,
       onAgree: null,
       onReject: null
     }, opts || {});
@@ -651,7 +652,7 @@ window.UI = (function () {
       bodyEl.scrollTop = 0;
     }
 
-    if (o.items.length > 1) {
+    if (!o.hideTabs && o.items.length > 1) {
       o.items.forEach(function (item, i) {
         var b = document.createElement('button');
         b.type = 'button';
