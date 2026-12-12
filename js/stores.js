@@ -1517,13 +1517,12 @@
 
   /* ---- 会员折扣：按入驻类型取积分折扣系数（v2.0 多类型并行取最高折扣） ---- */
   function creditDiscount() {
-    /* [身份对齐 2026-12-05] 会员优先按 VIP/SVIP 档位取配置折扣；旧 annual 配置兜底。 */
+    /* [身份对齐 2026-12-05] 会员按 VIP/SVIP 档位取配置折扣；旧 membershipAnnual（年度解锁会员）已整体废弃，不再兜底。 */
     if (window.MemberStore && MemberStore.isActive()) {
       var tier = (typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
       var tierCfg = (MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
       if (tierCfg && tierCfg.creditDiscount) return tierCfg.creditDiscount;
-      var annualCfg = (MOCK.business.membership && MOCK.business.membership.membershipAnnual) || {};
-      return annualCfg.creditDiscount || 0.5;
+      return 1; /* 会员有效但档位配置缺失时不臆造折扣，按原价 */
     }
     var idy = deriveIdentity();
     /* P3-7：个人合伙人享有 0.8x 积分折扣（假设：与建筑企业同档，作为推广者激励；产品决策可调整） */
@@ -2636,9 +2635,9 @@
   MatchStore.listUnread = function () {
     return (this.read().feed || []).filter(function (f) { return !f.read; });
   };
-  /* ---- [FEAT 9.2-1] 年度解锁会员订阅（P1）：年费 ¥999/年，全部详情免费解锁 + 积分折扣 0.5x ----
-     结构：{ active, type, startedAt, expireAt, autoRenew }
-     subscribe()：BalanceStore.consume 扣年费；已在有效期内则续费叠加（expireAt 在原到期日上顺延 365 天） */
+  /* ---- VIP/SVIP 会员订阅：按档位（vip/svip）扣年费/月费，享可发类型范围 + 解锁折扣（VIP 7折 / SVIP 5折），不免费解锁详情 ----
+     结构：{ active, tier, billing, startedAt, expireAt, autoRenew, type }
+     subscribe()：BalanceStore.consume 扣订阅费；已在有效期内则续费叠加（expireAt 在原到期日上顺延） */
   var MemberStore = makeStore('engchain-member',
     { active: false, tier: 'none', billing: 'year', startedAt: 0, expireAt: 0, autoRenew: false, type: 'annual' },
     'engchain:member');

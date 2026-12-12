@@ -1072,14 +1072,6 @@ window.MOCK = (function () {
         { id: 'agency',       name: '服务商企业', creditDiscount: 0.7, badge: '金V' }
         /* [M4-4] 旧企业合伙人 partner 会员档已摘除 */
       ],
-      /* [FEAT 9.2-1] 年度解锁会员（P1）：年费订阅，全部详情免费解锁 + 积分折扣提升至 0.5x */
-      membershipAnnual: {
-        price: 999,
-        cycle: 'year',
-        label: '年度解锁会员',
-        creditDiscount: 0.5,
-        benefits: ['全部详情免费解锁', '积分折扣提升至0.5x', '专属标识', '优先客服']
-      },
       /* [身份对齐 2026-12-05] VIP/SVIP 两级会员配置。
          价格 / 条数基线 / 折扣均为 demo 演示参数，可后台调整，不构成对外承诺。
          - tier：会员等级，承载可发类型范围 + 解锁折扣；运营包继续承载曝光额度（条数/置顶/席位）。

@@ -209,8 +209,7 @@
 
   function afterUnlock(ap, res) {
     UI.closeSheet();
-    var msg = res && res.method === 'member' ? '年度会员免费解锁成功'
-      : res && res.method === 'free' ? '已免费开放完整信息'
+    var msg = res && res.method === 'free' ? '已免费开放完整信息'
       : res && res.credits ? ('已扣 ' + res.credits + ' 积分解锁')
       : res && res.amount ? ('已扣 ¥' + Number(res.amount).toFixed(2) + ' 解锁') : '解锁成功';
     UI.toast(msg, 'ok');
@@ -236,8 +235,7 @@
     var up = UnlockCore.priceOf(rec);
     if (up.mode === 'free') { UnlockCore.store.mark(rec); UnlockCore.recordOrder(rec, { method: 'free' }); afterUnlock(ap, { method: 'free' }); return; }
     if (UnlockCore.counter.isReached(rec)) { UI.toast('该简历已达解锁上限', 'warn'); return; }
-    var memberActive = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
-    if (memberActive) { var mr = UnlockCore.pay(rec, 'credit'); if (mr.ok) afterUnlock(ap, mr); return; }
+    /* 会员不免费：仅享解锁折扣（VIP 7折 / SVIP 5折），与非会员统一进入下方支付面板选支付方式扣费。 */
 
     var costCredit = Math.round(up.price * UnlockCore.discount());
     var rmb = Math.round(costCredit * UnlockCore.cnyRate());
@@ -260,7 +258,8 @@
 
     var sh = UI.sheet();
     sh.setText('解锁联系方式与完整档案');
-    var discBadge = UnlockCore.discount() < 1 ? `<span class="disc">入驻 ${Math.round(UnlockCore.discount() * 10)} 折</span>` : '';
+    var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
+    var discBadge = UnlockCore.discount() < 1 ? `<span class="disc">${_isMember ? '会员' : '入驻'} ${Math.round(UnlockCore.discount() * 10)} 折</span>` : '';
     var methodHtml = methods.map(function (m) {
       var dis = m.ok ? '' : ' is-disabled';
       var warn = m.ok ? '' : '<span class="pm-warn">不足</span>';

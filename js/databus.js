@@ -371,7 +371,7 @@ window.DataBus = (function () {
     try { if (window.EntryStore && EntryStore.reset) EntryStore.reset(); } catch (e) {}
     try { if (window.BalanceStore && BalanceStore.reset) BalanceStore.reset(); } catch (e) {}
     try { if (window.CreditStore && CreditStore.reset) CreditStore.reset(); } catch (e) {}
-    /* 会员态一并复位：避免退出后残留 active 把下一账号拦进会员免费分支、拦截促销资格 */
+    /* 会员态一并复位：避免退出后残留 active 影响下一账号的折扣与促销资格判定 */
     try { if (window.MemberStore && MemberStore.reset) MemberStore.reset(); } catch (e) {}
     if (window.UI && UI.state) UI.state.set({ loggedIn: false, status: 'guest', member: false, demoOverride: null, displayOrgId: null, currentOrgId: null, orgRole: '', orgName: '', company: '' });
     try { LS.removeItem('engchain-unlocked'); } catch (e) {}
@@ -560,7 +560,7 @@ window.DataBus = (function () {
     try { if (window.EntryStore && EntryStore.reset) EntryStore.reset(); } catch (e) {}
     try { if (window.BalanceStore && BalanceStore.reset) BalanceStore.reset(); } catch (e) {}
     try { if (window.CreditStore && CreditStore.reset) CreditStore.reset(); } catch (e) {}
-    /* 会员态随业务数据一并复位：否则 engchain-member 残留 active 会把解锁弹窗拦到会员免费分支，促销资格被 memberActive 拦截 */
+    /* 会员态随业务数据一并复位：否则 engchain-member 残留 active 会影响下一账号的折扣与促销资格判定 */
     try { if (window.MemberStore && MemberStore.reset) MemberStore.reset(); } catch (e) {}
     if (window.UI && UI.state) {
       UI.state.set({ user: '', company: '', account: '', status: 'guest', loggedIn: false, member: false, demoOverride: null, displayOrgId: null, currentOrgId: null, orgRole: '', orgName: '' });

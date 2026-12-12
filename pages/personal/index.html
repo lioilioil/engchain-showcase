@@ -258,10 +258,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261211a"></script>
+<script src="../../js/data.js?v=20261212b"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/file-download.js?v=2"></script>
-<script src="../../js/stores.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261212b"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
@@ -722,7 +722,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   function _cnRate() { var r = (MOCK.business.credits || {}).cnyToCreditRate; return (typeof r === 'number' && r > 0) ? r : 1; }
 
-  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员免费 / 正常积分付费 → 多方式支付 → 持久化 ---- */
+  /* ---- 解锁流程 (M3: 统一积分体系)：会员按折扣付费 / 正常积分付费 → 多方式支付 → 持久化 ---- */
   /* [B型收口] 游客判定：与全站同口径（engchain-state.loggedIn 缺失或为假即游客） */
   function _isVisitor() {
     try { var s = JSON.parse(localStorage.getItem('engchain-state') || '{}'); return !(s && s.loggedIn); } catch (e) { return true; }
@@ -749,27 +749,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
     var balCash = window.BalanceStore ? BalanceStore.available() : 0;
     var isMember = !!(window.MemberStore && MemberStore.isActive());
-    var freeUnlock = isMember;
+    /* 会员不免费：仅享解锁折扣（disc 已折算），与非会员统一进入下方付费面板选方式扣费；isMember 仅用于首单促销资格判定。 */
 
     function unlockDone() { saveUnlock(); renderCore(true); refreshPwViews(); }
-
-    /* 免费态（年度会员）：不出方式面板 */
-    if (freeUnlock) {
-      sh.html(
-        '<div style="padding:4px 4px 16px;">' +
-          '<div style="font-size:12.5px;color:var(--text-2);line-height:1.65;margin-bottom:14px;">解锁后可查看该用户的<b style="color:var(--text-1);">完整联系方式</b>，解锁即获沟通权，平台不售卖联系方式。</div>' +
-          '<div style="text-align:center;"><div class="fw-600" style="font-size:16px;color:var(--success);margin-top:6px;">免费解锁</div></div>' +
-          '<button class="btn btn-primary btn-block btn-lg" id="confirm-unlock" style="margin-top:14px;">免费解锁</button>' +
-        '</div>'
-      );
-      var freeBtn = sh.body().querySelector('#confirm-unlock');
-      if (freeBtn) freeBtn.addEventListener('click', function () {
-        sh.close(); unlockDone();
-        UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok');
-      });
-      sh.show();
-      return;
-    }
 
     /* 首单限时价（PromoCard 通用组件） */
     var promoCatKey = 'personal:' + (displayId || p.id || '');
