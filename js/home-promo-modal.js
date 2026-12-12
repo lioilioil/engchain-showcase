@@ -166,6 +166,8 @@
   }
 
   function show() {
+    /* 仅首次弹一次：已展示过（engchain-promo-shown=1）直接不再弹，与 boot 自动弹、首启补弹共用此闸 */
+    try { if (w.localStorage.getItem('engchain-promo-shown') === '1') return null; } catch (e) {}
     if (current) return null;
     if (hasBlockingModal()) return null;
 
@@ -218,6 +220,8 @@
       onVis: null
     };
     current = ctrl;
+    /* 成功展示即标记，之后不再弹（仅首次一次）；互斥拦截/无匹配 slide 的提前 return 不写键 */
+    try { w.localStorage.setItem('engchain-promo-shown', '1'); } catch (e) {}
 
     var track = root.querySelector('#hpm-track');
     var dots = root.querySelectorAll('.hpm-dot');
