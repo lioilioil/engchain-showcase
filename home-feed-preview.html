@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>首页动态播报栏目 · 批次B高保真预览</title>
+<style>
+  /* ===== 与 app.css 同源令牌（浅色） ===== */
+  :root{
+    --bg:#F4F2EE; --bg-card:#FFFFFF; --bg-card-2:#EDEAE3;
+    --text-1:#161616; --text-2:#4A4A4A; --text-3:#7A7A7A;
+    --line:rgba(22,22,22,.07); --line-hairline:rgba(22,22,22,.04);
+    --primary:#B08A3C; --primary-dim:#7A5C1E; --primary-soft:rgba(176,138,60,.12);
+    --success:#2B6B4F; --r-l:15px; --r-full:999px;
+    --page-pad:16px;
+  }
+  [data-theme="dark"]{
+    --bg:#0E0E0E; --bg-card:#1C1C1E; --bg-card-2:#2A2A2C;
+    --text-1:#F2F0EC; --text-2:#B9B5AD; --text-3:#7A7A7A;
+    --line:rgba(255,255,255,.10); --line-hairline:rgba(255,255,255,.06);
+    --primary:#C9A45C; --primary-dim:#E0BE80; --primary-soft:rgba(201,164,92,.14);
+    --success:#52B788;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{font-family:'PingFang SC','Barlow','Microsoft YaHei',sans-serif;background:#d8d4cc;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:18px;padding:28px 12px;}
+
+  /* ===== 390 设备框 ===== */
+  .phone{width:390px;max-width:100%;background:var(--bg);border-radius:36px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.18);padding:18px 0 28px;}
+  .fake-bar{height:28px;margin:0 var(--page-pad) 10px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text-3);}
+
+  /* ===== 栏目本体（无卡片，直接铺在页面背景上） ===== */
+  .hf-feed{margin:0 var(--page-pad);background:transparent;}
+
+  /* 2.5 行可视窗：单行56px × 2.5 = 140px；底部 0.5 行（28px）渐变至透明 */
+  .hf-viewport{height:140px;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 28px),transparent 100%);}
+  .hf-track{transition:transform .5s cubic-bezier(.16,1,.3,1);will-change:transform;}
+
+  .hf-row{height:56px;display:flex;align-items:center;gap:11px;padding:0 14px;border-top:1px solid var(--line-hairline);}
+  .hf-row:first-child{border-top:0;}
+
+  /* 用户头像：22px 内联在昵称左侧 */
+  .hf-av{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none;}
+
+  .hf-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px;}
+  .hf-l1{display:flex;align-items:center;gap:8px;font-size:13px;line-height:1.35;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .hf-l1 b{font-weight:700;}
+  .hf-title-text{color:var(--text-3);}
+  .hf-l2{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text-3);}
+  .hf-tag{font-size:10px;font-weight:600;line-height:1;padding:3px 8px;border-radius:var(--r-full);border:1px solid;white-space:nowrap;}
+  .hf-region{white-space:nowrap;}
+
+  /* 右区：固定宽右对齐；有金额=主金额+副时间，无金额=时间右锚 */
+  .hf-side{flex:none;width:78px;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;text-align:right;}
+  .hf-amt{font-family:'Barlow','PingFang SC',sans-serif;font-size:15px;font-weight:700;color:var(--primary-dim);font-variant-numeric:tabular-nums;line-height:1.2;}
+  .hf-sub{font-size:11px;color:var(--text-3);line-height:1.2;}
+  .hf-side-time{font-size:12px;color:var(--text-3);line-height:1.2;}
+
+  /* ===== 6 类身份色板（冻结 v1.0 §6） ===== */
+  .c-register{--c:#1D4ED8;--cb:rgba(37,99,235,.10);--cborder:rgba(37,99,235,.28);}
+  .c-verify{--c:#1F563E;--cb:rgba(43,107,79,.12);--cborder:rgba(43,107,79,.28);}
+  .c-entry{--c:#7A5C1E;--cb:rgba(176,138,60,.12);--cborder:rgba(176,138,60,.30);}
+  .c-unlock{--c:#5B3FA0;--cb:rgba(124,91,189,.10);--cborder:rgba(124,91,189,.28);}
+  .c-rebate{--c:#A8321C;--cb:rgba(192,68,42,.12);--cborder:rgba(192,68,42,.28);}
+  .c-deal{--c:#6B5118;--cb:rgba(138,106,40,.14);--cborder:rgba(138,106,40,.30);}
+  [data-theme="dark"] .c-register{--c:#93B4FC;--cb:rgba(37,99,235,.18);}
+  [data-theme="dark"] .c-verify{--c:#7FC9A6;--cb:rgba(43,107,79,.20);}
+  [data-theme="dark"] .c-entry{--c:#E0BE80;--cb:rgba(176,138,60,.18);}
+  [data-theme="dark"] .c-unlock{--c:#B6A1E8;--cb:rgba(124,91,189,.18);}
+  [data-theme="dark"] .c-rebate{--c:#F0907A;--cb:rgba(192,68,42,.20);}
+  [data-theme="dark"] .c-deal{--c:#D2B169;--cb:rgba(138,106,40,.20);}
+  .hf-av{background:var(--cb);color:var(--c);}
+  .hf-tag{background:var(--cb);color:var(--c);border-color:var(--cborder);}
+
+  /* ===== 控制条（预览用，不上屏） ===== */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .controls button{font-size:13px;padding:8px 16px;border-radius:var(--r-full);border:1px solid #bbb;background:#fff;color:#333;cursor:pointer;}
+  [data-theme="dark"] .controls button{background:#2a2a2c;color:#eee;border-color:#444;}
+  .hint{font-size:12px;color:#666;text-align:center;max-width:390px;line-height:1.6;}
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="fake-bar"><span>9:41</span><span>工程链</span><span>100%</span></div>
+
+    <!-- 栏目本体（批次B 高保真；批次C 迁入 home.html 活动卡片轮播下方） -->
+    <section class="hf-feed" id="hf-feed" aria-label="实时入驻成交动态">
+      <div class="hf-viewport" id="hf-viewport">
+        <div class="hf-track" id="hf-track"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="controls">
+    <button id="btn-theme">切换暗色</button>
+    <button id="btn-motion">暂停滚动</button>
+  </div>
+  <p class="hint">批次B 高保真预览：2.5 行可视、3.2s 停留、500ms 上移无缝循环；游客可见、昵称/企业名打码、金额按万/元/分。控制条仅预览用，不上屏。</p>
+
+<script>
+/* ===== 冻结 v1.0 §7 种子（ageMin = 距加载分钟数，保证落在24h主窗） ===== */
+const SEED = [
+  {type:'deal',   kind:'signed', actor:'赵**', org:'中建**', region:'成都市·武侯区', cat:'房建总包',  title:'成功签约 · 房建总包', amt:'¥126万',  age:12,  pin:true},
+  {type:'register',actor:'王**', org:'', region:'成都市·成华区', cat:'', title:'完成注册并开通账号', amt:'', age:8},
+  {type:'unlock', actor:'张**', org:'', region:'成都市·天府新区', cat:'商混采购', title:'解锁「天府新区商混采购需求」联系方式', amt:'120 积分', age:15},
+  {type:'verify', kind:'realname', actor:'李**', org:'', region:'绵阳市', cat:'', title:'完成实名认证 · 平台已核验', amt:'', age:35},
+  {type:'deal',   kind:'coop', actor:'孙**', org:'华冶**', region:'成都市·金牛区', cat:'钢材供应', title:'达成合作 · 钢材供应', amt:'¥18.6万', age:45},
+  {type:'entry',  actor:'蜀建**', org:'蜀建**', region:'成都市', cat:'建筑工程类', title:'成功入驻平台 · 建筑工程类', amt:'', age:50},
+  {type:'rebate', actor:'刘**', org:'', region:'成都市·高新区', cat:'一级返佣', title:'获得一级推广佣金', amt:'¥86.40', age:66},
+  {type:'verify', kind:'ent', actor:'何**', org:'蓉信**', region:'成都市', cat:'', title:'企业认证通过', amt:'', age:108},
+  {type:'deal',   kind:'signed', actor:'钱**', org:'城投**', region:'成都市', cat:'市政分包', title:'成功签约 · 市政分包', amt:'¥42.8万', age:120},
+  {type:'entry',  actor:'蓉信**', org:'蓉信**', region:'成都市', cat:'工程咨询类', title:'成功入驻平台 · 工程咨询类', amt:'', age:144},
+  {type:'rebate', actor:'曹**', org:'', region:'德阳市', cat:'二级返佣', title:'获得二级推广佣金', amt:'¥32.50', age:300},
+  {type:'deal',   kind:'coop', actor:'杨**', org:'锦里**', region:'成都市', cat:'监理服务', title:'达成合作 · 监理服务', amt:'¥6.8万', age:210},
+  {type:'register',actor:'周**', org:'', region:'绵阳市', cat:'', title:'完成注册并开通账号', amt:'', age:26},
+  {type:'verify', kind:'realname', actor:'高**', org:'', region:'德阳市', cat:'', title:'完成实名认证 · 平台已核验', amt:'', age:240},
+  {type:'entry',  actor:'鼎信**', org:'鼎信**', region:'成都市·青羊区', cat:'地基基础类', title:'成功入驻平台 · 地基基础类', amt:'', age:360},
+  {type:'unlock', actor:'许**', org:'', region:'成都市', cat:'一级建造师简历', title:'解锁「一级注册建造师求职简历」联系方式', amt:'200 积分', age:180},
+  {type:'deal',   kind:'signed', actor:'朱**', org:'川交**', region:'成都市', cat:'道路养护', title:'成功签约 · 道路养护', amt:'¥57万', age:330},
+  {type:'deal',   kind:'coop', actor:'沈**', org:'渝建**', region:'重庆市', cat:'混凝土供应', title:'达成合作 · 混凝土供应', amt:'¥9.2万', age:420},
+  {type:'register',actor:'吴**', org:'', region:'德阳市', cat:'', title:'完成注册并开通账号', amt:'', age:72},
+  {type:'register',actor:'郑**', org:'', region:'南充市', cat:'', title:'完成注册并开通账号', amt:'', age:2900},
+  {type:'verify', kind:'ent', actor:'罗**', org:'川装**', region:'成都市', cat:'', title:'企业认证通过', amt:'', age:4300},
+  {type:'entry',  actor:'川装**', org:'川装**', region:'成都市', cat:'装修装饰类', title:'成功入驻平台 · 装修装饰类', amt:'', age:6100},
+  {type:'unlock', actor:'冯**', org:'', region:'昆明市', cat:'脚手架租赁', title:'解锁「盘扣脚手架租赁资源」联系方式', amt:'60 积分', age:5600},
+  {type:'deal',   kind:'signed', actor:'韩**', org:'曙光**', region:'成都市', cat:'机电安装', title:'成功签约 · 机电安装', amt:'¥35万', age:8600}
+];
+
+const TAG = {
+  register:'新注册', verify:'已认证', entry:'已入驻', unlock:'已解锁', rebate:'推广收益', deal:'已签约'
+};
+
+function relTime(ageMin){
+  if(ageMin<60) return ageMin+'分钟前';
+  if(ageMin<1440) return Math.floor(ageMin/60)+'小时前';
+  const d=new Date(Date.now()-ageMin*60000);
+  return (d.getMonth()+1)+'月'+d.getDate()+'日';
+}
+
+/* 排序：置顶 → ts 倒序；相邻同类打散 */
+function buildFeed(){
+  const sorted = SEED.slice().sort((a,b)=> (b.pin?1:0)-(a.pin?1:0) || a.age-b.age);
+  const out=[];
+  for(const it of sorted){
+    let i=out.length;
+    while(i>0 && out[i-1].type===it.type) i--;
+    out.splice(i,0,it);
+  }
+  return out;
+}
+
+const track=document.getElementById('hf-track');
+const ROW_H=56;
+
+function render(){
+  const list=buildFeed();
+  track.innerHTML=list.map(it=>{
+    const tag = it.type==='deal' && it.kind==='coop' ? '达成合作' : TAG[it.type];
+    const av = `<span class="hf-av c-${it.type}">${(it.actor||'链')[0]}</span>`;
+    const time = relTime(it.age);
+    const side = it.amt
+      ? `<div class="hf-side"><div class="hf-amt">${it.amt}</div><div class="hf-sub">${time}</div></div>`
+      : `<div class="hf-side"><div class="hf-side-time">${time}</div></div>`;
+    return `<div class="hf-row">
+      <div class="hf-main">
+        <div class="hf-l1">${av}<b>${it.actor}</b><span class="hf-title-text">${it.title}</span></div>
+        <div class="hf-l2">
+          <span class="hf-tag c-${it.type}">${tag}</span>
+          <span class="hf-region">${it.region}</span>
+        </div>
+      </div>
+      ${side}
+    </div>`;
+  }).join('');
+  /* 末尾复制首项实现无缝 */
+  track.appendChild(track.children[0].cloneNode(true));
+}
+
+/* 无缝上滚：3.2s 停留，500ms 上移一行 */
+let idx=0, timer=null, paused=false;
+function step(){
+  const n=track.children.length-1;
+  idx++;
+  track.style.transition='transform .5s cubic-bezier(.16,1,.3,1)';
+  track.style.transform=`translateY(-${idx*ROW_H}px)`;
+  if(idx===n){
+    setTimeout(()=>{track.style.transition='none';track.style.transform='translateY(0)';idx=0;},520);
+  }
+}
+function start(){if(timer)clearInterval(timer);timer=setInterval(step,3200);}
+function stop(){if(timer){clearInterval(timer);timer=null;}}
+document.addEventListener('visibilitychange',()=>{document.hidden?stop():(!paused&&start());});
+
+document.getElementById('btn-motion').addEventListener('click',function(){
+  paused=!paused; paused?stop():start();
+  this.textContent=paused?'恢复滚动':'暂停滚动';
+});
+document.getElementById('btn-theme').addEventListener('click',function(){
+  const html=document.documentElement;
+  const dark=html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme',dark?'light':'dark');
+  this.textContent=dark?'切换暗色':'切换亮色';
+});
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+render();
+if(!reduced) start();
+</script>
+</body>
+</html>

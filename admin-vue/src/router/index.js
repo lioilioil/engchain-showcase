@@ -52,6 +52,7 @@ const PAGE_COMPONENTS = {
   '/operations/follows': () => import('@/views/operations/Follows.vue'),
   '/marketing/materials': () => import('@/views/marketing/Materials.vue'),
   '/marketing/broadcast': () => import('@/views/marketing/Broadcast.vue'),
+  '/marketing/home-feed': () => import('@/views/marketing/HomeFeed.vue'),
   '/analytics/private-growth': () => import('@/views/analytics/PrivateGrowth.vue'),
   '/finance/points-dashboard': () => import('@/views/finance/PointsDashboard.vue'),
   '/finance/revenue': () => import('@/views/finance/Revenue.vue'),
@@ -99,7 +100,8 @@ export const MENU_GROUPS = [
     items: [
       { title: '增值道具', path: '/marketing/props' },
       { title: '素材库管理', path: '/marketing/materials' },
-      { title: '群发/朋友圈', path: '/marketing/broadcast' }
+      { title: '群发/朋友圈', path: '/marketing/broadcast' },
+      { title: '首页动态', path: '/marketing/home-feed' }
     ]
   },
   {
