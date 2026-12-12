@@ -1,11 +1,10 @@
 /* ============================================================================
-   js/agent-region.js —— M4-1 本省免解锁 / M4-2 本省无限关注（纯函数 + 当前身份读取）
+   js/agent-region.js —— M4-2 本省无限关注（纯函数 + 当前身份读取）
    ----------------------------------------------------------------------------
    规则（D13/§3.5）：
-   - 默认拒绝；仅授权省「同省」放行；省名归一；trade（建企买卖，高价值品类）不免；
-   - 不写 engchain-unlocked（免解锁不落 mark）；终止态（terminated/revoked/removed）不放行；
    - 总代 active 本省无限关注；外省受限；无省不误放开；终止态不可关注；
    - 建筑30/服务商50 旧额度不变（本模块只给「active 代理」返回无限，不改其它档位）。
+   说明：M4-1 本省免解锁权限已下线，省代同省信息解锁与正常建筑企业一致，走积分付费。
    浏览器 → window.AgentRegion；node → module.exports（纯函数可注入 bits）。
    ============================================================================ */
 (function (root) {
@@ -86,19 +85,6 @@
       provinceOfText(rec.city) || provinceOfText(rec.region);
   }
 
-  /* M4-1 本省免解锁：rec 需可还原出省份；bizKey==='trade' 一律不免 */
-  function isProvinceFreeUnlock(rec, bits) {
-    bits = bits || currentBits();
-    if (!bits || !bits.active) return false;
-    if (isTerminal(bits.status)) return false;           /* 终止/暂停收回，不放行 */
-    if (!bits.province) return false;                    /* 无省不误放开 */
-    if (!rec) return false;
-    if (rec.bizKey === 'trade') return false;            /* 建企买卖属高价值品类，不纳入省代免解锁 */
-    var recProv = provinceOf(rec);
-    if (!recProv) return false;                          /* 记录无省：不误放开 */
-    return norm(recProv) === norm(bits.province);
-  }
-
   /* M4-2 本省无限关注：active 代理同省 → true（无限）；其余返回 null 表示走旧额度 */
   function unlimitedFollow(companyProvince, bits) {
     bits = bits || currentBits();
@@ -114,7 +100,6 @@
     norm: norm, isTerminal: isTerminal,
     currentBits: currentBits,
     provinceOf: provinceOf, provinceOfText: provinceOfText,
-    isProvinceFreeUnlock: isProvinceFreeUnlock,
     unlimitedFollow: unlimitedFollow
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

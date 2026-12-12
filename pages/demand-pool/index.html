@@ -84,6 +84,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   background: var(--bg-card-2); color: var(--text-2); white-space: nowrap;
 }
 
+/* 资金投资：预计回报率（稳健 / 进取两个%区间，发布方测算） */
+.pc-return {
+  display: flex; flex-direction: column; gap: 2px;
+  margin-bottom: 10px; padding: 7px 9px; border-radius: var(--r-s);
+  background: var(--primary-soft);
+}
+.pc-return-k { font-size: 10px; color: var(--text-3); }
+.pc-return-v {
+  font-size: 12px; font-weight: 700; font-family: var(--font-num);
+  color: var(--primary-dim); line-height: 1.5;
+}
+
 .pc-foot {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   border-top: 1px solid var(--line-hairline); padding-top: 10px;
@@ -129,8 +141,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261211a"></script>
+<script src="../../js/data.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script>
@@ -247,6 +259,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       : '';
 
     var badgeCls = (r.group === 'investment') ? (isDemand(x) ? 'b-finance' : 'b-invest') : 'b-demand';
+    /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径，仅资金投资组展示 */
+    var returnHtml = '';
+    if (r.group === 'investment' && x.expectReturn && x.expectReturn.stable && x.expectReturn.growth) {
+      var rh = x.expectReturn.horizon ? x.expectReturn.horizon + ' ' : '';
+      returnHtml = '<div class="pc-return"><span class="pc-return-k">预计回报（测算）</span>' +
+        '<span class="pc-return-v">稳健 ' + rh + esc(x.expectReturn.stable) + ' · 进取 ' + rh + esc(x.expectReturn.growth) + '</span></div>';
+    }
     return '<a class="pool-card" href="' + cardHref(x) + '" data-id="' + esc(x.id) + '">' +
       coverHtml +
       '<div class="pc-top"><span class="badge ' + badgeCls + '">' + esc(label) + '</span>' +
@@ -255,6 +274,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       (!cover1 && sum ? '<div class="pc-sum">' + esc(sum) + '</div>' : '') +
       (loc ? '<div class="pc-meta"><span class="pc-loc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-compass"/></svg>' + esc(loc) + '</span></div>' : '') +
       tagsHtml +
+      returnHtml +
       '<div class="pc-foot">' +
         (amount ? '<span class="pc-price">' + esc(amount) + '</span>' : '<span></span>') +
         '<span class="pc-cta">详情<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px;"><path d="m9 18 6-6-6-6"/></svg></span>' +

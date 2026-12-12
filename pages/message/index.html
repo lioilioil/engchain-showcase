@@ -64,8 +64,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261211a"></script>
+<script src="../../js/data.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
@@ -426,9 +426,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function paTodoReadIds() { try { return JSON.parse(localStorage.getItem(PA_TODO_READ_KEY) || '[]'); } catch (e) { return []; } }
   function paMarkRead(id) { var ids = paTodoReadIds(); if (ids.indexOf(id) < 0) { ids.push(id); try { localStorage.setItem(PA_TODO_READ_KEY, JSON.stringify(ids)); } catch (e) {} } }
   /* 省代工作台同源桥接：读取 v3 持久化 state（engchain-v3-demo-state-v1，与工作台 store 同一键），
-     将工作台「消息中心」原有的三类内容并入会话列表：
-       ① 待办 todos[role]（按当前身份分组）；② 暂停封条 + msgLog 业务通知 + sysMsgs 平台公告；
-       ③ freeActs 动作留痕（只读并入，不进未读角标）。
+     将工作台「消息中心」内容并入会话列表：
+       ① 待办 todos[role]（按当前身份分组）；② 暂停封条 + msgLog 业务通知 + sysMsgs 平台公告。
      团队成员已并入省代单盘，不另设二级申请/对账口径。 */
   function paCat(tag) {
     if (tag === '付款' || tag === '账目') return '资金';
@@ -519,18 +518,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         push({ id: 'pa-sys-' + m.id, cat: paCat(m.tag), title: m.title, body: m.desc, detail: m.body,
           time: m.at, ts: tsNum(m.at), priority: m.type === 'danger' ? 'P1' : 'P2',
           actions: to ? [{ label: '查看', href: to }] : [] });
-      });
-
-      /* ⑤ 动作留痕 freeActs：只读并入（终态、不进未读角标）；员工/合伙人仅见本人记录 */
-      var acts = (d.freeActs || []).slice();
-      acts.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
-      acts.forEach(function (a) {
-        if (staffLike && a.actor !== selfName) return;
-        push({ id: 'pa-act-' + a.id, cat: '代理',
-          title: (a.actor || '') + ' 免费解锁 ' + (a.item || ''),
-          body: [a.orgShort, a.target, a.city, a.via].filter(Boolean).join(' · '),
-          time: a.at, ts: tsNum(a.at), priority: 'P3', eventStatus: 'done',
-          actionType: 'view', unread: false, actions: [] });
       });
     } catch (e) {}
     return out;

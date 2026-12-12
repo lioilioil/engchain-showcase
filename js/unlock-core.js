@@ -67,7 +67,6 @@
       if (!rec) return false;
       try { if (new URLSearchParams(location.search).get('forceUnlock') === '1') return true; } catch (eF) { }
       if (this.isFree(rec)) return true;
-      if (window.AgentRegion && AgentRegion.isProvinceFreeUnlock(rec)) return true;
       var hit = this._read()[this._key(rec)];
       if (!hit) return false;
       var days = ttlDays(rec);

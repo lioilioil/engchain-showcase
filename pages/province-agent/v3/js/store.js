@@ -182,9 +182,7 @@
 
   /* 消息列表：派生待办（source=todo）+ 系统消息（source=state）
      系统消息 = 业务通知 msgLog + 平台公告 sysMsgs + 暂停封条。
-     20261102 起 msgLog 归入系统消息（它本来就是"通知"），
-     「动作留痕」改由 freeActsOf 独立供给 —— 二者混在同一栏会让
-     "谁在什么时候免费解锁了什么"这类审计信息淹没在业务通知里。 */
+     20261102 起 msgLog 归入系统消息（它本来就是"通知"）。 */
   function messagesOf(state) {
     var todo = todoOf(state);
     var msgs = [];
@@ -210,15 +208,6 @@
     return (d.msgLog || []).slice();
   }
 
-  /* 动作留痕：省内免费解锁执行记录（时间倒序）。
-     独立事件源 —— 不进 messagesOf，否则底部导航的消息角标会被审计流水撑爆。 */
-  function freeActsOf(state) {
-    var d = state.state;
-    var list = (d.freeActs || []).slice();
-    list.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
-    return list;
-  }
-
   /* ---------------- store 主体 ---------------- */
   var state = null;
 
@@ -228,7 +217,6 @@
     state.scenarioKey = scenarioKey || "active";
     if (!state.state.msgLog) state.state.msgLog = [];
     if (!state.state.sysMsgs) state.state.sysMsgs = [];
-    if (!state.state.freeActs) state.state.freeActs = [];
     save();
     return state;
   }
@@ -503,7 +491,6 @@
     todoOf: todoOf,
     messagesOf: messagesOf,
     activitiesOf: activitiesOf,
-    freeActsOf: freeActsOf,
     seed: seed,
     getState: getState,
     reset: reset,

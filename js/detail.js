@@ -590,11 +590,10 @@ window.DETAIL = (function () {
     var hasWx = !!ct.wechat;
     var hasAddr = !!ct.addr;
 
-    /* 兜底：既无电话也无微信时，滚动定位到正文联系卡并提示，不留无反馈点击 */
+    /* 兜底：既无电话也无微信 → 直接由平台顾问承接（可拨号/留言/加企微），不再静默 toast */
     if (!hasPhone && !hasWx) {
-      var card = document.querySelector('.contact-card');
-      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      UI.toast('联系方式将由平台对接专员协助提供', 'warn');
+      if (typeof window.openKefu === 'function') window.openKefu();
+      else UI.toast('联系方式将由平台对接专员协助提供', 'warn');
       return;
     }
 
@@ -606,7 +605,8 @@ window.DETAIL = (function () {
     var maskedPhone = hasPhone && /\*/.test(ct.phone);
     var dialable = hasPhone && !maskedPhone;
     var rows = '';
-    if (hasPhone) rows += row('联系电话', ePhone, dialable ? ccAction('phone', telPhone, false) : '');
+    /* 掩码号码不可拨：仅展示掩码并标注完整号码由顾问对接后提供，不提供复制星号 */
+    if (hasPhone) rows += row('联系电话', dialable ? ePhone : ePhone + '<span class="v-note">（完整号码由顾问对接后提供）</span>', dialable ? ccAction('phone', telPhone, false) : '');
     if (hasWx) rows += row('微信号', eWx, ccAction('copy', ct.wechat, false));
     if (hasAddr) rows += row('地址', eAddr, ccAction('nav', ct.addr, false));
 
@@ -618,10 +618,11 @@ window.DETAIL = (function () {
       '<div class="contact-card" style="margin-top:12px;"><div class="cc-list">' + rows + '</div></div>';
 
     var sheet = UI.sheet();
-    sheet.setText('联系对方');
+    sheet.setText('与' + headName + '对接');
     sheet.html(bodyHtml);
 
-    /* 主行动：可拨号优先拨打（桌面端 tel: 可能无响应，同步复制号码兜底）；号码仍打码时不拨号，转为复制；无电话则复制微信 */
+    /* 主行动：明文可拨优先拨打（桌面端 tel: 可能无响应，同步复制号码兜底）；有微信则复制微信；
+       号码仍打码且无微信时不复制星号，转平台顾问承接、对接后提供完整号码 */
     var primary = document.createElement('button');
     primary.className = 'btn btn-primary btn-block btn-lg';
     function copyText(txt, okMsg) {
@@ -638,8 +639,16 @@ window.DETAIL = (function () {
       primary.textContent = '复制微信号';
       primary.addEventListener('click', function () { copyText(ct.wechat, '微信号已复制'); });
     } else {
-      primary.textContent = '复制联系电话';
-      primary.addEventListener('click', function () { copyText(ct.phone, '联系电话已复制'); });
+      /* 掩码电话且无微信：禁止复制星号，关闭本弹层后由平台顾问承接，对接后提供完整号码 */
+      primary.textContent = '联系顾问获取完整号码';
+      primary.addEventListener('click', function () {
+        if (typeof window.openKefu === 'function') {
+          try { sheet.close(); } catch (e) {}
+          window.openKefu();
+        } else {
+          UI.toast('请联系平台顾问获取联系方式', 'warn');
+        }
+      });
     }
     sheet.body().appendChild(primary);
     sheet.show();
@@ -1934,6 +1943,33 @@ window.DETAIL = (function () {
       Lock.inline(locked, '解锁与对方沟通权限', '电话 · 微信 · 资质与资金证明 · 详细地址', unlockCreditText(r)) +
       '</div>';
   }
+  /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径，非平台承诺 */
+  function investReturnHtml(r) {
+    var er = r.expectReturn;
+    if (!er || !er.stable || !er.growth) return '';
+    function col(label, main, sub) {
+      return '<div class="fsc-col"><div class="fsc-label">' + label + '</div><div class="fsc-main">' + cfgText(main) + '</div>' + (sub ? '<div class="fsc-sub">' + cfgText(sub) + '</div>' : '') + '</div>';
+    }
+    return sec('预计回报率（发布方测算）',
+      '<div class="fee-structure-card">' +
+        col('稳健区间', er.stable, (er.horizon ? er.horizon + ' · ' : '') + '基准预期') +
+        col('进取区间', er.growth, (er.horizon ? er.horizon + ' · ' : '') + '乐观参考') +
+      '</div>' +
+      '<div class="ds-text" style="margin-top:8px;font-size:11px;color:var(--text-3);line-height:1.6;">以上区间为发布方自行测算或自述，不构成平台收益承诺，实际收益受项目经营、市场波动等影响，详见文末「平台免责声明」。</div>');
+  }
+  /* 平台视角免责声明：投资 / 融资详情页文末统一挂载，平台不募资、不托管、不担保、不承诺收益 */
+  function investDisclaimerHtml(rec) {
+    var tk = rec.typeKey || '';
+    var isInv = rec.bizKey === 'investment' || tk === 'investment-supply' || tk === 'investment-demand';
+    if (!isInv) return '';
+    return sec('平台免责声明 · 风险提示',
+      '<div class="ds-text" style="line-height:1.75;">' +
+      '<p style="margin:0 0 9px;"><b>一、平台角色：</b>工程链仅提供信息发布、展示与形式核验服务，不参与资金募集、托管、担保或代偿，不构成投资要约、招募说明书或任何形式的收益承诺。</p>' +
+      '<p style="margin:0 0 9px;"><b>二、回报率口径：</b>页面所列预计回报率 / 收益区间均为发布方自行测算或自述，可能因项目实际经营、市场波动、政策变化而偏离，平台不对其准确性、完整性或实现程度作保证。</p>' +
+      '<p style="margin:0 0 9px;"><b>三、风险自担：</b>投资有风险，出资 / 融资双方应自行完成尽职调查、资信核验与合同审查，独立决策并自担风险；平台不介入双方资金往来，亦不对履约结果作担保。</p>' +
+      '<p style="margin:0;"><b>四、尽调建议：</b>交易前请核实对方主体资质、资金实力与项目真实性，必要时咨询专业法律与财务意见。</p>' +
+      '</div>');
+  }
   function investBody(r, c) {
     var locked = !UnlockStore.isUnlocked(r);
     var fc = r.fc || {};
@@ -1955,6 +1991,7 @@ window.DETAIL = (function () {
         col('出资比例 / 额度', fee.join, fee.cycle || '') +
         col('收益分配方式', fee.mgmt, fee.bill || '') + '</div>');
     }
+    h += investReturnHtml(r);
     if (r.fields && r.fields.length) h += sec('投资信息', dList(r.fields));
     if (r.benefits && r.benefits.length) h += sec('出资条件与权益', benefitGrid(r.benefits));
     if (r.qual) h += sec('出资方资质', '<div class="ds-text">' + r.qual + '</div>');
@@ -1967,7 +2004,15 @@ window.DETAIL = (function () {
     hero: function (r, c) {
       var tag = '投资机会 · ' + (r.sub || r.subCate || '');
       var vh = r.verified ? '企业已认证' : '';
-      return dHero({ tag: tag, verifiedHint: vh, title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, priceLocked: false, meta: oppMeta(r) });
+      var base = dHero({ tag: tag, verifiedHint: vh, title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, priceLocked: false, meta: oppMeta(r) });
+      var er = r.expectReturn;
+      if (er && er.stable && er.growth) {
+        var horizon = er.horizon ? er.horizon + ' ' : '';
+        return base + '<div class="hero-grade"><span class="hg-label">预计回报（测算）</span><div class="hg-list">' +
+          '<span class="tag tag-gold">稳健 ' + horizon + er.stable + '</span>' +
+          '<span class="tag tag-gold">进取 ' + horizon + er.growth + '</span></div></div>';
+      }
+      return base;
     },
     sections: function (r, c) { return investBody(r, c); },
     ctaText: function (r, unlocked) {
@@ -2450,7 +2495,7 @@ window.DETAIL = (function () {
   }
   byType.talent = {
     label: '人才简历详情', cta: '立即解锁', verified: '证书已核验', inlineLock: true,
-    ctaText: function (r, unlocked) { return unlocked ? '沟通权限已开通' : payGoLabel(unlockPriceOf(r)); }, /* [FIX BM-013] 已解锁 CTA 不再说「查看联系方式」 */
+    ctaText: function (r, unlocked) { return unlocked ? '查看联系方式' : payGoLabel(unlockPriceOf(r)); }, /* 动作型 CTA：已解锁引导查看联系方式 */
     hero: talentHero,
     sections: function (r, c) { return talentBody(r, c); },
     unlockItems: function () { return ['真实姓名', '手机号', '微信号', '注册单位全称', '完整工作履历', '项目详情', '学历院校']; },
@@ -2735,13 +2780,17 @@ window.DETAIL = (function () {
       label: t0.label, verified: '已认证', inlineLock: true,
       ctaText: function (r, unlocked) {
         if (r.bizKey === 'investment' || r.typeKey === 'investment-demand') return unlocked ? '联系融资方' : '解锁联系方式';
-        return unlocked ? '沟通权限已开通' : '解锁联系方式';
+        return unlocked ? '查看联系方式' : '解锁联系方式';
       },
       hero: function (r, c) {
         var d = dirTag(r.type || r.dir);
         var base = dHero({ tag: d.txt + ' · ' + (r.cat || t0.label), verifiedHint: (r.verified ? '已认证' : ''), title: r.title, price: heroPrice(r), unit: r.unit, priceUnit: r.priceUnit, locked: !UnlockStore.isUnlocked(r), meta: matchMeta(r) });
         var ai = r.aiAnalysis || {};
         var chips = (ai.tags || []).slice(0, 5).map(function (x) { return cfgText(x.k) + ' ' + cfgText(x.v); });
+        if (r.expectReturn && r.expectReturn.stable && r.expectReturn.growth) {
+          var _hr = r.expectReturn.horizon ? r.expectReturn.horizon + ' ' : '';
+          chips.push('预计回报 稳健 ' + _hr + r.expectReturn.stable + ' / 进取 ' + _hr + r.expectReturn.growth);
+        }
         /* AI 匹配数量已随匹配度一并下线（无 AI 分析数据源），不再展示「匹配 N 位」 */
         return base + (chips.length ? '<div class="hero-grade"><span class="hg-label">结构化速览</span><div class="hg-list">' +
           chips.map(function (x) { return '<span class="tag tag-gold">' + x + '</span>'; }).join('') + '</div></div>' : '');
@@ -2758,6 +2807,11 @@ window.DETAIL = (function () {
         if (r.qty) points.push({ k: '数量', v: r.qty });
         if (r.unit) points.push({ k: '单位', v: r.unit });
         if (r.delivery) points.push({ k: '工期', v: r.delivery });
+        /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径 */
+        if (r.expectReturn && r.expectReturn.stable && r.expectReturn.growth) {
+          var _hor = r.expectReturn.horizon ? r.expectReturn.horizon + ' ' : '';
+          points.push({ k: '预计回报率', v: '稳健 ' + _hor + r.expectReturn.stable + ' · 进取 ' + _hor + r.expectReturn.growth });
+        }
         (ai.tags || []).forEach(function (tg) {
           var k = String(tg.k || ''), v = String(tg.v || '');
           if (!k) return;
@@ -2955,15 +3009,12 @@ window.DETAIL = (function () {
       __demandExtras = sec('收购意向说明',
         '<div class="ds-text">本项为收购方发布的收购 / 控股建筑企业意向登记，不构成要约。解锁后可查看发布方联系方式并与转让经纪对接；平台仅提供撮合与信息核验，不参与具体交易。</div>' +
         '<a class="demand-export-btn" href="../trade/index.html?openDelegate=1">联系转让经纪 · 了解收购流程</a>');
-    } else if (resolved && (resolved.typeKey === 'investment-supply' || resolved.typeKey === 'investment-demand')) {
-      __demandExtras = sec('风险提示与合规说明',
-        '<div class="ds-text">平台仅提供信息撮合与核验，不参与资金托管、担保，不构成投资要约；风险由双方自行评估。</div>');
     } else if (resolved && resolved.typeKey === 'franchise-demand') {
       __demandExtras = sec('合作模式说明',
         '<div class="ds-text">本项为个人/项目方的项目合作意向，平台按区域与资质等级撮合匹配，对接前请核实对方主体资质与合同条款。</div>' +
         '<a class="demand-export-btn" href="../franchise/index.html">查看可合作招商方</a>');
     }
-    var __bodyHtml = contentBlocksSec(rec, (resolved && resolved.typeKey) || rec.bizKey) + __demandExtras + t.sections(rec, c) + certHtml + reviewSec(rec, c) + guaranteeSec(rec) + relatedSec(rec);
+    var __bodyHtml = contentBlocksSec(rec, (resolved && resolved.typeKey) || rec.bizKey) + __demandExtras + t.sections(rec, c) + certHtml + reviewSec(rec, c) + guaranteeSec(rec) + relatedSec(rec) + investDisclaimerHtml(rec);
     if ($('body')) $('body').innerHTML = __bodyHtml;
     /* [需求确认] 同类推荐卡片滚动点亮：渲染完成后初始化默认半透明 + 视口中线点亮 */
     initRecommendDim();
@@ -3583,7 +3634,7 @@ window.DETAIL = (function () {
     }
     /* [FEAT 购买记录] 解锁成功 → 写一条 type='unlock' 购买订单，使「我的订单」可查。
        口径：只记支付面板内确认完成的解锁（会员/积分/余额/微信/支付宝）；
-       本省免解锁、personnel 免费类、游客破冰示例不产生记录（非购买行为）。 */
+       personnel 免费类、游客破冰示例不产生记录（非购买行为）。 */
     var UNLOCK_PAY_LABEL = {
       wechat: '微信支付', alipay: '支付宝', credit: '积分解锁', balance: '余额支付',
       member: '会员免费'

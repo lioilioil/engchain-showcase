@@ -258,15 +258,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261211a"></script>
+<script src="../../js/data.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/file-download.js?v=2"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/guest-gate.js"></script>
-<!-- M4-1 补接：本省免解锁守卫（同 detail.js/company 口径：省名归一、默认拒绝、终止态不放行、不写 engchain-unlocked、排除 trade） -->
+<!-- 省代区域工具（M4-1 本省免解锁已下线，信息解锁与普通企业一致走积分付费；此处仅保留区域归属工具） -->
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-region.js"></script>
 <script src="../../js/domain.js"></script>
@@ -344,8 +344,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     isUnlocked: function (rec) {
       if (!rec) return false;
       if (this.isFree(rec.bizKey)) return true;
-      /* M4-1 本省免解锁：active 代理同省放行，不写 engchain-unlocked；trade/终止态/无省除外 */
-      if (window.AgentRegion && AgentRegion.isProvinceFreeUnlock(rec)) return true;
       var r0 = this._read()[this._key(rec)];
       if (!r0) return false;
       var days = this._ttlDays(rec);
@@ -724,7 +722,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   function _cnRate() { var r = (MOCK.business.credits || {}).cnyToCreditRate; return (typeof r === 'number' && r > 0) ? r : 1; }
 
-  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员 / 省代省内免费 → 多方式支付 → 持久化 ---- */
+  /* ---- 解锁流程 (M3: 统一积分体系)：年度会员免费 / 正常积分付费 → 多方式支付 → 持久化 ---- */
   /* [B型收口] 游客判定：与全站同口径（engchain-state.loggedIn 缺失或为假即游客） */
   function _isVisitor() {
     try { var s = JSON.parse(localStorage.getItem('engchain-state') || '{}'); return !(s && s.loggedIn); } catch (e) { return true; }
@@ -751,12 +749,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
     var balCash = window.BalanceStore ? BalanceStore.available() : 0;
     var isMember = !!(window.MemberStore && MemberStore.isActive());
-    var isAgentFree = !!(window.AgentRegion && AgentRegion.isProvinceFreeUnlock(pwRec));
-    var freeUnlock = isMember || isAgentFree;
+    var freeUnlock = isMember;
 
     function unlockDone() { saveUnlock(); renderCore(true); refreshPwViews(); }
 
-    /* 免费态（年度会员 / 省代省内）：不出方式面板 */
+    /* 免费态（年度会员）：不出方式面板 */
     if (freeUnlock) {
       sh.html(
         '<div style="padding:4px 4px 16px;">' +
@@ -768,7 +765,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var freeBtn = sh.body().querySelector('#confirm-unlock');
       if (freeBtn) freeBtn.addEventListener('click', function () {
         sh.close(); unlockDone();
-        UI.toast(isMember ? '年度会员免费解锁 · 已开放完整信息' : '省内免费解锁', 'ok');
+        UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok');
       });
       sh.show();
       return;

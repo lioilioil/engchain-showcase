@@ -5667,6 +5667,7 @@ window.MOCK = (function () {
           { k: '退出方式', v: '项目节点分红 / 到期股权回购' }
         ],
         qual: '出资方主体资质与资金证明经平台核验，项目背景可尽调。',
+        expectReturn: { horizon: '年化', stable: '8%-12%', growth: '15%-20%' },
         benefits: [
           '股权参与：按出资比例共享项目收益与资产增值',
           '风险共担：联合体协议明确权责，共管账户专款专用',
@@ -5705,6 +5706,7 @@ window.MOCK = (function () {
           { k: '回款周期', v: '12-36 个月' }
         ],
         qual: '资管主体资质与设备评估资料经平台核验。',
+        expectReturn: { horizon: '年化', stable: '6%-8%', growth: '9%-11%' },
         benefits: [
           '专款专用：资金定向用于工程设备购置',
           '结构灵活：直租/回租均可，匹配不同现金流安排',
@@ -5743,6 +5745,7 @@ window.MOCK = (function () {
           { k: '分配方式', v: '利润按出资份额分配' }
         ],
         qual: '发起方项目资源与履约记录经平台核验，出资细节解锁后查看。',
+        expectReturn: { horizon: '年化', stable: '10%-15%', growth: '18%-25%' },
         benefits: [
           '份额合伙：出资即占项目对应份额',
           '利润共享：竣工结算按份额分红',
@@ -5770,7 +5773,8 @@ window.MOCK = (function () {
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '成都' }, { k: '子场景', v: '项目股权合作' }, { k: '融资额', v: '200-500万' }]
         },
-        files: [{ name: '项目融资说明.pdf', size: '38KB', summary: '项目概况、股权结构与资金用途，完整内容解锁后查看。' }]
+        files: [{ name: '项目融资说明.pdf', size: '38KB', summary: '项目概况、股权结构与资金用途，完整内容解锁后查看。' }],
+        expectReturn: { horizon: '年化', stable: '10%-15%', growth: '18%-24%' }
       },
       /* 5) investment-demand · 债权借贷撮合 */
       {
@@ -5784,7 +5788,8 @@ window.MOCK = (function () {
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '贵阳' }, { k: '子场景', v: '债权借贷撮合' }, { k: '融资额', v: '50-200万' }]
         },
-        files: []
+        files: [],
+        expectReturn: { horizon: '年化', stable: '8%-10%', growth: '12%-15%' }
       },
       /* 6) investment-demand · 设备资产融资 */
       {
@@ -5798,7 +5803,8 @@ window.MOCK = (function () {
         address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '深圳' }, { k: '子场景', v: '设备资产融资' }, { k: '融资额', v: '200-500万' }]
         },
-        files: []
+        files: [],
+        expectReturn: { horizon: '年化', stable: '6%-8%', growth: '9%-12%' }
       }
     ];
     EXTRA.forEach(function (x) { backfill(x); catalog.push(x); });

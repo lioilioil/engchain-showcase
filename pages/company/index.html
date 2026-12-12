@@ -88,8 +88,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261205c"></script>
-<script src="../../js/common.js?v=20261211a"></script>
+<script src="../../js/data.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261210b"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
@@ -134,8 +134,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     isUnlocked: function (rec) {
       if (!rec) return false;
       if (this.isFree(rec.bizKey)) return true;
-      /* M4-1 本省免解锁：active 代理同省放行，不写 engchain-unlocked，trade/终止态除外 */
-      if (window.AgentRegion && AgentRegion.isProvinceFreeUnlock(rec)) return true;
       var r0 = this._read()[this._key(rec)];
       if (!r0) return false;
       var days = this._ttlDays(rec);
@@ -445,7 +443,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
   }
 
-  /* ---- 解锁流程（M3 统一积分体系）：年度会员 / 省代省内免费 → CreditStore.consume → PW.mark 持久化 → 重建视图 ---- */
+  /* ---- 解锁流程（M3 统一积分体系）：年度会员免费 / 正常积分付费 → CreditStore.consume → PW.mark 持久化 → 重建视图 ---- */
   function afterUnlock() {
     renderCert();
     renderController();
@@ -480,10 +478,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var bal = window.CreditStore ? CreditStore.read().balance : 0;
     var balCash = window.BalanceStore ? BalanceStore.available() : 0;
     var isMember = !!(window.MemberStore && MemberStore.isActive());
-    var isAgentFree = !!(window.AgentRegion && AgentRegion.isProvinceFreeUnlock(pwRec));
-    var freeUnlock = isMember || isAgentFree;
+    var freeUnlock = isMember;
 
-    /* 免费态（年度会员 / 省代省内）：不出方式面板，直接免费解锁 */
+    /* 免费态（年度会员）：不出方式面板，直接免费解锁 */
     if (freeUnlock) {
       sh.html(
         '<div style="padding:4px 4px 16px;">' +
@@ -496,7 +493,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (freeBtn) freeBtn.addEventListener('click', function () {
         sh.close();
         PW.mark(pwRec); afterUnlock();
-        UI.toast(isMember ? '年度会员免费解锁 · 已开放完整信息' : '省内免费解锁', 'ok');
+        UI.toast('年度会员免费解锁 · 已开放完整信息', 'ok');
       });
       sh.show();
       return;

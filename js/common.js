@@ -2986,9 +2986,12 @@ window.Cards = (function () {
   /* ---- 资金投资：出资挂牌(investment-supply) / 融资意向(investment-demand)；字段结构复用 franchise ---- */
   function investLike(s, ctx) {
     var isDemand = ctx && ctx.role === 'demand';
+    /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径 */
+    var returnRow = (s.expectReturn && s.expectReturn.stable && s.expectReturn.growth)
+      ? statRow([[s.expectReturn.stable, '稳健回报'], [s.expectReturn.growth, '进取回报']]) : '';
     if (isDemand) {
       var summary = (s.aiAnalysis && s.aiAnalysis.summary) || s.desc || s.detail || '';
-      var body = head(s, ctx) + textBlock(s, ctx) + aiChips(s, 3);
+      var body = head(s, ctx) + textBlock(s, ctx) + aiChips(s, 3) + returnRow;
       if (summary) body += '<div class="sc-ai-summary">' + esc(summary) + '</div>';
       return body + foot(s.budget || '面议', '融资额', companyLine(s));
     }
@@ -2999,7 +3002,7 @@ window.Cards = (function () {
     var unit = s.unlockPrice ? '解锁价' : (s.unit || '投资额');
     var body = head(s, ctx) + textBlock(s, ctx,
       '<div class="jc-title">' + esc(name) + '</div>',
-      '<div class="jc-meta">' + m + '</div>') + chips(s.tags, 3);
+      '<div class="jc-meta">' + m + '</div>') + chips(s.tags, 3) + returnRow;
     return body + foot(price, unit, companyLine(s));
   }
 
@@ -3366,6 +3369,13 @@ window.Cards = (function () {
         parts = ['资金投资', s.sub || '出资挂牌'];
         chipsList = s.tags || [];
         summary = s.desc || '';
+      }
+      /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径 */
+      if (s.expectReturn && s.expectReturn.stable && s.expectReturn.growth) {
+        stats = statStrip([
+          [s.expectReturn.stable, '稳健回报'],
+          [s.expectReturn.growth, '进取回报']
+        ]);
       }
     } else if (v === 'franchise') {
       if (role === 'demand') {

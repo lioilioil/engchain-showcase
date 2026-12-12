@@ -55,7 +55,7 @@ python -m http.server 8767
 | 5 | 账目中心（省代） | `pages/province-agent/uni/pages/reconcile.html` | 交易金额与流水凭证只读统计（仅省代域） |
 | 6 | 账目历史 | `pages/province-agent/uni/pages/reconcile-history.html` | 历史账单记录 |
 | 7 | 专用设置 | `pages/province-agent/uni/pages/settings.html` | 身份卡、通知与规则设置 |
-| 8 | 消息（会话列表） | `pages/message/index.html` | 平台与业务通知；省代工作台待办、系统通知与动作留痕同源并入本列表 |
+| 8 | 消息（会话列表） | `pages/message/index.html` | 平台与业务通知；省代工作台待办、系统通知同源并入本列表 |
 | 9 | 团队管理 | `pages/province-agent/uni/pages/team.html` | 成员与权限 |
 
 > 旧版 v3 工作台（`pages/province-agent/` 根目录下的 index/sub/tax-guide/recruit/apply/network/data-center/rules 等页面）已于 2026-10-28 归档移出仓库，仅 `v3/js/` 的场景与存储脚本仍被 uni 页面引用。
