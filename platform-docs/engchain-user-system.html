@@ -694,7 +694,7 @@ h2:hover .h-anchor,h3:hover .h-anchor,.h-anchor:focus-visible{opacity:1}
   <tr><td>角色双向</td><td>单账号 + 资质挂载 + 身份派生</td><td>避免账号体系分裂，余额、合同、订单恒挂个人</td></tr>
   <tr><td>信息不对称</td><td>分级解锁（98 / 198 / 29 积分）</td><td>高价值信息按稀缺度收费，免费品类按规则放行</td></tr>
   <tr><td>风险厌恶</td><td>跳单罚则 + 驳回全退 + 入驻与道具 7 天未使用退款 + 失信公示</td><td>用罚则与退款规则替代人工信用评估，规则可扩展</td></tr>
-  <tr><td>价格敏感但付费点集中</td><td>会员 0.8x/0.7x/0.5x 折扣、批量充值 5.8 / 4.3 折</td><td>不直接降价，用权益折扣与批量档降低单次决策成本</td></tr>
+  <tr><td>价格敏感但付费点集中</td><td>入驻蓝V 0.8x / 金V 0.7x、会员 VIP 0.7x / SVIP 0.5x 折扣、批量充值 5.8 / 4.3 折</td><td>不直接降价，用权益折扣与批量档降低单次决策成本</td></tr>
 </table></div>
 
 <h4>4.1.4 设计意图总结</h4>
@@ -820,7 +820,7 @@ h2:hover .h-anchor,h3:hover .h-anchor,.h-anchor:focus-visible{opacity:1}
 <h4>4.2.6 关联对象（独立存储，按 uid 挂接）</h4>
 <div class="table-wrap"><table>
   <tr class="head"><th>对象</th><th>存储键</th><th>关键字段</th></tr>
-  <tr><td>年度会员</td><td><code>engchain-member</code></td><td>生效状态、开通时间、到期时间、等级（对应权益折扣 0.8x / 0.7x / 0.5x）</td></tr>
+  <tr><td>会员订阅（VIP / SVIP）</td><td><code>engchain-member</code></td><td>生效状态、开通时间、到期时间、等级 tier（VIP 解锁 0.7x / SVIP 解锁 0.5x）</td></tr>
   <tr><td>增值道具额度</td><td><code>engchain-upgrades</code></td><td>置顶名额、团队席位的已购与已用</td></tr>
   <tr><td>返佣</td><td><code>engchain-balance</code> · <code>totalRebate</code></td><td>分销返佣累计、返佣流水（type=rebate）；派发走 BalanceStore.rebate()</td></tr>
   <tr><td>发票</td><td><code>engchain-invoices</code></td><td>抬头、税号、开票类型、金额、状态</td></tr>
@@ -870,7 +870,7 @@ h2:hover .h-anchor,h3:hover .h-anchor,.h-anchor:focus-visible{opacity:1}
 <h3>5.2 localStorage 存储键全集</h3>
 <div class="table-wrap"><table>
   <tr class="head"><th>类别</th><th>键名</th></tr>
-  <tr><td>用户与认证</td><td><code>engchain-users</code>（权威用户表）、<code>engchain-auth</code>、<code>engchain-entry</code>、<code>engchain-entry-fees</code>（入驻费记录）、<code>engchain-member</code>（年度会员）</td></tr>
+  <tr><td>用户与认证</td><td><code>engchain-users</code>（权威用户表）、<code>engchain-auth</code>、<code>engchain-entry</code>、<code>engchain-entry-fees</code>（入驻费记录）、<code>engchain-member</code>（会员订阅 VIP/SVIP）</td></tr>
   <tr><td>登录与会话</td><td><code>engchain-state</code>（登录态/account）、<code>engchain-history</code>（登录历史）、<code>engchain-mode</code>（phase: <code>breakin</code> / <code>normal</code>，仅作解锁首单限时价的阶段判断，不决定认证与入驻价；认证费读 <code>ModeStore.certFee()</code> 固定取 ¥498、年审读 <code>reviewFee()</code> 取 ¥599；阶段截止 2027-09-30，见 <code>breakin.endAt</code>）</td></tr>
   <tr><td>资金与积分</td><td><code>engchain-balance</code>、<code>engchain-credits</code>、<code>engchain-credits-rewards</code>、<code>engchain-credits-invited-codes</code>、<code>engchain-invoices</code>、<code>engchain-commission</code>、<code>engchain-revenue</code>、<code>engchain-checkin</code>（签到）</td></tr>
   <tr><td>业务数据</td><td><code>engchain-supply</code>、<code>engchain-applies</code>、<code>engchain-matches</code>、<code>engchain-favorites</code>、<code>engchain-contact-remarks</code>、<code>engchain-svc-ratings</code>、<code>engchain-upgrades</code>（增值道具）、<code>engchain-ops</code>、<code>engchain-api</code>、<code>engchain-reports</code>、<code>engchain-history-files</code>、<code>engchain-oplog</code></td></tr>
@@ -929,7 +929,7 @@ h2:hover .h-anchor,h3:hover .h-anchor,.h-anchor:focus-visible{opacity:1}
   <li><strong>统一委托</strong>：¥29.9 解锁委托信息详情，需先完成实名；服务由合作服务方承接，其服务费由服务方与用户线下约定，平台不代收；</li>
   <li><strong>信息解锁</strong>：查看供需方联系方式 98 积分/次（人才 29 积分、收购意向解锁 198 积分）；</li>
   <li><strong>增值道具</strong>：置顶 ¥99/7 天、经营工具 ¥199/30 天；</li>
-  <li><strong>年度会员</strong>：membershipAnnual ¥999/年，积分折扣 0.5x；会员蓝V 0.8x / 金V 0.7x 权益倍率。</li>
+  <li><strong>会员订阅（VIP / SVIP）</strong>：VIP ¥39/月·¥399/年，解锁 7 折、全部类型发布、条数 +5；SVIP ¥99/月·¥999/年，解锁 5 折、全部类型发布、条数 +10、专属标识。入驻身份另享折扣（蓝V 0.8x / 金V 0.7x），与会员折扣按多身份取最优。</li>
 </ul>
 
 <!-- ============ 7 权限体系 ============ -->
