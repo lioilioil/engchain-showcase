@@ -245,8 +245,10 @@
       if (ctrl.timer) { w.clearInterval(ctrl.timer); ctrl.timer = null; }
     }
 
-    /* 点击跳转：事件委托在 root 上 */
+    /* 点击跳转：事件委托在 root 上；拖拽抬起后抑制尾随的 click，避免误跳转 */
+    var suppressClick = false;
     root.addEventListener('click', function (e) {
+      if (suppressClick) { suppressClick = false; return; }
       var slide = e.target.closest('.hpm-slide');
       if (!slide) return;
       var i = parseInt(slide.dataset.i, 10);
@@ -262,31 +264,45 @@
       });
     });
 
-    /* 手势左右滑动 */
-    var sx = 0, dx = 0, dragging = false;
-    stage.addEventListener('touchstart', function (e) {
-      dragging = true; sx = e.touches[0].clientX; dx = 0;
+    /* 手势左右滑动：Pointer Events 统一鼠标 / 触摸 / 触控笔，跟手拖动后按阈值切换；
+       水平主导且位移超 8px 才判定为拖拽，保留垂直滚动与短点按跳转 */
+    var drag = { active: false, sx: 0, sy: 0, dx: 0, moved: false };
+    stage.addEventListener('pointerdown', function (e) {
+      drag.active = true;
+      drag.moved = false;
+      drag.sx = e.clientX;
+      drag.sy = e.clientY;
+      drag.dx = 0;
       stop();
       track.style.transition = 'none';
-    }, { passive: true });
-    stage.addEventListener('touchmove', function (e) {
-      if (!dragging) return;
-      dx = e.touches[0].clientX - sx;
-      track.style.transform = 'translateX(calc(-' + ctrl.idx * 100 + '% + ' + dx + 'px))';
-    }, { passive: true });
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    stage.addEventListener('pointermove', function (e) {
+      if (!drag.active) return;
+      var mx = e.clientX - drag.sx;
+      var my = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(mx) > 8 && Math.abs(mx) > Math.abs(my)) drag.moved = true;
+      if (!drag.moved) return;
+      drag.dx = mx;
+      track.style.transform = 'translateX(calc(-' + ctrl.idx * 100 + '% + ' + mx + 'px))';
+      if (e.cancelable) e.preventDefault();
+    });
     function endDrag() {
-      if (!dragging) return;
-      dragging = false;
+      if (!drag.active) return;
+      drag.active = false;
       track.style.transition = '';
-      var wBox = stage.clientWidth;
-      if (dx > wBox * 0.2) goTo(ctrl.idx - 1);
-      else if (dx < -wBox * 0.2) goTo(ctrl.idx + 1);
+      var wBox = stage.clientWidth || 1;
+      if (drag.moved && drag.dx > wBox * 0.2) goTo(ctrl.idx - 1);
+      else if (drag.moved && drag.dx < -wBox * 0.2) goTo(ctrl.idx + 1);
       else goTo(ctrl.idx);
-      dx = 0;
+      /* 拖拽抬起：抑制随后 click 的跳转；短点按未移动则正常点击 */
+      suppressClick = drag.moved;
+      drag.dx = 0;
+      drag.moved = false;
       play();
     }
-    stage.addEventListener('touchend', endDrag);
-    stage.addEventListener('touchcancel', endDrag);
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
 
     /* 悬停暂停（桌面预览） */
     stage.addEventListener('mouseenter', stop);
