@@ -226,9 +226,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
-<script src="../../js/data.js?v=20261212b"></script>
+<script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212b"></script>
+<script src="../../js/stores.js?v=20261212c"></script>
 <script src="../../js/databus.js?v=20261210b"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/corp-sheet.js?v=2026112121"></script>
@@ -752,12 +752,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var disc = window.creditDiscount ? creditDiscount() : 1;
       var discEl = document.getElementById('disc-txt');
       var thirdHas = false, thirdLabel = '', thirdValue = '';
-      /* [FEAT 9.2-1] 年度会员标识优先展示 */
+      /* 会员标识优先展示：按 tier 显示 VIP/SVIP 与对应折扣（不写死 5 折） */
       if (window.MemberStore && MemberStore.isActive()) {
         var ms = MemberStore.read() || {};
         var expStr = ms.expireAt ? new Date(ms.expireAt).toLocaleDateString('zh-CN') : '';
-        discEl.textContent = '年度会员 · 5 折';
-        thirdHas = true; thirdLabel = '年度会员'; thirdValue = '5 折' + (expStr ? ' · 至 ' + expStr : '');
+        var _tn = (MemberStore.tier && MemberStore.tier() === 'svip') ? 'SVIP' : 'VIP';
+        discEl.textContent = _tn + '会员 · ' + Math.round(disc * 10) + ' 折';
+        thirdHas = true; thirdLabel = _tn + '会员'; thirdValue = Math.round(disc * 10) + ' 折' + (expStr ? ' · 至 ' + expStr : '');
       } else if (en.type && en.active) {
         var t = MOCK.entryTypeById ? MOCK.entryTypeById(en.type) : null;
         discEl.textContent = (t ? t.label : '入驻') + ' · 解锁 ' + Math.round(disc * 10) + ' 折';

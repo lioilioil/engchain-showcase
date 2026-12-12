@@ -2547,7 +2547,7 @@ window.DETAIL = (function () {
     var label = '<div class="la-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg>核心信息<span class="unlocked-badge">· 已解锁</span></div>';
     var rowsHtml = rows.map(function (x) { return '<div class="la-row"><span class="k">' + x.k + '</span><span class="v masked">' + x.v + '</span></div>'; }).join('');
     var origHtml = up.tiered ? '<span style="font-size:12px;color:var(--text-3);text-decoration:line-through;margin-left:6px;">¥' + up.original + '</span>' : ''; /* 划线价人民币元 */
-    /* [FIX E1-16/E2-20/E3-8] 锁区价格体现入驻折扣/年度会员/破冰恢复原价；[FIX E2-07] 取消伪造人数 */
+    /* [FIX E1-16/E2-20/E3-8] 锁区价格体现入驻折扣/会员折扣/破冰恢复原价；[FIX E2-07] 取消伪造人数 */
     var _disc = creditDiscountRate();
     var _discNum = Math.round(_disc * 100) / 10;
     var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
@@ -3261,7 +3261,7 @@ window.DETAIL = (function () {
       if (isFree) {
         priceHtml = '<div class="unlock-price free"><span class="up-amt">免费</span><div class="up-sub">免费咨询 · 留资即开放联系方式</div></div>';
       } else {
-        /* [FIX E1-16/E2-20] 解锁 Sheet 价格区：折扣价 + 计算过程 + 年度会员标识 + 入驻折扣提示 */
+        /* [FIX E1-16/E2-20] 解锁 Sheet 价格区：折扣价 + 计算过程 + 会员折扣标识 + 入驻折扣提示 */
         var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
         var _discNum = Math.round(discM3 * 100) / 10; /* 0.8 -> 8 折 */
         var _origShow = up.original || (discM3 < 1 ? up.price : null);

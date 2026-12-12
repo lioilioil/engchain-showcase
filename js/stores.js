@@ -1661,8 +1661,8 @@
 
   /* ---- [身份对齐 2026-12-05] 统一发布闸口（类型 key 级） ----
      唯一判定源：发布入口、工作台宫格、编辑器拦截均读这里，禁止页面各自推导。
-     类型集合与 js/publish-types.js 16 类对齐：
-       BRIEF7 简要需求（除人才应聘）/ TALENT 人才应聘 / DETAIL8 详细类。
+     类型集合与 js/publish-types.js 类目对齐：
+       PUB_BRIEF7 简要需求（除人才应聘）/ PUB_TALENT 人才应聘 / PUB_DETAIL8 详细类。
      真值表（已确认口径）：
        游客/注册 none            → 空
        实名 verified 无会员      → BRIEF7
@@ -2639,7 +2639,7 @@
      结构：{ active, tier, billing, startedAt, expireAt, autoRenew, type }
      subscribe()：BalanceStore.consume 扣订阅费；已在有效期内则续费叠加（expireAt 在原到期日上顺延） */
   var MemberStore = makeStore('engchain-member',
-    { active: false, tier: 'none', billing: 'year', startedAt: 0, expireAt: 0, autoRenew: false, type: 'annual' },
+    { active: false, tier: 'none', billing: 'year', startedAt: 0, expireAt: 0, autoRenew: false, type: 'none' },
     'engchain:member');
   MemberStore.isActive = function () {
     var s = this.read();

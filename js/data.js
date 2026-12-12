@@ -1086,7 +1086,7 @@ window.MOCK = (function () {
             month: { price: 39, days: 30 },
             year:  { price: 399, days: 365 }
           },
-          benefits: ['解锁全部详细类发布', '简要全类 + 人才应聘', '解锁折扣 0.7x', '优先客服']
+          benefits: ['全部类型发布（简要·详细·应聘）', '解锁折扣 0.7x', '每日条数基线 +5', '优先客服']
         },
         svip: {
           label: 'SVIP 会员',
@@ -1096,7 +1096,7 @@ window.MOCK = (function () {
             month: { price: 99, days: 30 },
             year:  { price: 999, days: 365 }
           },
-          benefits: ['全类型发布', '更高每日条数基线', '全部解锁折扣 0.5x', '专属标识 + 优先客服']
+          benefits: ['全部类型发布（同 VIP）', '解锁折扣 0.5x', '更高每日条数基线 +10', '专属标识 + 优先客服']
         }
       }
     },

@@ -36,7 +36,7 @@
     'refund':        { id:'refund',        n:'04', label:'退款售后',   href:'../refund/index.html',           type:'T2', gate:'login' },
     'credits':       { id:'credits',       n:'38', label:'我的积分',   href:'../wallet/credits.html',         type:'T2', gate:'login' },
     'pay-method':    { id:'pay-method',    n:'41', label:'支付方式',   href:'../wallet/payment-method.html',   type:'T2', gate:'login' },
-    'member':        { id:'member',        n:'05', label:'年度会员',   href:'../wallet/membership.html',       type:'T3', gate:'open',  pay:true },
+    'member':        { id:'member',        n:'05', label:'会员中心',   href:'../wallet/membership.html',       type:'T3', gate:'open',  pay:true },
     'upgrades':      { id:'upgrades',      n:'06', label:'运营包',     href:'../vendor/upgrades.html',         type:'T3', gate:'login', pay:true },
 
     /* ── 内容与足迹 ── */
