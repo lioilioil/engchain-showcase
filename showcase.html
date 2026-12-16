@@ -2,6 +2,14 @@
 <html lang="zh-CN">
 <head>
 <script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>工程链 ENGCHAIN · 全局展示</title>
@@ -89,9 +97,26 @@
 
   /* 全屏模式下隐藏切换器 */
   body.model-fullscreen .model-switcher { display: none; }
+
+  /* 直达纯净模式（由对比表"以该身份打开"进入）：隐藏返回按钮与机型切换器，纯应用铺满 */
+  body.embed-mode .back-to-preview,
+  body.embed-mode .model-switcher { display: none !important; }
 </style>
 </head>
 <body>
+<script src="js/data.js?v=20261211a"></script>
+<script src="js/common.js?v=20261211b"></script>
+<script src="js/stores.js?v=20261205c"></script>
+<script src="js/databus.js?v=20261213d"></script>
+<script src="js/agent-rules.js"></script>
+<script src="js/agent-tax.js"></script>
+<script src="js/agent-store.js"></script>
+<script src="js/agent-ledger.js"></script>
+<script src="js/agent-access.js?v=20261205c"></script>
+<script src="js/agent-bridge.js"></script>
+<script src="js/agent-referral.js"></script>
+<script src="js/agent-apply.js"></script>
+<script src="js/agent-demo.js?v=20261125"></script>
   <a href="preview.html" class="back-to-preview" title="返回带手机模型的预览模式">← 预览模式</a>
   <div class="showcase-wrap">
     <iframe id="app-frame" class="showcase-frame" src="home.html" title="工程链 ENGCHAIN" allow="clipboard-read; clipboard-write"></iframe>
@@ -216,7 +241,7 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function() {
       fitFrame();
-      if (urlModel === 'auto') {
+      if (!document.body.classList.contains('embed-mode') && urlModel === 'auto') {
         if (window.innerWidth < 500 && !document.body.classList.contains('model-fullscreen')) applyModel('fullscreen');
         else if (window.innerWidth >= 500 && document.body.classList.contains('model-fullscreen')) applyModel('iphone');
       }
@@ -238,6 +263,56 @@
   showSwitcher();
   document.addEventListener('mousemove', showSwitcher);
   document.addEventListener('touchstart', showSwitcher);
+
+  /* ---- 直达纯净模式：对比表"以该身份打开"进入（?scenario=&page=），纯应用铺满、无调试面板/无外壳 ---- */
+  (function embedBoot(){
+    var qs = new URLSearchParams(location.search);
+    var sc = qs.get('scenario'), pg = qs.get('page');
+    if (!sc && !pg) return;            // 非直达：保持 showcase 默认演示形态
+    document.body.classList.add('embed-mode');
+    applyModel('fullscreen');          // 复用闭包入口：清掉 iphone/pura 竞争态，置全屏铺满并 fitFrame
+    var back = document.querySelector('.back-to-preview'); if (back) back.style.display = 'none';
+    var sw = document.getElementById('model-switcher'); if (sw) sw.style.display = 'none';
+
+    function dataReady(){ return !!(window.DataBus && DataBus.applyDemoScenario); }
+    function resolveSrc(rel){
+      var _s = rel || 'home.html', _h = '', _i = _s.indexOf('#');
+      if (_i > -1){ _h = _s.slice(_i); _s = _s.slice(0, _i); }
+      var _qi = _s.indexOf('?');
+      var _base = _qi > -1 ? _s.slice(0, _qi) : _s;
+      var _q = _qi > -1 ? _s.slice(_qi+1).split('&').filter(function(k){return k && k.indexOf('t=')!==0;}).join('&') : '';
+      var _qpart = _q ? '?' + _q + '&' : '?';
+      return _base + _qpart + 't=' + Date.now() + _h;
+    }
+    var target = pg || 'home.html';
+    var frame = document.getElementById('app-frame');
+    var seeded = false, loaded = false, tries = 0;
+    function loadPage(force){
+      if (loaded && !force) return;
+      loaded = true;
+      frame.src = resolveSrc(target);
+    }
+    function seed(){
+      if (!sc || !dataReady()) return false;
+      var r = DataBus.applyDemoScenario(sc);
+      if (r && r.ok) seeded = true;
+      return true;
+    }
+    /* 数据层就绪：先播种身份，再以该身份落地目标页；未就绪先落页，轮询补播种后强制重载使身份生效 */
+    function boot(){
+      if (sc && dataReady()){ seed(); loadPage(true); return; }
+      loadPage(false);
+    }
+    boot();
+    if (sc){
+      var iv = setInterval(function(){
+        if (dataReady()){
+          if (!seeded){ seed(); loadPage(true); }
+          clearInterval(iv);
+        } else if (tries++ > 80){ clearInterval(iv); }
+      }, 120);
+    }
+  })();
 })();
 </script>
 </body>
