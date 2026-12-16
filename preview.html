@@ -1358,7 +1358,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function syncFrameMode() {
     var base = frameSrc(currentRel);
     var old = String(frame.src).split('?')[0].split('#')[0];
-    if (old !== base) {
+    var basePure = base.split('?')[0];
+    if (old !== basePure) {
       frame.src = base + (base.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + currentHash;
     }
   }
@@ -1917,7 +1918,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (targetShell === 'app' || targetShell === 'mp') {
         var h = '', b = rel, hi = rel.indexOf('#');
         if (hi > -1) { h = rel.slice(hi); b = rel.slice(0, hi); }
-        var qi = b.indexOf('?'); if (qi > -1) { b = b.slice(0, qi); }   /* 剥掉上报 href 自带的缓存 ?t=，避免叠加第二个 t= */
+        /* 仅剔除缓存破坏项 t=，完整保留业务查询参数（id/orgId/mp/type/search/q 等）与 hash；
+           不得整段剥掉 query，否则详情/公司/活动等带参页会退化成无参默认页。 */
+        var qi2 = b.indexOf('?');
+        var base2 = qi2 > -1 ? b.slice(0, qi2) : b;
+        var kept2 = qi2 > -1 ? b.slice(qi2 + 1).split('&').filter(function (k) { return k && k.indexOf('t=') !== 0; }).join('&') : '';
+        b = kept2 ? base2 + '?' + kept2 : base2;
+        currentRel = b; currentHash = h;
         frame.src = frameSrc(b) + (b.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + h;
       }
     }
@@ -2120,34 +2127,60 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var qs = new URLSearchParams(location.search);
     var sc = qs.get('scenario'), pg = qs.get('page');
     if (!sc && !pg) return;
-    function boot(){
-      if (!(window.DataBus && DataBus.applyDemoScenario)) { setTimeout(boot, 120); return; }
-      if (sc) {
-        var r = DataBus.applyDemoScenario(sc);
-        if (r && r.ok) { lastScenarioKey = sc; lastScenarioSig = curIdentitySig(); }
+    var pageShown = false, tries = 0;
+    function dataReady(){ return !!(window.DataBus && DataBus.applyDemoScenario); }
+    /* 把目标页加载进对应外壳并显壳；force=true 时即使已落页也强制重载（身份就绪后带身份刷新） */
+    function loadPage(force){
+      if (!pg) return;
+      if (pageShown && !force) return;
+      pageShown = true;
+      var shell = shellOf(pg);
+      applyShell(shell, pg, pg);
+      if (shell === 'app' || shell === 'mp') {
+        var _h = '', _s = pg, _i = _s.indexOf('#');
+        if (_i > -1) { _h = _s.slice(_i); _s = _s.slice(0, _i); }
+        currentRel = _s; currentHash = _h;
+        reloadFrame();   /* 由 reloadFrame 以 currentRel 干净 base 拼单一缓存时间戳，避免叠加 */
       }
-      if (pg) {
-        var shell = shellOf(pg);
-        applyShell(shell, pg, pg);
-        if (shell === 'app' || shell === 'mp') {
-          var _h = '', _s = pg, _i = _s.indexOf('#');
-          if (_i > -1) { _h = _s.slice(_i); _s = _s.slice(0, _i); }
-          currentRel = _s; currentHash = _h;
-          reloadFrame();   /* 由 reloadFrame 以 currentRel 干净 base 拼单一缓存时间戳，避免叠加 */
+    }
+    function seed(){
+      if (!sc || !dataReady()) return false;
+      var r = DataBus.applyDemoScenario(sc);
+      if (r && r.ok) { lastScenarioKey = sc; lastScenarioSig = curIdentitySig(); }
+      return true;
+    }
+    function boot(){
+      if (sc && dataReady()) {
+        /* 数据层就绪：先播种身份，再以该身份加载目标页（避免游客态闪烁） */
+        seed();
+        loadPage(true);
+        if (typeof renderState === 'function') renderState();
+      } else if (pg) {
+        /* 数据层未就绪（file:// 直开 / 脚本慢或异常）：先无条件落目标页并显手机壳，
+           不再因等待数据层而停在首页；有场景则轮询等待就绪，就绪后补播种并强制重载使身份生效 */
+        loadPage(false);
+        if (sc && tries++ < 80) {
+          setTimeout(boot, 120);
+        } else if (typeof renderState === 'function') {
+          renderState();
         }
       }
-      if (typeof renderState === 'function') renderState();
     }
     boot();
   })();
 
   function reloadFrame() {
-    /* 一律以 currentRel/currentHash 为基准拼单一缓存破坏时间戳，避免从 frame.src 反推时叠加重复 ?t= */
+    /* 一律以 currentRel/currentHash 为基准拼单一缓存破坏时间戳，避免从 frame.src 反推时叠加重复 ?t=。
+       必须保留 currentRel 自带的查询参数（如 detail.html?id=1001、company/index.html?orgId=org1、
+       supply/list.html?mp=1、activity/detail.html?id=act-001），不得用 split('?')[0] 丢弃，否则带参页会退化成默认页。 */
     var _s = currentRel || String(frame.src), _h = currentHash || '';
     var _i = _s.indexOf('#');
     if (_i > -1) { _h = _s.slice(_i); _s = _s.slice(0, _i); }
-    var _b = _s.split('?')[0];
-    frame.src = frameSrc(_b) + (_b.indexOf('?') > -1 ? '&' : '?') + 't=' + Date.now() + _h;   /* 时间戳拼 query 位、hash 保留（同点击加载逻辑） */
+    var _qi = _s.indexOf('?');
+    var _base = _qi > -1 ? _s.slice(0, _qi) : _s;
+    var _q = _qi > -1 ? _s.slice(_qi + 1).split('&').filter(function (k) { return k && k.indexOf('t=') !== 0; }).join('&') : '';  /* 原业务参数，剔除缓存 t= */
+    var _qpart = _q ? '?' + _q + '&' : '?';              /* 有参数：原参数后接 &t=；无参数：直接 ?t= */
+    frame.src = frameSrc(_base) + _qpart + 't=' + Date.now() + _h;   /* 时间戳拼 query 位、hash 保留（同点击加载逻辑） */
   }
 
   /* ---- 设备比例缩放 ---- */

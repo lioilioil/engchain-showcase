@@ -295,6 +295,38 @@
     opacity:.18;
   }
 
+  /* ===== A3 打印：跨页表头重复、行不割裂、底色保留 ===== */
+  @page { size: A3; margin: 12mm 10mm; }
+
+  @media print {
+    /* 强制打印徽章/表头底色，避免浏览器默认去色 */
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    body { background:#fff; }
+    .wrap { max-width:none; padding:0; }
+
+    /* 放开横向滚动容器，表格铺满纸张宽度 */
+    .table-scroll { overflow:visible; border:none; box-shadow:none; border-radius:0; }
+
+    /* 跨页表头重复：thead 作为表头组在每页重绘；解除屏幕 sticky（sticky 会使表头仅首页显示） */
+    thead { display:table-header-group; }
+    thead th { position:static !important; z-index:auto; }
+    tfoot { display:table-footer-group; }
+
+    /* 行 / 卡片 / 来源块不被分页线切断；表格本身允许跨页 */
+    tr, .mcard, .src, .foot, tr.band { page-break-inside: avoid; }
+    table { page-break-inside: auto; }
+
+    /* 主表 / 第九章表释放最小宽度，随 A3 宽度自适应铺满 */
+    .main-table, .pg-table { min-width:0; width:100%; }
+    table { font-size:11.6px; }
+    thead th, tbody td { padding:7px 7px; }
+
+    /* 打印无需点击入口，隐藏“以该身份打开”链接与筛选控件、悬停高亮 */
+    .cell .open-link, .pg-filter { display:none !important; }
+    tbody tr:hover td { background:transparent; }
+  }
+
 </style>
 </head>
 <body>
@@ -996,10 +1028,19 @@
   /* 列序对应 preview 数据层 DEMO_SCENARIOS 起点终态场景 key（9 列，与 COLS 一一对应）；
      供"以该身份打开"链接 ?scenario= 播种对应身份后加载目标页 */
   var SCEN_KEYS=['guest','registered','realname','pro','partner','enterprise','resident_construction','resident_agency','province_agent_active'];
-  /* 独立手机壳窗口打开：宽高贴近手机外壳，preview 内手机壳/纯应用随窗口自适应；href 作 target=_blank 降级 */
+  /* 独立手机壳窗口打开：宽高贴近手机外壳，preview 内手机壳/纯应用随窗口自适应；href 作 target=_blank 降级。
+     关键：命名窗 'engchain_preview' 已存在被复用时，window.open 不会自动导航到新 URL（会停在旧页/首页），
+     故显式 w.location.href=href 强制跳转到本次目标；弹窗被拦截返回 null 时返回 true，交由 target=_blank 新标签打开。 */
   window.openPreviewIdentity=function(href){
-    window.open(href,'engchain_preview','width=430,height=920,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes');
-    return false;
+    var w=null;
+    try{ w=window.open(href,'engchain_preview','width=430,height=920,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=yes'); }catch(e){ w=null; }
+    if(w){
+      var nav=false;
+      try{ w.location.href=href; nav=true; }catch(e){}
+      try{ w.focus(); }catch(e){}
+      return nav ? false : true; /* 强制导航成功则阻止默认；失败则交由 target=_blank 新标签 */
+    }
+    return true;
   };
   /* 每格：[badge类, 标签词, 说明]；badge：st-open公开/摘要 st-team团队 st-can可用 st-pay付费 st-vip专属 st-ban被拦 st-off不适用/独立栈 */
   var O=['st-open','公开','免登录直达，全量浏览'];
