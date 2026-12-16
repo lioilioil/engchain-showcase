@@ -9,7 +9,7 @@
      Organization（企业实体）
        ├─ 认证主体：co/code/legal/shortName/entryTypes/enterpriseQual/entStatus/expireAt
        ├─ ownerUid 企业主；members[] 成员；invites[] 邀请；joins[] 加入申请
-       └─ memberLimit 软上限（基线 5，防一张执照被无限拉人蹭资质；生效运营包的团队席位可在此基础上扩容）
+       └─ memberLimit 软上限（基线 5，防一张执照被无限拉人蹭资质）
 
    身份投影（最小侵入关键）：
      login / switchOrg 时，以"账号原始 auth 快照 + 当前代表企业投影"重算
@@ -168,13 +168,26 @@ window.OrgsStore = (function () {
   }
   function memberCount(org) { return (org.members || []).filter(function (m) { return m.status === 'active'; }).length; }
 
-  /* 有效成员上限：基线 memberLimit/MEMBER_LIMIT，生效运营包的团队席位 seats 高于基线时取席位。
-     包未开通/失效时 seats 回落基线；已超基线的存量成员不移除，仅不再放行新邀请。 */
+  /* [Q3] 是否属于任一省代组织（entryTypes 含 province_agent）的 active 成员（owner 负责人 / admin 管理员 / member 普通成员）。
+     省代团队成员的推广线索与业绩统一归集省代单盘，不可另行申请独立合伙人。 */
+  function isProvinceAgentMember(uid) {
+    uid = uid || (me() && me().id);
+    if (!uid) return false;
+    var a = load();
+    for (var i = 0; i < a.length; i++) {
+      var org = a[i];
+      if ((org.entryTypes || []).indexOf('province_agent') < 0) continue;
+      var ms = org.members || [];
+      for (var j = 0; j < ms.length; j++) {
+        if (ms[j].uid === uid && ms[j].status === 'active') return true;
+      }
+    }
+    return false;
+  }
+
+  /* 有效成员上限：基线 memberLimit/MEMBER_LIMIT；已超基线的存量成员不移除，仅不再放行新邀请。 */
   function effectiveLimit(org) {
-    var base = (org && org.memberLimit) || MEMBER_LIMIT;
-    var seats = 0;
-    try { if (window.OpsStore && typeof OpsStore.limit === 'function') seats = OpsStore.limit('seats') || 0; } catch (e) {}
-    return Math.max(base, seats);
+    return (org && org.memberLimit) || MEMBER_LIMIT;
   }
 
   /* 当前外显署名企业 orgId：仅用户手动选择；兼容旧键 currentOrgId；成员关系失效则回 null(个人) */
@@ -277,7 +290,7 @@ window.OrgsStore = (function () {
     if (membershipOf(targetUid, orgId)) return { error: '该成员已在企业内' };
     /* 上限 */
     var lim = effectiveLimit(org);
-    if (memberCount(org) >= lim) return { error: '成员数已达上限（' + lim + '人），开通运营包可扩容团队席位' };
+    if (memberCount(org) >= lim) return { error: '成员数已达上限（' + lim + '人）' };
     /* 企业主邀请唯一性 */
     if (role === 'owner') {
       if (hasOwner(orgId)) return { error: '该企业已有企业主，不能再邀请企业主' };
@@ -608,7 +621,7 @@ window.OrgsStore = (function () {
       if (hasOwner(orgId)) return { error: '该企业已有企业主，不能再邀请企业主' };
       if (ownerInviteOf(orgId)) return { error: '已有待接受的企业主邀请，请先处理' };
     }
-    if (memberCount(org) >= effectiveLimit(org)) return { error: '成员数已达上限（' + effectiveLimit(org) + '人），开通运营包可扩容团队席位' };
+    if (memberCount(org) >= effectiveLimit(org)) return { error: '成员数已达上限（' + effectiveLimit(org) + '人）' };
     var orgName = org.shortName || org.co;
     var rl = roleLabel(role || 'member');
     var target = (window.DataBus && DataBus.byMobile) ? DataBus.byMobile(p) : null;
@@ -1235,6 +1248,7 @@ window.OrgsStore = (function () {
     KEY: KEY, MEMBER_LIMIT: MEMBER_LIMIT,
     load: load, get: get, list: load,
     orgsOf: orgsOf, membershipOf: membershipOf, currentMembership: currentMembership,
+    isProvinceAgentMember: isProvinceAgentMember,
     members: members, memberCount: memberCount, effectiveLimit: effectiveLimit,
     canManage: canManage, myRole: myRole,
     legalRepOf: legalRepOf, agentRoleView: agentRoleView, migrateLegacyOwner: migrateLegacyOwner,

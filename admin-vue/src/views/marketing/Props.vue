@@ -3,10 +3,9 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const props = ref([
-  { id: 'p1', name: '供需置顶卡', price: 99, unit: '元/7天', desc: '供需信息置顶展示，提升曝光' },
-  { id: 'p2', name: '企业认证徽章', price: 199, unit: '元/年', desc: '企业主页展示认证徽章，增强信任' },
-  { id: 'p3', name: '精准推荐', price: 299, unit: '元/月', desc: '系统智能推荐匹配供需，提升撮合率' },
-  { id: 'p4', name: '首页广告位', price: 999, unit: '元/周', desc: '平台首页轮播广告位' }
+  { id: 'p1', name: '信息置顶', price: 50, unit: '元/7天', desc: '广场排序置前 + 金色置顶标识，会员中心购买' },
+  { id: 'p2', name: '定向推送', price: 50, unit: '元/次', desc: '精准推送至目标品类，30 天有效，会员中心购买' },
+  { id: 'p3', name: '按条加量', price: 100, unit: '元/条', desc: '订阅月额度外加发，30 天批次有效，会员中心购买' }
 ])
 
 function handleEdit(item) {
@@ -17,8 +16,8 @@ function handleEdit(item) {
 <template>
   <div class="props-page">
     <div class="page-header">
-      <h2>增值道具</h2>
-      <p class="page-desc">平台增值服务与营销道具管理</p>
+      <h2>付费 SKU 管理</h2>
+      <p class="page-desc">会员中心内独立付费 SKU 配置（信息置顶 / 定向推送 / 按条加量）</p>
     </div>
     <div class="props-grid">
       <div v-for="item in props" :key="item.id" class="prop-card">

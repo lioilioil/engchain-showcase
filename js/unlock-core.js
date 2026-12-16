@@ -159,8 +159,11 @@
       recordOrder(rec, { method: 'free', amount: 0, credits: 0, label: '免费解锁' });
       return { ok: true, method: 'free', credits: 0, amount: 0 };
     }
-    /* 会员仅享解锁折扣（VIP 7折 / SVIP 5折），不免费：走下方 credit/balance/wechat/alipay 正常扣费，折扣由 discount() 折算。 */
-    var costCredit = (typeof opts.costCredit === 'number' && opts.costCredit > 0) ? opts.costCredit : Math.round(up.price * discount());
+    /* 会员仅享解锁折扣（VIP 7折 / SVIP 5折），不免费：走下方 credit/balance/wechat/alipay 正常扣费，折扣由 discount() 折算。
+       基数 = 划线价 original（可空，空则回退原价 price）；结果价 = round(基数 × 折扣比例)。
+       会员/入驻/合伙人折扣按身份替换执行，不相乘；会员 Active 覆盖入驻/合伙人。 */
+    var basePrice = (up.original != null) ? up.original : up.price;
+    var costCredit = (typeof opts.costCredit === 'number' && opts.costCredit > 0) ? opts.costCredit : Math.round(basePrice * discount());
     var rmb = Math.round(costCredit * cnyRate());
 
     if (method === 'credit') {
@@ -180,6 +183,10 @@
       store.mark(rec);
       counter.increment(rec);
       recordOrder(rec, { method: 'balance', amount: rmb, label: '余额支付' });
+      /* 站内解锁现金返佣：仅人民币实付计佣，积分单(credit)不计；来源开关关闭时引擎自动跳过 */
+      if (window.Rebate && Rebate.createFromEvent) {
+        try { Rebate.createFromEvent({ sourceType: 'unlock', sourceOrderId: rec.id + ':balance', baseAmount: rmb }); } catch (e) {}
+      }
       return { ok: true, method: 'balance', credits: 0, amount: rmb };
     }
 
@@ -196,6 +203,10 @@
       store.mark(rec);
       counter.increment(rec);
       recordOrder(rec, { method: method, amount: rmb, label: method === 'alipay' ? '支付宝' : '微信支付' });
+      /* 站内解锁现金返佣（微信/支付宝实付），来源开关关闭时引擎自动跳过 */
+      if (window.Rebate && Rebate.createFromEvent) {
+        try { Rebate.createFromEvent({ sourceType: 'unlock', sourceOrderId: rec.id + ':' + method, baseAmount: rmb }); } catch (e) {}
+      }
       return { ok: true, method: method, credits: 0, amount: rmb };
     }
 

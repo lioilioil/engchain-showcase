@@ -55,16 +55,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     <div class="et-note">
       <svg class="ic" style="width:14px;height:14px;flex:none;margin-top:2px;color:var(--primary);"><use href="#i-shield"/></svg>
-      <span>建筑企业与服务商企业两类互斥，不可同时入驻；省级总代（省代）为零入驻费、平台人工审核的一省独家授权，与企业入驻线并行但分属不同体系。个人合伙人申请走独立入口，不在本页。</span>
+      <span>建筑企业与服务商企业两类互斥，不可同时入驻；省级总代（省代）为零入驻费、平台人工审核的一省独家授权，与企业入驻线并行但分属不同体系。独立合伙人申请走独立入口，不在本页。</span>
     </div>
   </div>
 </div>
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -74,10 +74,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script>
 (function(){window.__ROOT__='../../';
 var entry=MOCK.business.entryTypes;
-var descs={construction:'承接工程项目供需 · 招标报价 · 蓝V 标识',agency:'提供服务 · 服务橱窗 · 资质档案',provinceAgent:'省级独家授权 · 组建团队成员 · 信息按规则解锁（零入驻费）'};
+var descs={construction:'承接工程项目供需 · 招标报价 · 蓝V 标识',agency:'提供服务 · 服务发布展示 · 资质档案',provinceAgent:'省级独家授权 · 组建团队成员 · 信息按规则解锁（零入驻费）'};
 var feats={
-  construction:['供需发布不限','招标报价权限','基础分销（一级）','无抽佣通道'],
-  agency:['服务橱窗展示','案例展示','资质与业绩档案展示','分销受限'],
+  construction:['每月10条发布','招标报价权限','基础分销（一级）','无抽佣通道'],
+  agency:['服务发布与展示','案例展示','资质与业绩档案展示','分销受限'],
   provinceAgent:['一省独家授权','组建团队成员','信息按规则付费解锁','¥0 · 平台人工审核']
 };
 var names={construction:'建筑企业',agency:'服务商企业',provinceAgent:'省级总代（省代）'};
@@ -100,7 +100,7 @@ function render(){
   var a=AuthStore.read(),e=EntryStore.read(),idy=deriveIdentity();
   var activeTypes=(e.types&&e.types.length)?e.types:(e.type?[e.type]:[]);
   var reviewing=['pending','first_ok'].indexOf(e.status)>=0;
-  var qualified=(idy.enterprise==='verified'||idy.personal==='professional');
+  var qualified=(idy.enterprise==='verified'||idy.personal==='professional'||idy.personal==='full');
 
   /* 审核中横幅 */
   if(reviewing){var bar=document.getElementById('rv-bar');bar.style.display='flex';
@@ -113,7 +113,7 @@ function render(){
   if(window.AgentStore&&_gateMe){(AgentStore.listProvinces()||[]).forEach(function(p){if(p.uid===_gateMe.id&&(p.status==='active'||p.status==='suspended'))_gatePa=true;});}
   /* 门控（已是开通/暂停代理时跳过认证拦截条） */
   if(!qualified&&!_gatePa){var g=document.getElementById('gate-bar');g.style.display='flex';
-    document.getElementById('gate-txt').innerHTML='入驻需先完成 <b>企业工商认证</b> 或 <b>个人专业资质</b>，当前身份：'+({guest:'游客',registered:'已注册',realname:'已实名',partner:'个人合伙人',pro:'专业资质',resident:'已入驻',enterprise:'已认证企业'}[idy.primary]||'已认证');
+    document.getElementById('gate-txt').innerHTML='入驻需先完成 <b>企业工商认证</b> 或 <b>个人专业资质</b>，当前身份：'+({guest:'游客',registered:'已注册',realname:'已实名',partner:'独立合伙人',pro:'专业资质',resident:'已入驻',enterprise:'已认证企业'}[idy.primary]||'已认证');
     document.getElementById('gate-btn').onclick=function(){location.href=idy.personal==='verified'?'auth-qualification.html':'auth-personal.html';};
   }
 
@@ -139,7 +139,7 @@ function render(){
     _paBadge='<span class="et-badge et-badge-on">一省独家</span>';
     _paCta='<button class="btn btn-primary et-btn" onclick="location.href=\'entry-form.html?type=provinceAgent\'">申请省代</button>';
   }
-  /* [M4-4] 旧企业合伙人(partner/resident_partner)卡片彻底摘除，不再保留占位；个人合伙人(u9)不经此页 */
+  /* [M4-4] 旧企业合伙人(partner/resident_partner)卡片彻底摘除，不再保留占位；独立合伙人(u9)不经此页 */
   box.innerHTML=['construction','agency','provinceAgent'].map(function(id,i){
     /* M2-1 省级总代（省代）：¥0 人工审核，无付费入口/金额按钮 */
     if(id==='provinceAgent'){

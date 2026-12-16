@@ -24,7 +24,7 @@ const seedUsers = [
     },
     entry: {
       type: 'construction', types: ['construction'], orderId: 'EN20260601001', status: 'active', active: true,
-      paidAt: now - DAY * 60, expireAt: now + YEAR, fee: 3999,
+      paidAt: now - DAY * 60, expireAt: now + YEAR, fee: 2998,
       co: '四川省蜀建第九建筑工程有限公司', creditCode: '91510107MA6C9LKD1X',
       contact: '陈建国', tel: '13800001234',
       scope: '房屋建筑工程 · 市政公用工程 · 建筑装修装饰工程 · 机电设备安装工程 · 建筑幕墙工程 · 钢结构工程 · 地基基础工程 · 环保工程 · 城市及道路照明工程 · 特种工程（结构补强）',
@@ -60,7 +60,7 @@ const seedUsers = [
     },
     entry: {
       type: 'agency', types: ['agency'], orderId: 'EN20260615001', status: 'active', active: true,
-      paidAt: now - DAY * 40, expireAt: now + YEAR, fee: 2999, co: '四川蓉信工程服务有限公司', creditCode: '91510100MA6C7R882Q', contact: '李雅', tel: '13700002345',
+      paidAt: now - DAY * 40, expireAt: now + YEAR, fee: 2998, co: '四川蓉信工程服务有限公司', creditCode: '91510100MA6C7R882Q', contact: '李雅', tel: '13700002345',
       scope: '工程造价咨询 · 招标代理 · 工程管理服务 · 房地产经纪',
       qualifications: [
         { name: '工程造价咨询', level: '乙级', no: '乙2023051', expireAt: '2027-09-30', image: '' },
@@ -232,7 +232,7 @@ const seedUsers = [
   },
   {
     id: 'u9', name: '孙小美', company: '', account: 'sunxiaomei@engchain.cn', pwd: 'demo8888',
-    mobile: '13200009012', avatar: '孙', tag: '个人合伙人', status: 'partner',
+    mobile: '13200009012', avatar: '孙', tag: '独立合伙人', status: 'partner',
     identity: { personal: 'partner', partner: true, enterprise: 'none', identities: ['realname', 'partner'], entryTypes: [] },
     auth: {
       realname: { ok: true, ts: now - DAY * 15, name: '孙小美', idNo: '510107199509162027', mobile: '132****9012', idMask: '5101**********2027' },
@@ -477,15 +477,15 @@ export function statusOf(u) {
 export function tagOf(u) {
   if (u.banned) return '已封禁'
   const st = statusOf(u)
-  /* [M4-4] 旧企业合伙人 partner 标签已摘除；个人合伙人(st=partner)在下方单独映射 */
+  /* [M4-4] 旧企业合伙人 partner 标签已摘除；独立合伙人(st=partner)在下方单独映射 */
   const TYPE_LABEL = { construction: '建筑企业', agency: '服务商企业' }
   if (st === 'resident') {
     const et = u.identity?.entryTypes?.[0] || u.entry?.type
     return '企业入驻 · ' + (TYPE_LABEL[et] || '')
   }
   if (st === 'enterprise') return '企业认证'
-  if (st === 'partner') return '个人合伙人'
-  if (st === 'pro') return '个人入驻'
+  if (st === 'partner') return '独立合伙人'
+  if (st === 'pro') return '持证个人入驻'
   if (st === 'realname') return '个人认证'
   if (st === 'guest') return '游客 · 未登录'
   return '注册会员'

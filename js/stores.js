@@ -65,8 +65,8 @@
 
   /* ---- 认证记录（R1，v3.0 五身份叠加） ----
      personalQual = 个人建筑类专业资质（建造师等）；enterpriseQual = 企业资质（建筑业企业资质等）
-     personalEntry = 个人入驻（资质+完整简历，v3.0 新增；personalQual 保留为兼容别名）
-     partner = 个人合伙人（分销意向+推广渠道，v3.0 新增；与企业入驻 partner 类型分离）
+     personalEntry = 持证个人入驻（资质+完整简历，v3.0 新增；personalQual 保留为兼容别名）
+     partner = 独立合伙人（分销意向+推广渠道，v3.0 新增；与企业入驻 partner 类型分离）
      enterprise.shortName/nameBasis/nameProof = 企业简称及命名依据（v3.0 新增）
      旧 qual 字段保留为兼容别名（取 personalQual + enterpriseQual 合并） */
   var AuthStore = makeStore('engchain-auth',
@@ -81,7 +81,7 @@
         changeHistory: [] },
       personalQual: { ok: false, list: [], certs: [], status: '', note: '', submittedAt: 0 },
       personalEntry: { ok: false, status: '', note: '', submittedAt: 0, list: [], certs: [],
-        userType: 'jobseeker', resumeComplete: false, /* v3.1：个人入驻两类用户区分（jobseeker求职/standard标准）+ 简历完成标记 */
+        userType: 'jobseeker', resumeComplete: false, /* v3.1：持证个人入驻两类用户区分（jobseeker求职/standard标准）+ 简历完成标记 */
         profile: { basic: { gender: '', birth: '', location: '', jobStatus: '', mobile: '', email: '', titleLevel: '', wechat: '', address: '' },
           education: [], work: [], project: [], skills: [],
           jobIntent: { position: '', salary: '', salaryRange: '', minAcceptable: '', certSubsidy: '', arrivalTime: '', location: '', workType: '' },
@@ -272,34 +272,16 @@
   var EntryStore = makeStore('engchain-entry',
     { type: null, types: [], entTypes: [], orderId: null, status: null, active: false, paidAt: 0, expireAt: 0,
       fee: 0, contact: '', tel: '', scope: '', submittedAt: 0, note: '',
-      /* [FEAT 9.2-2] 付费模式：once=一次性入驻 / yearly=年度订阅 */
+      /* 入驻一次性按次收费，无年度订阅；cycle 仅兼容位，恒为 once */
       cycle: 'once',
       qualifications: [], intro: { founded: '', capital: '', staffSize: '', desc: '' },
       cases: [], address: { province: '', city: '', district: '', detail: '' }, website: '', attachments: [] },
     'engchain:entry');
-  /* [FEAT 9.2-2] 年度订阅续费：cycle==='yearly' 时扣减年费并延长一年 */
-  EntryStore.renew = function (fee) {
-    var s = this.read();
-    if (s.cycle !== 'yearly') return { error: '当前非年度订阅模式' };
-    var price = fee || 0;
-    if (price > 0 && window.BalanceStore) {
-      var r = BalanceStore.consume(price, 'entry_renew', { method: 'balance', remark: '入驻年费续费' });
-      if (!r) return { error: '余额不足，请先充值' };
-    }
-    var base = Math.max(s.expireAt || Date.now(), Date.now());
-    s.expireAt = base + 365 * 864e5;
-    s.paidAt = Date.now();
-    s.renewedAt = Date.now();
-    return this.write(s);
+  /* 入驻为一次性按次收费，无年度订阅/按年续费概念；以下接口保留为空实现，避免旧调用报错。 */
+  EntryStore.renew = function () {
+    return { error: '已取消年度订阅，入驻为一次性按次收费，无需续费' };
   };
-  /* [FEAT 9.2-2] 到期提醒：expireAt - now <= remindDays 天 */
-  EntryStore.needRenew = function () {
-    var s = this.read();
-    if (s.cycle !== 'yearly' || !s.active || !s.expireAt) return false;
-    var remindDays = (MOCK.business.subscription && MOCK.business.subscription.remindDays) || 30;
-    var daysLeft = (s.expireAt - Date.now()) / 864e5;
-    return daysLeft <= remindDays && daysLeft > 0;
-  };
+  EntryStore.needRenew = function () { return false; };
   EntryStore.approve = function () { var s = this.read(); s.status = 'active'; s.active = true; return this.write(s); };
   EntryStore.pending = function () { var s = this.read(); s.status = 'pending'; s.active = false; return this.write(s); };
 
@@ -309,7 +291,8 @@
     'engchain:credits');
   /* [FEAT 9.2-2] 积分 TTL：入账流水记录 expireAt = ts + ttlDays*86400000；旧历史流水无 expireAt，不参与过期清理（平滑迁移）。 */
   CreditStore._ttlMs = function () {
-    var days = (MOCK.business.credits && MOCK.business.credits.ttlDays) || 365;
+    /* 防御：未加载 data.js（MOCK.business 缺失）的页面回落 365 天，不抛错 */
+    var days = (MOCK.business && MOCK.business.credits && MOCK.business.credits.ttlDays) || 365;
     return days * 864e5;
   };
   CreditStore.add = function (credits, reason, meta) {
@@ -379,68 +362,16 @@
     if (amt <= 0) return false;
     r.claimed[key] = { ts: Date.now() };
     try { LS.setItem(REWARDS_KEY, JSON.stringify(r)); } catch (e) {}
-    this.add(amt, reason || '任务奖励');
+    /* 自身任务赠予积分：省代进团队积分，其余进个人积分 */
+    var _acc = (typeof entryAccess === 'function') ? entryAccess() : {};
+    if (_acc.distTier === 'agent' && typeof TeamAccountStore !== 'undefined') {
+      TeamAccountStore.addCredit(amt, reason || '任务奖励');
+    } else {
+      this.add(amt, reason || '任务奖励');
+    }
     return true;
   };
-  /* 邀请奖励（v1.3）：被邀注册填写邀请码后发放给邀请方
-     [FIX BM-036] 修复：原实现接受任意非空邀请码即发 50 积分，无防重。
-     新规则：(1) 邀请码必须对应用户表中真实存在的用户（account 或 id 匹配）；
-             (2) 同一设备已领取过的邀请码不可重复领取（localStorage 记录）。 */
-  var INVITED_CODES_KEY = 'engchain-credits-invited-codes';
-  CreditStore._invitedCodes = function () {
-    try { var r = JSON.parse(LS.getItem(INVITED_CODES_KEY) || '[]'); if (Array.isArray(r)) return r; } catch (e) {}
-    return [];
-  };
-  CreditStore.inviteReward = function (code) {
-    if (!code) return false;
-    code = String(code).trim();
-    if (!code) return false;
-    var cfg = (MOCK.business.credits && MOCK.business.credits.rewards) || {};
-    var amt = cfg.invite || 50;
-    var st = (window.UI && UI.state) ? UI.state.get() : {};
-    var me = st.account || '';
-    if (code === me) return false;
-    /* (1) 邀请码须对应真实用户（account 或 id 匹配用户表） */
-    var exists = false;
-    try {
-      if (window.DataBus && typeof window.DataBus.users === 'function') {
-        var users = window.DataBus.users() || [];
-        for (var i = 0; i < users.length; i++) {
-          if (String(users[i].account) === code || String(users[i].id) === code) { exists = true; break; }
-        }
-      }
-    } catch (e) {}
-    if (!exists) return false;
-    /* (2) 同一设备防重：已领过该邀请码则拒绝 */
-    var claimed = this._invitedCodes();
-    if (claimed.indexOf(code) >= 0) return false;
-    claimed.push(code);
-    try { LS.setItem(INVITED_CODES_KEY, JSON.stringify(claimed)); } catch (e) {}
-    this.add(amt, '邀请好友奖励', { inviteCode: code });
-    return true;
-  };
-
-  /* ---- 每日签到（v1.3）：同日防重、连签计数、满 N 天额外送 ---- */
-  var CheckinStore = makeStore('engchain-checkin', { last: '', count: 0 }, 'engchain:checkin');
-  CheckinStore.today = function () { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  CheckinStore.yesterday = function () { var d = new Date(Date.now() - 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-  CheckinStore.checkedToday = function () { return this.read().last === this.today(); };
-  CheckinStore.checkin = function () {
-    var s = this.read();
-    var today = this.today();
-    if (s.last === today) return { ok: false, credits: 0, count: s.count, reason: '今日已签到' };
-    var count = (s.last === this.yesterday()) ? (s.count + 1) : 1;
-    var cfg = (MOCK.business.credits && MOCK.business.credits.rewards) || {};
-    var base = cfg.checkin || 10;
-    var streak = cfg.checkinStreak || 50;
-    var days = cfg.checkinStreakDays || 7;
-    var extra = (count % days === 0) ? streak : 0;
-    s.last = today; s.count = count;
-    this.write(s);
-    if (extra) CreditStore.add(base + extra, '连续签到 ' + count + ' 天奖励');
-    else CreditStore.add(base, '每日签到');
-    return { ok: true, credits: base + extra, count: count, extra: extra };
-  };
+  /* 旧邀请码奖励路径已摘除：被邀人自礼走 CreditStore.claim，邀请方 L1/L2 奖励走 ReferralReward 引擎（engchain-referral-reward-config），三线分离。 */
 
   /* ---- 人民币余额账本（v1.3）：充值/提现/对公审批入账 全部落账 ----
      [FIX BM-045] 注释：当前原型为单用户单钱包，frozen 种子 ¥200 为演示占位数据；
@@ -474,7 +405,7 @@
     return this.write(s);
   };
   /* [v1.4 收支明细统一] 种子补全：① 给早期没有单号的流水回填 id（供弹层显示/复制）；
-     ② 补齐几笔典型流水（微信充值 / 运营包消费 / 退款入账 / 分销返佣），让「收支明细」每种类型都有可点开的完整记录。
+     ② 补齐几笔典型流水（微信充值 / 会员消费 / 退款入账 / 分销返佣），让「收支明细」每种类型都有可点开的完整记录。
      幂等：按固定 id 判断，重复调用不会重复写入。 */
   BalanceStore.ensureDemoLogs = function () {
     var s = this.read();
@@ -487,10 +418,10 @@
     var demo = [
       { id: 'TX20261120203204', type: 'recharge', amount: 1000, method: 'wechat', channel: '微信支付', orderNo: 'WX2026112020320004',
         reason: '余额充值', note: '零钱支付 · 实时到账', ts: T('2026-11-20 20:32') },
-      { id: 'TX20261119101505', type: 'consume', amount: -299, method: 'balance', channel: '余额支付', orderNo: 'OP2026111910150005',
-        reason: '运营包 · 标准版月费', note: '余额支付 · 已扣款', ts: T('2026-11-19 10:15') },
+      { id: 'TX20261119101505', type: 'consume', amount: -299, method: 'balance', channel: '余额支付', orderNo: 'MB2026111910150005',
+        reason: '会员订阅 · SVIP 月度', note: '余额支付 · 已扣款', ts: T('2026-11-19 10:15') },
       { id: 'TX20261119160206', type: 'refund', amount: 299, method: 'balance', channel: '余额退回', orderNo: 'RF2026111916020006',
-        reason: '运营包退款 · 未使用道具', note: '原路退回余额', ts: T('2026-11-19 16:02') },
+        reason: '会员退款 · 平台原因重复扣款', note: '原路退回余额', ts: T('2026-11-19 16:02') },
       { id: 'TX20261118091707', type: 'rebate', amount: 86.4, method: 'rebate', channel: '分销佣金',
         reason: '分销返佣 · 一级成交', note: '已计入余额，可提现', ts: T('2026-11-18 09:17') }
     ];
@@ -556,6 +487,36 @@
     });
     return this.write(s);
   };
+  /* [信息发布激励] 内容浏览量达标现金奖励入账：balance += amt，独立累计 totalReward，
+     不计入 totalIn（充值）/ totalRebate（分销返佣）；type='reward'，与返佣/退款区分。 */
+  BalanceStore.reward = function (amount, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = Math.round(amount * 100) / 100;
+    if (amt <= 0) return s;
+    s.balance = Math.round((s.balance + amt) * 100) / 100;
+    s.totalReward = Math.round(((s.totalReward || 0) + amt) * 100) / 100;
+    s.logs.unshift({
+      id: txId(), type: 'reward', amount: amt, method: 'reward',
+      reason: reason || '信息发布激励 · 浏览量达标', ts: Date.now(),
+      itemId: meta.itemId || '', tier: meta.tier != null ? meta.tier : ''
+    });
+    return this.write(s);
+  };
+  /* [邀请奖励] 被邀人动作→邀请方现金奖励入账：balance += amt，独立累计 totalReferral，
+     不计入 totalIn（充值）/ totalRebate（消费返佣）/ totalReward（发布激励）；type='referral_cash'。 */
+  BalanceStore.referralCash = function (amount, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = Math.round(amount * 100) / 100;
+    if (amt <= 0) return s;
+    s.balance = Math.round((s.balance + amt) * 100) / 100;
+    s.totalReferral = Math.round(((s.totalReferral || 0) + amt) * 100) / 100;
+    s.logs.unshift({
+      id: txId(), type: 'referral_cash', amount: amt, method: 'referral_cash',
+      reason: reason || '邀请奖励', ts: Date.now(),
+      scene: meta.scene || '', level: meta.level != null ? meta.level : ''
+    });
+    return this.write(s);
+  };
   /* 入驻不产生冻结：原先的冻结/解冻/转正三个资金方法已随规则取消移除，
      钱包 frozen 仅由提现审核、封禁等真实冻结场景产生。 */
   BalanceStore.withdraw = function (amount, method, extra) {
@@ -578,6 +539,183 @@
       ts: Date.now()
     });
     return this.write(s);
+  };
+
+  /* =====================================================================
+     独立合伙人现金结算池（engchain-partner-settle）
+     Q4=A：独立合伙人的返佣 / 邀请现金 / 发布激励现金【不进个人余额】，
+     进入本结算池，纯线下结算、无在线提现；合伙人积分仍进个人 CreditStore。
+     totalPayable 累计应付；pending 待结算（线下未付）；settled 已结算（线下已付）。
+     ===================================================================== */
+  var PartnerSettleStore = makeStore('engchain-partner-settle',
+    { totalPayable: 0, pending: 0, settled: 0, logs: [] },
+    'engchain:partner-settle');
+  PartnerSettleStore._r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  /* 入账：kind = rebate(消费返佣) / referral(邀请现金) / reward(发布激励现金) */
+  PartnerSettleStore.add = function (amount, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = this._r2(amount);
+    if (amt <= 0) return s;
+    s.totalPayable = this._r2(s.totalPayable + amt);
+    s.pending = this._r2(s.pending + amt);
+    s.logs.unshift({
+      id: txId(), type: meta.kind || 'rebate', amount: amt,
+      reason: reason || '返佣结算', status: 'pending',
+      ts: Date.now(), settledAt: 0,
+      member: meta.member || '', level: meta.level != null ? meta.level : '',
+      sourceType: meta.sourceType || '', scene: meta.scene || '', itemId: meta.itemId || ''
+    });
+    return this.write(s);
+  };
+  /* 线下标记已结算：按明细 id 把待结算转已结算 */
+  PartnerSettleStore.settle = function (ids) {
+    var s = this.read(); var done = 0;
+    (ids || []).forEach(function (id) {
+      s.logs.forEach(function (l) {
+        if (l.id === id && l.status === 'pending') {
+          l.status = 'settled'; l.settledAt = Date.now();
+          s.pending = this._r2(s.pending - l.amount);
+          s.settled = this._r2(s.settled + l.amount);
+          done++;
+        }
+      }, this);
+    }, this);
+    if (done) this.write(s);
+    return done;
+  };
+  PartnerSettleStore.available = function () { return this.read().pending; };
+  PartnerSettleStore.stat = function () {
+    var s = this.read();
+    return { totalPayable: this._r2(s.totalPayable), pending: this._r2(s.pending),
+      settled: this._r2(s.settled), count: (s.logs || []).length };
+  };
+
+  /* =====================================================================
+     省代团队账户（engchain-team-account）—— 本方案“团队”仅指省代团队，
+     与企业认证 / 企业入驻等其他主体的组织团队无关。
+     Q1=B L1+L2 整网归集；Q2=B+C 团队余额线下标记 + 可在线提现；
+     Q3=B 省代无个人积分 / 个人余额，全部收入进团队账；
+     Q5 邀请奖励 / 成员积分归团队积分，全体成员可直接使用；
+     Q6 发布激励现金 / 积分归团队；团队成员无个人账户，收据为团队整体。
+     teamCredits 团队积分余额（共享消耗，1 积分=¥1 解锁抵扣）；
+     teamBalance 团队余额（可在线提现 + 线下台账标记）。
+     ===================================================================== */
+  var TeamAccountStore = makeStore('engchain-team-account',
+    { teamCredits: 0, totalCredits: 0, teamBalance: 0, totalRebate: 0, settled: 0, members: [], logs: [] },
+    'engchain:team-account');
+  TeamAccountStore._r2 = function (n) { return Math.round((Number(n) || 0) * 100) / 100; };
+  /* 团队积分入账（自身赠予 / 邀请奖励积分 / 发布激励积分） */
+  TeamAccountStore.addCredit = function (credits, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var c = Math.round(Number(credits) || 0);
+    if (c <= 0) return s;
+    s.teamCredits = Math.round((s.teamCredits || 0) + c);
+    s.totalCredits = Math.round((s.totalCredits || 0) + c);
+    s.logs.unshift({
+      id: txId(), kind: 'credit', credits: c, reason: reason || '团队积分入账',
+      ts: Date.now(), member: meta.member || '', level: meta.level != null ? meta.level : '',
+      sourceType: meta.sourceType || '', scene: meta.scene || '', itemId: meta.itemId || ''
+    });
+    return this.write(s);
+  };
+  /* 团队现金入账（消费返佣 / 邀请现金 / 发布激励现金）：kind=rebate/referral/reward */
+  TeamAccountStore.addBalance = function (amount, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = this._r2(amount);
+    if (amt <= 0) return s;
+    s.teamBalance = this._r2(s.teamBalance + amt);
+    s.totalRebate = this._r2(s.totalRebate + amt);
+    s.logs.unshift({
+      id: txId(), kind: 'cash', type: meta.kind || 'rebate', amount: amt,
+      reason: reason || '团队现金入账', status: 'available',
+      ts: Date.now(), settledAt: 0, withdrawnAt: 0,
+      member: meta.member || '', level: meta.level != null ? meta.level : '',
+      sourceType: meta.sourceType || '', scene: meta.scene || '', itemId: meta.itemId || ''
+    });
+    return this.write(s);
+  };
+  /* 团队积分共享消耗（D3 解锁抵扣）：余额不足返回 null */
+  TeamAccountStore.consumeCredit = function (cost, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var c = Math.round(Number(cost) || 0);
+    if (c <= 0 || (s.teamCredits || 0) < c) return null;
+    s.teamCredits = Math.round(s.teamCredits - c);
+    s.logs.unshift({
+      id: txId(), kind: 'credit', credits: -c, reason: reason || '团队积分抵扣',
+      ts: Date.now(), member: meta.member || ''
+    });
+    return this.write(s);
+  };
+  /* 团队余额消费扣减（D1 团队共享支出）：余额不足返回 null */
+  TeamAccountStore.consumeBalance = function (amount, reason, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = this._r2(amount);
+    if (amt <= 0 || this._r2(s.teamBalance) < amt) return null;
+    s.teamBalance = this._r2(s.teamBalance - amt);
+    s.logs.unshift({
+      id: txId(), kind: 'cash', type: 'consume', amount: -amt,
+      reason: reason || '团队支出', status: 'available', ts: Date.now(), member: meta.member || ''
+    });
+    return this.write(s);
+  };
+  /* 团队余额在线提现（D2：沿用通用门槛，后台可配）：校验可用后扣减并写提现流水 */
+  TeamAccountStore.withdraw = function (amount, meta) {
+    meta = meta || {};
+    var s = this.read(); var amt = this._r2(amount);
+    if (amt <= 0 || this._r2(s.teamBalance) < amt) return null;
+    s.teamBalance = this._r2(s.teamBalance - amt);
+    s.logs.unshift({
+      id: txId(), kind: 'cash', type: 'withdraw', amount: -amt,
+      reason: (meta.remark) || '团队余额提现', status: 'withdrawn',
+      ts: Date.now(), withdrawnAt: Date.now(), wdId: meta.wdId || ''
+    });
+    return this.write(s);
+  };
+  /* 线下已结算标记：按现金明细 id，available → settled，累计 settled */
+  TeamAccountStore.markSettled = function (ids) {
+    var s = this.read(); var done = 0;
+    (ids || []).forEach(function (id) {
+      s.logs.forEach(function (l) {
+        if (l.id === id && l.kind === 'cash' && l.status === 'available') {
+          l.status = 'settled'; l.settledAt = Date.now();
+          s.settled = this._r2(s.settled + l.amount);
+          done++;
+        }
+      }, this);
+    }, this);
+    if (done) this.write(s);
+    return done;
+  };
+  TeamAccountStore.setMembers = function (list) {
+    var s = this.read(); s.members = Array.isArray(list) ? list : []; return this.write(s);
+  };
+  TeamAccountStore.stat = function () {
+    var s = this.read();
+    var availCash = 0, settledCash = 0;
+    (s.logs || []).forEach(function (l) {
+      if (l.kind !== 'cash' || l.type === 'consume') return;
+      if (l.status === 'available') availCash += l.amount;
+      else if (l.status === 'settled') settledCash += l.amount;
+    });
+    return {
+      teamCredits: Math.round(s.teamCredits || 0), totalCredits: Math.round(s.totalCredits || 0),
+      teamBalance: this._r2(s.teamBalance), totalRebate: this._r2(s.totalRebate),
+      settled: this._r2(s.settled), availableCash: this._r2(availCash), settledCash: this._r2(settledCash),
+      memberCount: (s.members || []).length, count: (s.logs || []).length
+    };
+  };
+  /* D2 团队余额在线提现门槛：沿用通用 minWithdraw（满¥50、工作日 T+1、0 手续费，后台可配） */
+  TeamAccountStore.minWithdraw = function () {
+    try {
+      var m = window.MOCK && MOCK.business && MOCK.business.distribution && MOCK.business.distribution.minWithdraw;
+      return Number(m) || 50;
+    } catch (e) { return 50; }
+  };
+  TeamAccountStore.canWithdraw = function (amount) {
+    var amt = this._r2(amount);
+    if (amt <= 0) return false;
+    if (amt < this.minWithdraw()) return false;
+    return this._r2(this.read().teamBalance) >= amt;
   };
 
   /* ---- 服务商线上订单（R5）已下线：撮合模式只做信息解锁，不承接线上订单与履约状态机 ---- */
@@ -1301,8 +1439,8 @@
     var s = (this.read().entry && this.read().entry[type]) || {};
     var fee = typeof s.fee === 'number' ? s.fee : cfg.fee;
     var original = typeof s.original === 'number' ? s.original : (cfg.original != null ? cfg.original : null);
-    var yearly = typeof s.yearly === 'number' ? s.yearly : (cfg.yearly && cfg.yearly.price);
-    return { fee: fee, original: original, yearly: yearly, label: cfg.label, badge: cfg.badge };
+    /* 无"年度订阅"：原价=挂牌 original（较高），划线价=实收 fee（原价划掉、旁标实收）。 */
+    return { fee: fee, original: original, label: cfg.label, badge: cfg.badge };
   };
   FeeConfigStore.setEntry = function (type, part) {
     var e = this.read(); e.entry = e.entry || {};
@@ -1321,6 +1459,414 @@
     var c = this.read(); c.cert = Object.assign({}, c.cert, part);
     this.set({ cert: c.cert });
   };
+
+  /* ---- 每订阅月发布条数基线 · 后台可配覆盖层（engchain-publish-baseline） ----
+     各身份档独立数值，层级要求（高→低）：省代 agent ＞ 企业入驻·建筑/服务商 ＞ 企业认证
+     ＞ 独立合伙人 partner ＞ 持证个人入驻 professional ＞ 实名个人 verified ＞ 注册/游客＝0。
+     后台 dashboard「发布基线」页可逐档调整；未覆盖时回落 DEFAULTS 种子值。 */
+  var PublishBaselineStore = makeStore('engchain-publish-baseline', { values: {} }, 'engchain:baseline');
+  PublishBaselineStore.DEFAULTS = {
+    guest: 0,                 /* 游客：0（表内显示 -） */
+    registered: 0,            /* 注册会员：0（表内显示 -） */
+    verified: 3,              /* 实名个人 */
+    professional: 5,          /* 持证个人入驻 */
+    partner: 6,               /* 独立合伙人（独立参数，＞持证） */
+    enterprise: 8,            /* 企业认证（＞独立合伙人、＞持证） */
+    'resident-construction': 10, /* 企业入驻·建筑（＞企业认证） */
+    'resident-agency': 10,      /* 企业入驻·服务商（＞企业认证，与建筑同档） */
+    agent: 12                 /* 省代（独立参数，＞建筑/服务商） */
+  };
+  PublishBaselineStore.get = function (key) {
+    var s = this.read().values || {};
+    return typeof s[key] === 'number' ? s[key] : (this.DEFAULTS[key] != null ? this.DEFAULTS[key] : 0);
+  };
+  PublishBaselineStore.all = function () {
+    var out = {}, s = this.read().values || {};
+    for (var k in this.DEFAULTS) out[k] = typeof s[k] === 'number' ? s[k] : this.DEFAULTS[k];
+    return out;
+  };
+  PublishBaselineStore.setAll = function (part) {
+    var v = this.read(); v.values = Object.assign({}, v.values, part || {});
+    this.set({ values: v.values });
+  };
+
+  /* ---- 解锁积分折扣系数 · 后台可配覆盖层（engchain-credit-discount） ----
+     六档系数：会员 vip 0.7 / svip 0.5；入驻建筑 construction 0.8 / 服务商 agency 0.8；独立合伙人 partner 0.8；省代 agent 0.6。
+     后台 dashboard「解锁折扣系数」卡可逐档调整；未覆盖回落 DEFAULTS 种子（与 data.js membership 一致）。
+     优先级：会员 Active ＞ 省代 agent ＞ 独立合伙人 partner ＞ 入驻取最小；按身份替换、不相乘。
+     系数含义：结果价 = 基数 × 系数；基数 = 划线价 original（空回退原价 price）；0 < 系数 ≤ 1，1 = 不打折。 */
+  var CreditDiscountStore = makeStore('engchain-credit-discount', { values: {} }, 'engchain:credit-discount');
+  CreditDiscountStore.DEFAULTS = {
+    vip: 0.7,
+    svip: 0.5,
+    construction: 0.8,
+    agency: 0.8,
+    partner: 0.8,
+    agent: 0.6
+  };
+  CreditDiscountStore.get = function (key, seed) {
+    var s = this.read().values || {};
+    if (typeof s[key] === 'number') return s[key];
+    if (typeof seed === 'number') return seed;
+    return this.DEFAULTS[key] != null ? this.DEFAULTS[key] : 1;
+  };
+  CreditDiscountStore.all = function () {
+    var out = {}, s = this.read().values || {};
+    for (var k in this.DEFAULTS) out[k] = typeof s[k] === 'number' ? s[k] : this.DEFAULTS[k];
+    return out;
+  };
+  CreditDiscountStore.setAll = function (part) {
+    var v = this.read(); v.values = Object.assign({}, v.values, part || {});
+    this.set({ values: v.values });
+  };
+
+  /* ---- 四项自身行为积分赠予金额 · 后台可配覆盖层（engchain-reward-config） ----
+     register 注册礼 / realname 实名礼 / entryConstruction 建筑蓝V入驻礼 / entryAgency 服务商金V入驻礼。
+     LS 覆盖层优先，未覆盖回落 data.js business.credits.rewards 种子，再回落 DEFAULTS。 */
+  var RewardConfigStore = makeStore('engchain-reward-config', { values: {} }, 'engchain:reward-config');
+  RewardConfigStore.DEFAULTS = {
+    register: 50,
+    realname: 100,
+    entryConstruction: 500,
+    entryAgency: 500
+  };
+  RewardConfigStore.get = function (key, seed) {
+    var s = this.read().values || {};
+    if (typeof s[key] === 'number') return s[key];
+    if (typeof seed === 'number') return seed;
+    return this.DEFAULTS[key] != null ? this.DEFAULTS[key] : 0;
+  };
+  RewardConfigStore.all = function () {
+    var out = {}, s = this.read().values || {};
+    for (var k in this.DEFAULTS) out[k] = typeof s[k] === 'number' ? s[k] : this.DEFAULTS[k];
+    return out;
+  };
+  RewardConfigStore.setAll = function (part) {
+    var v = this.read(); v.values = Object.assign({}, v.values, part || {});
+    this.set({ values: v.values });
+  };
+
+  /* ---- 分销返佣配置（engchain-rebate-config） ----
+     三档费率（共用一套，基数=该笔人民币实付，充值不计、积分credit单不计现金返佣）：
+       personal 基础档   L1 12% / L2 8%
+       partner 独立档1#  L1 30% / L2 5%
+       agent 独立档2#    同省 L1 50% / 省外 L1 12% / L2 8%
+     五来源开关（后台可配，未配置回落 data.js distribution 种子）：
+       order      订单成交（原型无订单结算闭环，默认关，纳入枚举待订单模块接入）
+       entry      企业入驻付费
+       unlock     站内解锁消费（仅人民币实付，积分单不计）
+       membership VIP / SVIP 订阅
+       tool       单项运营工具（置顶 / 定向推送 / 条数加成）
+     层级固定两级：L1 直推 / L2 间推，超过不返；省代同省/省外差异仅作用于 L1，L2 统一 8%。 */
+  var RebateConfigStore = makeStore('engchain-rebate-config', {
+    tiers: {
+      personal: { t1: 12, t2: 8 },
+      partner: { t1: 30, t2: 5 },
+      agent: { t1: 50, t2: 8, remoteT1: 12 }
+    },
+    sources: {
+      order:      { enabled: false, label: '订单成交' },
+      entry:      { enabled: true,  label: '企业入驻付费' },
+      unlock:     { enabled: true,  label: '站内解锁消费' },
+      membership: { enabled: true,  label: 'VIP/SVIP 订阅' },
+      tool:       { enabled: true,  label: '单项运营工具' }
+    },
+    minWithdraw: 50,
+    freezeDays: 1
+  }, 'engchain:rebate-config');
+
+  RebateConfigStore.DEFAULTS = {
+    tiers: {
+      personal: { t1: 12, t2: 8 },
+      partner: { t1: 30, t2: 5 },
+      agent: { t1: 50, t2: 8, remoteT1: 12 }
+    },
+    sources: {
+      order:      { enabled: false, label: '订单成交' },
+      entry:      { enabled: true,  label: '企业入驻付费' },
+      unlock:     { enabled: true,  label: '站内解锁消费' },
+      membership: { enabled: true,  label: 'VIP/SVIP 订阅' },
+      tool:       { enabled: true,  label: '单项运营工具' }
+    },
+    minWithdraw: 50,
+    freezeDays: 1,
+    settleNote: '工作日 T+1 到账',
+    maxLevel: 2,
+    bindWindowHours: 72
+  };
+
+  /* data.js MOCK.business.distribution 种子层（LS 未配置、DEFAULTS 兜底前的出厂值） */
+  RebateConfigStore._seed = function () {
+    try { return (window.MOCK && MOCK.business && MOCK.business.distribution) || {}; }
+    catch (e) { return {}; }
+  };
+
+  /* 三层合并：data.js 种子 → DEFAULTS → LS 覆盖，返回完整配置 */
+  RebateConfigStore.getConfig = function () {
+    var s = this.read() || {};
+    var seed = this._seed() || {};
+    var d = this.DEFAULTS;
+    function tier(base, seedTier, lsTier) {
+      return Object.assign({}, base, seedTier || {}, lsTier || {});
+    }
+    return {
+      tiers: {
+        personal:   tier(d.tiers.personal,   seed.tiers && seed.tiers.personal,   s.tiers && s.tiers.personal),
+        partner:    tier(d.tiers.partner,    seed.tiers && seed.tiers.partner,    s.tiers && s.tiers.partner),
+        agent:      tier(d.tiers.agent,      seed.tiers && seed.tiers.agent,      s.tiers && s.tiers.agent)
+      },
+      sources: Object.assign({}, JSON.parse(JSON.stringify(d.sources)), seed.sources || {}, s.sources || {}),
+      minWithdraw: (typeof s.minWithdraw === 'number' ? s.minWithdraw : (typeof seed.minWithdraw === 'number' ? seed.minWithdraw : d.minWithdraw)),
+      freezeDays:  (typeof s.freezeDays  === 'number' ? s.freezeDays  : (typeof seed.freezeDays  === 'number' ? seed.freezeDays  : d.freezeDays)),
+      settleNote:  s.settleNote || seed.settleNote || d.settleNote,
+      maxLevel:    (typeof s.maxLevel === 'number' ? s.maxLevel : (typeof seed.maxLevel === 'number' ? seed.maxLevel : d.maxLevel)),
+      bindWindowHours: (typeof s.bindWindowHours === 'number' ? s.bindWindowHours : (typeof seed.bindWindowHours === 'number' ? seed.bindWindowHours : d.bindWindowHours))
+    };
+  };
+
+  /* 取某档费率（LS 覆盖优先，回落默认种子） */
+  RebateConfigStore.getTier = function (tier) {
+    var c = this.getConfig();
+    return (c.tiers && c.tiers[tier]) || { t1: 0, t2: 0, remoteT1: 0 };
+  };
+
+  /* 某来源是否启用计佣 */
+  RebateConfigStore.sourceEnabled = function (key) {
+    var c = this.getConfig();
+    return !!(c.sources && c.sources[key] && c.sources[key].enabled);
+  };
+
+  RebateConfigStore.setTiers = function (tiers) {
+    var s = this.read() || {};
+    s.tiers = Object.assign({}, s.tiers, tiers || {});
+    this.set(s);
+  };
+
+  RebateConfigStore.setSource = function (key, enabled, label) {
+    var s = this.read() || {};
+    s.sources = s.sources || {};
+    s.sources[key] = Object.assign({}, s.sources[key] || {}, { enabled: !!enabled }, label ? { label: label } : {});
+    this.set(s);
+  };
+
+  RebateConfigStore.setMeta = function (part) {
+    var s = this.read() || {};
+    if (typeof part.minWithdraw === 'number') s.minWithdraw = part.minWithdraw;
+    if (typeof part.freezeDays === 'number') s.freezeDays = part.freezeDays;
+    this.set(s);
+  };
+
+  window.RebateConfig = RebateConfigStore;
+
+  /* ---- 邀请奖励配置（engchain-referral-reward-config） ----
+     被邀人动作(注册/实名/建筑蓝V入驻/服务商金V入驻)→邀请方 L1/L2 结算；
+     与被邀人自礼(credits.rewards)、消费返佣(distribution) 三条独立线，配置/数据/入账互不共用。
+     三层合并：data.js business.referralReward 种子 → DEFAULTS → LS 覆盖。
+     每格规则：mode=base(被邀人该场景自礼积分×pct) / fixed(kind=credits固定积分 | kind=cash固定现金元)。
+     积分即时入账不冻结；现金 frozen→T+1 settled→paid；L2 按场景 l2Enabled 单独开关。 */
+  var ReferralRewardConfigStore = makeStore('engchain-referral-reward-config', {}, 'engchain:referral-reward-config');
+  ReferralRewardConfigStore.DEFAULTS = {
+    cashSettle: { freezeDays: 1, settleNote: '工作日 T+1 到账' },
+    scenes: {}
+  };
+  ReferralRewardConfigStore.SCENES = ['register', 'realname', 'entryConstruction', 'entryAgency'];
+  ReferralRewardConfigStore._seed = function () {
+    try { return (window.MOCK && MOCK.business && MOCK.business.referralReward) || {}; } catch (e) { return {}; }
+  };
+  ReferralRewardConfigStore._mergeRule = function () {
+    var o = {};
+    for (var i = 0; i < arguments.length; i++) Object.assign(o, arguments[i] || {});
+    return o;
+  };
+  ReferralRewardConfigStore.getConfig = function () {
+    var s = this.read() || {};
+    var seed = this._seed() || {};
+    var d = this.DEFAULTS;
+    var scenes = {};
+    this.SCENES.forEach(function (k) {
+      var ds = (d.scenes && d.scenes[k]) || {}, ss = (seed.scenes && seed.scenes[k]) || {}, ls = (s.scenes && s.scenes[k]) || {};
+      scenes[k] = {
+        enabled: ls.enabled !== undefined ? !!ls.enabled : (ss.enabled !== undefined ? !!ss.enabled : ds.enabled !== false),
+        l2Enabled: ls.l2Enabled !== undefined ? !!ls.l2Enabled : (ss.l2Enabled !== undefined ? !!ss.l2Enabled : ds.l2Enabled !== false),
+        rules: {
+          personal: ReferralRewardConfigStore._mergeRule(ds.rules && ds.rules.personal, ss.rules && ss.rules.personal, ls.rules && ls.rules.personal),
+          partner:  ReferralRewardConfigStore._mergeRule(ds.rules && ds.rules.partner,  ss.rules && ss.rules.partner,  ls.rules && ls.rules.partner),
+          agent:    ReferralRewardConfigStore._mergeRule(ds.rules && ds.rules.agent,    ss.rules && ss.rules.agent,    ls.rules && ls.rules.agent)
+        }
+      };
+    });
+    var cashSettle = Object.assign({}, d.cashSettle, seed.cashSettle || {}, s.cashSettle || {});
+    return { scenes: scenes, cashSettle: cashSettle };
+  };
+  ReferralRewardConfigStore.getScene = function (key) { var c = this.getConfig(); return (c.scenes && c.scenes[key]) || null; };
+  ReferralRewardConfigStore.sceneEnabled = function (key) { var sc = this.getScene(key); return !!(sc && sc.enabled); };
+  ReferralRewardConfigStore.l2Enabled = function (key) { var sc = this.getScene(key); return !!(sc && sc.l2Enabled); };
+  /* 取某场景某档某层规则 {mode,pct|kind,value}，无则 null */
+  ReferralRewardConfigStore.rule = function (key, tier, level) {
+    var sc = this.getScene(key); if (!sc || !sc.rules) return null;
+    var t = sc.rules[tier] || {}; return t['l' + level] || null;
+  };
+  ReferralRewardConfigStore.cashSettle = function () { return this.getConfig().cashSettle; };
+  ReferralRewardConfigStore.setScene = function (key, patch) { var s = this.read() || {}; s.scenes = s.scenes || {}; s.scenes[key] = Object.assign({}, s.scenes[key] || {}, patch || {}); this.set(s); };
+  ReferralRewardConfigStore.setCashSettle = function (part) { var s = this.read() || {}; s.cashSettle = Object.assign({}, s.cashSettle || {}, part || {}); this.set(s); };
+  window.ReferralRewardConfig = ReferralRewardConfigStore;
+
+  /* 邀请奖励防重表（独立于自礼 CreditStore.claimed，不共用）：
+     键 = 被邀人uid + 场景 + 层(L1/L2)，仅记录已结算，引擎批次B使用。 */
+  var ReferralRewardClaimed = makeStore('engchain-referral-reward-claimed', { claims: {} }, 'engchain:referral-reward-claimed');
+  ReferralRewardClaimed.has = function (key) { var s = this.read(); return !!(s.claims && s.claims[key]); };
+  ReferralRewardClaimed.mark = function (key) { var s = this.read(); s.claims = s.claims || {}; s.claims[key] = { ts: Date.now() }; this.set(s); };
+  window.ReferralRewardClaimed = ReferralRewardClaimed;
+
+  /* ---- 信息发布激励配置（engchain-publish-incentive-config） ----
+     营销策略：用户发布信息（简要类 brief / 详细类 detail）曝光量达到后台配置的阶梯门槛，
+     触发一次性赠予指定积分 / 现金；每档仅发一次、跨档独立，门槛与奖励标准后台可配。
+     结算主体为发布者本人：在「我的发布」页按条目累计曝光达标后入账本人钱包。 */
+  var PublishIncentiveConfig = makeStore('engchain-publish-incentive-config', {
+    enabled: true, briefEnabled: true, detailEnabled: true, tiers: []
+  }, 'engchain:publish-incentive-config');
+  PublishIncentiveConfig.DEFAULT_TIERS = [
+    { minViews: 100,  credits: 50,  cash: 0,  enabled: true },
+    { minViews: 500,  credits: 0,   cash: 5,  enabled: true },
+    { minViews: 2000, credits: 200, cash: 10, enabled: true }
+  ];
+  PublishIncentiveConfig.getConfig = function () {
+    var s = this.read() || {};
+    var tiers = (Array.isArray(s.tiers) && s.tiers.length) ? s.tiers :
+      this.DEFAULT_TIERS.map(function (t) { return Object.assign({}, t); });
+    return {
+      enabled: s.enabled !== false,
+      briefEnabled: s.briefEnabled !== false,
+      detailEnabled: s.detailEnabled !== false,
+      tiers: tiers.map(function (t, i) {
+        return {
+          idx: i,
+          minViews: Math.max(0, Number(t.minViews) || 0),
+          credits: Math.max(0, Number(t.credits) || 0),
+          cash: Math.max(0, Number(t.cash) || 0),
+          enabled: t.enabled !== false
+        };
+      })
+    };
+  };
+  PublishIncentiveConfig.setSwitches = function (part) {
+    var s = this.read();
+    s.enabled = part.enabled != null ? !!part.enabled : s.enabled !== false;
+    s.briefEnabled = part.briefEnabled != null ? !!part.briefEnabled : s.briefEnabled !== false;
+    s.detailEnabled = part.detailEnabled != null ? !!part.detailEnabled : s.detailEnabled !== false;
+    this.set(s);
+  };
+  PublishIncentiveConfig.setTiers = function (tiers) {
+    var s = this.read();
+    s.tiers = Array.isArray(tiers) ? tiers : [];
+    this.set(s);
+  };
+
+  /* 激励引擎：达标判定 + 发奖（积分 CreditStore.add / 现金 BalanceStore.reward）+ 防重 claimed */
+  var PUB_INC_CLAIM_KEY = 'engchain-publish-incentive-claimed';
+  var PublishIncentive = (function () {
+    function claimedStore() {
+      try { var r = JSON.parse(localStorage.getItem(PUB_INC_CLAIM_KEY)); if (r && typeof r === 'object') return r; } catch (e) {}
+      return {};
+    }
+    function saveClaimed(r) { try { localStorage.setItem(PUB_INC_CLAIM_KEY, JSON.stringify(r)); } catch (e) {} }
+    function meId() {
+      var cur = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      return cur ? (cur.id || cur.account || '') : '';
+    }
+    function owns(it) {
+      var uid = meId(); if (!uid || !it) return false;
+      return String(it.publisher) === String(uid) || String(it.publisherId) === String(uid) || String(it.owner) === String(uid);
+    }
+    function levelOf(it) {
+      var lv = it.detailLevel || '';
+      if (!lv && it.typeKey && window.PUBLISH_TYPES && PUBLISH_TYPES[it.typeKey]) lv = PUBLISH_TYPES[it.typeKey].detailLevel || '';
+      return lv === 'brief' ? 'brief' : (lv === 'detail' ? 'detail' : '');
+    }
+    function participates(it, cfg) {
+      if (!cfg.enabled) return false;
+      var lv = levelOf(it);
+      if (lv === 'brief') return !!cfg.briefEnabled;
+      if (lv === 'detail') return !!cfg.detailEnabled;
+      return false;
+    }
+    function isClaimed(itemId, idx, r) { return !!(r[itemId] && r[itemId][idx]); }
+
+    /* 评估单条（须为本人 active 条目）：逐档达标即发，每档仅一次 */
+    function evaluateItem(itemId) {
+      var cfg = PublishIncentiveConfig.getConfig();
+      if (!cfg.enabled) return null;
+      var it = window.SupplyStore ? SupplyStore.byId(itemId) : null;
+      if (!it || it.status !== 'active') return null;
+      if (it.source !== 'user_publish' && it.source !== 'migrated_publish') return null;
+      if (!owns(it)) return null;
+      if (!participates(it, cfg)) return null;
+      var views = Number(it.views) || 0;
+      var r = claimedStore();
+      var granted = [];
+      /* 当前发布者身份分流：agent→团队积分/团队余额；partner→现金进结算池、积分进个人；personal→个人账 */
+      var _myAcc = (typeof entryAccess === 'function') ? entryAccess() : {};
+      var _myTier = _myAcc.distTier || 'personal';
+      cfg.tiers.forEach(function (t) {
+        if (!t.enabled || isClaimed(itemId, t.idx, r) || views < t.minViews) return;
+        if (t.credits > 0) {
+          if (_myTier === 'agent' && typeof TeamAccountStore !== 'undefined') {
+            TeamAccountStore.addCredit(t.credits, '信息发布激励 · 浏览量达标', { itemId: itemId, tier: t.idx });
+          } else if (window.CreditStore) {
+            CreditStore.add(t.credits, '信息发布激励 · 浏览量达标', { type: 'content_incentive', itemId: itemId, tier: t.idx });
+          }
+        }
+        if (t.cash > 0) {
+          if (_myTier === 'agent' && typeof TeamAccountStore !== 'undefined') {
+            TeamAccountStore.addBalance(t.cash, '信息发布激励 · 浏览量达标', { kind: 'reward', itemId: itemId, tier: t.idx });
+          } else if (_myTier === 'partner' && typeof PartnerSettleStore !== 'undefined') {
+            PartnerSettleStore.add(t.cash, '信息发布激励 · 浏览量达标', { kind: 'reward', itemId: itemId, tier: t.idx });
+          } else if (window.BalanceStore) {
+            BalanceStore.reward(t.cash, '信息发布激励 · 浏览量达标', { itemId: itemId, tier: t.idx });
+          }
+        }
+        r[itemId] = r[itemId] || {};
+        r[itemId][t.idx] = { ts: Date.now(), views: views, credits: t.credits, cash: t.cash };
+        granted.push({ tier: t.idx, minViews: t.minViews, credits: t.credits, cash: t.cash, views: views });
+      });
+      if (granted.length) saveClaimed(r);
+      return { itemId: itemId, views: views, granted: granted };
+    }
+
+    /* 结算本人全部 active 条目（我的发布页 onLoad 调用），返回本次发放汇总 */
+    function evaluateMine() {
+      var out = { granted: [], count: 0 };
+      var cfg = PublishIncentiveConfig.getConfig();
+      if (!cfg.enabled || !window.SupplyStore) return out;
+      SupplyStore.listActive().forEach(function (it) {
+        if (!owns(it)) return;
+        if (it.source !== 'user_publish' && it.source !== 'migrated_publish') return;
+        var res = evaluateItem(it.id);
+        if (res && res.granted && res.granted.length) {
+          out.granted.push(res);
+          out.count += res.granted.length;
+        }
+      });
+      return out;
+    }
+
+    /* 供展示：各档 claimed/done/open 与缺口 */
+    function progress(itemId) {
+      var cfg = PublishIncentiveConfig.getConfig();
+      var it = window.SupplyStore ? SupplyStore.byId(itemId) : null;
+      var views = it ? (Number(it.views) || 0) : 0;
+      var r = claimedStore();
+      return cfg.tiers.map(function (t) {
+        var claimed = isClaimed(itemId, t.idx, r);
+        var done = !claimed && views >= t.minViews;
+        return { idx: t.idx, minViews: t.minViews, credits: t.credits, cash: t.cash, enabled: t.enabled,
+                 state: claimed ? 'claimed' : (done ? 'done' : 'open'), views: views, gap: Math.max(0, t.minViews - views) };
+      });
+    }
+
+    return { config: PublishIncentiveConfig, evaluateItem: evaluateItem, evaluateMine: evaluateMine,
+             progress: progress, levelOf: levelOf, owns: owns };
+  })();
 
   var ModeStore = makeStore('engchain-mode', { phase: 'breakin' }, 'engchain:mode');
   /* 破冰期截止日（breakin.endAt，含当日 23:59:59）。到期即视为成熟期，即使开关仍停在 breakin，
@@ -1352,13 +1898,13 @@
   };
 
   /* ---- v3.0 五身份叠加推导：返回结构化身份对象 ----
-     个人线 personal: none=未认证 / verified=个人认证(实名) / professional=个人入驻(资质+简历)
-                      / partner=个人合伙人 / full=个人入驻+个人合伙人(叠加)
+     个人线 personal: none=未认证 / verified=个人认证(实名) / professional=持证个人入驻(资质+简历)
+                      / partner=独立合伙人 / full=持证个人入驻+独立合伙人(叠加)
      企业线 enterprise: none=未认证 / verified=企业认证 / resident=企业入驻
      identities[]: 所有拥有的身份标识数组（realname/pro/partner/enterprise/resident）
-     partner: 是否拥有个人合伙人身份（布尔，与企业入驻 partner 类型区分）
+     partner: 是否拥有独立合伙人身份（布尔，与企业入驻 partner 类型区分）
      entryTypes: 入驻类型数组（支持并行）
-     primary 优先级：企业入驻>企业认证>个人合伙人>个人入驻>个人认证>游客
+     primary 优先级：企业入驻>企业认证>独立合伙人>持证个人入驻>个人认证>游客
      这是全局唯一的身份推导函数，所有页面应调用此函数 */
   var GUEST_IDENTITY = { personal: 'none', partner: false, enterprise: 'none', identities: [], entryTypes: [], isGuest: true, primary: 'guest',
         personalEntryUserType: 'jobseeker', personalEntryResumeComplete: false };
@@ -1382,7 +1928,7 @@
     var realnameOk = !!(a.realname && a.realname.ok);
     /* personalEntry 优先（v3.0 新结构），回退 personalQual / qual（兼容旧数据） */
     var pe = a.personalEntry || a.personalQual || a.qual || { ok: false, list: [] };
-    /* v3.1：个人入驻用户类型与简历完成标记，仅从 personalEntry 读取，旧数据回退默认值 */
+    /* v3.1：持证个人入驻用户类型与简历完成标记，仅从 personalEntry 读取，旧数据回退默认值 */
     var peUserType = (a.personalEntry && a.personalEntry.userType) ? a.personalEntry.userType : 'jobseeker';
     var peResumeComplete = !!(a.personalEntry && a.personalEntry.resumeComplete);
     var proOk = !!(pe.ok && pe.list && pe.list.length);
@@ -1409,7 +1955,7 @@
     if (window.ENTERPRISE_TAXONOMY) entTypes = window.ENTERPRISE_TAXONOMY.entTypesFromEntry(e);
     else if (e.entTypes && e.entTypes.length) entTypes = e.entTypes;
     else entTypes = types.map(function (t) { return { l1: t, l2: '', l3: '' }; });
-    /* 主身份（v3.0 优先级：企业入驻>企业认证>个人合伙人>个人入驻>个人认证>游客） */
+    /* 主身份（v3.0 优先级：企业入驻>企业认证>独立合伙人>持证个人入驻>个人认证>游客） */
     var primary = 'registered';
     if (enterprise === 'resident') primary = 'resident';
     else if (enterprise === 'verified') primary = 'enterprise';
@@ -1517,23 +2063,31 @@
 
   /* ---- 会员折扣：按入驻类型取积分折扣系数（v2.0 多类型并行取最高折扣） ---- */
   function creditDiscount() {
-    /* [身份对齐 2026-12-05] 会员按 VIP/SVIP 档位取配置折扣；旧 membershipAnnual（年度解锁会员）已整体废弃，不再兜底。 */
+    var CD = window.CreditDiscountStore || null;
+    /* [身份对齐 2026-12-05] 会员按 VIP/SVIP 档位取配置折扣；旧 membershipAnnual（年度解锁会员）已整体废弃，不再兜底。
+       折扣系数优先读 CreditDiscountStore 后台覆盖层，未覆盖回落 data.js 种子。 */
     if (window.MemberStore && MemberStore.isActive()) {
       var tier = (typeof MemberStore.tier === 'function') ? MemberStore.tier() : 'none';
       var tierCfg = (MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
-      if (tierCfg && tierCfg.creditDiscount) return tierCfg.creditDiscount;
-      return 1; /* 会员有效但档位配置缺失时不臆造折扣，按原价 */
+      var seedTier = tierCfg && typeof tierCfg.creditDiscount === 'number' ? tierCfg.creditDiscount : null;
+      return CD ? CD.get(tier, seedTier) : (seedTier != null ? seedTier : 1);
     }
     var idy = deriveIdentity();
-    /* P3-7：个人合伙人享有 0.8x 积分折扣（假设：与建筑企业同档，作为推广者激励；产品决策可调整） */
-    if (idy.partner && idy.enterprise !== 'resident') return 0.8;
+    /* 省代（省级总代）0.6x 积分折扣，后台可配（回落种子 0.6）；替换不叠加，优先级高于独立合伙人；会员 Active 已在前覆盖 */
+    if (agentAccessBits().active) return CD ? CD.get('agent', 0.6) : 0.6;
+    /* P3-7：独立合伙人享有 0.8x 积分折扣（推广者激励；后台可配，回落种子 0.8） */
+    if (idy.partner && idy.enterprise !== 'resident') return CD ? CD.get('partner', 0.8) : 0.8;
     if (idy.enterprise !== 'resident') return 1;
     var types = idy.entryTypes;
     if (!types.length) return 1;
     var t = (MOCK.business.membership && MOCK.business.membership.types) || [];
     var best = 1;
     for (var i = 0; i < t.length; i++) {
-      if (types.indexOf(t[i].id) >= 0 && t[i].creditDiscount < best) best = t[i].creditDiscount;
+      if (types.indexOf(t[i].id) >= 0) {
+        var seedD = typeof t[i].creditDiscount === 'number' ? t[i].creditDiscount : 1;
+        var d = CD ? CD.get(t[i].id, seedD) : seedD;
+        if (d < best) best = d;
+      }
     }
     return best;
   }
@@ -1571,26 +2125,28 @@
   }
 
   /* ---- 入口门控源：身份+入驻类型 → 专有入口显隐/档位（单一来源，v3.0 五身份叠加） ----
-     规则：分销中心 = 企业入驻 或 个人合伙人；服务商 = 服务商企业（入驻类型含 agency）专有。
-     多类型入驻时：分销档位取最高（合伙人>服务商>建筑），服务商权限只要含 agency 即可。
-     [M4-3] 个人合伙人全程 distTier='individualPartner'（8%/2%），无团队管理（hasTeam=false）；
-     旧企业 partner→full 档位已摘除（随 M4-4 下线）。
+     规则：分销中心对全部注册用户开放，三档 personal 注册12/8 / partner 合伙人30/5 / agent 省代同省50·省外12·二级8（省代优先）；
+     服务商 = 入驻类型含 agency 专有；企业认证(verified)、企业入驻·建筑/服务商(resident)均为叠加实名个人的属性分支，并入注册基础档12/8，不另设高档、无额外规则。
+     独立合伙人无团队管理（hasTeam=false）；旧企业合伙人 full 档位已随 M4-4 下线摘除。
      profile 宫格 / distribution×3 / agency×2 统一引用本函数，杜绝入口显隐与页面门控错配。 */
   function entryAccess() {
     var idy = deriveIdentity();
     var id = idy.primary;
     var types = idy.entryTypes;
     var isResident = (idy.enterprise === 'resident');
-    /* 个人合伙人：拥有 partner 身份但非企业入驻（与企业入驻 partner 类型区分） */
-    var isIndividualPartner = !!(idy.partner && idy.identities.indexOf('partner') >= 0 && !isResident);
+    /* 独立合伙人：拥有 partner 身份即可，与企业认证/企业入驻并行不互斥（与企业入驻 partner 类型区分） */
+    var isIndividualPartner = !!(idy.partner && idy.identities.indexOf('partner') >= 0);
     /* 主入驻类型：取数组第一个（兼容旧单值 type） */
     var type = isResident ? (types.length ? types[0] : 'construction') : '';
-    /* 多类型入驻时分销档位：个人合伙人=individualPartner(8%/2%) / 服务商=limited(6%) / 建筑=base(12%/3%)；
-       [M4-3] 旧企业 partner→full 映射摘除，不再授予 full */
-    var distTier = 'base';
-    if (isIndividualPartner) distTier = 'individualPartner';
-    else if (types.indexOf('agency') >= 0) distTier = 'limited';
-    var dist = isResident || isIndividualPartner;
+    /* [v3.1] 分销三档：partner 独立合伙人30/5 / agent 省代省内50·省外12·二级8 / personal 注册用户12/8（企业入驻并入此档） */
+    var _ab = agentAccessBits();
+    var isAgent = !!(_ab && _ab.active);
+    var distTier = 'personal';
+    if (isAgent) distTier = 'agent';
+    else if (isIndividualPartner) distTier = 'partner';
+    /* 企业认证(verified)是叠加在实名个人上的属性分支，无独立档位，并入注册基础档，与持证个人入驻同等放行分销 */
+    var isEntVerified = (idy.enterprise === 'verified');
+    var dist = isResident || isEntVerified || isIndividualPartner || isAgent;
     var acc = {
       statusId: id,
       identity: idy,
@@ -1598,19 +2154,26 @@
       isIndividualPartner: isIndividualPartner,
       type: type,
       types: types,
-      /* 分销中心：企业入驻 或 个人合伙人可见；档位按入驻类型/身份取最高 */
+      /* 分销中心：注册用户/企业认证/企业入驻/独立合伙人/省代可见；企业认证与入驻并入 personal 档 */
       dist: dist,
       distTier: distTier,
-      distBadge: distTier === 'individualPartner' ? '个人合伙人' : (distTier === 'limited' ? '受限' : '蓝V'),
+      distBadge: distTier === 'partner' ? '独立合伙人' : (distTier === 'agent' ? '省代' : '注册用户'),
+      /* 工作台归属门控位（只读增补，不改结算档 dist/distTier）：
+         partnerWb 独立合伙人工作台准入；standardDist 标准分销中心准入（登录且非合伙人非省代）。 */
+      partnerWb: isIndividualPartner,
+      standardDist: !isIndividualPartner && !isAgent && !idy.isGuest,
+      /* 账户归属只读门控位（不改结算档）：settlePool 合伙人现金结算池；teamAcct 省代团队账户。
+         本 teamAcct 仅指省代团队，与企业认证 / 企业入驻等其他主体的组织团队无关。 */
+      settlePool: isIndividualPartner,
+      teamAcct: isAgent,
       /* 服务商：入驻类型含 agency 即可（多类型并行时也有效） */
       agency: isResident && types.indexOf('agency') >= 0,
       agencyBadge: '金V',
-      /* 团队管理：仅企业入驻且类型含 partner 时拥有；个人合伙人无团队管理 */
+      /* 团队管理：仅企业入驻且类型含 partner 时拥有；独立合伙人无团队管理 */
       hasTeam: isResident && types.indexOf('partner') >= 0
     };
     /* M1-2 叠加资格位（只读，独立布尔并存，不互覆盖既有位；未命中不追加键，保证基线深相等）。
-       legacyDistributor=false：新代理身份关闭旧邀请返佣中心（§3.2）；不改旧线结算。 */
-    var _ab = agentAccessBits();
+       legacyDistributor=false：兼容旧字段；三档统一经 Rebate 结算，不再以此关闭旧出口。 */
     if (_ab.active) {
       acc.agent = _ab;
       acc.isProvinceAgent = _ab.isProvinceAgent;
@@ -1618,8 +2181,7 @@
       acc.agentQuotaUsed = _ab.agentQuotaUsed;
       acc.legacyDistributor = _ab.legacyDistributor;
     }
-    /* D1=A 并集口径：纯代理 = 命中代理资格且不持有分销返佣资格（非入驻企业、非个人合伙人）。
-       叠加入驻企业 / 个人合伙人的代理保留其个人线分销出口，不算纯代理；纯代理关闭旧返佣出口并导回合作工作台。 */
+    /* 兼容位：isPureAgent = 命中代理资格且无分销资格；新体系省代已纳入 dist，此位通常不命中，仅作旧出口兜底。 */
     acc.isPureAgent = !!(acc.agent && acc.agent.active && !acc.dist);
     return acc;
   }
@@ -1639,7 +2201,9 @@
     var isAgency = types.indexOf('agency') >= 0;
     var isConst = types.indexOf('construction') >= 0;
     var isEnt = ent === 'verified' || ent === 'resident';
-    var isPer = per === 'verified' || per === 'professional';
+    /* [叠加] 独立合伙人叠加在实名个人之上，纳入实名个人的基础品类（材料/设备/劳务等）；
+       求职(s.push('求职'))仍仅持证个人入驻(professional/full)，不随 partner 下放。 */
+    var isPer = per === 'verified' || per === 'professional' || per === 'full' || per === 'partner';
     var base = ['材料', '设备', '劳务'];
     if (isPer || isEnt) { d = d.concat(base); s = s.concat(base); }
     if (isPer) d.push('资质招商');
@@ -1652,7 +2216,7 @@
       }
       if (isConst) s.push('建企买卖');
     }
-    if (per === 'professional') s.push('求职');
+    if (per === 'professional' || per === 'full') s.push('求职');
     if (isAgency) s.push('服务商');
     /* 服务商需求侧（找服务商）本期开放：已实名个人/企业均可发代办/担保等需求 */
     if (isPer || isEnt) d.push('服务商');
@@ -1667,38 +2231,44 @@
        游客/注册 none            → 空
        实名 verified 无会员      → BRIEF7
        专业 professional 无会员  → BRIEF7 + TALENT
+       叠加 full（pro+partner）   → 继承 professional 基线 BRIEF7 + TALENT
        VIP / SVIP 个人          → DETAIL8 + BRIEF7 + TALENT
        企业 verified / resident → BRIEF7 + DETAIL8（人才应聘为个人通道，不对企业开放）
-       省代 active              → 全类型（自带基础发布权，额度随身份/运营包） */
-  var PUB_BRIEF7 = ['material-demand', 'labor-demand', 'equipment-demand', 'transport-demand', 'franchise-demand', 'trade-demand', 'agency-demand', 'investment-demand'];
+       省代 active              → BRIEF7 + DETAIL8（不含人才应聘 TALENT，个人求职通道不对省代开放；自带基础发布权，月限额=省代10条基线+会员加成+购包额度，身份档取最高不累加） */
+  var PUB_BRIEF7 = ['material-demand', 'labor-demand', 'equipment-demand', 'transport-demand', 'franchise-demand', 'trade-demand', 'agency-demand', 'investment-demand', 'investment-supply'];
   var PUB_TALENT = ['talent-supply'];
-  var PUB_DETAIL8 = ['material-supply', 'labor-supply', 'equipment-supply', 'transport-supply', 'franchise-supply', 'trade-supply', 'personnel-demand', 'agency-supply', 'investment-supply'];
+  var PUB_DETAIL8 = ['material-supply', 'labor-supply', 'equipment-supply', 'transport-supply', 'franchise-supply', 'trade-supply', 'personnel-demand', 'agency-supply'];
 
   function publishableTypes(idy) {
     idy = idy || (typeof deriveIdentity === 'function' ? deriveIdentity() : {});
     var ent = idy.enterprise || 'none', per = idy.personal || 'none';
-    if (idy.agent && idy.agent.active) return PUB_BRIEF7.concat(PUB_TALENT, PUB_DETAIL8);
+    /* 省代：简要类 + 详细类；人才应聘(TALENT)属个人求职通道，省代不开放，不纳入 */
+    if (idy.agent && idy.agent.active) return PUB_BRIEF7.concat(PUB_DETAIL8);
     var set = [];
     if (ent === 'verified' || ent === 'resident') set = set.concat(PUB_BRIEF7, PUB_DETAIL8);
-    else if (per === 'professional') set = set.concat(PUB_BRIEF7, PUB_TALENT);
-    else if (per === 'verified') set = set.concat(PUB_BRIEF7);
-    /* 会员增量：详细类对所有身份叠加；人才应聘仅个人线叠加（企业不开放个人应聘通道） */
+    else if (per === 'professional' || per === 'full') set = set.concat(PUB_BRIEF7, PUB_TALENT);
+    /* [叠加] 独立合伙人叠加在实名个人之上，继承实名的简要需求发布权（BRIEF7）；
+       人才应聘(TALENT)仍属持证个人入驻专属，不随 partner 下放。 */
+    else if (per === 'verified' || per === 'partner') set = set.concat(PUB_BRIEF7);
+    /* 会员增量：详细类对所有身份叠加；人才应聘仅个人线叠加（企业、省代不开放个人应聘通道） */
     var tier = idy.memberTier || 'none';
     if (tier === 'vip' || tier === 'svip') {
       set = set.concat(PUB_DETAIL8);
-      if (ent === 'none') set = set.concat(PUB_TALENT);
+      if (ent === 'none' && !(idy.agent && idy.agent.active)) set = set.concat(PUB_TALENT);
     }
     return set.filter(function (v, i) { return set.indexOf(v) === i; });
   }
   function canPublishType(idy, typeKey) {
+    /* 详细类八子类型的准入已移交身份/会员/分销三维矩阵（publish-types.js matrixOk），
+       本闸口不再按身份×会员硬编码拦截，放行后由矩阵按 2 级类型逐条判定；
+       简要类 BRIEF7 / 人才应聘 TALENT 维持下表真值表。 */
+    if (PUB_DETAIL8.indexOf(typeKey) >= 0) return true;
     return publishableTypes(idy).indexOf(typeKey) >= 0;
   }
   function blockReason(idy, typeKey) {
     if (canPublishType(idy, typeKey)) return { ok: true };
     var per = idy.personal || 'none', ent = idy.enterprise || 'none';
     if (per === 'none' && ent === 'none') return { ok: false, reason: '请先登录并完成实名认证后再发布信息', guide: 'realname' };
-    if (typeKey === 'investment-supply') return { ok: false, reason: '投资挂牌需企业认证或开通会员后发布', guide: 'member' };
-    if (PUB_DETAIL8.indexOf(typeKey) >= 0) return { ok: false, reason: '该详细类发布需开通会员等级', guide: 'member' };
     if (typeKey === 'talent-supply') return { ok: false, reason: '人才应聘需专业身份或开通会员', guide: 'member' };
     return { ok: false, reason: '当前身份暂不可发布该类型', guide: null };
   }
@@ -1712,11 +2282,11 @@
     if (!cfg || !cfg.enabled) return { error: '该道具未上架' };
     /* [FEAT 9.2-4] 入驻类型权限检查 */
     var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    var isIndividualPartner = !!(idy.partner && idy.enterprise !== 'resident');
+    var isIndividualPartner = !!(idy.partner);
     var types = idy.entryTypes || [];
     var allowed = cfg.entryTypes || [];
     var canBuy = false;
-    /* 个人合伙人：可购买运营包拆零单项与既有道具 */
+    /* 独立合伙人：旧增值道具购买门控（道具随运营包下线，此分支仅保留兼容） */
     var PARTNER_ADDONS = ['topListing', 'saasTools', 'dailyPack', 'digest', 'matchPush', 'toolLead', 'toolReport', 'toolTeam', 'toolPolicy'];
     if (isIndividualPartner && PARTNER_ADDONS.indexOf(type) >= 0) canBuy = true;
     /* 企业入驻：检查 entryTypes 匹配 */
@@ -1830,7 +2400,7 @@
   UpgradeStore.listAvailable = function () {
     var vus = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
     var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    var isIndividualPartner = !!(idy.partner && idy.enterprise !== 'resident');
+    var isIndividualPartner = !!(idy.partner);
     var types = idy.entryTypes || [];
     var out = [];
     Object.keys(vus).forEach(function (key) {
@@ -1892,53 +2462,11 @@
     return out;
   };
 
-  /* ---- 身份感知运营包 OpsStore（服务商升级 v4） ----
-     键 engchain-ops，按 uid 隔离；一个身份同一时间只有一份生效中的订阅。
-     数据：sub / history / push / pushLog / tickets / chat / usage / trialUsed / meta
-     与旧链路关系：
-       - 置顶名额不新建配额体系，直接写入 UpgradeStore（fromOps 标记），
-         supply/list 排序等既有消费方无需改动即可读取；
-       - 资金统一走 BalanceStore.consume / refund；
-       - 系统推送走 DataBus.pushDirectMessage，消息中心按 targetUid 可见。
-     判权：hasFeature(key) / hasTool(toolKey) / limit(key) —— 供各业务页面复用。 */
+  /* ---- 发布订阅月限额 OpsStore（旧运营包订阅/推送/工单已下线，仅保留发布条数记账） ----
+     键 engchain-ops；usage.monthPublish 按 T0 起 30 天订阅月切分，跨月清零不结转。
+     限额 = 身份基线 dailyBase() + 会员加成 _memberBonus()；加量条数走 ExtraPostStore。 */
   var OpsStore = makeStore('engchain-ops', { byUid: {} }, 'engchain:ops');
 
-  OpsStore.cfg = function () {
-    return (MOCK.business && MOCK.business.opsPackages) || {};
-  };
-  OpsStore.group = function () {
-    var DB = window.DataBus;
-    if (DB && typeof DB.isGuest === 'function' && DB.isGuest()) return 'guest';
-    if (DB && typeof DB.isPlatformStaff === 'function' && DB.isPlatformStaff()) return 'staff';
-    var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    if (idy.agent && idy.agent.active) return 'agent';
-    if (idy.enterprise === 'resident') return 'enterprise';
-    if (idy.enterprise === 'verified') return 'enterprise';
-    if (idy.personal === 'professional' || idy.personal === 'partner' || idy.personal === 'full' || idy.partner) return 'personal';
-    if (idy.personal === 'verified') return 'personal';
-    return 'registered';
-  };
-  OpsStore.groupMeta = function (g) {
-    var cfg = this.cfg();
-    return (cfg.groups || {})[g || this.group()] || {};
-  };
-  OpsStore.plansFor = function (g) {
-    var cfg = this.cfg();
-    g = g || this.group();
-    if (g === 'registered' || g === 'guest') g = 'personal';
-    return (cfg.plans || []).filter(function (p) { return p.group === g; });
-  };
-  OpsStore.plan = function (key) {
-    var arr = this.cfg().plans || [];
-    for (var i = 0; i < arr.length; i++) if (arr[i].key === key) return arr[i];
-    return null;
-  };
-  OpsStore.recommendedPlan = function (g) {
-    var arr = this.plansFor(g);
-    for (var i = 0; i < arr.length; i++) if (arr[i].recommended) return arr[i];
-    return arr[0] || null;
-  };
-  OpsStore.toolsCatalog = function () { return this.cfg().tools || {}; };
   OpsStore._uid = function () {
     try {
       if (window.DataBus && typeof DataBus.current === 'function') { var u = DataBus.current(); return u ? u.id : ''; }
@@ -1946,38 +2474,11 @@
     } catch (e) {}
     return '';
   };
-  OpsStore._defaultPush = function (g) {
-    var meta = this.groupMeta(g);
-    return {
-      enabled: true,
-      frequency: 'daily',
-      channels: { app: true, sms: false, wechat: false },
-      cats: (meta.defaultPushCats || []).slice(),
-      region: '',
-      quiet: { from: '22:00', to: '08:00' },
-      autoDemo: false
-    };
-  };
   OpsStore._ensure = function (s, uid) {
     if (!s.byUid) s.byUid = {};
-    var g = this.group();
-    if (!s.byUid[uid]) {
-      s.byUid[uid] = {
-        sub: null, history: [], push: this._defaultPush(g), pushLog: [],
-        tickets: [], usage: {}, trialUsed: {}, meta: {}
-      };
-    }
     var r = s.byUid[uid];
-    if (!Array.isArray(r.history)) r.history = [];
-    if (!Array.isArray(r.pushLog)) r.pushLog = [];
-    if (!Array.isArray(r.tickets)) r.tickets = [];
+    if (!r) { r = { usage: {} }; s.byUid[uid] = r; }
     if (!r.usage) r.usage = {};
-    if (!r.trialUsed) r.trialUsed = {};
-    if (!r.meta) r.meta = {};
-    if (!r.push) r.push = this._defaultPush(g);
-    if (!r.push.channels) r.push.channels = { app: true, sms: false, wechat: false };
-    if (!r.push.quiet) r.push.quiet = { from: '22:00', to: '08:00' };
-    if (!Array.isArray(r.push.cats)) r.push.cats = [];
     return r;
   };
   OpsStore.rec = function () {
@@ -1990,68 +2491,30 @@
     state.byUid[uid] = rec;
     return this.write(state);
   };
-  OpsStore._active = function (sub) {
-    return !!(sub && sub.status === 'active' && sub.expireAt > Date.now());
-  };
-  OpsStore.current = function () {
-    var r = this.rec();
-    var sub = r.rec.sub;
-    if (!this._active(sub)) return null;
-    /* 随代理身份开通的运营包在身份终止后即时失效：回收未使用额度并清空订阅，
-       避免演示场景从「代理生效」切到「已终止」后仍残留区域包权益 */
-    var plan = this.plan(sub.planKey);
-    if (sub.source === 'included' && plan && plan.included && plan.group === 'agent' && this.group() !== 'agent') {
-      this._removeUnused(sub.planKey, 0);
-      r.rec.sub = null;
-      this._writeRec(r.state, r.uid, r.rec);
-      return null;
-    }
-    return sub;
-  };
-  OpsStore.lastSub = function () { return this.rec().rec.sub || null; };
-  OpsStore.planOf = function (sub) {
-    if (!sub) return null;
-    var p = this.plan(sub.planKey);
-    if (!p) return null;
-    var out = {};
-    for (var k in p) if (Object.prototype.hasOwnProperty.call(p, k)) out[k] = p[k];
-    out.limits = Object.assign({}, p.limits || {}, sub.limits || {});
-    out._trial = !!sub.trial;
-    return out;
-  };
-  OpsStore.activePlan = function () { return this.planOf(this.current()); };
-  OpsStore.hasFeature = function (key) {
-    var plan = this.activePlan();
-    if (!plan) return false;
-    var pillars = ['publish', 'push', 'service'];
-    for (var i = 0; i < pillars.length; i++) {
-      var arr = (plan.features && plan.features[pillars[i]]) || [];
-      for (var j = 0; j < arr.length; j++) if (arr[j].k === key) return true;
-    }
-    return false;
-  };
-  OpsStore.entitled = function (key) { return this.hasFeature(key); };
-  OpsStore.hasTool = function (toolKey) {
-    var plan = this.activePlan();
-    return !!(plan && (plan.toolKeys || []).indexOf(toolKey) >= 0);
-  };
-  OpsStore.limit = function (key) {
-    var plan = this.activePlan();
-    return plan ? (plan.limits[key] || 0) : 0;
-  };
-  /* ---- 每日发布条数限额（全类型合计，自然日清零；草稿不计、在售/草稿不限） ----
-     有效额度 = 生效运营包 limits.daily（-1=不限）；未开通包回落身份基线。 */
   OpsStore._identity = function () {
     try { var u = window.DataBus && DataBus.current ? DataBus.current() : null; return (u && u.identity) || {}; } catch (e) { return {}; }
   };
+  /* 身份档互斥、取最高一档（非各档数值累加）；各档数值由 PublishBaselineStore 后台可配，
+     默认层级：省代 agent(12) ＞ 企业入驻·建筑/服务商(10) ＞ 企业认证(8) ＞ 独立合伙人(6)
+     ＞ 持证个人入驻(5) ＞ 实名个人(3) ＞ 注册/游客(0)。
+     会员 VIP+5 / SVIP+10 不在此相加，由 _memberBonus 单独叠加。 */
   OpsStore.dailyBase = function () {
     var idy = this._identity();
-    var ent = idy.enterprise, per = idy.personal;
-    if (ent === 'resident') return 10;          /* 入驻企业 */
-    if (ent === 'verified') return 5;            /* 企业认证（未入驻） */
-    if (per === 'professional' || per === 'full') return 5;  /* 专业入驻个人 */
-    if (per === 'verified') return 3;            /* 实名个人 */
-    return 0;                                     /* 未认证 / 纯合伙人，不可直发 */
+    var B = window.PublishBaselineStore;
+    var g = function (k) { return B ? B.get(k) : 0; };
+    var cand = [];
+    if (idy.agent && idy.agent.active) cand.push(g('agent'));                 /* 省代（独立参数） */
+    if (idy.enterprise === 'resident') {                                       /* 企业入驻：建筑/服务商分档 */
+      var et = idy.entryTypes || [];
+      if (et.indexOf('construction') >= 0) cand.push(g('resident-construction'));
+      if (et.indexOf('agency') >= 0) cand.push(g('resident-agency'));
+      if (!et.length) { cand.push(g('resident-construction')); cand.push(g('resident-agency')); }
+    }
+    if (idy.enterprise === 'verified') cand.push(g('enterprise'));             /* 企业认证 */
+    if (idy.personal === 'professional' || idy.personal === 'full') cand.push(g('professional')); /* 持证个人入驻 */
+    if (idy.personal === 'partner' || idy.partner) cand.push(g('partner'));     /* 独立合伙人（独立参数，不再继承） */
+    if (idy.personal === 'verified') cand.push(g('verified'));                  /* 实名个人 */
+    return cand.length ? Math.max.apply(null, cand) : 0;                        /* 游客/注册未认证＝0 */
   };
   OpsStore._memberBonus = function () {
     try {
@@ -2062,444 +2525,57 @@
     } catch (e) { return 0; }
   };
   OpsStore.dailyLimit = function () {
-    var plan = this.activePlan();
-    if (plan && plan.limits && plan.limits.daily != null) return plan.limits.daily;
     return this.dailyBase() + this._memberBonus();
   };
-  OpsStore._todayKey = function () {
-    var d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  /* T0 = 首次实名认证通过时刻（realname.ts），终身固定；购买/续费不改变 */
+  OpsStore._t0 = function () {
+    try {
+      var a = (window.AuthStore && AuthStore.read) ? AuthStore.read() : {};
+      var rn = a.realname || {};
+      return (rn.ok && rn.ts) ? rn.ts : 0;
+    } catch (e) { return 0; }
   };
-  OpsStore.dailyUsed = function () {
+  OpsStore._PERIOD = 30 * 864e5;
+  /* 当前订阅月：从 T0 起每 30 天切一段；无 T0（未实名）返回 null */
+  OpsStore._period = function () {
+    var t0 = this._t0();
+    if (!t0) return null;
+    var now = Date.now();
+    var k = Math.floor((now - t0) / this._PERIOD);
+    var start = t0 + k * this._PERIOD;
+    return { k: k, start: start, end: start + this._PERIOD };
+  };
+  /* 当前周期额度记录：periodStart 不匹配即重置为新周期（跨周期自然清零＝不结转） */
+  OpsStore._monthRec = function () {
     var r = this.rec().rec;
-    var dp = r.usage && r.usage.dailyPublish;
-    return (dp && dp.date === this._todayKey()) ? (dp.count || 0) : 0;
+    if (!r.usage) r.usage = {};
+    var p = this._period();
+    if (!p) return null;
+    var mp = r.usage.monthPublish;
+    if (!mp || mp.periodStart !== p.start) { mp = { periodStart: p.start, count: 0, extra: 0 }; r.usage.monthPublish = mp; }
+    return mp;
+  };
+  OpsStore.dailyUsed = function () { var m = this._monthRec(); return m ? (m.count || 0) : 0; };
+  OpsStore.extraPool = function () { var m = this._monthRec(); return m ? (m.extra || 0) : 0; };
+  /* 加包入账：在当前订阅月额外 +n，不动 T0 与周期时间轴；周期到期随清零、不结转 */
+  OpsStore.addExtraPool = function (n) {
+    var m = this._monthRec(); if (!m) return;
+    m.extra = (m.extra || 0) + (n || 0);
+    var r = this.rec(); this._writeRec(r.state, r.uid, r.rec);
   };
   OpsStore.canPublishToday = function () {
     var lim = this.dailyLimit();
     var used = this.dailyUsed();
-    if (lim < 0) return { ok: true, limit: -1, used: used };
-    return { ok: used < lim, limit: lim, used: used };
+    var extra = this.extraPool() + (window.ExtraPostStore ? ExtraPostStore.remaining() : 0);
+    return { ok: used < lim + extra, limit: lim, used: used, extra: extra };
   };
   OpsStore.consumeDailyPublish = function () {
-    var r = this.rec(); var t = this._todayKey();
-    if (!r.rec.usage) r.rec.usage = {};
-    var dp = r.rec.usage.dailyPublish;
-    if (!dp || dp.date !== t) dp = { date: t, count: 0 };
-    dp.count += 1; r.rec.usage.dailyPublish = dp;
-    this._writeRec(r.state, r.uid, r.rec);
+    var m = this._monthRec(); if (!m) return;
+    m.count += 1;
+    if (window.ExtraPostStore) ExtraPostStore.consume();
+    var r = this.rec(); this._writeRec(r.state, r.uid, r.rec);
   };
   OpsStore.usage = function (key) { return this.rec().rec.usage[key] || 0; };
-  OpsStore.daysLeft = function (sub) {
-    sub = sub || this.current();
-    if (!sub) return 0;
-    return Math.max(0, Math.ceil((sub.expireAt - Date.now()) / 86400000));
-  };
-  OpsStore.progress = function (sub) {
-    sub = sub || this.current();
-    if (!sub || !sub.startedAt || !sub.days) return 0;
-    var total = sub.days * 86400000;
-    var used = Math.max(0, Math.min(total, Date.now() - sub.startedAt));
-    return Math.round(used / total * 100);
-  };
-  OpsStore.promoAvailable = function () { return !this.rec().rec.meta.promoUsed; };
-  OpsStore.priceFor = function (plan, billing) {
-    if (!plan) return 0;
-    var p = billing === 'yearly' ? (plan.annualPrice || plan.price * 10) : plan.price;
-    var cfg = this.cfg();
-    var off = (cfg.promo && cfg.promo.discount) || 0;
-    /* 立减不把小额方案打成 0 元：方案价需高于立减额才可用 */
-    if (p > 0 && cfg.promo && cfg.promo.enabled && this.promoAvailable() && p > off) {
-      p = Math.round((p - off) * 100) / 100;
-    }
-    return p;
-  };
-  OpsStore.billingDays = function (plan, billing) {
-    var cfg = this.cfg();
-    var b = (cfg.billing || {})[billing] || {};
-    return b.days || plan.days || 30;
-  };
-  OpsStore._id = function (prefix) { return (prefix || 'OPS') + Date.now() + Math.floor(Math.random() * 900 + 100); };
-  OpsStore._orderNo = function () {
-    var d = new Date();
-    function z(n) { return (n < 10 ? '0' : '') + n; }
-    return 'OP' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + z(d.getMinutes()) + Math.floor(Math.random() * 90 + 10);
-  };
-  /* 把运营包额度写入旧道具账：置顶名额逐条建 topListing（带 fromOps 标记） */
-  OpsStore._grant = function (limits, expireAt, source) {
-    var topN = limits.topSlots || 0;
-    if (!topN) return;
-    var now = Date.now();
-    var s = UpgradeStore.read();
-    var k;
-    for (k = 0; k < topN; k++) {
-      s.items.unshift({
-        id: 'OPST' + now + k + Math.floor(Math.random() * 90 + 10),
-        type: 'topListing', targetId: '', startedAt: 0, expireAt: expireAt,
-        count: 0, used: 0, status: 'active', purchasedAt: now, fromOps: source || ''
-      });
-    }
-    UpgradeStore.write(s);
-  };
-  OpsStore._removeUnused = function (source, keepCount) {
-    /* 开通/续费前回收尚未使用的旧额度，避免叠加成无限配额；source 传 '*' 时清全部运营包额度，
-       保留 keepCount 个置顶名额与已消耗记录 */
-    var s = UpgradeStore.read();
-    var kept = 0;
-    s.items = (s.items || []).filter(function (it) {
-      if (!it.fromOps) return true;
-      if (source !== '*' && it.fromOps !== source) return true;
-      if (it.type === 'topListing' && !it.targetId && (it.used || 0) === 0) {
-        if (kept < keepCount) { kept++; return true; }
-        return false;
-      }
-      return true;
-    });
-    UpgradeStore.write(s);
-  };
-  OpsStore._push = function (title, body, kind) {
-    var uid = this._uid();
-    var entry = { id: this._id('PSH'), title: title, body: body, kind: kind || '系统', ts: Date.now(), read: false };
-    var r = this.rec();
-    r.rec.pushLog.unshift(entry);
-    r.rec.pushLog = r.rec.pushLog.slice(0, 30);
-    r.rec.usage.pushCount = (r.rec.usage.pushCount || 0) + 1;
-    this._writeRec(r.state, r.uid, r.rec);
-    try { if (window.DataBus && DataBus.pushDirectMessage) DataBus.pushDirectMessage(uid, title, body); } catch (e) {}
-    return entry;
-  };
-  OpsStore._fill = function (tpl) {
-    var u = null;
-    try { u = window.DataBus && DataBus.current ? DataBus.current() : null; } catch (e) {}
-    var company = (u && u.company) || '你的企业';
-    var city = '成都';
-    try {
-      var ent = (window.AuthStore && AuthStore.read().enterprise) || {};
-      if (ent.region) city = String(ent.region).split('·').pop() || city;
-      if (u && u.entry && u.entry.address && u.entry.address.city) city = u.entry.address.city;
-    } catch (e) {}
-    var name = (u && u.name) || '你';
-    return String(tpl || '').replace(/\{company\}/g, company).replace(/\{city\}/g, city).replace(/\{name\}/g, name);
-  };
-  OpsStore._welcomePush = function (plan) {
-    var lines = [];
-    if (plan.features && plan.features.publish && plan.features.publish[0]) lines.push('发布：' + plan.features.publish[0].l);
-    if (plan.features && plan.features.push && plan.features.push[0]) lines.push('推送：' + plan.features.push[0].l);
-    if (plan.toolKeys && plan.toolKeys.length) lines.push('工具：' + plan.toolKeys.length + ' 项已解锁');
-    if (plan.features && plan.features.service && plan.features.service[0]) lines.push('服务：' + plan.features.service[0].l);
-    this._push('运营包已生效 · ' + plan.name, lines.join('；') + '。额度已发放至你的权益账户，可直接使用。', '运营包');
-  };
-  OpsStore._charge = function (amount, type, remark, method) {
-    method = method || 'balance';
-    if (!window.BalanceStore) return { ok: method === 'balance' ? false : true };
-    if (method === 'balance') {
-      var consumed = BalanceStore.consume(amount, type, { method: 'balance', remark: remark });
-      return consumed ? { ok: true } : { error: '余额不足，请先充值' };
-    }
-    /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
-    var cs = BalanceStore.read();
-    cs.balance = Math.round((cs.balance - amount) * 100) / 100;
-    cs.logs.unshift({ type: type + '_sim_pay', amount: -amount, method: method, reason: remark + '（模拟）', ts: Date.now() });
-    cs.logs.unshift({ type: 'platform_income', amount: amount, method: method, reason: '运营包平台收入（模拟）', ts: Date.now() });
-    BalanceStore.write(cs);
-    return { ok: true };
-  };
-  OpsStore.subscribe = function (planKey, billing, payMethod) {
-    billing = billing === 'yearly' ? 'yearly' : 'monthly';
-    var g = this.group();
-    if (g === 'guest') return { error: '请先登录' };
-    if (g === 'staff') return { error: '平台内部账号不参与购买' };
-    if (g === 'registered') return { error: '完成实名认证后可开通运营包' };
-    var plan = this.plan(planKey);
-    if (!plan) return { error: '方案不存在' };
-    if (plan.group !== g) return { error: '该方案不适用于当前身份' };
-    if (this.current()) return { error: '已有生效中的运营包，请选择续费或升级' };
-    var price = this.priceFor(plan, billing);
-    if (price > 0) {
-      var ch = this._charge(price, 'ops', '开通运营包 · ' + plan.name + '（' + ((this.cfg().billing || {})[billing] || {}).label + '）', payMethod);
-      if (!ch.ok) return { error: ch.error };
-    }
-    var now = Date.now();
-    var days = this.billingDays(plan, billing);
-    var sub = {
-      id: this._id('SUB'), planKey: plan.key, group: g, name: plan.name,
-      billing: billing, price: price, listPrice: billing === 'yearly' ? plan.annualPrice : plan.price,
-      days: days, startedAt: now, expireAt: now + days * 86400000,
-      autoRenew: true, status: 'active', source: 'purchase', orderNo: this._orderNo(),
-      limits: Object.assign({}, plan.limits || {})
-    };
-    var r = this.rec();
-    r.rec.sub = sub;
-    if (price > 0) r.rec.meta.promoUsed = true;
-    r.rec.history.unshift({ id: sub.id, kind: 'subscribe', planKey: plan.key, planName: plan.name, amount: price, ts: now, days: days, note: '开通 ' + ((this.cfg().billing || {})[billing] || {}).label, orderNo: sub.orderNo, status: 'paid' });
-    this._writeRec(r.state, r.uid, r.rec);
-    this._removeUnused('*', 0);
-    this._grant(sub.limits, sub.expireAt, plan.key);
-    this._welcomePush(plan);
-    return { ok: true, sub: sub, price: price, plan: plan };
-  };
-  OpsStore.activateIncluded = function () {
-    var g = this.group();
-    if (g !== 'agent') return { error: '当前身份无随附运营包' };
-    if (this.current()) return { ok: true, sub: this.current(), existing: true };
-    var plan = this.recommendedPlan(g);
-    if (!plan) return { error: '方案不存在' };
-    var now = Date.now();
-    var days = plan.days || 365;
-    var sub = {
-      id: this._id('INC'), planKey: plan.key, group: g, name: plan.name,
-      billing: 'yearly', price: 0, listPrice: 0, days: days,
-      startedAt: now, expireAt: now + days * 86400000,
-      autoRenew: true, status: 'active', source: 'included',
-      orderNo: this._orderNo(), limits: Object.assign({}, plan.limits || {})
-    };
-    var r = this.rec();
-    r.rec.sub = sub;
-    r.rec.history.unshift({ id: sub.id, kind: 'included', planKey: plan.key, planName: plan.name, amount: 0, ts: now, days: days, note: '随代理身份开通', orderNo: sub.orderNo, status: 'paid' });
-    this._writeRec(r.state, r.uid, r.rec);
-    this._removeUnused('*', 0);
-    this._grant(sub.limits, sub.expireAt, plan.key);
-    this._push('区域运营包已开通', '区域项目、团队台账、政策推送与数据工具已就绪，可在运营包页查看。', '运营包');
-    return { ok: true, sub: sub };
-  };
-  OpsStore.renew = function (payMethod) {
-    var sub = this.current() || (this.lastSub() && this.lastSub().status === 'active' ? this.lastSub() : null);
-    if (!sub) return { error: '暂无运营包可续费' };
-    var plan = this.plan(sub.planKey);
-    if (!plan) return { error: '方案不存在' };
-    var now = Date.now();
-    var price = plan.included ? 0 : (sub.billing === 'yearly' ? (plan.annualPrice || plan.price * 10) : plan.price);
-    if (price > 0) {
-      var ch = this._charge(price, 'ops', '续费运营包 · ' + plan.name, payMethod);
-      if (!ch.ok) return { error: ch.error };
-    }
-    var days = sub.days || 30;
-    var base = Math.max(now, sub.expireAt || 0);
-    var r = this.rec();
-    sub.expireAt = base + days * 86400000;
-    sub.status = 'active';
-    sub.startedAt = sub.startedAt || now;
-    sub.limits = Object.assign({}, plan.limits || {});
-    r.rec.sub = sub;
-    r.rec.history.unshift({ id: this._id('REN'), kind: 'renew', planKey: plan.key, planName: plan.name, amount: price, ts: now, days: days, note: '续费 ' + days + ' 天', orderNo: this._orderNo(), status: 'paid' });
-    this._writeRec(r.state, r.uid, r.rec);
-    this._removeUnused('*', 0);
-    this._grant(sub.limits, sub.expireAt, plan.key);
-    return { ok: true, sub: sub, price: price };
-  };
-  OpsStore.upgrade = function (planKey, billing, payMethod) {
-    billing = billing === 'yearly' ? 'yearly' : (this.current() ? this.current().billing : 'monthly');
-    var sub = this.current();
-    if (!sub) return { error: '请先开通运营包' };
-    var curPlan = this.plan(sub.planKey);
-    var newPlan = this.plan(planKey);
-    if (!newPlan) return { error: '方案不存在' };
-    if (newPlan.key === sub.planKey) return { error: '当前已在生效该方案' };
-    if (newPlan.group !== sub.group) return { error: '不能跨身份升级' };
-    if ((newPlan.price || 0) <= (curPlan.price || 0)) return { error: '请选择更高档位的方案' };
-    var now = Date.now();
-    var newPrice = billing === 'yearly' ? (newPlan.annualPrice || newPlan.price * 10) : newPlan.price;
-    var leftRatio = sub.days ? Math.max(0, Math.min(1, (sub.expireAt - now) / (sub.days * 86400000))) : 0;
-    var credit = Math.round((sub.price || 0) * leftRatio * 100) / 100;
-    var pay = Math.max(0, Math.round((newPrice - credit) * 100) / 100);
-    if (pay > 0) {
-      var ch = this._charge(pay, 'ops', '升级运营包 · ' + newPlan.name + '（抵扣 ¥' + credit + '）', payMethod);
-      if (!ch.ok) return { error: ch.error };
-    }
-    var days = this.billingDays(newPlan, billing);
-    var oldLimits = sub.limits || {};
-    sub.planKey = newPlan.key;
-    sub.name = newPlan.name;
-    sub.billing = billing;
-    sub.price = newPrice;
-    sub.days = days;
-    sub.startedAt = now;
-    sub.expireAt = now + days * 86400000;
-    sub.limits = Object.assign({}, newPlan.limits || {});
-    sub.autoRenew = true;
-    sub.status = 'active';
-    var r = this.rec();
-    r.rec.sub = sub;
-    r.rec.history.unshift({ id: this._id('UPG'), kind: 'upgrade', planKey: newPlan.key, planName: newPlan.name, amount: pay, ts: now, days: days, note: '升级抵扣 ¥' + credit + '，实付 ¥' + pay, orderNo: this._orderNo(), status: 'paid' });
-    this._writeRec(r.state, r.uid, r.rec);
-    /* 升级只补差量额度，已有未用额度保留 */
-    var delta = {
-      topSlots: Math.max(0, (newPlan.limits.topSlots || 0) - (oldLimits.topSlots || 0))
-    };
-    this._grant(delta, sub.expireAt, newPlan.key);
-    this._push('已升级至 ' + newPlan.name, '新权益已生效，差额额度已补发。当前到期时间：' + new Date(sub.expireAt).toLocaleDateString('zh-CN') + '。', '运营包');
-    return { ok: true, sub: sub, pay: pay, credit: credit, plan: newPlan };
-  };
-  OpsStore.setAutoRenew = function (on) {
-    var sub = this.current() || this.lastSub();
-    if (!sub) return { error: '暂无运营包' };
-    var r = this.rec();
-    sub.autoRenew = !!on;
-    r.rec.sub = sub;
-    this._writeRec(r.state, r.uid, r.rec);
-    return { ok: true, sub: sub };
-  };
-  OpsStore.requestRefund = function (orderId) {
-    /* [规则统一] 运营包属订阅制虚拟服务，开通即生效，不支持退款；
-       仅系统重复扣款、支付故障等平台原因可经客服核查后原路退回。 */
-    var r = this.rec();
-    var hit = null;
-    (r.rec.history || []).forEach(function (h) { if (h.id === orderId || h.orderNo === orderId) hit = h; });
-    if (!hit) return { error: '订单不存在' };
-    if (hit.status === 'refund_review' || hit.status === 'refunded') return { error: '该订单已有退款记录，以审核结论为准' };
-    return { error: '运营包开通即生效，不支持退款；如为重复扣款等平台原因，请联系客服核查' };
-  };
-  /* ---- 推送偏好 ---- */
-  OpsStore.pushPrefs = function () {
-    var r = this.rec().rec;
-    var p = r.push || {};
-    return {
-      enabled: p.enabled !== false,
-      frequency: p.frequency || 'daily',
-      channels: Object.assign({ app: true, sms: false, wechat: false }, p.channels || {}),
-      cats: (p.cats || []).slice(),
-      region: p.region || '',
-      quiet: Object.assign({ from: '22:00', to: '08:00' }, p.quiet || {}),
-      autoDemo: !!p.autoDemo
-    };
-  };
-  OpsStore.savePushPrefs = function (patch) {
-    var r = this.rec();
-    var p = Object.assign(this.pushPrefs(), patch || {});
-    p.channels = Object.assign(this.pushPrefs().channels, (patch && patch.channels) || {});
-    p.quiet = Object.assign(this.pushPrefs().quiet, (patch && patch.quiet) || {});
-    if (!this.hasFeature('push.off') && p.enabled === false && !this.hasFeature('push.app')) p.enabled = true;
-    r.rec.push = p;
-    this._writeRec(r.state, r.uid, r.rec);
-    return p;
-  };
-  OpsStore.simulatePush = function (kind) {
-    var g = this.group();
-    var cfg = this.cfg();
-    var list = (cfg.pushTemplates || {})[g] || [];
-    if (kind === 'welcome') {
-      var plan = this.activePlan();
-      if (!plan) return { error: '暂无生效中的运营包' };
-      return this._push('欢迎使用 ' + plan.name, '发布、推送、工具与标准客服已就绪，可在运营包页逐项使用。', '运营包');
-    }
-    if (!list.length) return { error: '当前身份暂无推送模板' };
-    var tpl = list[Math.floor(Math.random() * list.length)];
-    if (kind) {
-      for (var i = 0; i < list.length; i++) if (list[i].kind === kind) { tpl = list[i]; break; }
-    }
-    return this._push(tpl.title, tpl.body, tpl.kind);
-  };
-  OpsStore.pushLog = function () { return this.rec().rec.pushLog || []; };
-  OpsStore.markPushRead = function (id) {
-    var r = this.rec();
-    (r.rec.pushLog || []).forEach(function (x) { if (x.id === id) x.read = true; });
-    this._writeRec(r.state, r.uid, r.rec);
-  };
-  /* ---- 工单 ---- */
-  OpsStore._reply = function (category) {
-    var map = {
-      '发布': '已收到你的发布问题。请确认信息标题、品类与联系方式的完整性；提交后进入审核队列，处理进度可在发布管理查看。',
-      '推送': '已记录你的推送问题。可在「智能推送」中调整频次、渠道、品类与免打扰时段；若仍未收到，请检查消息中心的系统消息是否被折叠。',
-      '工具': '已收到工具使用问题。请说明具体工具与报错步骤，平台客服会协助排查。',
-      '计费': '已登记你的计费问题。退款申请将在 1 个工作日内审核，审核结果会通过站内消息通知；已消耗的置顶名额不支持退款。',
-      '其他': '已收到你的问题，平台客服会尽快跟进。紧急事项可直接拨打客服热线。'
-    };
-    return map[category] || map['其他'];
-  };
-  OpsStore.createTicket = function (input) {
-    input = input || {};
-    var r = this.rec();
-    var now = Date.now();
-    var t = {
-      id: this._id('TK'),
-      no: 'TK' + String(now).slice(-8),
-      subject: input.subject || '未命名工单',
-      category: input.category || '其他',
-      priority: input.priority || 'normal',
-      status: 'processing',
-      createdAt: now, updatedAt: now,
-      messages: [
-        { from: 'me', text: input.detail || '', ts: now },
-        { from: 'agent', name: '平台客服', text: this._reply(input.category || '其他'), ts: now + 1000 }
-      ]
-    };
-    r.rec.tickets.unshift(t);
-    this._writeRec(r.state, r.uid, r.rec);
-    return t;
-  };
-  OpsStore.replyTicket = function (id, text) {
-    if (!String(text || '').trim()) return { error: '请输入内容' };
-    var r = this.rec();
-    var t = null;
-    (r.rec.tickets || []).forEach(function (x) { if (x.id === id) t = x; });
-    if (!t) return { error: '工单不存在' };
-    var now = Date.now();
-    t.messages.push({ from: 'me', text: String(text).trim(), ts: now });
-    t.messages.push({ from: 'agent', name: '平台客服', text: this._reply(t.category), ts: now + 1000 });
-    t.status = 'processing';
-    t.updatedAt = now;
-    this._writeRec(r.state, r.uid, r.rec);
-    return { ok: true, ticket: t };
-  };
-  OpsStore.resolveTicket = function (id) {
-    var r = this.rec();
-    var t = null;
-    (r.rec.tickets || []).forEach(function (x) { if (x.id === id) t = x; });
-    if (!t) return { error: '工单不存在' };
-    t.status = 'resolved';
-    t.updatedAt = Date.now();
-    t.messages.push({ from: 'agent', name: '平台客服', text: '该工单已标记解决。如仍有问题，可随时重新打开或新建工单。', ts: Date.now() });
-    this._writeRec(r.state, r.uid, r.rec);
-    return { ok: true, ticket: t };
-  };
-  OpsStore.reopenTicket = function (id) {
-    var r = this.rec();
-    var t = null;
-    (r.rec.tickets || []).forEach(function (x) { if (x.id === id) t = x; });
-    if (!t) return { error: '工单不存在' };
-    t.status = 'processing';
-    t.updatedAt = Date.now();
-    t.messages.push({ from: 'agent', name: '平台客服', text: '已重新打开工单，我会继续跟进。', ts: Date.now() });
-    this._writeRec(r.state, r.uid, r.rec);
-    return { ok: true, ticket: t };
-  };
-  OpsStore.tickets = function () { return (this.rec().rec.tickets || []).slice(); };
-  OpsStore.ticket = function (id) {
-    var arr = this.rec().rec.tickets || [];
-    for (var i = 0; i < arr.length; i++) if (arr[i].id === id) return arr[i];
-    return null;
-  };
-  /* ---- 统计 ---- */
-  OpsStore.topStats = function () {
-    var total = 0, used = 0, available = 0;
-    var g = this.group();
-    UpgradeStore.listActive().forEach(function (it) {
-      if (it.type !== 'topListing' || !it.fromOps) return;
-      total++;
-      if (it.targetId) used++; else available++;
-    });
-    return { total: total, used: used, available: available, group: g };
-  };
-  OpsStore.history = function () { return (this.rec().rec.history || []).slice(); };
-  OpsStore.openTickets = function () {
-    return this.tickets().filter(function (t) { return t.status !== 'resolved'; });
-  };
-  OpsStore.summary = function () {
-    var sub = this.current();
-    var plan = this.activePlan();
-    return {
-      group: this.group(),
-      active: !!sub,
-      plan: plan,
-      sub: sub,
-      daysLeft: this.daysLeft(sub),
-      progress: this.progress(sub),
-      top: this.topStats(),
-      tickets: this.openTickets().length,
-      pendingRefund: (this.history().filter(function (h) { return h.status === 'refund_review'; })).length
-    };
-  };
-
   /* ---- [FEAT 9.2-3] 供需匹配智能推送 Store ----
      键 engchain-matches，结构 { feed: [...], preferences: {cats, subs, dir, location, notify, updatedAt} }
      v2：匹配池与发现页 mergedList 同源（MOCK.catalog + SupplyStore 活跃条目），
@@ -2682,6 +2758,10 @@
     if (!s.startedAt) s.startedAt = now;
     s.expireAt = base + plan.days * 864e5;
     this.write(s);
+    /* VIP/SVIP 订阅现金返佣（含续费），来源开关关闭时引擎自动跳过；仅人民币实付 */
+    if (window.Rebate && Rebate.createFromEvent) {
+      try { Rebate.createFromEvent({ sourceType: 'membership', sourceOrderId: 'MB:' + tier + ':' + billing + ':' + now, baseAmount: price }); } catch (e) {}
+    }
     return { ok: true, expireAt: s.expireAt, tier: tier, billing: billing };
   };
   MemberStore.renew = function () {
@@ -2700,6 +2780,325 @@
     this.write({ active: true, tier: seed.tier, billing: billing, startedAt: now, expireAt: now + days * 864e5, autoRenew: false, type: seed.tier });
   };
 
+  /* ---- [按条加量SKU] 增加发布数量：100元/条，原价划线后台可配，30天有效到期作废 ----
+     键 engchain-extra-posts；items 为购买批次账：{ id, qty, used, boughtAt, expireAt, price, originalPrice, method, status }
+     单价固定 pricePer，总价=qty×pricePer，不随数量阶梯；expireAt<=now 作废，剩余=qty-used。 */
+  var ExtraPostStore = makeStore('engchain-extra-posts', { items: [] }, 'engchain:extra-posts');
+  ExtraPostStore.cfg = function () {
+    return ((MOCK.business.membership && MOCK.business.membership.extraPosts) || {});
+  };
+  ExtraPostStore.priceFor = function (qty) {
+    var c = this.cfg(); var unit = (c.pricePer != null) ? c.pricePer : 100;
+    return Math.round(unit * (qty || 0) * 100) / 100;
+  };
+  ExtraPostStore.purchase = function (qty, payMethod) {
+    qty = Math.max(1, Math.floor(qty || 1));
+    var c = this.cfg();
+    var unit = (c.pricePer != null) ? c.pricePer : 100;
+    var price = Math.round(unit * qty * 100) / 100;
+    var method = payMethod || 'balance';
+    if (window.BalanceStore) {
+      if (method === 'balance') {
+        if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
+        BalanceStore.consume(price, 'extra_post', { method: 'balance', remark: '增加发布数量 ×' + qty });
+      } else {
+        var bs = BalanceStore.read();
+        bs.balance = Math.round((bs.balance - price) * 100) / 100;
+        bs.logs.unshift({ type: 'extra_post_sim_pay', amount: -price, method: method, reason: '增加发布数量 ×' + qty + '（模拟）', ts: Date.now() });
+        bs.logs.unshift({ type: 'platform_income', amount: price, method: method, reason: '加量条数平台收入（模拟）', ts: Date.now() });
+        BalanceStore.write(bs);
+      }
+    }
+    var now = Date.now();
+    var days = (c.durationDays != null) ? c.durationDays : 30;
+    var s = this.read();
+    if (!s.items) s.items = [];
+    s.items.unshift({
+      id: 'EP' + now + Math.floor(Math.random() * 900 + 100),
+      qty: qty, used: 0, boughtAt: now,
+      expireAt: now + days * 864e5,
+      price: price, originalPrice: (c.originalPrice != null) ? c.originalPrice : null,
+      method: method, status: 'active'
+    });
+    this.write(s);
+    /* 单项运营工具（条数加成）现金返佣，来源开关关闭时引擎自动跳过；仅人民币实付 */
+    if (window.Rebate && Rebate.createFromEvent) {
+      try { Rebate.createFromEvent({ sourceType: 'tool', sourceOrderId: 'EP:' + (s.items[0] && s.items[0].id), baseAmount: price }); } catch (e) {}
+    }
+    return { ok: true, qty: qty, price: price, expireAt: now + days * 864e5 };
+  };
+  /* 生效中批次：未过期且未用尽 */
+  ExtraPostStore.activeBatches = function () {
+    var now = Date.now();
+    return (this.read().items || []).filter(function (it) {
+      return it.expireAt > now && (it.qty - (it.used || 0)) > 0;
+    });
+  };
+  /* 剩余可发条数（生效批次合计） */
+  ExtraPostStore.remaining = function () {
+    return this.activeBatches().reduce(function (sum, it) { return sum + Math.max(0, it.qty - (it.used || 0)); }, 0);
+  };
+  /* 全部批次（含历史/过期/用尽），按购买时间倒序，供明细页 */
+  ExtraPostStore.listAll = function () {
+    var now = Date.now();
+    return (this.read().items || []).slice().sort(function (a, b) { return b.boughtAt - a.boughtAt; })
+      .map(function (it) {
+        var left = Math.max(0, it.qty - (it.used || 0));
+        var state = it.expireAt <= now ? 'expired' : (left <= 0 ? 'used' : 'active');
+        return Object.assign({}, it, {
+          left: left, state: state,
+          daysLeft: state === 'active' ? Math.max(0, Math.ceil((it.expireAt - now) / 86400000)) : 0
+        });
+      });
+  };
+  /* FIFO 消耗一个批次：最早生效批次 used+1，返回剩余；无可用返回错误 */
+  ExtraPostStore.consume = function () {
+    var now = Date.now();
+    var s = this.read();
+    var hit = null;
+    (s.items || []).forEach(function (it) {
+      if (hit) return;
+      if (it.expireAt <= now) return;
+      if ((it.qty - (it.used || 0)) <= 0) return;
+      hit = it;
+    });
+    if (!hit) return { error: '暂无可用加量条数' };
+    hit.used = (hit.used || 0) + 1;
+    this.write(s);
+    return { used: hit.used, left: Math.max(0, hit.qty - hit.used) };
+  };
+  ExtraPostStore.isAvailable = function () { return this.remaining() > 0; };
+
+  /* [独立SKU·信息置顶] engchain-top-spots：50元/7天，购买得 q 个未绑定置顶名额；
+     每个名额后续绑定一条供需信息并置顶 7 天（绑定生效与判权在置顶阶段接入）。 */
+  var TopSpotStore = makeStore('engchain-top-spots', { items: [] }, 'engchain:top-spots');
+  TopSpotStore.cfg = function () { return ((MOCK.business.membership && MOCK.business.membership.topSpot) || {}); };
+  TopSpotStore.priceFor = function (qty) { var c = this.cfg(); var u = (c.price != null) ? c.price : 50; return Math.round(u * (qty || 0) * 100) / 100; };
+  TopSpotStore.purchase = function (qty, payMethod) {
+    qty = Math.max(1, Math.floor(qty || 1));
+    var c = this.cfg(); var unit = (c.price != null) ? c.price : 50;
+    var price = Math.round(unit * qty * 100) / 100;
+    var method = payMethod || 'balance';
+    if (window.BalanceStore) {
+      if (method === 'balance') {
+        if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
+        BalanceStore.consume(price, 'top_spot', { method: 'balance', remark: '信息置顶名额 ×' + qty });
+      } else {
+        var bs = BalanceStore.read();
+        bs.balance = Math.round((bs.balance - price) * 100) / 100;
+        bs.logs.unshift({ type: 'top_spot_sim_pay', amount: -price, method: method, reason: '信息置顶名额 ×' + qty + '（模拟）', ts: Date.now() });
+        bs.logs.unshift({ type: 'platform_income', amount: price, method: method, reason: '信息置顶平台收入（模拟）', ts: Date.now() });
+        BalanceStore.write(bs);
+      }
+    }
+    var now = Date.now();
+    var days = (c.durationDays != null) ? c.durationDays : 7;
+    var s = this.read(); if (!s.items) s.items = [];
+    s.items.unshift({
+      id: 'TS' + now + Math.floor(Math.random() * 900 + 100),
+      qty: qty, used: 0, boughtAt: now,
+      expireAt: now + days * 864e5,
+      price: price, originalPrice: (c.originalPrice != null) ? c.originalPrice : null,
+      method: method, status: 'active', targetId: ''
+    });
+    this.write(s);
+    /* 单项运营工具（信息置顶）现金返佣，来源开关关闭时引擎自动跳过；仅人民币实付 */
+    if (window.Rebate && Rebate.createFromEvent) {
+      try { Rebate.createFromEvent({ sourceType: 'tool', sourceOrderId: 'TS:' + (s.items[0] && s.items[0].id), baseAmount: price }); } catch (e) {}
+    }
+    return { ok: true, qty: qty, price: price, expireAt: now + days * 864e5 };
+  };
+  TopSpotStore.activeBatches = function () {
+    var now = Date.now();
+    return (this.read().items || []).filter(function (it) { return it.expireAt > now && (it.qty - (it.used || 0)) > 0; });
+  };
+  TopSpotStore.remaining = function () {
+    return this.activeBatches().reduce(function (sum, it) { return sum + Math.max(0, it.qty - (it.used || 0)); }, 0);
+  };
+  TopSpotStore.listAll = function () {
+    var now = Date.now();
+    return (this.read().items || []).slice().sort(function (a, b) { return b.boughtAt - a.boughtAt; })
+      .map(function (it) {
+        var left = Math.max(0, it.qty - (it.used || 0));
+        var state = it.expireAt <= now ? 'expired' : (left <= 0 ? 'used' : 'active');
+        return Object.assign({}, it, { left: left, state: state, daysLeft: state === 'active' ? Math.max(0, Math.ceil((it.expireAt - now) / 86400000)) : 0 });
+      });
+  };
+  TopSpotStore.consume = function () {
+    var now = Date.now(); var s = this.read(); var hit = null;
+    (s.items || []).forEach(function (it) {
+      if (hit) return;
+      if (it.expireAt <= now) return;
+      if ((it.qty - (it.used || 0)) <= 0) return;
+      hit = it;
+    });
+    if (!hit) return { error: '暂无可用置顶名额' };
+    hit.used = (hit.used || 0) + 1; this.write(s);
+    return { used: hit.used, left: Math.max(0, hit.qty - hit.used) };
+  };
+  TopSpotStore.isAvailable = function () { return this.remaining() > 0; };
+
+  /* ---- 统一置顶池：会员月赠送名额(VIP1/SVIP3，按订阅月重置) + 购买名额合并，先扣会员后扣购买 ---- */
+  /* 会员当前订阅月起点：以 MemberStore.startedAt 起每 30 天切一段；非活跃会员返回 0 */
+  TopSpotStore._memberMonthStart = function () {
+    try {
+      var s = (window.MemberStore && MemberStore.read) ? MemberStore.read() : {};
+      if (!s.active || !s.expireAt || s.expireAt <= Date.now()) return 0;
+      var start = s.startedAt || 0;
+      if (!start) return 0;
+      var k = Math.floor((Date.now() - start) / (30 * 864e5));
+      return start + k * 30 * 864e5;
+    } catch (e) { return 0; }
+  };
+  /* 本月赠送记录：periodStart 不匹配即按当前档位重置 granted=topSlots、used=0（跨月/换档清零不结转） */
+  TopSpotStore.monthRec = function () {
+    var ms = this._memberMonthStart();
+    var s = this.read();
+    if (!ms) { if (s.month) { s.month = null; this.write(s); } return null; }
+    if (!s.month || s.month.periodStart !== ms) {
+      var tier = (window.MemberStore && MemberStore.tier) ? MemberStore.tier() : 'none';
+      var cfg = ((MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || {});
+      s.month = { periodStart: ms, tier: tier, granted: (cfg.topSlots || 0), used: 0 };
+      this.write(s);
+    }
+    return s.month;
+  };
+  /* 本月会员剩余赠送名额 */
+  TopSpotStore.monthRemaining = function () {
+    var m = this.monthRec();
+    return m ? Math.max(0, m.granted - m.used) : 0;
+  };
+  /* 统一池剩余 = 会员本月赠送 + 购买名额 */
+  TopSpotStore.poolRemaining = function () {
+    return this.monthRemaining() + this.remaining();
+  };
+  /* 绑定一条置顶：写入 UpgradeStore.topListing 生效项，7 天有效，供列表/ranking 判权 */
+  TopSpotStore._bindTop = function (targetId, source) {
+    var us = (window.UpgradeStore && UpgradeStore.read) ? UpgradeStore.read() : { items: [] };
+    if (!us.items) us.items = [];
+    var now = Date.now();
+    us.items.unshift({
+      id: 'TSB' + now + Math.floor(Math.random() * 900 + 100),
+      type: 'topListing', targetId: targetId, startedAt: now,
+      expireAt: now + 7 * 864e5, count: 0, used: 0, status: 'active',
+      purchasedAt: now, slotSource: source
+    });
+    if (window.UpgradeStore && UpgradeStore.write) UpgradeStore.write(us);
+    return { ok: true, expireAt: now + 7 * 864e5, source: source };
+  };
+  /* 从统一池取一个名额绑定 targetId：先扣会员本月赠送，不足再 FIFO 扣购买名额 */
+  TopSpotStore.takeSlot = function (targetId) {
+    if (!targetId) return { error: '请选择要置顶的供需信息' };
+    var m = this.monthRec();
+    var s = this.read();
+    if (m && (m.granted - m.used) > 0) {
+      m.used += 1; this.write(s);
+      return this._bindTop(targetId, 'member');
+    }
+    var now = Date.now(); var hit = null;
+    (s.items || []).forEach(function (it) {
+      if (hit) return;
+      if (it.expireAt <= now) return;
+      if ((it.qty - (it.used || 0)) <= 0) return;
+      hit = it;
+    });
+    if (!hit) return { error: '暂无可用置顶名额，可在会员中心购买' };
+    hit.used = (hit.used || 0) + 1; this.write(s);
+    return this._bindTop(targetId, 'purchase');
+  };
+
+  /* [独立SKU·定向推送] engchain-push-once：50元/次，购买 q 次；未使用 30 天有效，到期作废。
+     选可发布品类与用户标签发起一次定向推送，发起动作在推送发起页接入。 */
+  var PushOnceStore = makeStore('engchain-push-once', { items: [] }, 'engchain:push-once');
+  PushOnceStore.cfg = function () { return ((MOCK.business.membership && MOCK.business.membership.pushOnce) || {}); };
+  PushOnceStore.priceFor = function (qty) { var c = this.cfg(); var u = (c.price != null) ? c.price : 50; return Math.round(u * (qty || 0) * 100) / 100; };
+  PushOnceStore.purchase = function (qty, payMethod) {
+    qty = Math.max(1, Math.floor(qty || 1));
+    var c = this.cfg(); var unit = (c.price != null) ? c.price : 50;
+    var price = Math.round(unit * qty * 100) / 100;
+    var method = payMethod || 'balance';
+    if (window.BalanceStore) {
+      if (method === 'balance') {
+        if (BalanceStore.available() < price) return { ok: false, reason: 'insufficient_balance' };
+        BalanceStore.consume(price, 'push_once', { method: 'balance', remark: '定向推送 ×' + qty });
+      } else {
+        var bs = BalanceStore.read();
+        bs.balance = Math.round((bs.balance - price) * 100) / 100;
+        bs.logs.unshift({ type: 'push_once_sim_pay', amount: -price, method: method, reason: '定向推送 ×' + qty + '（模拟）', ts: Date.now() });
+        bs.logs.unshift({ type: 'platform_income', amount: price, method: method, reason: '定向推送平台收入（模拟）', ts: Date.now() });
+        BalanceStore.write(bs);
+      }
+    }
+    var now = Date.now();
+    var days = (c.durationDays != null) ? c.durationDays : 30;
+    var s = this.read(); if (!s.items) s.items = [];
+    s.items.unshift({
+      id: 'PO' + now + Math.floor(Math.random() * 900 + 100),
+      qty: qty, used: 0, boughtAt: now,
+      expireAt: now + days * 864e5,
+      price: price, originalPrice: (c.originalPrice != null) ? c.originalPrice : null,
+      method: method, status: 'active'
+    });
+    this.write(s);
+    /* 单项运营工具（定向推送）现金返佣，来源开关关闭时引擎自动跳过；仅人民币实付 */
+    if (window.Rebate && Rebate.createFromEvent) {
+      try { Rebate.createFromEvent({ sourceType: 'tool', sourceOrderId: 'PO:' + (s.items[0] && s.items[0].id), baseAmount: price }); } catch (e) {}
+    }
+    return { ok: true, qty: qty, price: price, expireAt: now + days * 864e5 };
+  };
+  PushOnceStore.activeBatches = function () {
+    var now = Date.now();
+    return (this.read().items || []).filter(function (it) { return it.expireAt > now && (it.qty - (it.used || 0)) > 0; });
+  };
+  PushOnceStore.remaining = function () {
+    return this.activeBatches().reduce(function (sum, it) { return sum + Math.max(0, it.qty - (it.used || 0)); }, 0);
+  };
+  PushOnceStore.listAll = function () {
+    var now = Date.now();
+    return (this.read().items || []).slice().sort(function (a, b) { return b.boughtAt - a.boughtAt; })
+      .map(function (it) {
+        var left = Math.max(0, it.qty - (it.used || 0));
+        var state = it.expireAt <= now ? 'expired' : (left <= 0 ? 'used' : 'active');
+        return Object.assign({}, it, { left: left, state: state, daysLeft: state === 'active' ? Math.max(0, Math.ceil((it.expireAt - now) / 86400000)) : 0 });
+      });
+  };
+  PushOnceStore.consume = function () {
+    var now = Date.now(); var s = this.read(); var hit = null;
+    (s.items || []).forEach(function (it) {
+      if (hit) return;
+      if (it.expireAt <= now) return;
+      if ((it.qty - (it.used || 0)) <= 0) return;
+      hit = it;
+    });
+    if (!hit) return { error: '暂无可用定向推送次数' };
+    hit.used = (hit.used || 0) + 1; this.write(s);
+    return { used: hit.used, left: Math.max(0, hit.qty - hit.used) };
+  };
+  PushOnceStore.isAvailable = function () { return this.remaining() > 0; };
+
+  /* 定向推送品类门控：会员（档位 pushAllCats=true）可选全部可发布品类、不限个数；
+     非会员单次可选品类数受 maxCatsPerPush 限制（种子=data.js pushOnce，LS engchain-push-catlimit 后台可覆盖）。 */
+  PushOnceStore.catLimit = function () {
+    var cfg = this.cfg();
+    var seed = (cfg.maxCatsPerPush != null) ? cfg.maxCatsPerPush : 3;
+    try {
+      var raw = localStorage.getItem('engchain-push-catlimit');
+      if (raw) { var o = JSON.parse(raw); if (o && typeof o.maxCatsPerPush === 'number') return o.maxCatsPerPush; }
+    } catch (e) {}
+    return seed;
+  };
+  PushOnceStore.setCatLimit = function (n) {
+    var v = Math.max(1, Math.floor(n || 1));
+    try { localStorage.setItem('engchain-push-catlimit', JSON.stringify({ maxCatsPerPush: v })); } catch (e) {}
+    return v;
+  };
+  PushOnceStore.pushCatPolicy = function () {
+    if (window.MemberStore && MemberStore.isActive && MemberStore.isActive()) {
+      var cfg = MemberStore._cfg(MemberStore.tier());
+      if (cfg && cfg.pushAllCats) return { unlimited: true, max: Infinity };
+    }
+    return { unlimited: false, max: this.catLimit() };
+  };
 
   /* ---- [FEAT 9.2-5] 行业资讯/数据报告订阅 Store（P2） ----
      键 engchain-reports，结构 { subscribed, expireAt, readIds, reports } */
@@ -3128,7 +3527,6 @@
   window.AuthStore = AuthStore;
   window.EntryStore = EntryStore;
   window.CreditStore = CreditStore;
-  window.CheckinStore = CheckinStore;
   /* [健壮性修复] 余额/积分 Store 可能被缺少 logs 的快照整体覆盖（如登录同步种子余额），
      保证 read()/get() 永远返回带 logs 数组的对象，杜绝 logs.unshift 崩溃。 */
   (function () {
@@ -3144,6 +3542,8 @@
     CreditStore.get = CreditStore.read;
   })();
   window.BalanceStore = BalanceStore;
+  window.PartnerSettleStore = PartnerSettleStore;
+  window.TeamAccountStore = TeamAccountStore;
   window.InvoiceStore = InvoiceStore;
   window.ViolationStore = ViolationStore;
   window.FavoriteStore = FavoriteStore;
@@ -3155,7 +3555,15 @@
   window.ReviewStore = ReviewStore;
   window.ModeStore = ModeStore;
   window.FeeConfigStore = FeeConfigStore;
+  window.PublishBaselineStore = PublishBaselineStore;
+  window.CreditDiscountStore = CreditDiscountStore;
+  window.RewardConfigStore = RewardConfigStore;
+  window.PublishIncentiveConfig = PublishIncentiveConfig;
+  window.PublishIncentive = PublishIncentive;
   window.MemberStore = MemberStore;
+  window.ExtraPostStore = ExtraPostStore;
+  window.TopSpotStore = TopSpotStore;
+  window.PushOnceStore = PushOnceStore;
   window.UpgradeStore = UpgradeStore;
   window.OpsStore = OpsStore;
   window.MatchStore = MatchStore;

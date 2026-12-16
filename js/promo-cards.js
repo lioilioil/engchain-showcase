@@ -478,7 +478,6 @@
     try {
       var b = document.body;
       if (b && b.getAttribute && b.getAttribute('data-tab') === 'message') return false;
-      if (document.getElementById('ms-list')) return false;                    /* 服务商工作台 */
       var listEl = document.getElementById('list');
       if (listEl && listEl.className && String(listEl.className).indexOf('er-list') >= 0) return false; /* 返佣记录 */
       if (listEl && listEl.closest && listEl.closest('.ecss-root')) return false; /* 搜索态结果流 */

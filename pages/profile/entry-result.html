@@ -28,14 +28,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
 var feats={
-  construction:['供需发布不限','招标报价权限','基础分销（一级）','蓝V 专属标识'],
-  agency:['服务橱窗展示','案例展示','资质与业绩档案展示','金V 专属标识']
+  construction:['每月10条发布','招标报价权限','基础分销（一级）','蓝V 专属标识'],
+  agency:['服务发布与展示','案例展示','资质与业绩档案展示','金V 专属标识']
 };
 function fmtD(t){if(!t)return '—';var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
 function esc(s){if(s==null)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -136,6 +136,10 @@ function render(){
   var e=EntryStore.read();
   var type=e.type||new URLSearchParams(location.search).get('type')||'construction';
   var t=MOCK.entryTypeById(type);
+  var rk=(type==='agency')?'entryAgency':'entryConstruction';
+  var rcfg=(MOCK.business.credits&&MOCK.business.credits.rewards)||{};
+  var rseed=(rcfg[rk]!=null)?rcfg[rk]:(rcfg.entry||500);
+  var rAmt=window.RewardConfigStore?RewardConfigStore.get(rk,rseed):rseed;
   var root=document.getElementById('root');
   /* 尚未生效 → 回到审核状态页 */
   if(!(e.active&&e.status==='active')){location.replace('entry-review.html');return;}
@@ -159,7 +163,7 @@ function render(){
     renderContact(e)+
     '<div class="section-title"><div class="st-left">已开通权益</div></div>'+
     '<div class="es-feats">'+(feats[type]||[]).map(function(f){return '<div class="es-feat"><i>✓</i>'+f+'</div>';}).join('')+'</div>'+
-    '<div class="ar-reward es-rw"><svg class="ic" style="width:16px;height:16px;"><use href="#i-wallet"/></svg> 入驻奖励 <b>+'+((MOCK.business.credits&&MOCK.business.credits.rewards&&MOCK.business.credits.rewards.entry)||500)+' 积分</b> 已发放</div>'+
+    '<div class="ar-reward es-rw"><svg class="ic" style="width:16px;height:16px;"><use href="#i-wallet"/></svg> 入驻奖励 <b>+'+rAmt+' 积分</b> 已发放</div>'+
     '<div class="fixed-cta es-cta" data-lg-cta="bar">'+
       '<a href="../../pages/supply/list.html" class="btn btn-primary">开始经营<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></a>'+
       '<a href="entry-form.html?mode=edit" class="btn btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg>编辑资料</a>'+

@@ -215,6 +215,30 @@
       '</div></div></section>';
   }
 
+  /* ---------- 团队账户块（省代团队整网归集：团队积分 + 团队余额；与企业组织团队无关） ---------- */
+  function teamAccountHtml() {
+    if (!window.TeamAccountStore) return "";
+    var st = TeamAccountStore.stat();
+    if (!st || (!st.teamBalance && !st.teamCredits && !st.memberCount)) return "";
+    function m(n) { return '¥' + (Number(n || 0)).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    var rows = [
+      { k: '团队积分（全体共用）', v: st.teamCredits + ' 分' },
+      { k: '团队余额', v: m(st.teamBalance) },
+      { k: '待结算（线下）', v: m(st.availableCash) },
+      { k: '已结算（线下）', v: m(st.settledCash) },
+      { k: '团队成员（L1+L2）', v: st.memberCount + ' 人' }
+    ];
+    return '<section class="uh-sec"><div class="app-section-head"><span class="label">团队账户</span>' +
+      '<button class="more" data-go="reconcile.html">账目中心' + ui.icon("chev", 13) + '</button></div>' +
+      '<div class="card" style="padding:14px 16px">' +
+      '<div style="font-size:26px;font-weight:800;color:var(--text-1)">' + m(st.teamBalance) + '</div>' +
+      '<div style="font-size:12px;color:var(--text-3);margin:2px 0 10px">团队余额 · 可在线提现 + 线下台账；团队积分全体成员共用，无个人账户</div>' +
+      rows.map(function (r) {
+        return '<div class="uh-kv"><span class="k">' + ui.esc(r.k) + '</span><span class="v">' + ui.esc(r.v) + '</span></div>';
+      }).join("") +
+      '</div></section>';
+  }
+
   /* 唯一渲染路径：全页仅这一个身份取值行 */
   function todoHtml(vm, V) {
     var all = vm.todo.items || [];
@@ -352,6 +376,8 @@
     } else {
       /* 段2 财务卡 */
       html += finHtml(vm, V);
+      /* 段2b 团队账户（省代整网归集汇总，读 TeamAccountStore） */
+      html += teamAccountHtml();
       if (vm.permNote) {
         html += '<section class="uh-sec"><div class="uh-readnote">' + ui.icon("info", 15) + '<span>' + ui.esc(vm.permNote) + '</span></div></section>';
       }

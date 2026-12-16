@@ -74,11 +74,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/enterprise-taxonomy.js?v=20261127"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
 <script src="../../js/agent-rules.js"></script>
@@ -114,8 +114,7 @@ var type=new URLSearchParams(location.search).get('type')||'construction';
 var t=MOCK.entryTypeById(type);
 var fc=window.FeeConfigStore?FeeConfigStore.entry(type):t;
 var fee=0, orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
-/* [FEAT 9.2-2] 付费模式：once=一次性入驻 / yearly=年度订阅 */
-var cycle='once';
+/* 入驻为一次性按次收费，无年度订阅/按年续费；原价=挂牌 original（较高），划线价=实收 fee。 */
 var currentStep=0;
 var form=loadDraft();
 
@@ -148,12 +147,8 @@ function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
 
 /* ============ 费用 ============ */
 function renderFee(){
-  /* 年度订阅模式：年费取 FeeConfigStore/entryTypes.yearly；一次性取实付 fee。破冰期减免已取消。 */
-  if(cycle==='yearly'){
-    fee=(fc&&fc.yearly!=null)?fc.yearly:(t&&t.yearly?t.yearly.price:0);
-  } else {
-    fee=(fc&&fc.fee!=null)?fc.fee:(t?t.fee:0);
-  }
+  /* 一次性按次收费：实收 fee 取 FeeConfigStore/entryTypes.fee；原价挂牌 original 较高，作划线展示。 */
+  fee=(fc&&fc.fee!=null)?fc.fee:(t?t.fee:0);
   orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
 }
 function feeText(){
@@ -761,27 +756,10 @@ function renderStep5(){
     +(form.attachments.length?'<div class="ef-sum-item"><b>其他附件</b><span>'+form.attachments.length+'个文件</span></div>':'')
   +'</div>'
   +'<div class="card ef-fee">'
-    +'<div class="fw-600 fs-14" style="margin-bottom:8px;">付费模式</div>'
-    +'<div style="display:flex;gap:8px;margin-bottom:12px;">'
-    +'<label style="flex:1;border:2px solid '+(cycle==='once'?'var(--primary)':'var(--line)')+';border-radius:10px;padding:10px;cursor:pointer;" onclick="window.__setCycle(\'once\')">'
-    +'<div style="font-size:13px;font-weight:600;">一次性入驻</div>'
-    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(fc&&fc.fee!=null?'¥'+Number(fc.fee).toLocaleString():'')+' · 永久有效</div>'
-    +'</label>'
-    +'<label style="flex:1;border:2px solid '+(cycle==='yearly'?'var(--primary)':'var(--line)')+';border-radius:10px;padding:10px;cursor:pointer;" onclick="window.__setCycle(\'yearly\')">'
-    +'<div style="font-size:13px;font-weight:600;">年度订阅 <span style="font-size:10px;color:var(--danger);background:var(--error-soft);padding:1px 4px;border-radius:3px;">省10%</span></div>'
-    +'<div style="font-size:12px;color:var(--text-3);margin-top:2px;">'+(fc&&fc.yearly!=null?'¥'+Number(fc.yearly).toLocaleString():'')+' / 年 · 到期续费提醒</div>'
-    +'</label></div>'
-    +'<div class="fb-between" style="margin-bottom:7px;"><span class="fw-600 fs-14">'+(cycle==='yearly'?'年度订阅费':'入驻费（按次）')+'</span><span class="fw-700 fs-17" style="color:var(--primary);">'+feeText()+'</span></div>'
+    +'<div class="fb-between" style="margin-bottom:7px;"><span class="fw-600 fs-14">入驻费（按次一次性）</span><span class="fw-700 fs-17" style="color:var(--primary);">'+feeText()+'</span></div>'
     +'<div class="text-3 fs-12" style="line-height:1.7;">'+feeNote()+'</div>'
   +'</div>';
 }
-/* [FEAT 9.2-2] 切换付费模式 */
-window.__setCycle=function(c){
-  cycle=c;
-  renderFee();
-  renderStep();
-  updateCTA();
-};
 window.__goStep=function(s){
   currentStep=s;
   renderAll();
@@ -888,9 +866,7 @@ function doApply(payMethod){
     cases:form.cases,
     address:form.address,
     website:form.website,
-    attachments:form.attachments,
-    /* [FEAT 9.2-2] 付费模式 */
-    cycle:cycle
+    attachments:form.attachments
   };
   var _effFee=(window._entryPromo&&_entryPromo.effFee)||fee;
   var r=DataBus.entryApply(type,payload,_effFee,payMethod||'balance');

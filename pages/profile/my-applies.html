@@ -84,8 +84,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script><script src="../../js/resume-model.js?v=20261208"></script><script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script><script src="../../js/resume-model.js?v=20261208"></script><script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){
   function statusLabel(s){
@@ -133,11 +133,27 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       window.GuestGate && GuestGate.open({ mode:'overlay', icon:'list', badge:'游客模式', title:'登录后查看投递记录', note:'我的投递与沟通记录仅对登录用户可见。', btnText:'去登录', btnHref:'../auth/login.html' });
       return;
     }
+    /* 持证个人入驻专属：我的投递（简历管理/编辑入口 + 投递记录）仅对完成个人专业入驻的账号开放。
+       判定与 DataBus.canDeliverResume 同源（personalEntry.ok）；
+       未入驻已登录用户不展示简历卡与记录，引导去开通个人专业入驻。
+       注意：此处只做“页面浏览”门，不校验简历是否完成——简历未完成仍可浏览本页并进入编辑，
+       能否实际投递由岗位页 canDeliverResume 二次拦截（简历未完成 / 非求职者）。 */
+    var _pe = {};
+    try { _pe = ((window.AuthStore && AuthStore.read()) || {}).personalEntry || {}; } catch(e) { _pe = {}; }
+    if(!_pe.ok){
+      window.GuestGate && GuestGate.open({
+        mode:'replace', icon:'list', badge:'持证个人入驻专属',
+        title:'开通个人专业入驻后查看我的投递',
+        note:'我的投递、简历管理与向岗位投递，仅对完成个人专业入驻的求职者开放。',
+        btnText:'去开通个人专业入驻', btnHref:'auth-qualification.html'
+      });
+      return;
+    }
     if(!list.length){
       box.innerHTML = '<div class="empty-state">' +
         '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></div>' +
         '<div class="e-title">暂无投递记录</div>' +
-        '<div class="e-desc">完成个人专业入驻后即可向心仪岗位投递简历</div>' +
+        '<div class="e-desc">还没有投递记录，完善简历后可向心仪岗位投递</div>' +
         '<div class="es-actions"><button class="btn" style="background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);height:46px;padding:0 28px;border:none;border-radius:11px;font-size:15px;font-weight:600;cursor:pointer;" onclick="location.href=\'../personnel/index.html\'">去找岗位</button></div>' +
       '</div>';
       return;

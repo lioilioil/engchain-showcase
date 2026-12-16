@@ -44,10 +44,48 @@
   var ARROW = '<svg class="gg-btn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   var TRUST = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.5v5.2c0 4.6-3 7.4-7 9.3-4-1.9-7-4.7-7-9.3V5.5L12 3z"/><path d="M9.3 12l2 2 3.4-3.6"/></svg>';
 
+  /* P0-3：登录按钮自动附来源页 redirect，登录成功后回来源页重试被拦动作。
+     仅对指向 login.html 的主按钮生效；已带 redirect 不重复；当前在登录页则不附，避免自循环。 */
+  function withRedirect(href) {
+    if (!href || href.indexOf('login.html') === -1) return href;
+    if (/[?&]redirect=/.test(href)) return href;
+    try {
+      var src = w.location.href || '';
+      if (!src || src.indexOf('login.html') > -1) return href;
+      return href + (/[?]/.test(href) ? '&' : '?') + 'redirect=' + encodeURIComponent(src);
+    } catch (e) { return href; }
+  }
+
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  /* 背景滚动锁：overlay 弹出时禁止 .phone 内滚动容器（.scroll）继续滚动，
+     使引导固定在首屏；软关闭/移除时恢复原滚动位置。replace 整页模式不锁。 */
+  function lockScroll() {
+    var sc = document.querySelector('.scroll') || document.body;
+    if (!sc) return null;
+    var record = {
+      el: sc,
+      overflowY: sc.style.overflowY || '',
+      top: sc.scrollTop || 0,
+      role: sc === document.body ? 'body' : 'scroll'
+    };
+    try {
+      sc.style.overflowY = 'hidden';
+      sc.style.touchAction = 'none';
+    } catch (e) {}
+    return record;
+  }
+  function unlockScroll(lock) {
+    if (!lock || !lock.el) return;
+    try {
+      lock.el.style.overflowY = lock.overflowY;
+      lock.el.style.touchAction = '';
+      if (lock.role !== 'body') lock.el.scrollTop = lock.top;
+    } catch (e) {}
   }
 
   function open(opts) {
@@ -58,7 +96,7 @@
     var icon = ICONS[o.icon] || ICONS.lock;
     var badge = o.badge == null ? '游客模式' : o.badge;
     var btnText = o.btnText || '去登录';
-    var btnHref = o.btnHref || '../auth/login.html';
+    var btnHref = withRedirect(o.btnHref || '../auth/login.html');
 
     var html = '';
     html += '<div class="gg-bg" aria-hidden="true"></div>';
@@ -86,16 +124,40 @@
     el.setAttribute('role', 'region');
     el.setAttribute('aria-label', o.title || '登录引导');
     el.innerHTML = html;
+    var ggBtn = el.querySelector('.gg-btn');
+    if (ggBtn) {
+      ggBtn.addEventListener('click', function () {
+        if (w.Track) w.Track.event('gate_click', { mode: mode, from: location.pathname + location.search, href: ggBtn.getAttribute('href') });
+      });
+    }
 
     if (mode === 'replace') {
+      // 整页替换：清屏同时释放可能残留的滚动锁
+      var prev = phone.querySelector('.gg--overlay');
+      if (prev) unlockScroll(prev._gateScroll);
       phone.innerHTML = '';
       phone.appendChild(el);
     } else {
-      // 避免重复注入
+      // overlay：避免重复注入，先释放旧遮罩的滚动锁
       var old = phone.querySelector('.gg--overlay');
-      if (old) old.parentNode.removeChild(old);
+      if (old) { unlockScroll(old._gateScroll); old.parentNode.removeChild(old); }
+      var lock = lockScroll();
+      el._gateScroll = lock;
+      // 次链软关闭：altHref 为空或 '#' 时收起遮罩并解锁；真实跳转链接照常导航
+      var alt = el.querySelector('.gg-alt');
+      if (alt) {
+        alt.addEventListener('click', function (ev) {
+          var href = alt.getAttribute('href') || '#';
+          if (href === '#' || href === '') {
+            ev.preventDefault();
+            unlockScroll(lock);
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }
+        });
+      }
       phone.appendChild(el);
     }
+    if (w.Track) w.Track.event('gate_impress', { mode: mode, title: o.title || '登录引导', from: location.pathname + location.search });
     return el;
   }
 

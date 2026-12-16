@@ -14,6 +14,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <title>我的招聘 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
 <link rel="stylesheet" href="../../css/apply-resume.css?v=20261128a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 <style>
 /* ===== 我的招聘 · 企业侧招聘管理（紧凑行式卡片） ===== */
 .mj-empty { text-align:center; padding:56px 20px; }
@@ -126,10 +127,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/unlock-pricing.js?v=20261128a"></script>
 <script src="../../js/unlock-core.js?v=20261212b"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/apply-resume.js?v=20261212b"></script>
 <script src="../../js/preview-sheet.js?v=20261128a"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
@@ -144,7 +146,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function gate() {
     var a = acc();
     var ent = a && a.identity ? a.identity.enterprise : 'none';
-    return ent === 'verified' || ent === 'resident';
+    if (ent === 'verified' || ent === 'resident') return true;
+    /* 省代承企业认证：与企业认证/入驻同级开放招聘管理与简历收取 */
+    return !!(a && a.agent && a.agent.active);
   }
   function scopeUids() {
     var uid = me() ? me().id : '';
@@ -258,7 +262,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function ensureDemoJobs() {
     var a = acc();
     var ent = a && a.identity ? a.identity.enterprise : 'none';
-    if (ent !== 'verified' && ent !== 'resident') return;
+    if (!gate()) return;
     var meU = me();
     var uidNow = meU ? meU.id : '';
     var co = meU ? (meU.company || '') : '';
@@ -294,7 +298,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function ensurePendingReviewJob() {
     var a = acc();
     var ent = a && a.identity ? a.identity.enterprise : 'none';
-    if (ent !== 'verified' && ent !== 'resident') return;
+    if (!gate()) return;
     var meU = me();
     var uidNow = meU ? meU.id : '';
     var co = meU ? (meU.company || '') : '';
@@ -318,7 +322,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   function ensureHistJobs() {
     var a = acc();
     var ent = a && a.identity ? a.identity.enterprise : 'none';
-    if (ent !== 'verified' && ent !== 'resident') return;
+    if (!gate()) return;
     var meU = me();
     var uidNow = meU ? meU.id : '';
     var co = meU ? (meU.company || '') : '';

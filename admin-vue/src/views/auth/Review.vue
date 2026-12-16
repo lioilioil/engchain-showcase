@@ -1,4 +1,4 @@
-﻿<script setup>
+<script setup>
 import { ref, onMounted } from 'vue'
 import ProTable from '@/components/ProTable/index.vue'
 import api from '@/api'
@@ -27,7 +27,7 @@ const filters = [
     { value: 'realname', label: '实名认证' },
     { value: 'enterprise', label: '企业认证' },
     { value: 'qual', label: '个人资质' },
-    { value: 'partner', label: '个人合伙人' }
+    { value: 'partner', label: '独立合伙人' }
   ]},
   { prop: 'status', label: '状态', type: 'select', options: [
     { value: 'pending', label: '待审核' },
@@ -88,7 +88,7 @@ function extractAuthRecords(users) {
       })
     }
 
-    // 个人合伙人待审
+    // 独立合伙人待审
     if (u.auth?.partner?.status === 'pending') {
       records.push({
         id: u.id + '-partner',
@@ -97,7 +97,7 @@ function extractAuthRecords(users) {
         company: u.company || '-',
         mobile: u.mobile,
         authType: 'partner',
-        authTypeLabel: '个人合伙人',
+        authTypeLabel: '独立合伙人',
         status: 'pending',
         submittedAt: u.auth.partner.submittedAt,
         detail: u.auth.partner

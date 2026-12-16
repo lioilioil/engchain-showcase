@@ -788,7 +788,7 @@ window.MOCK = (function () {
     { id: 'pro',        label: '个人专业入驻',  level: 3, desc: '个人建筑类专业资质（建造师等）',
       rights: ['解锁联系方式', '付费详情', '精准匹配', '投标报价'] },
     { id: 'enterprise', label: '企业认证',      level: 4, desc: '企业工商 + 资质认证',
-      rights: ['订单管理', '资金账户', '发票 / 对公', '企业店铺'] },
+      rights: ['订单管理', '资金账户', '发票 / 对公', '企业主页'] },
     { id: 'resident',   label: '企业入驻',      level: 5, desc: '平台入驻企业（建筑/服务商）',
       rights: ['全功能', '分销推广', '专属客服', '蓝V 企业标识'],
       types: ['construction', 'agency'] }
@@ -859,9 +859,58 @@ window.MOCK = (function () {
         { step: 6, title: '运营扶持', desc: '投标支持、技术指导、定期培训，持续运营' }
       ]
     },
-    /* 二级分销 */
-    distribution: { rule: '二级分销', tier1: 12, tier2: 3, minWithdraw: 100, settleNote: '工作日 T+1 到账',
-      individualPartner: { rule: '二级分销', tier1: 8, tier2: 2, minWithdraw: 50, settleNote: '工作日 T+1 到账', badge: '个人合伙人' } },
+    /* 二级分销 · v3.1 三档：personal 注册用户12/8（企业入驻并入）/ partner 独立合伙人30/5 / agent 省代省内50·省外12·二级8；
+       五来源开关：order 订单成交(原型无结算闭环,默认关,待订单模块接入) / entry 企业入驻付费 / unlock 站内解锁 / membership VIP·SVIP订阅 / tool 单项运营工具；
+       仅人民币实付计佣，钱包充值不计、积分(credit)单不计现金返佣；邀请注册仅发固定积分不发现金；层级固定 L1 直推 / L2 间推两级。 */
+    distribution: {
+      rule: '二级分销',
+      minWithdraw: 50,
+      settleNote: '工作日 T+1 到账',
+      freezeDays: 1,
+      maxLevel: 2,
+      bindWindowHours: 72,
+      tiers: {
+        personal: { t1: 12, t2: 8, badge: '注册用户' },
+        partner: { t1: 30, t2: 5, badge: '独立合伙人' },
+        agent: { t1: 50, t2: 8, remoteT1: 12, badge: '省代' }
+      },
+      sources: {
+        order:      { enabled: false, label: '订单成交' },
+        entry:      { enabled: true,  label: '企业入驻付费' },
+        unlock:     { enabled: true,  label: '站内解锁消费' },
+        membership: { enabled: true,  label: 'VIP/SVIP 订阅' },
+        tool:       { enabled: true,  label: '单项运营工具' }
+      }
+    },
+    /* 邀请奖励（被邀人动作→邀请方）：与被邀人自礼(credits.rewards)、消费返佣(distribution) 三条独立线。
+       触发：被邀人完成 register/realname/entryConstruction/entryAgency 后，向上求解 L1 直推/L2 间推，按三档结算。
+       每格 mode=base(被邀人该场景自礼积分×pct) 或 fixed(固定积分/固定现金)；积分即时入账不冻结，现金 frozen→T+1 settled→paid。
+       下列 pct 为演示占位种子，后台可配；L2 按场景 l2Enabled 单独开关。 */
+    referralReward: {
+      cashSettle: { freezeDays: 1, settleNote: '工作日 T+1 到账' },
+      scenes: {
+        register: { enabled: true, l2Enabled: true, rules: {
+          personal: { l1: { mode: 'base', pct: 20 }, l2: { mode: 'base', pct: 10 } },
+          partner:  { l1: { mode: 'base', pct: 30 }, l2: { mode: 'base', pct: 15 } },
+          agent:    { l1: { mode: 'base', pct: 40 }, l2: { mode: 'base', pct: 20 } }
+        } },
+        realname: { enabled: true, l2Enabled: true, rules: {
+          personal: { l1: { mode: 'base', pct: 15 }, l2: { mode: 'base', pct: 8 } },
+          partner:  { l1: { mode: 'base', pct: 25 }, l2: { mode: 'base', pct: 12 } },
+          agent:    { l1: { mode: 'base', pct: 35 }, l2: { mode: 'base', pct: 18 } }
+        } },
+        entryConstruction: { enabled: true, l2Enabled: true, rules: {
+          personal: { l1: { mode: 'base', pct: 10 }, l2: { mode: 'base', pct: 5 } },
+          partner:  { l1: { mode: 'base', pct: 20 }, l2: { mode: 'base', pct: 10 } },
+          agent:    { l1: { mode: 'base', pct: 30 }, l2: { mode: 'base', pct: 15 } }
+        } },
+        entryAgency: { enabled: true, l2Enabled: true, rules: {
+          personal: { l1: { mode: 'base', pct: 10 }, l2: { mode: 'base', pct: 5 } },
+          partner:  { l1: { mode: 'base', pct: 20 }, l2: { mode: 'base', pct: 10 } },
+          agent:    { l1: { mode: 'base', pct: 30 }, l2: { mode: 'base', pct: 15 } }
+        } }
+      }
+    },
     /* ====================================================================
        M1-4 省级总代·省→地级市 Mock 表（D7/D27；生产前按民政部行政区划一次性落全量）
        quotaCap=max(minCap,cityCount) 由 agent-rules.quotaCapOf 现算，不在此写死；
@@ -883,7 +932,7 @@ window.MOCK = (function () {
        M1-5 税务配置块（D32 现行法定值；个人/企业分两张表，不套用同一张）
        activeScheme=labor；labor 法定减除+预扣率表二；business 法定五级表 + deemedLevyRate=null
        （不填/不设默认/禁1%，null 时仅展示五级表不产税额）；企业税目仅展示不计算。
-       全税数字：模拟测算，非税务意见，非实际代扣金额；不改 8%/2%、¥50、T+1。 */
+       全税数字：模拟测算，非税务意见，非实际代扣金额；不改 30%/5%、满¥50、T+1。 */
     withholdingTax: {
       disclaimer: '本测算仅为参考，实际代扣金额以税务机关规定及平台正式结算为准。',
       activeScheme: 'labor',
@@ -946,7 +995,7 @@ window.MOCK = (function () {
     /* 提现限制 */
     withdraw: { singleMax: 1000, dailyMax: 2, fee: 0, arrive: '2 小时内到账' },
     /* 退款 */
-    refund: { days: 7, note: '入驻与未使用道具 7 天退款保障；积分、会员与运营包开通即不退' },
+    refund: { days: 7, note: '入驻与未使用道具 7 天退款保障；积分、会员开通即不退' },
     /* 合规信任背书 */
     compliance: {
       icp: '蜀ICP备2026000000号-1',
@@ -1006,18 +1055,14 @@ window.MOCK = (function () {
           t3: { price: 29, original: 59, label: '专业承包/其他加盟' }
         }, talent: 29 },
       free: { agency: true, personnel: true },
-      /* 积分获取渠道奖励（v1.3：注册/签到/实名/入驻/邀请 多渠道；后台可调） */
+      /* 积分获取渠道奖励（注册/实名/入驻/邀请 多渠道；后台可调；签到已下线） */
       rewards: {
-        register: 50,            /* 注册即送 */
-        checkin: 10,             /* 每日签到 */
-        checkinStreak: 50,       /* 连签满 N 天额外送 */
-        checkinStreakDays: 7,
-        realname: 100,           /* 实名认证 */
-        entry: 500,              /* 企业入驻 */
-        invite: 50,              /* 邀请好友（双方各得；原型以被邀注册填码发放） */
-        /* [FIX BM-049] guide 弹窗福利奖励（与 popup.js 硬编码 ¥30/¥20 同源口径，后台可配） */
-        guideFirst: 30,          /* 首次发布供需（guide 弹窗展示 ¥30 积分） */
-        guideShare: 20           /* guide 弹窗分享/邀请好友（展示 ¥20 积分/人） */
+        register: 50,            /* 注册礼 · 注册会员专属，后台可配（RewardConfigStore） */
+        realname: 100,           /* 实名礼 · 实名个人专属，后台可配（RewardConfigStore） */
+        entryConstruction: 500, /* 企业入驻·建筑（蓝V）入驻礼，后台可配（RewardConfigStore） */
+        entryAgency: 500,       /* 企业入驻·服务商（金V）入驻礼，后台可配（RewardConfigStore） */
+        entry: 500               /* 旧企业入驻键 · 仅兼容回退，不再单独发放 */
+        /* 旧 invite（邀请双方各得50）、guideShare（分享+20）已摘除：被邀人自礼走上方四项，邀请方 L1/L2 奖励走 ReferralReward 引擎（engchain-referral-reward-config）。 */
       },
       /* [FEAT 9.2-2] 积分有效期：自获取之日起 ttlDays 天后过期，到期自动清零（CreditStore.expireDue 惰性清理） */
       ttlDays: 365,
@@ -1053,51 +1098,83 @@ window.MOCK = (function () {
       previewKey: 'engchain:promo-preview',
       usedKey: 'engchain:promo-used' /* 核销记录：{ categoryKey: timestamp }；退款成功可释放 */
     },
-    /* 入驻费（R2，按次；建筑企业与中介/服务商企业统一档）：实付 fee=¥2998，挂牌原价 original=¥6998（划线展示）。
-       年度订阅保留：yearly.price=一次性实付 ×0.9。后台可在平台运营台调整本档费用（FeeConfigStore 覆盖）。 */
+    /* 入驻费（R2，按次一次性；建筑企业与中介/服务商企业统一档）：
+       原价 original=挂牌吊牌价 ¥6998；划线价 fee=实收 ¥2998（原价划掉、旁标实收）。
+       无"年度订阅/按年续费"概念，一次性按次收取。后台可在平台运营台调整本档费用（FeeConfigStore 覆盖）。
+       实名个人、持证个人入驻免费，不走本档。 */
     entryTypes: {
-      construction: { fee: 2998, original: 6998, cycle: 'once', label: '建筑企业', badge: '蓝V',
-        yearly: { price: 2698, cycle: 'yearly', discount: 0.9 } },
-      agency: { fee: 2998, original: 6998, cycle: 'once', label: '服务商企业', badge: '金V',
-        /* 入驻费只买发布与经营权益（金V、报价、服务橱窗），与认证费无关；年审以企业认证为单位。 */
-        yearly: { price: 2698, cycle: 'yearly', discount: 0.9 } }
-      /* [M4-4] 旧企业合伙人 partner 入驻档位已摘除（个人合伙人 individualPartner 配置不受影响） */
+      construction: { fee: 2998, original: 6998, cycle: 'once', label: '建筑企业', badge: '蓝V' },
+      agency: { fee: 2998, original: 6998, cycle: 'once', label: '服务商企业', badge: '金V'
+        /* 入驻费只买发布与经营权益（金V标识、服务发布与展示、被服务广场收录），与认证费无关；年审以企业认证为单位。 */ }
+      /* [M4-4] 旧企业合伙人 partner 入驻档位已摘除（独立合伙人 individualPartner 配置不受影响） */
     },
-    /* [FEAT 9.2-2] 入驻年度订阅全局配置 */
-    subscription: { enabled: true, remindDays: 30, label: '年度订阅' },
     /* 会员权益（P0-3.1 积分折扣） */
     membership: {
       types: [
         { id: 'construction', name: '建筑企业', creditDiscount: 0.8, badge: '蓝V' },
-        { id: 'agency',       name: '服务商企业', creditDiscount: 0.7, badge: '金V' }
+        { id: 'agency',       name: '服务商企业', creditDiscount: 0.8, badge: '金V' }
         /* [M4-4] 旧企业合伙人 partner 会员档已摘除 */
       ],
       /* [身份对齐 2026-12-05] VIP/SVIP 两级会员配置。
          价格 / 条数基线 / 折扣均为 demo 演示参数，可后台调整，不构成对外承诺。
-         - tier：会员等级，承载可发类型范围 + 解锁折扣；运营包继续承载曝光额度（条数/置顶/席位）。
+         - tier：会员等级，承载可发类型范围 + 解锁折扣 + 条数加成；置顶/定向推送/按条加量为会员中心内独立 SKU。
          - billings：month / year 两档周期与天数。
-         - daily：会员档位条数基线加成；最终限额取“身份基线 + 会员加成”，已购运营包 daily 覆盖。 */
+         - daily：会员档位条数基线加成；最终限额 = 身份基线 + 会员加成 + 按条加量额度（相加）。 */
       tiers: {
         vip: {
           label: 'VIP 会员',
           creditDiscount: 0.7,
           daily: 5,
+          topSlots: 1,            /* 每订阅月赠送置顶名额 1 个，跨月清零不结转 */
+          pushAllCats: true,      /* 定向推送可选全部可发布品类（不限品类数） */
           billings: {
             month: { price: 39, days: 30 },
             year:  { price: 399, days: 365 }
           },
-          benefits: ['全部类型发布（简要·详细·应聘）', '解锁折扣 0.7x', '每日条数基线 +5', '优先客服']
+          benefits: ['全部类型发布（简要·详细·应聘）', '解锁折扣 0.7x', '每订阅月条数加成 +5', '置顶 1 个/月', '全品类定向推送', '优先客服']
         },
         svip: {
           label: 'SVIP 会员',
           creditDiscount: 0.5,
           daily: 10,
+          topSlots: 3,            /* 每订阅月赠送置顶名额 3 个，跨月清零不结转 */
+          pushAllCats: true,
           billings: {
             month: { price: 99, days: 30 },
             year:  { price: 999, days: 365 }
           },
-          benefits: ['全部类型发布（同 VIP）', '解锁折扣 0.5x', '更高每日条数基线 +10', '专属标识 + 优先客服']
+          benefits: ['全部类型发布（同 VIP）', '解锁折扣 0.5x', '每订阅月条数加成 +10', '置顶 3 个/月', '全品类定向推送', '专属标识 + 优先客服']
         }
+      },
+      /* [按条加量SKU] 增加发布数量：100元/条，原价划线后台可配；单价固定不随数量阶梯，总价=条数×单价；购买后30天有效，到期剩余作废。 */
+      extraPosts: {
+        enabled: true,
+        pricePer: 100,
+        originalPrice: 129,
+        durationDays: 30,
+        minQty: 1,
+        label: '增加发布数量',
+        desc: '按条加购发布条数，100元/条；购买后30天内有效，到期剩余作废'
+      },
+      /* [独立SKU·信息置顶] 50元/7天：购买得 1 个置顶名额，绑定一条供需信息后置顶展示 7 天；原价划线后台可配。 */
+      topSpot: {
+        enabled: true,
+        price: 50,
+        originalPrice: 69,
+        durationDays: 7,
+        label: '信息置顶',
+        desc: '购买 1 个置顶名额，绑定一条供需信息后置顶展示 7 天'
+      },
+      /* [独立SKU·定向推送] 50元/次：选可发布品类与用户标签发起一次定向推送；未使用 30 天有效，到期作废。
+         maxCatsPerPush：非会员单次推送可选可发布品类上限（种子3，后台可配）；会员 pushAllCats=true 时不限品类数。 */
+      pushOnce: {
+        enabled: true,
+        price: 50,
+        originalPrice: 69,
+        durationDays: 30,
+        maxCatsPerPush: 3,
+        label: '定向推送',
+        desc: '50元/次，选可发布品类与用户标签发起一次定向推送；未使用 30 天有效，到期作废'
       }
     },
     /* 增值道具与经营规则：平台不设随成交额浮动的收费科目，
@@ -1107,270 +1184,9 @@ window.MOCK = (function () {
       /* [FEAT 9.2-1] R6 B端增值道具：激活架构预留（topListing/saasTools） */
       /* [FEAT 9.2-4] 入驻类型差异：entryTypes 限制不同入驻类型可购买的道具 */
       /* [FEAT 9.2-1+] 服务商升级页增量：effectAnchor 效果锚点（说服层）；marketing 营销层（新客礼/限时特惠，非独立SKU）。 */
-      vendorUpgrades: {
-        topListing: { enabled: true, price: 99, durationDays: 7, label: '服务置顶', desc: '供需信息置顶展示7天', entryTypes: ['construction', 'agency'],
-          effectAnchor: { text: '置顶后曝光显著提升', sub: '广场排序置前 + 金色置顶标识' } },
-        saasTools: { enabled: true, price: 199, durationDays: 30, label: '经营工具', desc: '数据看板+经营分析工具30天', entryTypes: ['construction', 'agency'],
-          effectAnchor: { text: '解锁全量经营数据', sub: '未开通仅看 3 天摘要' } },
-        /* —— 运营包拆零单项（演示价，待业务确认后替换；30 天有效期，与运营包额度合并） —— */
-        dailyPack: { enabled: true, price: 29, durationDays: 30, count: 30, label: '发布条数加包', desc: '每日发布额度补充，30 天内有效', entryTypes: ['construction', 'agency'],
-          effectAnchor: { text: '补充曝光条数', sub: '与运营包每日额度合并计算' } },
-        digest: { enabled: true, price: 29, durationDays: 30, label: '机会摘要订阅', desc: '每日匹配机会摘要推送，30 天', entryTypes: ['construction', 'agency'],
-          effectAnchor: { text: '不错过匹配机会', sub: '每天一条与你能力匹配的汇总' } },
-        matchPush: { enabled: true, price: 39, durationDays: 30, label: '精准匹配订阅', desc: '按品类 / 区域匹配招标采购，30 天', entryTypes: ['construction', 'agency'],
-          effectAnchor: { text: '品类与区域定向', sub: '只推与经营能力相关的机会' } },
-        toolLead: { enabled: true, price: 29, durationDays: 30, label: '项目匹配工具', desc: '供需项目与用工需求匹配，30 天', entryTypes: ['construction', 'agency'], toolKey: 'lead',
-          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
-        toolReport: { enabled: true, price: 29, durationDays: 30, label: '行业资讯工具', desc: '行业动态与政策资讯浏览，30 天', entryTypes: ['construction', 'agency'], toolKey: 'report',
-          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
-        toolTeam: { enabled: true, price: 39, durationDays: 30, label: '团队成员工具', desc: '邀请与管理企业团队成员，30 天', entryTypes: ['construction', 'agency'], toolKey: 'team',
-          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
-        toolPolicy: { enabled: true, price: 29, durationDays: 30, label: '政策库工具', desc: '住建政策与平台规则查询，30 天', entryTypes: ['construction', 'agency'], toolKey: 'policy',
-          effectAnchor: { text: '单项工具解锁', sub: '不换方案也能先用起来' } },
-        /* 营销层配置（非独立SKU）：newGift=首购立减；限时倒计时统一走 limitedOffer + pay-promo.js */
-        marketing: {
-          newGift: { enabled: true, label: '新客礼', desc: '首次购买任一增值道具立减 ¥20', discount: 20, quota: 50, used: 27 }
-        }
-      },
+      /* 旧版增值道具（topListing/saasTools/dailyPack/digest/matchPush/各工具）已下线；
+         置顶与定向推送改由会员权益与 membership.topSpot / membership.pushOnce 独立SKU提供。 */
       demandExpireDays: 7
-    },
-    /* ===== 身份感知运营包（服务商升级 v4） =====
-       设计口径：不是"卖道具"，而是按当前演示身份（个人 / 建筑企业 / 区域代理）
-       给出「增强发布 + 系统推送 + 经营工具 + 标准客服」四柱一体包。
-       - plans[].features：四柱权益文案，key 供 OpsStore.hasFeature() 判权
-       - plans[].limits：可量化额度（置顶名额 / 团队席位）
-       - plans[].toolKeys：工具面板解锁项（见 opsPackages.tools）
-       - 购买走 BalanceStore；置顶额度写入 UpgradeStore，供需列表侧自动生效
-       - 注册未实名 / 游客：展示个人线方案但不可购买；区域代理：随身份免费开通 */
-    opsPackages: {
-      version: '1.0',
-      promo: { enabled: true, label: '首发立减', discount: 30, note: '首次开通专业版及以上运营包立减 ¥30，轻量版不参与' },
-      billing: {
-        monthly: { days: 30, label: '月付', unit: '/月' },
-        yearly: { days: 365, label: '年付', unit: '/年', freeMonths: 2, note: '年付立省 2 个月' }
-      },
-      groups: {
-        personal: {
-          key: 'personal', label: '个人经营者', short: '个人', identityLabel: '个人认证 · 个人入驻 · 个人合伙人',
-          headline: '让专业能力被看见，让每一次接单更高效',
-          sub: '围绕个人主页、项目机会与能力背书，组合成一整套轻量经营方案。',
-          needs: [
-            { icon: 'eye', title: '被更多雇主看到', desc: '主页与信息在搜索结果中优先展示', href: '../profile/index.html' },
-            { icon: 'briefcase', title: '接到匹配项目', desc: '项目机会、用工需求按能力精准触达', href: '../supply/list.html' },
-            { icon: 'shield', title: '沉淀能力背书', desc: '证书、履历、案例形成可信名片', href: '../profile/auth.html' }
-          ],
-          pushCats: ['项目机会', '用工需求', '资质政策', '价格行情'],
-          defaultPushCats: ['项目机会', '资质政策'],
-          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
-        },
-        enterprise: {
-          key: 'enterprise', label: '建筑企业', short: '企业', identityLabel: '企业认证 · 建筑企业入驻',
-          headline: '把企业实力，变成持续的项目机会',
-          sub: '面向建筑企业：招标线索、企业展示与团队协同，一条链路打通。',
-          needs: [
-            { icon: 'pin', title: '抢到优质项目', desc: '招标公告与采购需求按资质匹配推送', href: '../supply/list.html' },
-            { icon: 'company', title: '展示企业实力', desc: '资质、案例、团队在主页完整呈现', href: '../profile/index.html' }
-          ],
-          pushCats: ['招标公告', '采购需求', '资质政策', '中标动态'],
-          defaultPushCats: ['招标公告', '资质政策'],
-          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
-        },
-        agent: {
-          key: 'agent', label: '区域代理', short: '代理', identityLabel: '省级总代 · 合作团队',
-          headline: '区域经营，一屏统筹',
-          sub: '区域运营包随代理身份开通：区域项目、团队协同与政策推送。',
-          needs: [
-            { icon: 'compass', title: '统筹区域项目', desc: '本省项目与政策一屏掌握', href: '../province-agent/uni/pages/home.html' },
-            { icon: 'users', title: '管理团队成员', desc: '邀请与管理企业团队成员', href: '../profile/org-members.html' },
-            { icon: 'bell', title: '政策及时落地', desc: '住建政策与平台规则定向推送', href: '../industry/index.html' }
-          ],
-          pushCats: ['区域政策', '项目动态', '平台活动'],
-          defaultPushCats: ['区域政策'],
-          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日工作时间内响应', phone: '400-888-6688' }
-        },
-        registered: {
-          key: 'registered', label: '注册会员', short: '注册', identityLabel: '已注册 · 未实名',
-          headline: '先完成实名，再开启你的经营包',
-          sub: '实名认证后可发布信息，并按个人身份匹配运营权益。',
-          needs: [
-            { icon: 'shield', title: '完成实名认证', desc: '解锁发布、沟通与交易基础能力', href: '../profile/auth.html' },
-            { icon: 'edit', title: '发布第一条信息', desc: '让有需要的人先找到你', href: '../publish/index.html' }
-          ],
-          pushCats: ['平台公告', '资质政策', '活动通知'],
-          defaultPushCats: ['平台公告'],
-          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日 8 小时内响应', phone: '400-880-6688' }
-        },
-        guest: {
-          key: 'guest', label: '游客', short: '游客', identityLabel: '未登录',
-          headline: '登录后，看看为你匹配的运营包',
-          sub: '运营包按身份匹配。登录并完成认证，才能查看价格并开通。',
-          needs: [
-            { icon: 'user', title: '登录 / 注册', desc: '保存你的身份与经营数据', href: '../auth/login.html' },
-            { icon: 'shield', title: '完成实名', desc: '解锁发布与沟通能力', href: '../auth/login.html' },
-            { icon: 'grid', title: '浏览全部功能', desc: '先了解平台能为你做什么', href: '../profile/all-functions.html' }
-          ],
-          pushCats: ['平台公告', '活动通知'],
-          defaultPushCats: ['平台公告'],
-          manager: { name: '客服小链', title: '平台客服', avatar: '链', hours: '09:00-18:00', sla: '工作日 8 小时内响应', phone: '400-880-6688' }
-        },
-        staff: {
-          key: 'staff', label: '平台运营', short: '运营', identityLabel: '平台内部 · 运营视角',
-          headline: '运营包配置总览',
-          sub: '内部账号不参与购买。可切换身份视角，预览各身份看到的方案、推送与服务。',
-          needs: [
-            { icon: 'grid', title: '查看身份方案', desc: '三个身份组、五档方案与权益', href: '#' },
-            { icon: 'bell', title: '核对推送内容', desc: '按身份检查推送模板与频次', href: '#' },
-            { icon: 'headset', title: '检查服务配置', desc: '标准客服与工单配置', href: '#' }
-          ],
-          pushCats: ['平台公告', '运营通知'],
-          defaultPushCats: ['平台公告'],
-          manager: { name: '运营值班', title: '平台运营', avatar: '运', hours: '全天', sla: '内部工单', phone: '内部通道' }
-        }
-      },
-      tools: {
-        lead: { name: '项目匹配', desc: '匹配供需项目与用工需求', icon: 'briefcase',
-          hrefByGroup: { enterprise: '../supply/list.html', personal: '../supply/list.html', agent: '../supply/list.html' },
-          href: '../supply/list.html' },
-        report: { name: '行业资讯', desc: '浏览平台发布的行业动态与政策', icon: 'file', href: '../industry/index.html' },
-        team: { name: '团队成员', desc: '邀请与管理企业团队成员', icon: 'users', href: '../profile/org-members.html' },
-        policy: { name: '政策库', desc: '住建政策与平台规则', icon: 'shield', action: 'policy' },
-      },
-      plans: [
-        /* ---------------- 个人经营者 ---------------- */
-        { key: 'p-lite', group: 'personal', name: '轻量版', tag: '先跑起来', price: 19, annualPrice: 190, days: 30, recommended: false,
-          blurb: '低成本试水：先被看见，再谈接单',
-          limits: { topSlots: 1, daily: 3 },
-          toolKeys: ['report'],
-          features: {
-            publish: [
-              { k: 'publish.daily3', l: '每日 3 条高曝光发布', d: '基础曝光加权，优先进入搜索结果' },
-              { k: 'publish.topSlots', l: '1 个置顶名额', d: '任选一条信息在广场排序置前' },
-              { k: 'publish.template', l: '标准发布模板', d: '引导填写关键信息，减少无效内容' }
-            ],
-            push: [
-              { k: 'push.digest', l: '每日机会摘要', d: '每天 1 条与你能力匹配的机会汇总' },
-              { k: 'push.app', l: '站内推送', d: '消息中心实时查看' },
-              { k: 'push.cats1', l: '1 个品类订阅', d: '只接收最相关的一个品类' }
-            ],
-            service: [
-              { k: 'service.standard', l: '标准客服', d: '工作时间在线，工单 48 小时内处理' }
-            ]
-          } },
-        { key: 'p-pro', group: 'personal', name: '专业版', tag: '最受欢迎', price: 59, annualPrice: 590, days: 30, recommended: true,
-          blurb: '曝光、机会、工具一步到位',
-          limits: { topSlots: 3, daily: 10 },
-          toolKeys: ['lead', 'report'],
-          features: {
-            publish: [
-              { k: 'publish.daily10', l: '每日 10 条高曝光发布', d: '平台优先索引，曝光显著提升' },
-              { k: 'publish.topSlots', l: '3 个置顶名额', d: '信息在供需广场排序置前' },
-              { k: 'publish.template', l: '高级发布模板', d: '结构化展示证书、履历与案例' },
-              { k: 'publish.badge', l: '主页认证标识', d: '个人主页展示专业认证徽章' }
-            ],
-            push: [
-              { k: 'push.digest', l: '每日机会摘要', d: '每天 1 条与你能力匹配的机会汇总' },
-              { k: 'push.app', l: '站内推送', d: '消息中心实时查看' },
-              { k: 'push.custom', l: '品类 / 区域订阅', d: '只推与你相关的机会' }
-            ],
-            service: [
-              { k: 'service.standard', l: '标准客服', d: '工作时间在线，工单 48 小时内处理' }
-            ]
-          } },
-        /* ---------------- 建筑企业 ---------------- */
-        { key: 'e-std', group: 'enterprise', name: '标准版', tag: '稳定获客', price: 199, annualPrice: 1990, days: 30, recommended: false,
-          blurb: '先把企业门面与项目入口搭起来',
-          limits: { topSlots: 2, seats: 10, daily: 10 },
-          toolKeys: ['lead', 'report', 'team'],
-          features: {
-            publish: [
-              { k: 'publish.daily10', l: '每日 10 条企业发布', d: '覆盖材料、设备、劳务与项目' },
-              { k: 'publish.topSlots', l: '2 个置顶名额', d: '重点项目优先展示' },
-              { k: 'publish.badge', l: '企业认证标识', d: '列表与主页展示认证状态' },
-              { k: 'publish.case', l: '资质 / 案例展示', d: '结构化呈现企业能力' }
-            ],
-            push: [
-              { k: 'push.match', l: '招标采购匹配', d: '按资质与区域匹配项目机会' },
-              { k: 'push.digest', l: '每日机会摘要', d: '每天早上汇总值得看的项目' },
-              { k: 'push.app', l: '站内推送', d: '消息中心实时查看' }
-            ],
-            service: [
-              { k: 'service.standard', l: '企业客服', d: '工作日 8 小时内响应' }
-            ]
-          } },
-        { key: 'e-pro', group: 'enterprise', name: '专业版', tag: '企业首选', price: 499, annualPrice: 4990, days: 30, recommended: true,
-          blurb: '项目匹配、团队协作与企业门面一步到位',
-          limits: { topSlots: 6, seats: 20, daily: 30 },
-          toolKeys: ['lead', 'report', 'team'],
-          features: {
-            publish: [
-              { k: 'publish.daily30', l: '每日 30 条企业发布', d: '多品类、多项目并行展示' },
-              { k: 'publish.topSlots', l: '6 个置顶名额', d: '重点项目持续占据前排' },
-              { k: 'publish.case', l: '项目案例展示', d: '主页呈现业绩与资质' }
-            ],
-            push: [
-              { k: 'push.match', l: '招标采购匹配', d: '按资质与区域匹配项目机会' },
-              { k: 'push.digest', l: '每日机会摘要', d: '每天汇总值得看的项目' },
-              { k: 'push.custom', l: '区域 / 品类订阅', d: '按经营区域与服务能力筛选' }
-            ],
-            service: [
-              { k: 'service.standard', l: '企业客服', d: '工作日工作时间内响应' }
-            ]
-          } },
-        /* ---------------- 区域代理（随身份开通） ---------------- */
-        { key: 'ag-core', group: 'agent', name: '区域运营包', tag: '随身份开通', price: 0, annualPrice: 0, days: 365, recommended: true, included: true,
-          blurb: '区域项目、团队、政策与数据一站统筹',
-          limits: { topSlots: 5, seats: 20, daily: -1 },
-          toolKeys: ['lead', 'report', 'team', 'policy'],
-          features: {
-            publish: [
-              { k: 'publish.region', l: '区域信息不限条数优先展示', d: '本省信息在区域频道优先露出，不设每日发布条数' },
-              { k: 'publish.topSlots', l: '5 个区域置顶名额', d: '区域重点信息置顶' }
-            ],
-            push: [
-              { k: 'push.policy', l: '本省政策 / 项目推送', d: '住建政策与区域项目定向触达' }
-            ],
-            service: [
-              { k: 'service.standard', l: '标准客服', d: '工作时间在线，工单 48 小时内处理' }
-            ]
-          } }
-      ],
-      /* 推送模板：{company}/{city}/{name} 在发送时替换为当前身份信息 */
-      pushTemplates: {
-        personal: [
-          { kind: '项目机会', title: '成都 · 房建项目寻找技术负责人', body: '「成都天府新区某商业综合体」正在组建项目班子，与你的一级注册建造师资质匹配，建议尽快查看。' },
-          { kind: '用工需求', title: '3 条新的用工需求与你匹配', body: '成都、绵阳两地新增 3 条项目管理岗位，薪资 18-30K，已按你的求职意向筛选。' },
-          { kind: '资质政策', title: '建造师继续教育政策更新', body: '住建部门发布新一期继续教育安排，未完成学时可能影响注册，请及时查看。' },
-          { kind: '价格行情', title: '本周成都建筑人才行情', body: '项目经理岗位均价环比上涨 4.2%，一级注册建造师证书补贴中位数 ¥1,800/月。' }
-        ],
-        enterprise: [
-          { kind: '招标公告', title: '四川省第一人民医院改扩建工程招标', body: '项目预算 1.2 亿元，报名截止 11-08，要求建筑工程施工总承包贰级及以上，与你企业资质匹配。' },
-          { kind: '采购需求', title: '钢材集中采购询价', body: '成都某总包单位发布钢材集采询价，需求量约 3,200 吨，支持账期结算。' },
-          { kind: '中标动态', title: '成都武侯市政道路项目中标公示', body: '你关注的市政道路改造项目公布中标结果，中标价 8,600 万元，可查看中标单位与报价。' },
-          { kind: '资质政策', title: '建筑业资质动态核查提醒', body: '本月起开展资质动态核查，请确认人员社保与业绩材料齐全，避免影响投标。' }
-        ],
-        agent: [
-          { kind: '区域政策', title: '四川省住建厅发布新版资质标准', body: '新版标准对总承包资质人员与业绩提出新要求，请同步给本省团队成员。' },
-          { kind: '项目动态', title: '本周区域新增 26 条项目信息', body: '成都、绵阳、宜宾三地新增项目信息 26 条，其中 8 条与你区域重点品类匹配。' },
-          { kind: '平台活动', title: '区域运营激励计划开放报名', body: '本月区域新增有效企业可获额外返佣，报名截止 11-10。' }
-        ],
-        registered: [
-          { kind: '平台公告', title: '完成实名认证，解锁发布能力', body: '实名后可发布供需信息，并查看为你匹配的运营包。' },
-          { kind: '资质政策', title: '个人执业资格政策速递', body: '本周住建领域新规汇总，完成实名后可订阅精准政策提醒。' }
-        ],
-        guest: [
-          { kind: '平台公告', title: '工程链运营包上线', body: '按身份匹配的发布、推送、工具与服务方案已上线，登录后查看你的推荐方案。' }
-        ],
-        staff: [
-          { kind: '运营通知', title: '运营包配置已更新', body: '三个身份组、五档方案已同步，请检查推送模板与客服工单配置。' }
-        ]
-      },
-      faqs: [
-        { q: '运营包和以前的置顶单项道具有什么区别？', a: '运营包是按身份组合的一整套经营方案，包含增强发布、系统推送、经营工具与标准客服；置顶名额等单项道具仍可在「按需加购」中单独购买，已购额度与运营包额度合并计算。' },
-        { q: '开通后什么时候生效？', a: '支付成功后立即生效。置顶名额会同步写入你的权益账户，可在「我的权益」或对应工作台直接使用。' },
-        { q: '可以升级或续费吗？', a: '可以。升级按剩余价值抵扣差价，剩余周期重新计算；续费在当前到期日基础上顺延，额度同步补充。' },
-        { q: '推送太频繁可以调整吗？', a: '可以。在「智能推送」中可设置频次、渠道、品类、区域与免打扰时段；低档方案仅支持站内推送与每日摘要。' },
-        { q: '虚拟权益可以退款吗？', a: '运营包为虚拟服务，开通后即时生效。如因平台原因未生效，可在订单中发起退款申请，平台 1 个工作日内审核；已消耗的置顶名额不支持退款。' }
-      ]
     },
     /* [FEAT 9.2-2] 诚信分体系：阈值与等级配置 */
     creditScore: {
@@ -6004,7 +5820,7 @@ window.MOCK = (function () {
     });
   })();
 
-  /* ---- v3.1：表单预填模拟数据（实名认证/企业认证/个人入驻/企业入驻/合伙人） ---- */
+  /* ---- v3.1：表单预填模拟数据（实名认证/企业认证/持证个人入驻/企业入驻/合伙人） ---- */
   const mockFormData = {
     realname: { name: '陈建国', idNo: '510107199003151232', mobile: '13800001234', gender: '男', birth: '1990-03-15', address: '四川省成都市武侯区天府大道北段1700号蜀建大厦15楼' },
     enterprise: { co: '四川省蜀建第九建筑工程有限公司', code: '91510107MA6C9LKD1X', legal: '陈建国', shortName: '蜀建九建', nameBasis: 'tradeName', founded: '2008', capital: '5000万', staffSize: '101-500人', desc: '集房屋建筑、市政公用、装饰装修、机电安装于一体的综合性建筑施工企业，拥有建筑工程施工总承包贰级、市政公用工程施工总承包叁级资质。' },

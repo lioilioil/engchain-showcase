@@ -11,7 +11,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 })();
 </script><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>分销中心 · 工程链</title>
+<title>标准分销中心 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a"><link rel="stylesheet" href="../../css/guest-gate.css">
 <link rel="stylesheet" href="../../css/iphone-frame.css">
 </head>
@@ -19,7 +19,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <div class="phone">
   <div class="navbar">
     <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
-    <div class="nav-title">分销中心</div>
+    <div class="nav-title">标准分销中心</div>
     <div class="nav-right"><button class="icon-btn" onclick="location.href='rules.html'" aria-label="分销规则说明">?</button></div>
   </div>
 
@@ -113,7 +113,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="section-title" style="margin-top:22px;"><div class="st-left">规则说明</div></div>
     <div class="card rule-card">
       <div class="rule-kv"><span>结算周期</span><b id="rule-settle">—</b></div>
-      <div class="rule-kv"><span>提现门槛</span><b class="mono" id="rule-min-withdraw">满 ¥100 可提现</b></div>
+      <div class="rule-kv"><span>提现门槛</span><b class="mono" id="rule-min-withdraw">满 ¥50 可提现</b></div>
       <div class="rule-kv"><span>层级上限</span><b id="rule-max-level">合规二级 · 平台可追溯</b></div>
       <div class="rule-txt text-3 fs-12" id="dist-rule">—</div>
     </div>
@@ -122,47 +122,54 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/domain.js"></script><script src="../../js/orgs.js?v=20261128c"></script><script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/domain.js?v=20261215c"></script><script src="../../js/orgs.js?v=20261128c"></script><script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/agent-access.js?v=20261205c"></script>
 <script>
 (function(){window.__ROOT__='../../';
 function money(n){return '¥'+(Number(n||0)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
-var acc=window.entryAccess?entryAccess():{isResident:false,statusId:'registered',distTier:'base',types:[],isIndividualPartner:false};
+var acc=window.entryAccess?entryAccess():{isResident:false,statusId:'registered',distTier:'personal',types:[],isIndividualPartner:false};
 var st=acc.statusId;
 var resident=acc.isResident;
 var isInd=!!acc.isIndividualPartner;
 var isProxy=!!(acc.agent && acc.agent.active); /* 省代/代理身份，旧分销团队树入口对其隐藏 */
 var hasTeam=!!acc.hasTeam;
 
-/* D1=A 并集口径：纯代理（命中代理资格且未叠加入驻企业/个人合伙人）关闭分销返佣中心，
-   走合作工作台台账通道；叠加入驻/个人合伙人的代理保留其个人线分销出口。 */
-if (acc.isPureAgent) {
-  var agentHref = UI.workbenchHref();
-  GuestGate.open({
-    mode:'replace', icon:'share', badge:'代理身份',
-    title:'代理身份不走分销返佣',
-    note:'您的代理分账在合作工作台台账内查看，为内部测算、不可提现，不进入分销返佣；请前往合作工作台。',
+/* 标准分销中心门控（entryAccess 单一来源）：
+   游客→登录门；独立合伙人→专属工作台；省代→合作工作台；普通登录用户放行执行分销。 */
+if(st==='guest'){
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'share', badge:'游客模式',
+    title:'登录后查看标准分销中心',
+    note:'分销返佣、推广物料与收益明细仅对登录用户可见。',
+    btnText:'去登录', btnHref:'../auth/login.html'
+  });
+  return;
+}
+/* 独立合伙人：不进入标准分销中心，引导至专属工作台 */
+if(acc.partnerWb || isInd){
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'share', badge:'独立合伙人',
+    title:'独立合伙人请使用专属工作台',
+    note:'标准分销中心面向普通推广用户；独立合伙人的推广返佣与获客请在专属工作台查看。',
+    btnText:'前往独立合伙人工作台', btnHref:'../partner/workbench.html'
+  });
+  return;
+}
+/* 省代：不进入标准分销中心，引导至合作工作台 */
+if(isProxy){
+  var agentHref=(window.UI&&UI.workbenchHref)?UI.workbenchHref():'../province-agent/uni/pages/home.html';
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'share', badge:'省代身份',
+    title:'省代请使用合作工作台',
+    note:'标准分销中心面向普通推广用户；省代团队与区域管理请在合作工作台查看。',
     btnText:'前往合作工作台', btnHref:agentHref
   });
   return;
 }
 
-/* 非入驻且非个人合伙人：整页"专享"引导（与 profile 宫格门控同源 entryAccess） */
-if(!resident && !isInd){
-  var isGuest=(st==='guest');
-  if (window.GuestGate) GuestGate.open({
-    mode:'replace', icon:'share', badge:'游客模式',
-    title:'登录后查看分销中心',
-    note:'分销返佣、团队与推广物料仅对登录用户可见。',
-    btnText: isGuest?'去登录':'去入驻',
-    btnHref: isGuest?'../auth/login.html':'../profile/entry.html'
-  });
-  return;
-}
-
-/* [M4-4] 旧企业合伙人分销演示种子（RF001-004/RB001-007/充值返佣/full 档位/engchain-dist-seeded-v1）已彻底删除；旧企业合伙人定点下线，个人合伙人(u9)返佣提现与 base/limited 旧返佣不依赖此种子。 */
+/* [M4-4] 旧企业合伙人分销演示种子（RF001-004/RB001-007/充值返佣/full 档位/engchain-dist-seeded-v1）已彻底删除；旧企业合伙人定点下线，独立合伙人(u9)返佣提现与 base/limited 旧返佣不依赖此种子。 */
 
 /* 单一来源：档位取 entryAccess().distTier，费率全部走 RULE()（后台可配，不写死） */
 var tier=acc.distTier;
@@ -170,18 +177,12 @@ var tr=RULE('distribution.tiers.'+tier,{t1:0,t2:0});
 var me=DataBus.current(); var uid=me?me.id:'';
 var stat=window.Rebate?Rebate.stat(uid):{total:0,today:0,frozen:0,available:0};
 var lv=window.Domain?Domain.distLevel(uid):{level:1,name:'见习推广员',active:0,consume:0,total:0,next:null};
-var dist=RULE('distribution',{minWithdraw:100,settleNote:'T+1'});
+var dist=RULE('distribution',{minWithdraw:50,settleNote:'T+1'});
 
-/* 个人合伙人：使用 individualPartner 专属分润参数（一级8%/二级2%/最低提现50元） */
+/* 独立合伙人：隐藏团队管理入口、显示专属标识；费率已由上方 distTier 取 partner 档（30/5），不再读废弃 individualPartner 配置 */
 if(isInd){
-  var ipCfg=RULE('distribution.individualPartner',{tier1:8,tier2:2,minWithdraw:50,settleNote:'工作日 T+1 到账'});
-  tr={t1:ipCfg.tier1,t2:ipCfg.tier2};
-  dist.minWithdraw=ipCfg.minWithdraw;
-  if(ipCfg.settleNote) dist.settleNote=ipCfg.settleNote;
-  /* 个人合伙人隐藏团队管理入口（省代/代理团队走合作工作台，另在 applyTiles 统一隐藏） */
   var teamItem=document.getElementById('dq-team-item');
   if(teamItem){teamItem.style.display='none';}
-  /* 显示个人合伙人专属标识（升级为系统 IdBadge 徽章槽，保留现有 display 分支） */
   var indBadge=document.getElementById('ind-badge');
   if(indBadge){
     indBadge.style.display='inline-flex';
@@ -190,8 +191,8 @@ if(isInd){
   }
 }
 
-/* [M4-3] 二级开放语义：旧 full 档位摘除后，仅个人合伙人(isInd)开放二级；禁止用 tr.t2 数值判定 */
-var hasSecond=isInd;
+/* [v3.1] 二级开放：三档（注册12/8、合伙人30/5、省代50/12/8）均开放二级返佣 */
+var hasSecond=true;
 
 /* 角色感知文案（init 与 renderDist 共用，身份静态、数值动态） */
 function teamCountText(n){ return n+(hasTeam?' 位伙伴':(resident?' 位好友':'')); }
@@ -216,7 +217,7 @@ function upgradeText(nx,a,c){
   if(!slot) return;
   if(!window.IdBadge){ slot.textContent=acc.distBadge||''; return; }
   var html='';
-  if(acc.distBadge==='个人合伙人') html=IdBadge.render('individual','md');
+  if(acc.distBadge==='独立合伙人') html=IdBadge.render('individual','md');
   else if(acc.distBadge==='蓝V') html=IdBadge.render('construction','md');
   else if(acc.distBadge==='受限') html=IdBadge.html('restricted','受限','vshield','md').replace('id-badge-restricted','id-badge-restricted on-dark');
   slot.innerHTML=html||acc.distBadge||'';
@@ -243,7 +244,7 @@ function upgradeText(nx,a,c){
 (function applyTiles(){
   var quick=document.querySelector('.dist-quick');
   var teamItem=document.getElementById('dq-team-item');
-  /* [M4 收口] 旧团队树仅 legacy base/limited 可见；个人合伙人、省代/代理一律隐藏 */
+  /* 团队树为企业入驻 legacy 功能；独立合伙人、省代均无团队管理，隐藏入口 */
   if(isInd || isProxy){
     if(teamItem) teamItem.style.display='none';
     if(quick) quick.classList.add('is-3');
@@ -356,20 +357,20 @@ if(mwEl) mwEl.textContent='满 ¥'+dist.minWithdraw+' 可提现';
 /* 结算周期：动态取 dist.settleNote（删除硬编码 T+1） */
 var settleEl=document.getElementById('rule-settle');
 if(settleEl) settleEl.textContent=dist.settleNote||'—';
-/* 层级上限：按 distTier/角色判定（full/isInd 二级；limited 仅一级并标注暂未开放；base 仅一级） */
+/* [v3.1] 层级上限：三档均开放合规二级 · 平台可追溯 */
 var maxEl=document.getElementById('rule-max-level');
-if(maxEl){
-  maxEl.textContent=hasSecond
-    ?'合规二级 · 平台可追溯'
-    :(tier==='limited'?'仅一级 · 平台可追溯':'仅一级 · 平台可追溯');
-}
+if(maxEl){ maxEl.textContent='合规二级 · 平台可追溯'; }
 var rule=document.getElementById('dist-rule');
-/* [M4-3/M4-6] full 分支摘除；个人合伙人(8%/2%)独立文案；充值不计入返佣基数 */
-rule.textContent=isInd
-  ?'个人合伙人二级分销：好友成交订单/入驻获一级 '+tr.t1+'%、二级 '+tr.t2+'% 推广返佣（充值不计入）；返佣先冻结，售后无退款后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。'
-  :(tier==='limited'
-  ?'受限分销：服务商企业专注服务经营，仅享一级 '+tr.t1+'% 推广返佣（仅一级，充值不计入）；返佣冻结后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。'
-  :'基础分销：邀请好友成交订单/入驻获一级 '+tr.t1+'% 推广返佣（仅一级，充值不计入）；返佣冻结后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。');
+/* [v3.1] 三档规则文案：personal 注册12/8 / partner 合伙人30/5 / agent 省代同省50·省外12·二级8；充值不计入返佣基数 */
+var ruleText;
+if(tier==='partner'){
+  ruleText='独立合伙人二级分销：好友成交订单获一级 '+tr.t1+'%、二级 '+tr.t2+'% 推广返佣（充值不计入）；返佣先冻结，售后无退款后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。';
+}else if(tier==='agent'){
+  ruleText='省代二级分销：发展授权省内用户获一级 '+tr.t1+'%、省外用户一级 '+tr.remoteT1+'%、二级 '+tr.t2+'%（充值不计入）；返佣先冻结，售后无退款后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。';
+}else{
+  ruleText='注册用户分销：邀请好友成交订单获一级 '+tr.t1+'%、二级 '+tr.t2+'% 推广返佣（充值不计入）；返佣先冻结，售后无退款后 '+dist.settleNote+' 结算，满 ¥'+dist.minWithdraw+' 可提现。';
+}
+rule.textContent=ruleText;
 
 /* 数字滚动：累计返佣从 0 滚动到目标值 */
 (function(){

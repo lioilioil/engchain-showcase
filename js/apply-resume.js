@@ -224,12 +224,35 @@
     var rec = unlockRec(ap, src);
     var g = UnlockCore.gate();
     if (!g.pass) {
-      UI.dialog({
-        title: g.isGuest ? '登录后查看完整信息' : '完成实名认证后解锁',
-        text: g.isGuest ? '注册登录后可浏览公开投递；完成实名认证后即可解锁完整联系方式与档案。' : '<b>实名认证免费</b>，完成后即可解锁完整信息；也可使用积分解锁。',
-        ok: g.isGuest ? '去登录 / 注册' : '去实名认证', cancel: '再看看',
-        onOk: function () { location.href = g.isGuest ? '../auth/login.html' : 'auth.html'; }
-      });
+      if (g.isGuest) {
+        /* P0-4：游客点解锁 → GuestGate overlay 统一登录引导（四项卖点 + 组件自动附 redirect 回流）；
+           未引入 guest-gate 时回退原 dialog，保向后兼容。 */
+        if (window.GuestGate) {
+          GuestGate.open({
+            mode: 'overlay',
+            title: '登录后查看完整信息',
+            note: '注册 / 登录即可解锁联系方式与报价，发布供需、查看企业资质。',
+            benefits: ['解锁联系方式与报价', '发布供需', '邀请返佣 / 发布激励赚收益', '查看企业资质'],
+            btnText: '登录 / 注册',
+            btnHref: '../auth/login.html',
+            altText: '再看看'
+          });
+        } else {
+          UI.dialog({
+            title: '登录后查看完整信息',
+            text: '注册登录后可浏览公开投递；完成实名认证后即可解锁完整联系方式与档案。',
+            ok: '去登录 / 注册', cancel: '再看看',
+            onOk: function () { location.href = '../auth/login.html'; }
+          });
+        }
+      } else {
+        UI.dialog({
+          title: '完成实名认证后解锁',
+          text: '<b>实名认证免费</b>，完成后即可解锁完整信息；也可使用积分解锁。',
+          ok: '去实名认证', cancel: '再看看',
+          onOk: function () { location.href = 'auth.html'; }
+        });
+      }
       return;
     }
     var up = UnlockCore.priceOf(rec);
@@ -237,7 +260,9 @@
     if (UnlockCore.counter.isReached(rec)) { UI.toast('该简历已达解锁上限', 'warn'); return; }
     /* 会员不免费：仅享解锁折扣（VIP 7折 / SVIP 5折），与非会员统一进入下方支付面板选支付方式扣费。 */
 
-    var costCredit = Math.round(up.price * UnlockCore.discount());
+    /* 基数 = 划线价 original（空回退原价 price）；结果价 = round(基数 × 折扣比例)；会员/入驻折扣按身份替换、不相乘。 */
+    var basePrice = (up.original != null) ? up.original : up.price;
+    var costCredit = Math.round(basePrice * UnlockCore.discount());
     var rmb = Math.round(costCredit * UnlockCore.cnyRate());
     var balCredit = window.CreditStore ? CreditStore.read().balance : 0;
     var balCash = window.BalanceStore ? BalanceStore.available() : 0;

@@ -115,9 +115,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
 (function(){window.__ROOT__='../../';
@@ -262,8 +262,10 @@ function runFace(done){
 window.submitReal=function(name,id,mobile){
   var r=DataBus.authApply('realname',{name:name,idNo:id,mobile:mobile});
   if(r&&r.error){UI.toast(r.error,'warn');return;}
-  /* 实名认证积分奖励（claim 防重） */
-  try{var cfg=(MOCK.business.credits&&MOCK.business.credits.rewards)||{};CreditStore.claim('realname',cfg.realname||100,'实名认证奖励');}catch(e){}
+  /* 实名认证积分奖励（claim 防重，线A自礼） */
+  try{var cfg=(MOCK.business.credits&&MOCK.business.credits.rewards)||{};var rnAmt=window.RewardConfigStore?RewardConfigStore.get('realname',cfg.realname):(cfg.realname||100);CreditStore.claim('realname',rnAmt,'实名认证奖励');}catch(e){}
+  /* 线B：实名完成 → 邀请方 L1/L2 邀请奖励 */
+  try{var meId=DataBus.current()?DataBus.current().id:'';if(meId&&window.ReferralReward)ReferralReward.settle('realname',meId);}catch(e){}
   UI.toast('实名认证成功 · 免费','ok');
   setTimeout(function(){location.href='auth-result.html?type=realname&state=success';},850);
 };

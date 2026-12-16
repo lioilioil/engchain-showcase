@@ -167,7 +167,7 @@
     return false;
   }
 
-  /* 汇总资格位（各线独立，关闭新身份不清除个人合伙人位） */
+  /* 汇总资格位（各线独立，关闭新身份不清除独立合伙人位） */
   function buildUnionBits(parts) {
     parts = parts || {};
     return {

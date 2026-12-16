@@ -37,7 +37,6 @@
     'credits':       { id:'credits',       n:'38', label:'我的积分',   href:'../wallet/credits.html',         type:'T2', gate:'login' },
     'pay-method':    { id:'pay-method',    n:'41', label:'支付方式',   href:'../wallet/payment-method.html',   type:'T2', gate:'login' },
     'member':        { id:'member',        n:'05', label:'会员中心',   href:'../wallet/membership.html',       type:'T3', gate:'open',  pay:true },
-    'upgrades':      { id:'upgrades',      n:'06', label:'运营包',     href:'../vendor/upgrades.html',         type:'T3', gate:'login', pay:true },
 
     /* ── 内容与足迹 ── */
     'pub-center':    { id:'pub-center',   n:'12', label:'发布工作台', href:'../publish/index.html',          type:'T1', gate:'login' },
@@ -64,16 +63,18 @@
     'auth-center':   { id:'auth-center',  n:'27', label:'认证中心',   href:'auth.html',                       type:'T3', gate:'open',  dup:'me' },
     'auth-realname': { id:'auth-realname',n:'28', label:'实名认证',   href:'auth-prep.html?type=realname',    type:'T3', gate:'open',  okKey:'realname' },
     'auth-pro':      { id:'auth-pro',      n:'29', label:'个人专业入驻', href:'auth-prep.html?type=qualification', type:'T3', gate:'open', okKey:'pro' },
-    'auth-partner':  { id:'auth-partner', n:'30', label:'个人合伙人', href:'auth-prep.html?type=partner',     type:'T3', gate:'open',  okKey:'partner' },
+    'auth-partner':  { id:'auth-partner', n:'30', label:'独立合伙人', href:'auth-prep.html?type=partner',     type:'T3', gate:'open',  okKey:'partner' },
     'auth-ent':      { id:'auth-ent',      n:'31', label:'企业工商认证', href:'auth-prep.html?type=enterprise', type:'T3', gate:'open',  okKey:'enterprise' },
     'auth-entry':    { id:'auth-entry',    n:'32', label:'企业专业入驻', href:'auth-prep.html?type=entry',      type:'T3', gate:'open',  okKey:'resident' },
+    'company-home':  { id:'company-home',  icon:'company', label:'企业主页', href:'../company/index.html',      type:'T2', gate:'open' },
     'org-members':   { id:'org-members',  n:'51', label:'企业成员',   href:'org-members.html',               type:'T1', gate:'org',   dup:'me' },
 
     /* ── 沟通与保障 ── */
     'message':       { id:'message',      n:'33', label:'我的消息',   href:'../message/index.html',          type:'T1', gate:'login', dup:'tab' },
     'feedback':      { id:'feedback',     n:'34', label:'意见反馈',   href:'../help/feedback.html',           type:'T2', gate:'open',  hs:true },
     'complaint':     { id:'complaint',    n:'18', label:'投诉举报', href:'../message/complaint.html',      type:'T2', gate:'open' },
-    'dist':          { id:'dist',         n:'35', label:'分销中心',   href:'../distribution/index.html',      type:'T3', gate:'dist' },
+    'dist':          { id:'dist',         n:'35', label:'标准分销中心', href:'../distribution/index.html',      type:'T3', gate:'dist' },
+    'partner-wb':    { id:'partner-wb',   n:'06', label:'独立合伙人工作台', href:'../partner/workbench.html', type:'T1', gate:'partnerWb', dup:'me' },
     'uni-workbench': { id:'uni-workbench',n:'53', label:'合作工作台', href:'../province-agent/uni/pages/home.html', type:'T1', gate:'workbench', dup:'me' },
 
     /* ── 设置与帮助 ── */
@@ -163,15 +164,15 @@
       t1.push('pub-center', 'my-applies');
       t2.push('invoice', 'refund', 'match');
       if (primary === 'realname') {
-        /* N 实名个人：下一轨引导个人入驻 */
+        /* N 实名个人：下一轨引导持证个人入驻 */
         t2.push('security');
         t3.push('resume', 'auth-pro', 'auth-partner', 'member');
       } else {
-        /* P 专业入驻 / K 个人合伙人 */
+        /* P 专业入驻 / K 独立合伙人 */
         t1.unshift('resume');
         t2.push('credits');
         if (isPartner) {
-          t1.push('dist');
+          t1.push('partner-wb');
           t3.push('member');
         } else {
           t3.push('auth-partner', 'dist', 'member');
@@ -181,7 +182,7 @@
       /* ── 企业线（不含个人投递记录）；服务商剔除招聘 ── */
       t1.push('pub-center');
       if (canShowMyJobs()) t1.push('my-jobs');
-      t2.push('invoice', 'refund', 'credits', 'pay-method', 'security');
+      t2.push('company-home', 'invoice', 'refund', 'credits', 'pay-method', 'security');
       if (isResident) {
         t3.push('dist', 'member', 'upgrades');
       } else {

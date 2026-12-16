@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/platform/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>发布权限矩阵 · 平台运营台</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261214a">
+<style>
+  .mx-wrap{padding:8px 12px 48px;}
+  .mx-note{font-size:12px;line-height:1.6;color:var(--text-3);background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:12px;padding:10px 12px;margin:8px 0 12px;}
+  .mx-note b{color:var(--text-1);}
+  .mx-toolbar{display:flex;gap:10px;margin:8px 0 14px;}
+  .mx-toolbar .btn{flex:1;height:44px;}
+  .mx-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:var(--shadow-xs);}
+  .mx-card-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px;}
+  .mx-card-hd b{font-size:15px;}
+  .mx-card-hd .mx-key{font-size:11px;color:var(--text-3);font-family:monospace;}
+  .mx-rule{border:1px dashed var(--glass-border);border-radius:10px;padding:10px;margin:8px 0;}
+  .mx-rule-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .mx-rule-hd span{font-size:12px;font-weight:600;color:var(--primary-dim);}
+  .mx-del{font-size:12px;color:var(--error);background:none;border:none;cursor:pointer;padding:2px 6px;}
+  .mx-dim{margin:6px 0;}
+  .mx-dim-label{font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:4px;}
+  .mx-opts{display:flex;flex-wrap:wrap;gap:6px 12px;}
+  .mx-opt{display:flex;align-items:center;gap:5px;font-size:12.5px;color:var(--text-1);cursor:pointer;}
+  .mx-opt input{accent-color:var(--primary);}
+  .mx-add{width:100%;height:38px;border:1px dashed var(--primary-dim);background:transparent;color:var(--primary-dim);border-radius:10px;font-size:13px;cursor:pointer;}
+  .mx-msg{font-size:12.5px;padding:8px 12px;border-radius:10px;margin:8px 0;display:none;}
+  .mx-msg.ok{display:block;background:rgba(46,125,50,.12);color:#2e7d32;}
+  .mx-msg.err{display:block;background:rgba(179,38,30,.12);color:var(--error);}
+  .mx-empty{font-size:13px;color:var(--text-3);text-align:center;padding:24px 0;}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">发布权限矩阵</div>
+    <div class="nav-right"><span class="staff-badge" style="display:none;">内部视角</span></div>
+  </div>
+
+  <div class="scroll mx-wrap">
+    <div class="mx-note">
+      <b>详细类八子类型 · 三维发布权限。</b>规则之间 <b>OR</b>（任一规则命中即放行）；单条规则内三维 <b>AND</b>（同时满足）。某维选「全部 / *」表示该维不限门槛。修改后点「保存」写入本地配置，覆盖默认；「重置」恢复出厂。
+    </div>
+    <div class="mx-toolbar">
+      <button class="btn btn-primary" id="mx-save">保存配置</button>
+      <button class="btn btn-ghost" id="mx-reset">重置默认</button>
+    </div>
+    <div class="mx-msg" id="mx-msg"></div>
+    <div id="mx-body"></div>
+  </div>
+</div>
+
+<script src="../../js/data.js?v=20261212c"></script>
+<script src="../../js/common.js?v=20261211b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/publish-types.js?v=20261214a"></script>
+<script>
+(function(){
+  /* ===== 门控：仅平台内部人员 ===== */
+  var isStaff=false;
+  try{isStaff=!!(window.DataBus&&DataBus.isPlatformStaff&&DataBus.isPlatformStaff());}catch(e){}
+  var body=document.getElementById('mx-body');
+  if(!isStaff){
+    document.getElementById('mx-save').style.display='none';
+    document.getElementById('mx-reset').style.display='none';
+    body.innerHTML='<div class="mx-empty">该入口仅限平台内部运营人员使用。<br>演示请切换至「④ 平台内部」身份后进入。</div>';
+    return;
+  }
+  var M=window.detailMatrix;
+  if(!M){body.innerHTML='<div class="mx-empty">矩阵模块未加载。</div>';return;}
+
+  var working=M.get(); /* {key:{name,rules:[{roles,tiers,partners}]}} */
+
+  function dimOpts(list, arr){
+    return list.map(function(o){
+      var chk=arr.indexOf(o.v)>=0?' checked':'';
+      return '<label class="mx-opt"><input type="checkbox" value="'+o.v+'" data-dim="'+list._dim+'"'+chk+'>'+o.label+'</label>';
+    }).join('');
+  }
+  function render(){
+    var html='';
+    Object.keys(working).forEach(function(key){
+      var cfg=working[key];
+      html+='<div class="mx-card">'+
+        '<div class="mx-card-hd"><b>'+cfg.name+'</b><span class="mx-key">'+key+'</span></div>';
+      (cfg.rules||[]).forEach(function(rule,ri){
+        html+='<div class="mx-rule" data-key="'+key+'" data-ri="'+ri+'">'+
+          '<div class="mx-rule-hd"><span>规则 '+(ri+1)+'</span><button class="mx-del" data-del="'+ri+'">删除</button></div>'+
+          '<div class="mx-dim"><div class="mx-dim-label">身份维（满足其一）</div><div class="mx-opts" data-dim="roles">'+dimOpts(M.roleOptions,rule.roles)+'</div></div>'+
+          '<div class="mx-dim"><div class="mx-dim-label">会员维（满足其一）</div><div class="mx-opts" data-dim="tiers">'+dimOpts(M.tierOptions,rule.tiers)+'</div></div>'+
+          '<div class="mx-dim"><div class="mx-dim-label">分销维（满足其一）</div><div class="mx-opts" data-dim="partners">'+dimOpts(M.partnerOptions,rule.partners)+'</div></div>'+
+        '</div>';
+      });
+      html+='<button class="mx-add" data-add="'+key+'">＋ 新增规则</button>';
+      html+='</div>';
+    });
+    body.innerHTML=html;
+    bind();
+  }
+
+  function bind(){
+    /* checkbox 同步 working 数组 */
+    body.querySelectorAll('.mx-opts input[type=checkbox]').forEach(function(cb){
+      cb.onchange=function(){
+        var card=cb.closest('.mx-rule'),key=card.dataset.key,ri=+card.dataset.ri;
+        var dim=cb.closest('.mx-opts').dataset.dim;
+        var arr=working[key].rules[ri][dim];
+        if(cb.checked){if(arr.indexOf(cb.value)<0)arr.push(cb.value);}
+        else{var i=arr.indexOf(cb.value);if(i>=0)arr.splice(i,1);}
+      };
+    });
+    /* 删除规则 */
+    body.querySelectorAll('[data-del]').forEach(function(btn){
+      btn.onclick=function(){
+        var card=btn.closest('.mx-rule'),key=card.dataset.key,ri=+btn.dataset.del;
+        working[key].rules.splice(ri,1);render();
+      };
+    });
+    /* 新增规则 */
+    body.querySelectorAll('[data-add]').forEach(function(btn){
+      btn.onclick=function(){
+        var key=btn.dataset.add;
+        working[key].rules.push({roles:[],tiers:[],partners:[]});
+        render();
+      };
+    });
+  }
+
+  function msg(text,ok){
+    var el=document.getElementById('mx-msg');
+    el.className='mx-msg '+(ok?'ok':'err');
+    el.textContent=text;
+  }
+
+  document.getElementById('mx-save').onclick=function(){
+    try{
+      var out={};
+      Object.keys(working).forEach(function(key){out[key]={rules:working[key].rules};});
+      localStorage.setItem(M.lsKey,JSON.stringify(out));
+      msg('已保存：详细类八子类型权限矩阵已写入本地配置。',true);
+    }catch(e){msg('保存失败：'+e.message,false);}
+  };
+  document.getElementById('mx-reset').onclick=function(){
+    try{localStorage.removeItem(M.lsKey);}catch(e){}
+    working=M.get();render();
+    msg('已重置为默认矩阵。',true);
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>

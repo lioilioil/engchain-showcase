@@ -160,6 +160,9 @@
     if (opts.scene && cfg.scenes[opts.scene] === false) return false;
     if (opts.mode && ['credit', 'cash'].indexOf(opts.mode) < 0) return false;
     if (opts.memberActive) return false;
+    /* Q5：首单限时价仅面向游客/注册/实名三类基础用户；显式 baseUser=false（会员/合伙人/入驻/企业认证）不享。
+       未传 baseUser 的其他场景保持原放行，不做硬性拦截。 */
+    if (opts.baseUser === false) return false;
     if (!(Number(opts.regular) > 0)) return false;
     if (promoQuery() === 'off') return false;
     if (opts.categoryKey && !cfg.demoKeepAlive && used(opts.categoryKey)) return false;
@@ -173,6 +176,7 @@
     if (!cfg.enabled) return false;
     if (opts && opts.scene && cfg.scenes[opts.scene] === false) return false;
     if (opts && opts.memberActive) return false;
+    if (opts && opts.baseUser === false) return false;
     if (promoQuery() === 'off') return false;
     if (isForced()) return false;
     if (opts && opts.categoryKey && !cfg.demoKeepAlive && used(opts.categoryKey)) return false;

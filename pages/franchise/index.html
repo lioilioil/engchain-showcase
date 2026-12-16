@@ -13,6 +13,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>建企招商 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-bottom-bar.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="stylesheet" href="../../css/delegates.css?v=20261208a">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
@@ -515,14 +516,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/delegates.js?v=20261208a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script src="../../js/ec-search-state.js?v=202612050900"></script>
 <script src="../../js/dual-cta.js?v=20261127b"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-bottom-bar.js?v=2026121601"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -1131,9 +1133,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (loadDelegate()) openDelegateDetail();
     else openDelegateForm();
   }
+  /* B3 游客引导落点：登录页内含注册，带 redirect 回流；主按钮文案对齐「登录 / 注册」（保留实名递进 sheet，不改通用模块） */
+  function b3GuestLoginHref() {
+    return '../auth/login.html?redirect=' + encodeURIComponent(location.pathname + location.search);
+  }
+  function b3GateRealname(onPass) {
+    Delegates.gateRealname({ onPass: onPass, authHref: '../profile/auth-personal.html', loginHref: b3GuestLoginHref() });
+    /* 保留实名递进 sheet，仅把游客主按钮文案对齐为「登录 / 注册」（按钮位于 sheet-foot-inner，按文本幂等替换） */
+    setTimeout(function () {
+      document.querySelectorAll('.sheet-foot-inner .btn-primary, .dg-guide-btns .btn-primary').forEach(function (b) {
+        if (/^\s*去登录\s*$/.test(b.textContent)) b.textContent = '登录 / 注册';
+      });
+    }, 120);
+  }
   /* v2.0 实名门控：委托服务仅面向实名用户，未实名 → 实名认证引导 bottom sheet */
   function openDelegateEntry() {
-    Delegates.gateRealname({ onPass: openDelegateEntryRaw, authHref: '../profile/auth-personal.html' });
+    b3GateRealname(openDelegateEntryRaw);
   }
 
   /* v2.1 底部「发布加盟意向」→ 简要发布页（type=franchise-demand，一句话+自动结构化，真实发布供招商企业反向查看）；
@@ -1268,7 +1283,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   /* v2.0 实名门控：专享委托入口仅面向实名用户，未实名 → 实名认证引导 bottom sheet */
   function openExclusiveConfirm() {
-    Delegates.gateRealname({ onPass: openExclusiveConfirmRaw, authHref: '../profile/auth-personal.html' });
+    b3GateRealname(openExclusiveConfirmRaw);
   }
   function closeExclusiveConfirm() {
     document.getElementById('exclusiveMask').classList.remove('show');

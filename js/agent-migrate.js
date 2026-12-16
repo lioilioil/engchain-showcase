@@ -5,7 +5,7 @@
    - 版本号一次迁移，幂等；resetAll 与自动迁移分工（不以全局重置为唯一手段）；
    - 清 engchain-dist-seeded-v1、旧 full 档位 Rebate/Referral、u8 旧身份回退；
    - owner→legalRep/admin 映射（M1-9），旧 owner 保留 canManage 兼容不失权；
-   - 不删 franchise（¥29,800 独立付费）、不删个人合伙人(u9)、不动 base/limited 真实返佣；
+   - 不删 franchise（¥29,800 独立付费）、不删独立合伙人(u9)、不动 base/limited 真实返佣；
    - 新用户空表正常播种（迁移只清旧线残留，不制造空表阻断）。
    - M6 后半段（schema/3）：v3 工作台演示键（engchain-v3-demo-*）数据合并迁移至
      主体系台账键（engchain-agent-ledger），旧键标注 deprecated（保留为演示副本，
@@ -35,7 +35,7 @@
     return { step: 'clearDistSeed', ok: true };
   }
 
-  /* 步骤2：清旧 full 档位 Rebate 记录与 u8 受益的旧线记录；保留个人合伙人/base/limited 真实记录 */
+  /* 步骤2：清旧 full 档位 Rebate 记录与 u8 受益的旧线记录；保留独立合伙人/base/limited 真实记录 */
   function stepPruneOldRebate(s) {
     var removed = 0;
     var rb = s.parse('engchain-rebate-orders', []);

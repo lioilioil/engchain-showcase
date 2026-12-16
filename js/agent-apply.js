@@ -4,7 +4,7 @@
    - ¥0 确认提交，无任何付费入口/金额按钮；不调用 DataBus.entryApply，不写旧 entry 队列；
    - 缺执照/意向省拦截；提交 → pending 落 engchain-province-agents；
    - 一公司一记录：rejected 复用原记录回退 pending，rejects[] 保留历史，不新建重复；
-   - 个人合伙人(u9)申请链路完全不经本模块。
+   - 独立合伙人(u9)申请链路完全不经本模块。
    浏览器 → window.AgentApply；node → module.exports（smoke-m2 注入 store）。
    ============================================================================ */
 (function (root) {
@@ -318,7 +318,6 @@
         '<section class="pa-hero">' +
           '<div class="pa-hero-top">' +
             '<span class="pa-hero-eyebrow">' + sic('award') + '省级总代 · 一省独家</span>' +
-            '<span class="pa-hero-fee"><b>¥0</b><span>免费申请</span></span>' +
           '</div>' +
           '<div class="pa-hero-title">申请成为省级总代</div>' +
           '<div class="pa-hero-sub">个人实名即可发起申请，企业主体资料由商务经理在审核阶段协助补齐。通过后开通本省独家授权。</div>' +
@@ -473,7 +472,7 @@
           '<div class="pa-done">' +
             '<div class="pa-done-ic">' + sic('check') + '</div>' +
             '<div class="pa-done-title">申请已提交</div>' +
-            '<div class="pa-done-sub">商务经理将在 1-3 个工作日内与你联系核验资料。¥0 免费审核，通过后开通本省独家授权。</div>' +
+            '<div class="pa-done-sub">商务经理将在 1-3 个工作日内与你联系核验资料，通过后开通本省独家授权。</div>' +
             '<div class="pa-done-meta">' +
               '<div class="pa-done-meta-row"><span>意向授权省</span><span>' + escAttr(province) + '</span></div>' +
               '<div class="pa-done-meta-row"><span>申请主体</span><span>' + escAttr(realName) + '</span></div>' +

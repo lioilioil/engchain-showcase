@@ -912,7 +912,7 @@
       '<div class="uc-scope__row uc-scope__row--off"><div class="k">不计入合格消费</div><ul>' +
       "<li>余额 / 积分充值</li>" +
       "<li>退款 / 售后订单（返佣追回）</li>" +
-      "<li>免费项：个人实名认证 · 个人合伙人 · 省代入驻（¥0）</li>" +
+      "<li>免费项：个人实名认证 · 独立合伙人 · 省代入驻（¥0）</li>" +
       "</ul></div>";
   }
   function scopeCardHtml(rules) {

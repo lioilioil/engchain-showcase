@@ -93,6 +93,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .tl-item .record { margin-bottom:0; }
 
   .record-meta { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px; color:var(--text-3); font-size:var(--fs-xs); }
+  /* 信息发布激励进度条：低调绿色徽标 + 缺口文案，不喧宾夺主 */
+  .incentive-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; font-size:var(--fs-xs); }
+  .incentive-row .inc-badge { display:inline-flex; align-items:center; height:20px; padding:0 9px; border-radius:var(--r-full); background:var(--success-soft); color:var(--success); font-weight:700; }
+  .incentive-row .inc-claimed { color:var(--success); font-weight:700; }
+  .incentive-row .inc-next { color:var(--text-3); }
+  .incentive-row .inc-done { color:var(--success); font-weight:700; }
   .meta-item { display:inline-flex; align-items:center; gap:4px; }
   .meta-item .ic { width:12px; height:12px; opacity:.85; }
   .meta-item.is-zero, .pv-kv-row .is-zero { color:var(--text-4); }
@@ -297,7 +303,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="sheet-foot" id="pv-foot"></div>
   </div>
 </div>
-<script src="../../js/common.js?v=20261211b"></script><script src="../../js/stores.js?v=20261212c"></script><script src="../../js/databus.js?v=20261210b"></script><script src="../../js/enterprise-taxonomy.js"></script><script src="../../js/publish-types.js?v=20261205c"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/guest-gate.js"></script><script>
+<script src="../../js/common.js?v=20261211b"></script><script src="../../js/stores.js?v=20261215c"></script><script src="../../js/databus.js?v=20261213d"></script><script src="../../js/enterprise-taxonomy.js"></script><script src="../../js/publish-types.js?v=20261213c"></script><script src="../../js/publish-workbench.js"></script><script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script><script>
 (function(){
   function checkPublishAuth() {
     var st = (window.UI && UI.state) ? UI.state.get() : {};
@@ -439,6 +445,35 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   }
   var IC = { share:'#i-share', edit:'#i-edit', upload:'#i-upload' };
 
+  /* 信息发布激励：按累计曝光展示已领档位与下一档缺口（配置未启用/无参与档时不渲染） */
+  function incentiveHtml(r){
+    if (!window.PublishIncentive) return '';
+    var cfg = PublishIncentive.config.getConfig();
+    if (!cfg.enabled) return '';
+    var prog = PublishIncentive.progress(r.id);
+    var active = prog.filter(function(p){ return p.enabled; });
+    if (!active.length) return '';
+    var claimed = active.filter(function(p){ return p.state === 'claimed'; });
+    var next = active.filter(function(p){ return p.state !== 'claimed'; })
+      .sort(function(a,b){ return a.minViews - b.minViews; })[0];
+    var parts = ['<span class="inc-badge">发布激励</span>'];
+    if (claimed.length) parts.push('<span class="inc-claimed">已领 '+claimed.length+' 档</span>');
+    if (next) {
+      var rewardTxt = [];
+      if (next.credits > 0) rewardTxt.push(next.credits+'积分');
+      if (next.cash > 0) rewardTxt.push('¥'+next.cash);
+      var lbl = next.minViews+' 次曝光';
+      if (next.state === 'done') {
+        parts.push('<span class="inc-next">已达 '+lbl+'，待结算</span>');
+      } else {
+        parts.push('<span class="inc-next">距 '+lbl+'（'+(rewardTxt.join('+')||'奖励')+'）还需 '+next.gap+' 次曝光</span>');
+      }
+    } else {
+      parts.push('<span class="inc-done">全部档位已达成</span>');
+    }
+    return '<div class="incentive-row">'+parts.join('')+'</div>';
+  }
+
   function cardHtml(r){
     var stClass = r.status || 'pending_review', g = statusGroup(r.status);
     var status = STATUS_LABEL[r.status] || r.status || '未知';
@@ -481,7 +516,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         '<span class="record-status status-'+esc(stClass)+(g==='review'?' is-pending':'')+'"><i class="sd"></i>'+esc(status)+'</span>'+
       '</div>'+
       '<div class="record-meta">'+meta+'</div>'+
-      pills+aiSum+desc+rej+
+      pills+aiSum+desc+rej+incentiveHtml(r)+
       '<div class="record-actions">'+ac.map(btn).join('')+'</div>'+
     '</article>';
   }
@@ -765,23 +800,21 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     };
   }
 
-  /* 刷新置顶：有未消耗置顶名额则直接应用；无名额跳转运营包置顶服务项 */
+  /* 刷新置顶：从统一置顶池（会员月赠送名额 + 购买名额）取一个名额绑定本条；无名额引导至会员中心购买 */
   function refreshTop(rec){
-    var unused = (window.UpgradeStore && UpgradeStore.listActive)
-      ? UpgradeStore.listActive().filter(function(it){ return it.type === 'topListing' && !it.targetId; })
-      : [];
-    if (unused.length){
+    if (window.TopSpotStore && TopSpotStore.takeSlot) {
       try {
-        var res = UpgradeStore.applyTop(unused[0].id, rec.id);
-        if (res && !res.error) UI.toast('已置顶，曝光提升中', 'ok');
-        else UI.toast((res && res.error) || '置顶失败，请重试', 'err');
+        var res = TopSpotStore.takeSlot(rec.id);
+        if (res && res.ok) { UI.toast('已置顶，曝光提升中', 'ok'); return; }
+        UI.toast((res && res.error) || '置顶失败，请重试', 'err');
+        return;
       } catch (e) {
-        console.warn('applyTop', e);
+        console.warn('takeSlot', e);
         UI.toast('置顶失败，请重试', 'err');
+        return;
       }
-      return;
     }
-    location.href = '../vendor/upgrades.html?focus=top&record=' + encodeURIComponent(rec.id);
+    location.href = '../wallet/membership.html?focus=top';
   }
 
   function pvManageSheet(r) {
@@ -925,6 +958,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   window.addEventListener('engchain:supply', function(){ render(); });
   window.addEventListener('storage', function(e){ if(e.key==='engchain-supply') render(); });
+  /* 信息发布激励：进入「我的发布」先按累计曝光结算本人达标档位，再渲染列表 */
+  try { if (window.PublishIncentive) PublishIncentive.evaluateMine(); } catch(e){}
   render();
 })();
 </script></body></html>

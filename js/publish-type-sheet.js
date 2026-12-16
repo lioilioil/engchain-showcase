@@ -146,11 +146,13 @@
     var idy = acc && acc.identity;
     var ent = idy && (idy.enterprise === 'verified' || idy.enterprise === 'resident');
     if (t.detailLevel === 'detail') {
-      if (ent && global.canPublishType) {
+      /* 详细类可发 2 级范围由后台身份/会员/分销三维矩阵配置，未命中规则给矩阵原因，
+         不再写死“需企业认证”；实名/持证/合伙人也可能被后台放开部分类型 */
+      if (global.canPublishType) {
         var g = global.canPublishType(key, acc);
-        if (!g.ok) return g.reason || '当前企业类型不可发布';
+        if (!g.ok) return g.reason || '可发范围由后台配置';
       }
-      return '需企业认证';
+      return '可发范围由后台配置';
     }
     if (t.cat === '求职') return '需专业入驻';
     if (ent && global.canPublishType) {

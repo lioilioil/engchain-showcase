@@ -51,13 +51,14 @@
     distribution: {
       maxLevel: 2, freezeDays: 1, bindWindowHours: 72,
       tiers: {
-        /* [M4-3] 档位：base（建筑旧持有人）/limited（服务商旧持有人）+ individualPartner 个人合伙人档（8%/2%）。
-           旧「full 完整二级（合伙人企业）」档位已摘除（旧企业合伙人随 M4-4 下线），不再配置/校验/结算。
-           费率不硬编码死值：applyConfig 时以 MOCK.business.distribution.tier1/tier2 覆盖 base.t1/t2，
-           以 MOCK.business.distribution.individualPartner 覆盖个人合伙人档；后台 ConfigAPI.save 改价即时生效。 */
-        base: { label: '基础一级（建筑企业）', t1: 12, t2: 3 },
-        limited: { label: '受限一级（服务商企业）', t1: 6, t2: 0 },
-        individualPartner: { label: '个人合伙人', t1: 8, t2: 2 }
+        /* [v3.1 分销三档] 全部注册用户可分销，无叠加：
+           personal 注册用户基础档 12%/8%（企业入驻蓝V/金V并入此档，不另设高档）；
+           partner 独立合伙人 30%/5%（实名前置，与企业身份无关）；
+           agent 省代：省内一级 t1=50%、省外一级 remoteT1=12%、二级 t2=8%（按被发展用户注册省比对授权省，无省视为省外）。
+           费率走 RULE 配置，后台 ConfigAPI.save 可改价即时生效。旧 base12/3、limited6/0、individualPartner8/2 已并入新体系。 */
+        personal: { label: '注册用户', t1: 12, t2: 8 },
+        partner: { label: '独立合伙人', t1: 30, t2: 5 },
+        agent: { label: '省代', t1: 50, t2: 8, remoteT1: 12 }
       },
       levelRules: [
         { level: 1, name: '见习推广员', minActive: 0, minConsume: 0 },
@@ -93,15 +94,15 @@
   }
   function applyConfig() {
     deepMerge(B(), CONFIG_PATCH);
-    /* [FIX BM-030] 分销费率双轨收敛：以 data.js MOCK.business.distribution 为唯一来源，
-       运行时覆盖 CONFIG_PATCH.tiers.base 与 tiers.individualPartner；后台 ConfigAPI.save 改价后再次 applyConfig 仍生效 */
+    /* [FIX BM-030] 分销费率双轨收敛：以 data.js MOCK.business.distribution.tiers 为唯一来源，
+       运行时覆盖 CONFIG_PATCH.tiers.personal/partner/agent；后台 ConfigAPI.save 改价后再次 applyConfig 仍生效 */
     var dist = B().distribution || {};
-    if (dist.tiers) {
-      if (dist.tier1 !== undefined) dist.tiers.base.t1 = dist.tier1;
-      if (dist.tier2 !== undefined) dist.tiers.base.t2 = dist.tier2;
-      if (dist.individualPartner && dist.individualPartner.tier1 !== undefined) {
-        dist.tiers.individualPartner = { label: '个人合伙人', t1: dist.individualPartner.tier1, t2: dist.individualPartner.tier2 };
-      }
+    if (dist.tiers && typeof dist.tiers === 'object') {
+      /* [v3.1] data.js MOCK.business.distribution.tiers 覆盖出厂三档 personal/partner/agent */
+      var factoryTiers = (B().distribution && B().distribution.tiers) || {};
+      ['personal', 'partner', 'agent'].forEach(function (k) {
+        if (dist.tiers[k]) factoryTiers[k] = Object.assign({}, factoryTiers[k], dist.tiers[k]);
+      });
     }
     applyOverride();
   }
@@ -138,11 +139,14 @@
         else if (min !== undefined && v < min) errs.push(path + ' 不得小于 ' + min);
         else if (max !== undefined && v > max) errs.push(path + ' 不得大于 ' + max);
       }
-      num('distribution.tiers.base.t1', 0, 100);
-      num('distribution.tiers.limited.t1', 0, 100);
-      /* [M4-3] 旧 full 档位校验已摘除；个人合伙人档（8%/2%）校验保留 */
-      num('distribution.tiers.individualPartner.t1', 0, 100);
-      num('distribution.tiers.individualPartner.t2', 0, 100);
+      num('distribution.tiers.personal.t1', 0, 100);
+      num('distribution.tiers.personal.t2', 0, 100);
+      /* [v3.1] 独立合伙人档 30%/5%、省代档省内50/省外12/二级8 校验 */
+      num('distribution.tiers.partner.t1', 0, 100);
+      num('distribution.tiers.partner.t2', 0, 100);
+      num('distribution.tiers.agent.t1', 0, 100);
+      num('distribution.tiers.agent.t2', 0, 100);
+      num('distribution.tiers.agent.remoteT1', 0, 100);
       /* 合规锁：分销层级最多二级 */
       var ml = deepGet(snapshot, 'distribution.maxLevel');
       if (ml !== undefined && ml > 2) errs.push('分销层级合规上限为 2 级');
@@ -260,7 +264,7 @@
     _write: function (a) { return save(REF_KEY, a); },
     /* 直接上级链路：返回 invitee 的 L1 邀请人 link */
     uplineOf: function (inviteeId) { return this.all().filter(function (l) { return l.inviteeId === inviteeId && l.level === 1; })[0] || null; },
-    /* 下级（我邀请的人）；[M4-3] full 档位摘除后仅可见一级（个人合伙人不建团队线） */
+    /* 下级（我邀请的人）；[M4-3] full 档位摘除后仅可见一级（独立合伙人不建团队线） */
     downline: function (inviterId) {
       return this.all().filter(function (l) {
         if (l.inviterId !== inviterId || l.status !== 'active') return false;
@@ -298,12 +302,7 @@
         /* full 档位摘除后无任何档位可触发 L2 自动绑定，此处仅保留结构占位，不创建 level2 记录 */
       }
       this._write(links);
-      /* 双方各得邀请积分（仅一次，claim 防重） */
-      try {
-        var rw = RULE('credits.rewards.invite', 50);
-        safeCreditAdd(inviterId, rw, '邀请好友奖励');
-        safeCreditAdd(inviteeId, rw, '被邀请注册奖励');
-      } catch (e) {}
+      /* 关系绑定本身不发奖：被邀人自礼由 CreditStore.claim 发放，邀请方 L1/L2 奖励由 ReferralReward 引擎结算，三线分离。 */
       created.forEach(function (l) { Timeline.add('referral', l.id, '建立 L' + l.level + ' 关系', inviteeId, { inviterId: l.inviterId }); });
       emit('engchain:referral', { created: created });
       return { ok: true, links: created };
@@ -321,26 +320,64 @@
       });
     }
   };
-  /* 取某用户的分销档位（不依赖当前登录态，直接读用户表 + 身份规则） */
+  /* [v3.1] 省代资格位读取：优先 AgentStore.bitsFor，回退 localStorage engchain-province-agents */
+  function provinceAgentBits(uidStr) {
+    try {
+      if (window.AgentStore && typeof window.AgentStore.bitsFor === 'function') {
+        var b = window.AgentStore.bitsFor(uidStr);
+        if (b && b.isProvinceAgent) return { agentProvince: b.agentProvince || '', status: b.status || '' };
+      }
+      var raw = parse('engchain-province-agents', []);
+      if (Array.isArray(raw)) {
+        for (var i = 0; i < raw.length; i++) {
+          var a = raw[i];
+          if (a.uid === uidStr && (a.status === 'active' || a.status === 'suspended')) {
+            return { agentProvince: a.province || '', status: a.status };
+          }
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function isProvinceAgent(uidStr) { return !!provinceAgentBits(uidStr); }
+  function agentProvinceOf(uidStr) { var b = provinceAgentBits(uidStr); return b ? (b.agentProvince || '') : ''; }
+
+  /* [v3.1] 省名归一：去后缀与空白，用于省内外比对 */
+  function normProv(s) {
+    return String(s == null ? '' : s).trim()
+      .replace(/省|市|壮族自治区|回族自治区|维吾尔自治区|自治区|特别行政区/g, '')
+      .replace(/\s/g, '');
+  }
+  /* [v3.1] 被发展用户注册省：entry.address.province → enterprise.region → profile.basic.location；空串视为省外 */
+  function userProvinceOf(uidStr) {
+    var u = window.DataBus && DataBus.byId(uidStr);
+    if (!u) return '';
+    var e = u.entry || {};
+    if (e.address && e.address.province) return e.address.province;
+    var ent = (u.auth && u.auth.enterprise) || {};
+    if (ent.region) return ent.region;
+    var loc = (((u.personalEntry || {}).profile || {}).basic || {}).location || '';
+    return loc;
+  }
+
+  /* 取某用户的分销档位（不依赖当前登录态，直接读用户表 + 身份规则）。
+     [v3.1] 兼任优先级：有效省代授权 > 独立合伙人 > 注册用户（省代优先，独立合伙人让位）。 */
   function safeDistTier(uidStr) {
     var u = window.DataBus && DataBus.byId(uidStr);
-    if (!u) return 'base';
-    /* [FIX BM-028] 个人合伙人档：u.auth.partner.ok===true 且非企业 resident → individualPartner（8%/2%），
-       修复原仅企业入驻可分销导致个人合伙人分销返佣资金断链 */
-    if (u.auth && u.auth.partner && u.auth.partner.ok && (!u.identity || u.identity.enterprise !== 'resident')) return 'individualPartner';
-    var types = (u.identity && u.identity.entryTypes) || (u.entry && u.entry.types) || (u.entry && u.entry.type ? [u.entry.type] : []);
-    /* [M4-3] 旧企业 partner→full 映射摘除：旧企业合伙人随 M4-4 下线，落回 base 不再授予 full */
-    if (types.indexOf('agency') >= 0) return 'limited';
-    return 'base';
+    if (!u) return 'personal';
+    /* 省代：授权省比对在 Rebate 引擎内按被发展用户注册省判定省内外；兼任时省代优先 */
+    if (isProvinceAgent(uidStr)) return 'agent';
+    /* 独立合伙人：auth.partner.ok（实名前置，与企业身份无关） */
+    if (u.auth && u.auth.partner && u.auth.partner.ok) return 'partner';
+    /* 其余全部注册用户统一注册用户基础档（企业入驻蓝V/金V并入此档，不另设高档） */
+    return 'personal';
   }
-  /* 是否为有效分销员：企业入驻生效（resident）或个人合伙人（auth.partner.ok）才有分销/获佣资格 */
+  /* 是否为有效分销员：v3.1 全部注册用户可分销，仅游客（status=guest）排除 */
   function isDistributor(uidStr) {
     var u = window.DataBus && DataBus.byId(uidStr);
     if (!u) return false;
-    /* [FIX BM-028] 放行个人合伙人：u.auth.partner.ok===true 即具备分销/获佣资格 */
-    if (u.auth && u.auth.partner && u.auth.partner.ok) return true;
-    if (u.identity) return u.identity.enterprise === 'resident';
-    return !!(u.entry && u.entry.active && u.entry.status === 'active');
+    if (u.status === 'guest') return false;
+    return true;
   }
   function safeCreditAdd(uidStr, amount, reason) {
     /* 非当前登录用户：直接改用户表积分；当前用户：同时写 CreditStore */
@@ -368,13 +405,33 @@
       if (!consumer) return { error: '消费用户缺失' };
       var base = r2(ev.baseAmount);
       if (!(base > 0)) return { error: '返佣基数需大于 0' };
+      /* 来源开关：未启用的消费来源不派发返佣（order 订单成交原型无结算闭环，默认关） */
+      if (window.RebateConfig && !RebateConfig.sourceEnabled(ev.sourceType)) return { error: '返佣来源未启用: ' + ev.sourceType };
       var list = this.all(), created = [];
       var links = Referral.all().filter(function (l) { return l.inviteeId === consumer && l.status === 'active'; });
       links.forEach(function (link) {
         var ben = link.inviterId, tier = safeDistTier(ben);
-        /* 受益人必须本身是有效入驻企业（分销员），未入驻/仅认证者不具分销资格 */
+        /* v3.1 全部注册用户可分销，仅游客排除；未通过资格校验不获佣 */
         if (!isDistributor(ben)) return;
-        var rate = RULE('distribution.tiers.' + tier + '.t' + link.level, 0) || 0;
+        /* 省代：按被发展用户注册省比对授权省；同省一级 t1=50，省外一级 remoteT1=12，二级 t2=8；无省视为省外 */
+        var cProv = normProv(userProvinceOf(consumer));
+        var aProv = normProv(agentProvinceOf(ben));
+        var same = !!cProv && cProv === aProv;
+        var RC = window.RebateConfig;
+        var rate = 0;
+        if (tier === 'agent') {
+          var at = RC ? RC.getTier('agent') : null;
+          if (at) rate = link.level === 2 ? (at.t2 || 0) : (same ? (at.t1 || 0) : (at.remoteT1 || 0));
+          else rate = link.level === 2 ? (RULE('distribution.tiers.agent.t2', 0) || 0) : (same ? (RULE('distribution.tiers.agent.t1', 0) || 0) : (RULE('distribution.tiers.agent.remoteT1', 0) || 0));
+        } else if (tier === 'partner') {
+          var pt = RC ? RC.getTier('partner') : null;
+          if (pt) rate = link.level === 2 ? (pt.t2 || 0) : (pt.t1 || 0);
+          else rate = link.level === 2 ? (RULE('distribution.tiers.partner.t2', 0) || 0) : (RULE('distribution.tiers.partner.t1', 0) || 0);
+        } else {
+          var pz = RC ? RC.getTier('personal') : null;
+          if (pz) rate = link.level === 2 ? (pz.t2 || 0) : (pz.t1 || 0);
+          else rate = link.level === 2 ? (RULE('distribution.tiers.personal.t2', 0) || 0) : (RULE('distribution.tiers.personal.t1', 0) || 0);
+        }
         if (rate <= 0) return;
         var idem = [ev.sourceType, ev.sourceOrderId || ('NOSRC' + Date.now()), ben, link.level].join('|');
         if (list.some(function (x) { return x.idemKey === idem; })) return;
@@ -417,8 +474,17 @@
       if (tx.error) return { error: tx.error };
       o.status = 'paid'; o.paidAt = Date.now(); o.walletTxnId = tx.txn ? tx.txn.id : '';
       this._write(list);
-      /* 受益人钱包 + 用户表 */
-      safeMoneyAdd(o.beneficiaryId, o.fee, '分销返佣发放');
+      /* 受益人按档位分流：personal→个人余额；partner→结算池；agent→团队余额 */
+      var _bTier = safeDistTier(o.beneficiaryId);
+      if (_bTier === 'agent' && window.TeamAccountStore) {
+        TeamAccountStore.addBalance(o.fee, '分销返佣发放 · L' + o.level,
+          { kind: 'rebate', level: o.level, sourceType: o.sourceType, member: o.beneficiaryId });
+      } else if (_bTier === 'partner' && window.PartnerSettleStore) {
+        PartnerSettleStore.add(o.fee, '分销返佣发放 · L' + o.level,
+          { kind: 'rebate', level: o.level, sourceType: o.sourceType });
+      } else {
+        safeMoneyAdd(o.beneficiaryId, o.fee, '分销返佣发放');
+      }
       Timeline.add('rebate', id, '发放至钱包', 'finance', { walletTxnId: o.walletTxnId });
       emit('engchain:rebate', { id: id }); return o;
     },
@@ -469,6 +535,195 @@
     batchSettle: function () { return this.settleDue(); },
     batchPay: function (ids) { var self = this, ok = 0; (ids || this.all().filter(function (o) { return o.status === 'settled'; }).map(function (o) { return o.id; })).forEach(function (id) { if (self.pay(id)) ok++; }); return ok; }
   };
+
+  /* ==========================================================================
+     5. ReferralReward 邀请奖励引擎（被邀人动作 → 邀请方 L1/L2）
+     独立于 被邀人自礼(credits.rewards) 与 消费返佣(Rebate)：配置/单据/入账科目分开。
+     积分：base(自礼积分×pct)/fixed(固定积分) 即时入账不冻结；
+     现金：fixed(固定现金) 生成 frozen 单，平台拨付 → T+1 settled → paid 入余额，支持 clawback。
+     配置：ReferralRewardConfig（engchain-referral-reward-config）；防重：ReferralRewardClaimed。
+     ========================================================================== */
+  var RCASH_KEY = 'engchain-referral-cash-orders';
+  var ReferralReward = {
+    KEY: RCASH_KEY,
+    all: function () { return parse(RCASH_KEY, []); },
+    _write: function (a) { return save(RCASH_KEY, a); },
+    /* 被邀人该场景自礼积分基数（base 模式基数来源；与自礼同键 register/realname/entryConstruction/entryAgency）。
+       不传 seed=0，避免 get() 把 0 当 seed 直接返回而不回落 DEFAULTS/种子。 */
+    _selfBase: function (scene) {
+      try { if (window.RewardConfigStore) { var v = RewardConfigStore.get(scene); if (typeof v === 'number' && v > 0) return v; } } catch (e) {}
+      return RULE('credits.rewards.' + scene, 0) || 0;
+    },
+    /* 求上级：level=1 取被邀人 L1；level=2 取 L1 的 L1（仅场景 l2Enabled 时调用） */
+    _upline: function (inviteeUid, level) {
+      var link = Referral.uplineOf(inviteeUid);
+      if (!link) return null;
+      if (level === 1) return link;
+      return Referral.uplineOf(link.inviterId);
+    },
+    /* 结算入口：scene=register|realname|entryConstruction|entryAgency；inviteeUid=被邀人 */
+    settle: function (scene, inviteeUid) {
+      if (!window.ReferralRewardConfig || !ReferralRewardConfig.sceneEnabled(scene)) return { error: '场景未启用: ' + scene };
+      if (!inviteeUid) return { error: '被邀人缺失' };
+      var selfBase = this._selfBase(scene);
+      var list = this.all(), created = [], self = this;
+      var levels = [1];
+      if (ReferralRewardConfig.l2Enabled(scene)) levels.push(2);
+      levels.forEach(function (level) {
+        var up = self._upline(inviteeUid, level);
+        if (!up) return;
+        var ben = up.inviterId;
+        var ck = inviteeUid + ':' + scene + ':l' + level;
+        if (window.ReferralRewardClaimed && ReferralRewardClaimed.has(ck)) return;
+        if (!isDistributor(ben)) return;
+        var tier = safeDistTier(ben);
+        var rule = ReferralRewardConfig.rule(scene, tier, level);
+        if (!rule) return;
+        var mode = rule.mode || 'base';
+        var amount = 0;
+        if (mode === 'fixed') amount = r2(Number(rule.value) || 0);
+        else amount = r2(selfBase * (Number(rule.pct) || 0) / 100);
+        var idem = [scene, inviteeUid, ben, 'l' + level].join('|');
+        if (list.some(function (x) { return x.idemKey === idem; })) { if (window.ReferralRewardClaimed) ReferralRewardClaimed.mark(ck); return; }
+        if (amount <= 0) { if (window.ReferralRewardClaimed) ReferralRewardClaimed.mark(ck); return; }
+        if (mode === 'fixed' && rule.kind === 'cash') {
+          /* 现金：frozen 单，平台拨付 referral_cash_frozen，T+1 settled → paid */
+          var cs = (window.ReferralRewardConfig && ReferralRewardConfig.cashSettle()) || {};
+          var freezeDays = Number(cs.freezeDays) || RULE('distribution.freezeDays', 1) || 1;
+          var order = {
+            id: uid('RC'), beneficiaryId: ben, sourceUserId: inviteeUid, scene: scene, level: level, tier: tier,
+            mode: mode, baseAmount: selfBase, pct: Number(rule.pct) || 0, value: Number(rule.value) || 0,
+            amount: amount, status: 'frozen', frozenUntil: Date.now() + freezeDays * DAY,
+            createdAt: Date.now(), settledAt: 0, paidAt: 0, walletTxnId: '', clawbackOf: '', idemKey: idem,
+            ruleSnapshot: { tier: tier, mode: mode, pct: rule.pct, kind: rule.kind }
+          };
+          Ledger.transfer({ fromUid: Ledger.PLATFORM, fromAcct: 'available', toUid: ben, toAcct: 'referral_cash_frozen', amount: amount, bizType: 'referral_cash', bizId: order.id, remark: scene + ' 邀请现金冻结', allowNegative: true });
+          list.push(order); created.push(order);
+        } else {
+          /* 积分：即时入账，不冻结、不结算；agent 进团队积分，其余进个人积分 */
+          routeCreditByTier(ben, amount, '邀请奖励·' + scene + '·L' + level, { level: level, scene: scene });
+        }
+        if (window.ReferralRewardClaimed) ReferralRewardClaimed.mark(ck);
+        Timeline.add('referral_reward', uid('RR'), '邀请奖励结算', 'system', { ben: ben, scene: scene, level: level, amount: amount });
+      });
+      if (created.length) this._write(list);
+      emit('engchain:referral-reward', { created: created });
+      return { ok: true, created: created };
+    },
+    /* T+N：冻结到期 → settled（惰性，进入页面/后台批次时调用） */
+    settleDue: function () {
+      var list = this.all(), nowTs = Date.now(), n = 0;
+      list.forEach(function (o) { if (o.status === 'frozen' && o.frozenUntil <= nowTs) { o.status = 'settled'; o.settledAt = nowTs; n++; } });
+      if (n) { this._write(list); emit('engchain:referral-reward', { settled: n }); }
+      return n;
+    },
+    settleOne: function (id) {
+      var list = this.all(), o = null; list.forEach(function (x) { if (x.id === id) o = x; });
+      if (!o || (o.status !== 'frozen' && o.status !== 'pending')) return null;
+      o.status = 'settled'; o.settledAt = Date.now(); this._write(list);
+      emit('engchain:referral-reward', { id: id }); return o;
+    },
+    /* 发放：referral_cash_frozen → 本人 available；当前用户写 BalanceStore.referralCash（独立累计） */
+    pay: function (id) {
+      var list = this.all(), o = null; list.forEach(function (x) { if (x.id === id) o = x; });
+      if (!o || o.status !== 'settled') return null;
+      var tx = Ledger.transfer({ fromUid: o.beneficiaryId, fromAcct: 'referral_cash_frozen', toUid: o.beneficiaryId, toAcct: 'available', amount: o.amount, bizType: 'referral_cash_pay', bizId: o.id, idemKey: 'pay_' + o.id, remark: '邀请现金发放入钱包' });
+      if (tx.error) return { error: tx.error };
+      o.status = 'paid'; o.paidAt = Date.now(); o.walletTxnId = tx.txn ? tx.txn.id : '';
+      this._write(list);
+      /* 按受益人档位分流：personal→个人余额；partner→结算池；agent→团队余额 */
+      var _rTier = safeDistTier(o.beneficiaryId);
+      if (_rTier === 'agent' && window.TeamAccountStore) {
+        TeamAccountStore.addBalance(o.amount, '邀请奖励·' + o.scene + '·L' + o.level,
+          { kind: 'referral', level: o.level, scene: o.scene, member: o.beneficiaryId });
+      } else if (_rTier === 'partner' && window.PartnerSettleStore) {
+        PartnerSettleStore.add(o.amount, '邀请奖励·' + o.scene + '·L' + o.level,
+          { kind: 'referral', level: o.level, scene: o.scene });
+      } else {
+        /* personal：入用户表余额（独立，不计 totalRebate/totalIn）；当前用户额外写钱包 */
+        var users = DataBus.users();
+        for (var i = 0; i < users.length; i++) if (users[i].id === o.beneficiaryId) {
+          users[i].balance = users[i].balance || { balance: 0, frozen: 0 };
+          users[i].balance.balance = r2((users[i].balance.balance || 0) + o.amount); break;
+        }
+        try { LS.setItem(DataBus.USERS_KEY, JSON.stringify(users)); } catch (e) {}
+        if (currentUid() === o.beneficiaryId && window.BalanceStore && typeof BalanceStore.referralCash === 'function')
+          BalanceStore.referralCash(o.amount, '邀请奖励·' + o.scene + '·L' + o.level, { scene: o.scene, level: o.level });
+      }
+      Timeline.add('referral_reward', o.id, '邀请现金发放至钱包', 'finance', { walletTxnId: o.walletTxnId });
+      emit('engchain:referral-reward', { id: id }); return o;
+    },
+    /* 追回：按原单生成负向 clawback；原单置 clawback */
+    clawback: function (origId, ratio) {
+      var list = this.all(), rr = (ratio === undefined ? 1 : ratio), created = [];
+      list.filter(function (o) { return o.id === origId && ['frozen', 'settled', 'paid'].indexOf(o.status) >= 0; }).forEach(function (o) {
+        var back = r2(o.amount * rr); if (back <= 0) return;
+        var neg = JSON.parse(JSON.stringify(o));
+        neg.id = uid('RC'); neg.amount = -back; neg.status = 'clawback'; neg.clawbackOf = o.id;
+        neg.createdAt = Date.now(); neg.idemKey = 'cb_' + o.id;
+        if (list.some(function (x) { return x.idemKey === neg.idemKey; })) return;
+        o.status = 'clawback'; list.push(neg); created.push(neg);
+        Timeline.add('referral_reward', neg.id, '邀请奖励追回（负向单）', 'system', { amount: -back });
+      });
+      if (created.length) { this._write(list); emit('engchain:referral-reward', { clawback: created }); }
+      return { ok: true, created: created };
+    },
+    listBy: function (beneficiaryId, filter) {
+      var a = this.all().filter(function (o) { return o.beneficiaryId === beneficiaryId; });
+      this.settleDue();
+      a = this.all().filter(function (o) { return o.beneficiaryId === beneficiaryId; });
+      if (filter && filter.status) a = a.filter(function (o) { return o.status === filter.status; });
+      if (filter && filter.level) a = a.filter(function (o) { return o.level === Number(String(filter.level).replace('t', '')); });
+      if (filter && filter.scene) a = a.filter(function (o) { return o.scene === filter.scene; });
+      return a.sort(function (x, y) { return y.createdAt - x.createdAt; });
+    },
+    stat: function (beneficiaryId) {
+      this.settleDue();
+      var a = this.all().filter(function (o) { return o.beneficiaryId === beneficiaryId; });
+      var st = { total: 0, available: 0, frozen: 0, settled: 0, paid: 0, count: a.length, l1: 0, l2: 0 };
+      a.forEach(function (o) {
+        if (o.status === 'clawback') return;
+        st.total = r2(st.total + o.amount);
+        if (o.status === 'frozen') st.frozen = r2(st.frozen + o.amount);
+        if (o.status === 'settled') st.settled = r2(st.settled + o.amount);
+        if (o.status === 'paid') { st.paid = r2(st.paid + o.amount); st.available = r2(st.available + o.amount); }
+        if (o.level === 1) st.l1 = r2(st.l1 + o.amount); else st.l2 = r2(st.l2 + o.amount);
+      });
+      return st;
+    }
+  };
+  window.ReferralReward = ReferralReward;
+
+  /* ==========================================================================
+     账户归属路由（省代团队分账 / 合伙人线下结算）
+     按受益人分销档位把现金 / 积分分流到对应账户：
+       personal → 个人余额 / 个人积分（现状）
+       partner → 现金进结算池 PartnerSettleStore（Q4=A，不进余额、纯线下、无在线提现），
+                 积分仍进个人 CreditStore
+       agent   → 现金进团队余额 TeamAccountStore、积分进团队积分（Q3=B/Q1=B/Q5/Q6，无个人账户）
+     说明：本“团队”仅指省代团队，与企业认证 / 企业入驻等其他主体的组织团队无关。
+     ========================================================================== */
+  function routeCashByTier(uid, amount, kind, reason, meta) {
+    meta = meta || {};
+    var tier = safeDistTier(uid);
+    if (tier === 'agent' && window.TeamAccountStore) {
+      TeamAccountStore.addBalance(amount, reason, Object.assign({}, meta, { kind: kind }));
+    } else if (tier === 'partner' && window.PartnerSettleStore) {
+      PartnerSettleStore.add(amount, reason, Object.assign({}, meta, { kind: kind }));
+    } else if (window.BalanceStore) {
+      if (kind === 'referral' && typeof BalanceStore.referralCash === 'function') BalanceStore.referralCash(amount, reason, meta);
+      else if (kind === 'reward' && typeof BalanceStore.reward === 'function') BalanceStore.reward(amount, reason, meta);
+      else if (typeof BalanceStore.rebate === 'function') BalanceStore.rebate(amount, reason, meta);
+    }
+  }
+  function routeCreditByTier(uid, credits, reason, meta) {
+    if (safeDistTier(uid) === 'agent' && window.TeamAccountStore) {
+      TeamAccountStore.addCredit(credits, reason, meta);
+    } else {
+      safeCreditAdd(uid, credits, reason);
+    }
+  }
+
   function safeMoneyAdd(uidStr, amount, reason) {
     var users = DataBus.users();
     /* [FIX BM-050] 返佣类入账计入 totalRebate 而非 totalIn，避免充值口径被返佣污染 */
@@ -736,6 +991,93 @@
   window.Ledger = Ledger;
   window.Referral = Referral;
   window.Rebate = Rebate;
+
+  /* ---- [DEMO SEED] 首次进入预置演示邀请链 + 示例返佣单（空态填充，幂等，不覆盖真实数据） ----
+     链：u1(陈建国) → u9(孙小美·独立合伙人) → u5(赵磊)，两级；
+     示例单 ben=u1，覆盖 entry/membership/unlock/tool 四来源、paid/settled/frozen/clawback 四状态、L1/L2 两级。
+     仅写 Referral/Rebate 的 LS，不动 Ledger/钱包；已有真实链/单则跳过。 */
+  (function seedDemoReferralRebate() {
+    try {
+      var SEED_FLAG = 'engchain-rebate-seed-v';
+      if (LS.getItem(SEED_FLAG)) return;
+      var now = Date.now(), DAY = 864e5;
+      /* 受益人跟随当前登录用户（空兜底 u1），链：ben → u9(独立合伙人) → u5 */
+      var ben = currentUid() || 'u1';
+      /* 邀请链：仅当现有为空时写入 */
+      var links = parse(REF_KEY, []);
+      if (!Array.isArray(links)) links = [];
+      if (!links.length) {
+        links = links.concat([
+          { id: 'RF-DEMO-01', inviterId: ben, inviteeId: 'u9', level: 1, rootId: ben, channel: 'register', code: 'ENG9', boundAt: now - 20 * DAY, status: 'active' },
+          { id: 'RF-DEMO-02', inviterId: 'u9', inviteeId: 'u5', level: 1, rootId: ben, channel: 'register', code: 'ENG5', boundAt: now - 12 * DAY, status: 'active' }
+        ]);
+        save(REF_KEY, links);
+      }
+      /* 示例返佣单：仅当现有为空时写入 */
+      var orders = parse(REB_KEY, []);
+      if (!Array.isArray(orders)) orders = [];
+      if (!orders.length) {
+        var mk = function (o) {
+          return Object.assign({
+            id: '', beneficiaryId: ben, sourceUserId: '', level: 1, tier: 'personal',
+            sourceType: 'entry', sourceOrderId: '', baseAmount: 0, rate: 12, fee: 0,
+            status: 'frozen', frozenUntil: now + DAY, createdAt: now, settledAt: 0, paidAt: 0,
+            walletTxnId: '', clawbackOf: '', idemKey: '', ruleSnapshot: { tier: 'personal', rate: 12 }
+          }, o);
+        };
+        orders = orders.concat([
+          mk({ id: 'RB-DEMO-01', sourceUserId: 'u9', level: 1, tier: 'personal', sourceType: 'entry', sourceOrderId: 'DEMO-ENTRY-u9', baseAmount: 2000, rate: 12, fee: 240, status: 'paid', createdAt: now - 30 * DAY, settledAt: now - 29 * DAY, paidAt: now - 29 * DAY, idemKey: 'seed_entry_u9' }),
+          mk({ id: 'RB-DEMO-02', sourceUserId: 'u9', level: 1, tier: 'personal', sourceType: 'membership', sourceOrderId: 'DEMO-MB-u9', baseAmount: 388, rate: 12, fee: 46.56, status: 'paid', createdAt: now - 12 * DAY, settledAt: now - 11 * DAY, paidAt: now - 11 * DAY, idemKey: 'seed_mb_u9' }),
+          mk({ id: 'RB-DEMO-03', sourceUserId: 'u5', level: 1, tier: 'personal', sourceType: 'unlock', sourceOrderId: 'DEMO-UNLOCK-u5', baseAmount: 99, rate: 12, fee: 11.88, status: 'settled', createdAt: now - 6 * DAY, settledAt: now - 5 * DAY, paidAt: 0, idemKey: 'seed_unlock_u5' }),
+          mk({ id: 'RB-DEMO-04', sourceUserId: 'u5', level: 2, tier: 'personal', sourceType: 'tool', sourceOrderId: 'DEMO-TOOL-u5', baseAmount: 100, rate: 8, fee: 8, status: 'frozen', createdAt: now - 1 * DAY, frozenUntil: now + DAY, idemKey: 'seed_tool_u5' }),
+          mk({ id: 'RB-DEMO-05', sourceUserId: 'u5', level: 1, tier: 'personal', sourceType: 'unlock', sourceOrderId: 'DEMO-UNLOCK-u5', baseAmount: 99, rate: 12, fee: -11.88, status: 'clawback', clawbackOf: 'RB-DEMO-03', createdAt: now - 4 * DAY, idemKey: 'seed_cb_u5' })
+        ]);
+        save(REB_KEY, orders);
+      }
+      LS.setItem(SEED_FLAG, 'v1');
+    } catch (e) { /* seed 失败不阻断主流程 */ }
+  })();
+
+  /* ==========================================================================
+     独立合伙人结算池演示种子（Q4=A）：仅当前身份为 partner 且结算池为空时写入。
+     现金进结算池、纯线下、无在线提现；积分仍进个人。金额为演示占位，非对外承诺。
+     ========================================================================== */
+  (function seedPartnerSettleDemo() {
+    try {
+      if (!window.PartnerSettleStore) return;
+      if (safeDistTier(currentUid() || '') !== 'partner') return;
+      var s = PartnerSettleStore.read();
+      if (s.logs && s.logs.length) return;
+      PartnerSettleStore.add(240, '分销返佣 · L1 成交（线下待结算）', { kind: 'rebate', level: 1, sourceType: 'entry', member: 'u9' });
+      var settled = PartnerSettleStore.add(50, '邀请奖励 · 注册（线下已结算）', { kind: 'referral', level: 1, scene: 'register' });
+      PartnerSettleStore.settle([settled.logs[0].id]);
+      PartnerSettleStore.add(10, '信息发布激励 · 浏览量达标（线下待结算）', { kind: 'reward' });
+    } catch (e) { /* seed 失败不阻断主流程 */ }
+  })();
+
+  /* ==========================================================================
+     省代团队账演示种子（Q1=B/Q2=B+C/Q3=B/Q5/Q6）：仅当前身份为 agent 且团队账为空时写入。
+     团队积分 + 团队余额，L1+L2 整网归集；成员无个人账户，收据为团队整体。
+     金额为演示占位，非对外承诺。
+     ========================================================================== */
+  (function seedTeamAccountDemo() {
+    try {
+      if (!window.TeamAccountStore) return;
+      if (safeDistTier(currentUid() || '') !== 'agent') return;
+      var s = TeamAccountStore.read();
+      if (s.logs && s.logs.length) return;
+      TeamAccountStore.setMembers([
+        { uid: 'm1', name: '直属成员 · 王工', level: 1, province: '四川' },
+        { uid: 'm2', name: '间推成员 · 李工', level: 2, province: '四川' }
+      ]);
+      TeamAccountStore.addCredit(500, '团队积分 · 成员注册/实名赠予整网归集', { member: 'm1', level: 1 });
+      TeamAccountStore.addBalance(240, '分销返佣 · L1 整网归集', { kind: 'rebate', level: 1, sourceType: 'entry', member: 'm1' });
+      var settled = TeamAccountStore.addBalance(50, '邀请奖励 · 注册整网归集', { kind: 'referral', level: 1, scene: 'register', member: 'm1' });
+      TeamAccountStore.markSettled([settled.logs[0].id]);
+      TeamAccountStore.addBalance(10, '信息发布激励 · 浏览量达标整网归集', { kind: 'reward', member: 'm2' });
+    } catch (e) { /* seed 失败不阻断主流程 */ }
+  })();
+
   window.Outbox = Outbox;
   window.Sync = Sync;
   window.FormStash = FormStash;

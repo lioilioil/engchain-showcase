@@ -18,6 +18,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="stylesheet" href="../../css/supply-detail.css">
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/mp-visitor.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
 </head>
 <body>
 <div class="phone">
@@ -54,14 +55,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <!-- v3.1: 投递权限引导弹窗（动态文案+按钮） -->
   <div class="deliver-mask" id="deliverMask"></div>
   <div class="deliver-modal" id="deliverModal">
-    <div class="dm-icon" id="deliverModalIcon" style="background:linear-gradient(135deg,var(--error-soft),transparent);color:var(--error);">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:22px;height:22px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <div class="dm-glow" aria-hidden="true"></div>
+    <div class="dm-icon" id="deliverModalIcon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </div>
-    <div class="dm-title" id="deliverModalTitle" style="font-size:16px;font-weight:700;color:var(--text-1);text-align:center;margin-bottom:6px;"></div>
-    <div class="dm-desc" id="deliverModalDesc" style="font-size:12.5px;color:var(--text-3);text-align:center;line-height:1.6;margin-bottom:18px;"></div>
-    <div class="deliver-modal-buttons" style="display:flex;gap:10px;">
-      <button class="deliver-btn deliver-btn-cancel" id="deliverCancel" style="flex:1;padding:11px 0;border-radius:999px;font-size:13.5px;font-weight:600;border:none;cursor:pointer;background:var(--bg-card-2);color:var(--text-2);">取消</button>
-      <button class="deliver-btn deliver-btn-confirm" id="deliverGoEdit" style="flex:1;padding:11px 0;border-radius:999px;font-size:13.5px;font-weight:600;border:none;cursor:pointer;background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);box-shadow:0 4px 12px -3px var(--action-deep);">确定</button>
+    <div class="dm-title" id="deliverModalTitle"></div>
+    <div class="dm-desc" id="deliverModalDesc"></div>
+    <div class="dm-notice" id="deliverModalNotice">
+      <span class="dm-notice-dot"></span>
+      <span class="dm-notice-text" id="deliverModalNoticeText">完成个人专业入驻后，即可浏览并投递平台岗位</span>
+    </div>
+    <div class="deliver-modal-buttons">
+      <button class="deliver-btn deliver-btn-cancel" id="deliverCancel">取消</button>
+      <button class="deliver-btn deliver-btn-confirm" id="deliverGoEdit">确定</button>
     </div>
   </div>
 </div>
@@ -70,9 +76,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/unlock-pricing.js?v=20261126b"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/publish-catalog.js"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/unlock-core.js?v=20261212b"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/publish-workbench.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js" onerror='(function(){window.__echartsFailed=true;var cs=document.querySelectorAll("[id^=chart],.echarts,.chart-box");for(var i=0;i<cs.length;i++){cs[i].innerHTML="<div style=\"padding:24px;text-align:center;color:var(--text-3);font-size:12px;\">图表加载中...</div>";}})();'></script>
 <script src="../../js/file-download.js?v=2"></script>
@@ -85,7 +92,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/pay-promo.js?v=20261205a"></script>
 <script src="../../js/apply-sheet.js?v=20261129"></script>
 <script src="../../js/mp-visitor.js?v=20261211a"></script>
-<script src="../../js/detail.js?v=20261212c"></script>
+<script src="../../js/detail.js?v=20261213c"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
 <script>
@@ -627,11 +634,23 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
 
   /* ===== v3.1: 投递权限引导弹窗 ===== */
-  .deliver-mask{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;display:none;opacity:0;pointer-events:none;transition:opacity .3s ease;}
+  .deliver-mask{position:fixed;inset:0;background:rgba(18,14,10,.42);z-index:200;display:none;opacity:0;pointer-events:none;transition:opacity .28s ease;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
   .deliver-mask.show{display:block;opacity:1;pointer-events:auto;}
-  .deliver-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);z-index:201;width:86%;max-width:320px;background:var(--bg);border-radius:16px;padding:24px 20px 20px;display:none;opacity:0;pointer-events:none;transition:all .3s cubic-bezier(.34,1.56,.64,1);}
+  .deliver-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:201;width:86%;max-width:340px;background:var(--bg);border-radius:22px;padding:30px 24px 22px;display:none;opacity:0;pointer-events:none;box-shadow:0 24px 60px -18px rgba(20,15,8,.45),0 2px 8px rgba(20,15,8,.08);transition:all .32s cubic-bezier(.34,1.4,.64,1);overflow:hidden;}
   .deliver-modal.show{display:block;opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
-  .deliver-modal .dm-icon{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;}
+  .dm-glow{position:absolute;top:-74px;left:50%;transform:translateX(-50%);width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(176,138,60,.15) 0%,transparent 68%);pointer-events:none;}
+  .deliver-modal .dm-icon{position:relative;width:60px;height:60px;border-radius:18px;background:linear-gradient(145deg,var(--primary-soft,rgba(176,138,60,.1)),rgba(176,138,60,.06));color:var(--primary-dim);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:inset 0 0 0 1px var(--accent-line,rgba(176,138,60,.22)),0 6px 16px -8px rgba(176,138,60,.35);}
+  .deliver-modal .dm-icon svg{width:26px;height:26px;}
+  .deliver-modal .dm-title{font-size:17px;font-weight:700;color:var(--text-1);text-align:center;margin-bottom:8px;letter-spacing:.2px;}
+  .deliver-modal .dm-desc{font-size:12.5px;color:var(--text-3);text-align:center;line-height:1.65;margin-bottom:16px;}
+  .dm-notice{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border-radius:12px;background:var(--bg-card-2);border:1px solid var(--line);margin-bottom:20px;}
+  .dm-notice-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--primary-dim);margin-top:6px;}
+  .dm-notice-text{font-size:11.5px;color:var(--text-2);line-height:1.5;}
+  .deliver-modal-buttons{display:flex;gap:10px;}
+  .deliver-btn{flex:1;padding:12px 0;border-radius:999px;font-size:14px;font-weight:600;border:none;cursor:pointer;transition:transform .15s,opacity .15s;}
+  .deliver-btn:active{transform:scale(.97);}
+  .deliver-btn-cancel{background:var(--bg-card-2);color:var(--text-2);}
+  .deliver-btn-confirm{background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);box-shadow:0 6px 16px -6px var(--action-deep);}
 
   /* ===== 企业基本信息 · 紧凑数据卡 ===== */
   .fbi-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }

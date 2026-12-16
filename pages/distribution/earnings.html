@@ -60,46 +60,45 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/domain.js"></script><script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/domain.js?v=20261215c"></script><script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
 function money(n){return (Number(n||0)).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function fmt(ts){var d=new Date(ts);function p(x){return ('0'+x).slice(-2);}return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
 var acc=window.entryAccess?entryAccess():{isResident:false,dist:false,statusId:'registered'};
-/* D1=A：纯代理（命中代理资格且无分销资格）无分销返佣资格，代理测算收益在台账查看·不可提；
-   叠加入驻/个人合伙人的代理保留其个人线返佣出口。门控统一为 entryAccess().dist。 */
-if(acc.isPureAgent){
-  var _agentHref = UI.workbenchHref();
-  if (window.GuestGate) GuestGate.open({
-    mode:'replace', icon:'lock', badge:'代理身份',
-    title:'代理测算收益在合作工作台台账查看',
-    note:'省代/代理的分账为内部测算，不在分销返佣页发放、不可提现；请前往合作工作台查看台账。',
-    btnText:'前往合作工作台',
-    btnHref:_agentHref,
-    altText:'返回分销中心 ›', altHref:'index.html'
-  });
-  return;
-}
-/* [FIX BM-028/BM-029] 门控统一为 entryAccess().dist（企业入驻 或 个人合伙人），个人合伙人须可访问收益页 */
-if(!acc.dist){
-  var isGuest=(acc.statusId==='guest');
+/* 标准分销子页门控（entryAccess 单一来源）：游客→登录门；合伙人与普通用户共用流水页；省代→合作工作台。 */
+if(acc.statusId==='guest'){
   if (window.GuestGate) GuestGate.open({
     mode:'replace', icon:'lock', badge:'游客模式',
     title:'登录后查看收益',
-    note:'入驻企业或个人合伙人专享，完成入驻后查看分销返佣明细。',
-    btnText: isGuest?'去登录':'去入驻',
-    btnHref: isGuest?'../auth/login.html':'../profile/entry.html',
-    altText:'返回分销中心 ›', altHref:'index.html'
+    note:'登录后即可查看分销返佣明细与可提现余额。',
+    btnText:'去登录',
+    btnHref:'../auth/login.html',
+    altText:'返回标准分销中心 ›', altHref:'index.html'
+  });
+  return;
+}
+/* 省代：引导至合作工作台，不进入标准分销子页 */
+if(acc.agent && acc.agent.active){
+  var _agentHref=(window.UI&&UI.workbenchHref)?UI.workbenchHref():'../province-agent/uni/pages/home.html';
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'lock', badge:'省代身份',
+    title:'省代请使用合作工作台',
+    note:'标准分销中心面向普通推广用户；省代团队与区域管理请在合作工作台查看。',
+    btnText:'前往合作工作台',
+    btnHref:_agentHref,
+    altText:'返回标准分销中心 ›', altHref:'index.html'
   });
   return;
 }
 var me=DataBus.current(),uid=me?me.id:'';
 var STATES=RULE('distribution.states',{});
-/* [M4-6] 充值不计入返佣基数，移除 recharge 来源标签/图标映射 */
-var SRC={order:'订单返佣',entry:'入驻返佣'};
-var SRC_ICON={order:'i-doc',entry:'i-shield'};
+/* [M4-6] 充值不计入返佣基数，移除 recharge 来源标签/图标映射；
+   [72] 五类现金来源：order 订单成交 / entry 企业入驻付费 / unlock 站内解锁 / membership 会员订阅 / tool 单项运营工具 */
+var SRC={order:'订单成交返佣',entry:'入驻付费返佣',unlock:'解锁消费返佣',membership:'会员订阅返佣',tool:'运营工具返佣'};
+var SRC_ICON={order:'i-doc',entry:'i-shield',unlock:'i-unlock',membership:'i-crown',tool:'i-tool'};
 var filter={status:'',level:'',source:''};
 var CHIPS=[{k:'',label:'全部'},{k:'frozen',label:'冻结中'},{k:'settled',label:'已结算'},{k:'paid',label:'已发放'},{k:'clawback',label:'已追回'}];
 var ST_TAG={frozen:{t:'冻结中',c:'var(--text-2)',b:'var(--bg-card-2)',bd:'var(--line)'},settled:{t:'已结算',c:'var(--success)',b:'rgba(43,107,79,.08)',bd:'rgba(43,107,79,.22)'},paid:{t:'已发放',c:'var(--primary-dim)',b:'var(--primary-soft)',bd:'var(--accent-line)'},clawback:{t:'已追回',c:'var(--danger)',b:'rgba(190,61,52,.08)',bd:'rgba(190,61,52,.22)'}};
@@ -154,7 +153,7 @@ window.showDetail=function(id){
   var tl=Timeline.list('rebate',id).map(function(t){return '<div class="text-3 fs-12" style="padding:3px 0;">'+fmt(t.ts)+' · '+t.event+'</div>';}).join('')||'<div class="text-3 fs-12">暂无</div>';
   var sh=UI.sheet();sh.setText('返佣单详情');sh.html('<div style="padding:6px 2px 14px;">'+
     '<div class="od-kv"><span>来源</span><b>'+(SRC[o.sourceType]||o.sourceType)+'（'+(o.sourceOrderId||'—')+'）</b></div>'+
-    '<div class="od-kv"><span>层级 / 档位</span><b>'+(o.level===1?'一级':'二级')+' · '+({limited:'受限一级',base:'基础一级'}[o.tier]||o.tier)+'</b></div>'+
+    '<div class="od-kv"><span>层级 / 档位</span><b>'+(o.level===1?'一级':'二级')+' · '+({personal:'注册基础档',partner:'独立合伙人档',agent:'省代档'}[o.tier]||o.tier)+'</b></div>'+
     '<div class="od-kv"><span>计算</span><b>¥'+money(o.baseAmount)+' × '+o.rate+'% = ¥'+money(o.fee)+'</b></div>'+
     '<div class="od-kv"><span>状态</span><b><span class="er-tag" style="color:'+tag.c+';background:'+tag.b+';border-color:'+tag.bd+';">'+tag.t+'</span></b></div>'+
     (o.walletTxnId?'<div class="od-kv"><span>钱包流水</span><b>'+o.walletTxnId+'</b></div>':'')+
@@ -165,7 +164,7 @@ window.openFilter=function(){
     '<div class="text-3 fs-12" style="margin-bottom:6px;">层级</div><div class="chip-bar">'+
       ['','1','2'].map(function(l){return '<span class="f-chip'+(filter.level===l?' on':'')+'" onclick="setF(\'level\',\''+l+'\')">'+(l===''?'全部':l+'级')+'</span>';}).join('')+'</div>'+
     '<div class="text-3 fs-12" style="margin:10px 0 6px;">来源</div><div class="chip-bar">'+
-      ['','order','entry'].map(function(s){return '<span class="f-chip'+(filter.source===s?' on':'')+'" onclick="setF(\'source\',\''+s+'\')">'+({ '':'全部',order:'订单',entry:'入驻' }[s])+'</span>';}).join('')+'</div>'+
+      ['','order','entry','unlock','membership','tool'].map(function(s){return '<span class="f-chip'+(filter.source===s?' on':'')+'" onclick="setF(\'source\',\''+s+'\')">'+({ '':'全部',order:'订单',entry:'入驻',unlock:'解锁',membership:'会员',tool:'工具' }[s])+'</span>';}).join('')+'</div>'+
     '<button class="btn btn-primary btn-block" style="margin-top:16px;" onclick="UI.closeSheet()">完成</button></div>');sh.show();
 };
 window.setF=function(k,v){filter[k]=(filter[k]===v?'':v);openFilter();renderList();};

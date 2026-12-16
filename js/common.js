@@ -1569,7 +1569,7 @@ window.UI = (function () {
      联系客服弹窗（全站统一 · 基准样式见 wallet/index.html 客服中心弹窗）
      —— 双轨客服（2026-11：按拍板结论拆成两条线，不再各自写号码）——
      A 轨 用户客服：400-888-6688，解决障碍（账号/资金/材料/签章/发布/售后）
-     B 轨 商务顾问：400-880-6688 分机，承接生意（入驻/运营包/招商/代理/经纪）
+     B 轨 商务顾问：400-880-6688 分机，承接生意（入驻/会员/招商/代理/经纪）
      口径只在这里改：页面传 scene（场景）与 agent（顾问），不传号码。
      ================================================================ */
   var KEFU_HOTLINE = '400-888-6688';
@@ -1763,7 +1763,7 @@ window.UI = (function () {
   }
   window.kefuCopy = kefuCopy;
 
-  /* 从 data.js 的运营包分档里取该身份的专属顾问（姓名/职务/时段/SLA/分机都在这份数据里） */
+  /* 按身份分组取专属顾问（姓名/职务/时段/SLA/分机）；分组数据缺失时回退 BIZ_MANAGER 兜底 */
   function kefuAgent(groupKey) {
     try {
       var g = window.MOCK && MOCK.opsPackages && MOCK.opsPackages.groups && MOCK.opsPackages.groups[groupKey];
@@ -1772,7 +1772,7 @@ window.UI = (function () {
   }
 
   var KEFU_SLOTS = ['上午 9:00–12:00', '下午 13:00–18:00', '晚间 18:00–21:00'];
-  var KEFU_TOPICS = ['入驻与认证', '运营包与权益', '省级招商', '区域代理', '建企买卖经纪'];
+  var KEFU_TOPICS = ['入驻与认证', '会员与权益', '省级招商', '区域代理', '建企买卖经纪'];
 
   /* B 轨预约回电（替代在线留言：商务沟通靠电话，留言只会拉长成交周期） */
   function openKefuAppointment(who) {
@@ -1868,7 +1868,7 @@ window.UI = (function () {
       : '<button type="button" class="kefu-act-btn" data-kefu-msg="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>在线留言 · 附上截图更快处理</button>';
     var jumpHtml = isBiz
       ? '<button type="button" class="kefu-jump" data-kefu-jump="user">账号、资金、签章问题？<b>走客服中心 →</b></button>'
-      : '<button type="button" class="kefu-jump" data-kefu-jump="biz">想入驻、开运营包或做区域代理？<b>找商务顾问 →</b></button>';
+      : '<button type="button" class="kefu-jump" data-kefu-jump="biz">想入驻、办会员或做区域代理？<b>找商务顾问 →</b></button>';
     var ov = document.createElement('div');
     ov.className = 'modal-overlay';
     ov.innerHTML =
@@ -3750,7 +3750,7 @@ window.ListFooter = (function () {
 })();
 /* ============================================================================
    身份视觉徽章系统 IdBadge
-   蓝V(建筑企业) / 金V(服务商) / 专属(合伙人) / 个人合伙人
+   蓝V(建筑企业) / 金V(服务商) / 专属(合伙人) / 独立合伙人
    用法：IdBadge.render('construction', 'md') → HTML字符串
         IdBadge.html('bluev', '蓝V', 'lg') → 自定义
    ============================================================================ */
@@ -3760,7 +3760,7 @@ window.ListFooter = (function () {
     vshield: '<svg viewBox="0 0 16 16" fill="none"><path d="M8 1.2L2.5 3v4.8c0 3.2 2.3 5.6 5.5 6.5 3.2-.9 5.5-3.3 5.5-6.5V3L8 1.2z" fill="currentColor" opacity="0.28"/><path d="M5.2 6.2l2.3 3.2 2.3-3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     /* 皇冠 - 专属合伙人 */
     crown: '<svg viewBox="0 0 16 16" fill="none"><path d="M2.5 11.5l1.3-4.2L8 9l4.2-1.7 1.3 4.2h-11z" fill="currentColor"/><path d="M2.5 12.5h11v1a1 1 0 01-1 1h-9a1 1 0 01-1-1v-1z" fill="currentColor" opacity="0.65"/><circle cx="3.5" cy="5.5" r="1" fill="currentColor"/><circle cx="8" cy="4" r="1" fill="currentColor"/><circle cx="12.5" cy="5.5" r="1" fill="currentColor"/></svg>',
-    /* 人物握手 - 个人合伙人 */
+    /* 人物握手 - 独立合伙人 */
     partner: '<svg viewBox="0 0 16 16" fill="none"><circle cx="5.5" cy="4" r="2" fill="currentColor"/><circle cx="10.5" cy="4" r="2" fill="currentColor" opacity="0.7"/><path d="M2 13c0-2 1.5-3.5 3.5-3.5s3.5 1.5 3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none"/><path d="M14 13c0-2-1.5-3.5-3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" fill="none" opacity="0.7"/></svg>'
   };
 
@@ -3769,7 +3769,7 @@ window.ListFooter = (function () {
     agency:       { cls: 'goldv', text: '金V', icon: 'vshield' },
     province:     { cls: 'redv',  text: '红V', icon: 'vshield' },
     partner:      { cls: 'exclusive', text: '专属', icon: 'crown' },
-    individual:   { cls: 'individual', text: '个人合伙人', icon: 'partner' }
+    individual:   { cls: 'individual', text: '独立合伙人', icon: 'partner' }
   };
 
   function render(type, size) {
@@ -3803,7 +3803,7 @@ window.ListFooter = (function () {
   }
 
   /* [身份对齐 2026-12-05] 统一身份徽标收口：根据派生身份对象返回身份徽标串。
-     优先级：省代红V > 企业蓝/金V（多资质并列）> 个人合伙人专属/个人合伙人；无V 不渲染。
+     优先级：省代红V > 企业蓝/金V（多资质并列）> 独立合伙人专属/独立合伙人；无V 不渲染。
      idy 为 deriveIdentity() 结果；返回 HTML 字符串。 */
   function identityBadges(idy) {
     if (!idy) return '';
@@ -3818,9 +3818,8 @@ window.ListFooter = (function () {
     if (idy.enterprise === 'resident') {
       if (types.indexOf('agency') >= 0) out.push(render('agency'));
       if (types.indexOf('construction') >= 0) out.push(render('construction'));
-      if (out.length) return out.join('');
     }
-    if (idy.partner && idy.identities && idy.identities.indexOf('partner') >= 0 && idy.enterprise !== 'resident') {
+    if (idy.partner && idy.identities && idy.identities.indexOf('partner') >= 0) {
       out.push(render('individual'));
     }
     return out.join('');

@@ -23,6 +23,7 @@ const PAGE_COMPONENTS = {
   '/finance/wallet': () => import('@/views/finance/Wallet.vue'),
   '/finance/withdraw': () => import('@/views/finance/Withdraw.vue'),
   '/distribution/overview': () => import('@/views/distribution/Overview.vue'),
+  '/distribution/ledger': () => import('@/views/distribution/Ledger.vue'),
   '/operations/messages': () => import('@/views/operations/Messages.vue'),
   '/users/entry-review': () => import('@/views/users/EntryReview.vue'),
   '/users/close-review': () => import('@/views/users/CloseReview.vue'),
@@ -33,6 +34,12 @@ const PAGE_COMPONENTS = {
   '/analytics/growth': () => import('@/views/analytics/Growth.vue'),
   '/system/roles': () => import('@/views/system/Roles.vue'),
   '/system/pricing': () => import('@/views/system/Pricing.vue'),
+  '/system/discount': () => import('@/views/system/Discount.vue'),
+  '/system/reward': () => import('@/views/system/Reward.vue'),
+  '/system/incentive': () => import('@/views/system/Incentive.vue'),
+  '/system/grant': () => import('@/views/system/Grant.vue'),
+  '/system/rebate': () => import('@/views/system/Rebate.vue'),
+  '/system/referral': () => import('@/views/system/ReferralReward.vue'),
   '/system/phase': () => import('@/views/system/Phase.vue'),
   '/membership/renewal': () => import('@/views/membership/Renewal.vue'),
   '/marketing/props': () => import('@/views/marketing/Props.vue'),
@@ -98,7 +105,7 @@ export const MENU_GROUPS = [
   {
     group: '营销中心',
     items: [
-      { title: '增值道具', path: '/marketing/props' },
+      { title: '付费 SKU', path: '/marketing/props' },
       { title: '素材库管理', path: '/marketing/materials' },
       { title: '群发/朋友圈', path: '/marketing/broadcast' },
       { title: '首页动态', path: '/marketing/home-feed' }
@@ -145,6 +152,7 @@ export const MENU_GROUPS = [
     group: '分销中心',
     items: [
       { title: '分销总览', path: '/distribution/overview' },
+      { title: '分账台账', path: '/distribution/ledger' },
       { title: '团队关系树', path: '/distribution/team' },
       { title: '返佣批次发放', path: '/distribution/payout' }
     ]
@@ -172,6 +180,12 @@ export const MENU_GROUPS = [
     group: '系统设置',
     items: [
       { title: '定价配置', path: '/system/pricing' },
+      { title: '解锁折扣系数', path: '/system/discount' },
+      { title: '积分赠予金额', path: '/system/reward' },
+      { title: '发布激励', path: '/system/incentive' },
+      { title: '后台赠分', path: '/system/grant' },
+      { title: '分销返佣配置', path: '/system/rebate' },
+      { title: '邀请奖励配置', path: '/system/referral' },
       { title: '运营周期', path: '/system/phase' },
       { title: '角色权限', path: '/system/roles' },
       { title: '快捷短语', path: '/settings/phrases' }

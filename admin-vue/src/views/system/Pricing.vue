@@ -3,8 +3,8 @@ import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const pricingItems = ref([
-  { key: 'entry-enterprise', name: '企业入驻费', price: 3999, unit: '元/次', desc: '含企业认证、商铺展示、供需发布' },
-  { key: 'entry-agency', name: '服务商入驻费', price: 2999, unit: '元/次', desc: '含服务商资质、报价与撮合权限' },
+  { key: 'auth-enterprise', name: '企业认证首次核验', price: 498, unit: '元/次', desc: '首年含当年复审，无划线；年审 ¥599/年单列' },
+  { key: 'entry-fee', name: '企业入驻费（建筑/服务商统一档）', price: 2998, unit: '元/次', desc: '一次性按次，挂牌 ¥6998 划线；实收/挂牌分别后台设置，实收可设免费' },
   { key: 'credits-package-single', name: '积分包（98）', price: 98, unit: '元', desc: '98 积分 = ¥98（1:1）' },
   { key: 'credits-package-pack10', name: '积分包（1,000）', price: 580, unit: '元', desc: '1,000 积分 = ¥580' },
   { key: 'credits-package-pack30', name: '积分包（3,000）', price: 1280, unit: '元', desc: '3,000 积分 = ¥1,280' }

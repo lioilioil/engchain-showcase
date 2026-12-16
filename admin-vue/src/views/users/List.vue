@@ -44,7 +44,7 @@ const filters = [
     { value: 'resident', label: '入驻企业' },
     { value: 'enterprise', label: '企业认证' },
     { value: 'pro', label: '个人入驻' },
-    { value: 'partner', label: '个人合伙人' },
+    { value: 'partner', label: '独立合伙人' },
     { value: 'realname', label: '个人认证' },
     { value: 'registered', label: '注册会员' },
     { value: 'guest', label: '游客' }
@@ -429,7 +429,7 @@ onMounted(() => {
             <el-option label="个人入驻" value="pro" />
             <el-option label="企业认证" value="enterprise" />
             <el-option label="入驻企业" value="resident" />
-            <el-option label="个人合伙人" value="partner" />
+            <el-option label="独立合伙人" value="partner" />
           </el-select>
         </el-form-item>
       </el-form>

@@ -17,7 +17,7 @@ window.UnlockPricing = (function () {
   },
   "freeOptional": true,
   "freeNote": "price=0 即免费（免费作为定价可选项）",
-  "originalRule": "划线价 ≤ 原价；original=null 表示不展示划线价；划线价不随原价联动",
+  "originalRule": "划线价 ≤ 原价（系统销售定价，会员/入驻折扣系数乘此价，空则回退原价作基数）；original=null 以原价为基数、前端不展示划线；不随原价联动",
   "unlockLimitRule": "系统侧设置，发布用户不可改；-1=无限制；达到人次上限整条下架；已解锁账号在有效期内保留查看权，过期后隐藏联系方式",
   "rules": [
     {
@@ -8798,7 +8798,7 @@ window.UnlockPricing = (function () {
         "建筑企业",
         "中介/服务商企业"
       ],
-      "note": "企业入驻费统一档：实付 ¥2998，挂牌原价 ¥6998 划线展示；年订阅 ¥2698/年"
+      "note": "企业入驻费统一档：原价挂牌 ¥6998，划线实收 ¥2998；一次性按次，无年度订阅"
     }
   }
 };

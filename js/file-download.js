@@ -273,6 +273,11 @@
         } else if (rec && rec.status === 'downloading') {
           UI.toast('文件下载中，请稍候', 'info');
         } else {
+          /* [同 BM-016] 未解锁文件浏览前先校验：未解锁唤起解锁流程，不开始下载、不误报"开始下载" */
+          if (typeof window.FileDownload.checkUnlock === 'function' && !window.FileDownload.checkUnlock(id, name)) {
+            if (typeof window.FileDownload.onUnlockRequired === 'function') { window.FileDownload.onUnlockRequired(id, name); }
+            return;
+          }
           startDownload(id, name, size);
           UI.toast('开始下载，完成后可浏览', 'ok');
         }

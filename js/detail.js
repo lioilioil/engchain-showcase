@@ -2312,9 +2312,28 @@ window.DETAIL = (function () {
   function talentPricePanel(r) {
     var up = unlockPriceOf(r);
     if (up.mode === 'free') return '';
-    var orig = up.tiered ? '<span class="orig">¥' + up.original + '</span>' : '';
+    /* 四要素：原价 P=price / 划线价 L=original(可空) / 折扣 d / 结果价 C=round((L??P)×d)，与详情锁区、付费Sheet同口径 */
+    var P = up.price, L = (up.original != null) ? up.original : null;
+    var d = creditDiscountRate();
+    var B = (L != null) ? L : P;
+    var C = Math.round(B * (d < 1 ? d : 1));
+    var _discNum = Math.round(d * 100) / 10;
+    var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
+    var _idy = window.deriveIdentity ? deriveIdentity() : {};
+    var _who = '';
+    if (_isMember) {
+      var _t = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : '';
+      _who = (_t === 'svip' ? 'SVIP' : 'VIP');
+    } else if (d < 1) {
+      _who = _idy.partner ? '合伙人' : ((_idy.enterprise === 'resident' || (_idy.entryTypes && _idy.entryTypes.length)) ? '入驻' : '');
+    }
+    var origHtml = (L != null)
+      ? '<span class="orig" style="text-decoration:line-through;">¥' + P + '</span>'
+      : '<span class="orig">原价 ¥' + P + '</span>';
+    var lineHtml = (L != null) ? '<span class="orig" style="font-size:12px;color:var(--text-2);margin-left:6px;">划线价 ¥' + L + '</span>' : '';
+    var badge = (d < 1) ? '<span style="font-size:11px;color:var(--primary-dim);font-weight:600;margin-left:6px;">' + (_who ? _who + ' ' : '') + _discNum + '折</span>' : '';
     return '<div class="t-unlock">' +
-      '<div class="tup-top"><div class="tup-price"><span class="cur">¥</span><span class="amt">' + up.price + '</span>' + orig + '</div>' +
+      '<div class="tup-top"><div class="tup-price"><span class="cur">¥</span><span class="amt">' + C + '</span>' + origHtml + lineHtml + badge + '</div>' +
       '<span class="tup-tag">单条解锁 · 7天有效</span></div>' +
       '<button class="tup-btn" data-pw-unlock>' + icon('lock') + '立即解锁 · 查看完整简历与联系方式</button>' +
       '<div class="tup-foot">安全支付 · 未对接可退 · 企业端付费，人才免费发布</div>' +
@@ -2517,12 +2536,27 @@ window.DETAIL = (function () {
   function gateAct(g) {
     if (g.pass) return true;
     if (g.isGuest) {
-      UI.dialog({
-        title: '登录后查看完整信息',
-        text: '注册登录后可浏览公开详情、收藏与限量发布；完成<b>实名认证</b>后可解锁完整信息。',
-        ok: '去登录 / 注册', cancel: '再看看',
-        onOk: function () { location.href = '../../pages/auth/login.html'; }
-      });
+      /* P0-2：游客受控位点击 → GuestGate overlay 登录引导（四项卖点 + 回流）；
+         未引入 guest-gate 时回退原 dialog，保向后兼容。 */
+      if (window.GuestGate) {
+        /* P0-3：redirect 由组件 withRedirect 自动附完整来源 href，此处不手动拼接 pathname（避免 file 协议头缺失）。 */
+        GuestGate.open({
+          mode: 'overlay',
+          title: '登录后查看完整信息',
+          note: '注册 / 登录即可解锁联系方式与报价，发布供需、查看企业资质。',
+          benefits: ['解锁联系方式与报价', '发布供需', '邀请返佣 / 发布激励赚收益', '查看企业资质'],
+          btnText: '登录 / 注册',
+          btnHref: '../../pages/auth/login.html',
+          altText: '再看看'
+        });
+      } else {
+        UI.dialog({
+          title: '登录后查看完整信息',
+          text: '注册登录后可浏览公开详情、收藏与限量发布；完成<b>实名认证</b>后可解锁完整信息。',
+          ok: '去登录 / 注册', cancel: '再看看',
+          onOk: function () { location.href = '../../pages/auth/login.html'; }
+        });
+      }
     } else {
       UI.dialog({
         title: '完成实名认证后解锁',
@@ -2546,16 +2580,39 @@ window.DETAIL = (function () {
     var badge = '<span class="la-badge">' + rows.length + ' 项</span>';
     var label = '<div class="la-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg>核心信息<span class="unlocked-badge">· 已解锁</span></div>';
     var rowsHtml = rows.map(function (x) { return '<div class="la-row"><span class="k">' + x.k + '</span><span class="v masked">' + x.v + '</span></div>'; }).join('');
-    var origHtml = up.tiered ? '<span style="font-size:12px;color:var(--text-3);text-decoration:line-through;margin-left:6px;">¥' + up.original + '</span>' : ''; /* 划线价人民币元 */
-    /* [FIX E1-16/E2-20/E3-8] 锁区价格体现入驻折扣/会员折扣/破冰恢复原价；[FIX E2-07] 取消伪造人数 */
+    /* 四要素定价：原价 P=price(必有) / 划线价 L=original(可空, L<P) / 折扣比例 d(身份替换不叠加) / 结果价 C。
+       基数 B = 有划线价取 L，无则取原价 P；C = round(B × d)。
+       有 L：原价 P 划线、另展示划线价 L；无 L：原价 P 作基础单价不划线、不出现划线价项。 */
+    var P = up.price;
+    var L = (up.original != null) ? up.original : null;
     var _disc = creditDiscountRate();
     var _discNum = Math.round(_disc * 100) / 10;
     var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
-    var _priceShow = Math.round(up.price * (_disc < 1 ? _disc : 1));
+    var _baseP = (L != null) ? L : P;
+    var _priceShow = Math.round(_baseP * (_disc < 1 ? _disc : 1));
     var price = _priceShow.toLocaleString();
-    var priceBadge = _isMember ? '<span style="font-size:11px;color:var(--primary-dim);font-weight:600;margin-left:6px;">会员' + _discNum + '折</span>' : (_disc < 1 ? '<span style="font-size:11px;color:var(--primary-dim);font-weight:600;margin-left:6px;">入驻' + _discNum + '折</span>' : '');
-    var calcLine = (_disc < 1 && up.price) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">原价 ¥' + up.price + ' × ' + _disc + ' = ¥' + _priceShow + '</div>' : '';
-    var breakNote = (window.ModeStore && ModeStore.isBreakIn() && (up.original || up.price)) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ¥' + (up.original || up.price) + '</div>' : '';
+    /* 折扣身份：会员 Active 覆盖入驻/合伙人；否则区分合伙人/入驻 */
+    var _idy = window.deriveIdentity ? deriveIdentity() : {};
+    var _discWho = '';
+    if (_isMember) {
+      var _tier = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : '';
+      _discWho = (_tier === 'svip' ? 'SVIP' : 'VIP');
+    } else if (_disc < 1) {
+      _discWho = _idy.partner ? '合伙人' : ((_idy.enterprise === 'resident' || (_idy.entryTypes && _idy.entryTypes.length)) ? '入驻' : '');
+    }
+    var priceBadge = (_disc < 1) ? '<span style="font-size:11px;color:var(--primary-dim);font-weight:600;margin-left:6px;">' + (_discWho ? _discWho + ' ' : '') + _discNum + '折</span>' : '';
+    /* 原价 P：有划线价→划线；无划线价→基础单价不划线 */
+    var origHtml = (L != null)
+      ? '<span style="font-size:12px;color:var(--text-3);text-decoration:line-through;margin-left:6px;">¥' + P + '</span>'
+      : '<span style="font-size:12px;color:var(--text-3);margin-left:6px;">原价 ¥' + P + '</span>';
+    /* 划线价 L：仅有划线价时展示 */
+    var lineHtml = (L != null) ? '<span style="font-size:12px;color:var(--text-2);margin-left:6px;">划线价 ¥' + L + '</span>' : '';
+    /* 计算行：原价 →〔划线价〕→〔折扣〕→ 结果价；d=1 且无划线时不显示 */
+    var _calcSeg = '原价 ¥' + P;
+    if (L != null) _calcSeg += ' → 划线价 ¥' + L;
+    if (_disc < 1) _calcSeg += ' → ' + (_discWho ? _discWho + ' ' : '') + _discNum + '折';
+    var calcLine = (L != null || _disc < 1) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">' + _calcSeg + ' → ¥' + _priceShow + '</div>' : '';
+    var breakNote = (window.ModeStore && ModeStore.isBreakIn() && up.price) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ¥' + up.price + '</div>' : '';
     var _uc = 0; try { _uc = Object.keys(UnlockStore._read()).length; } catch (e) {}
     var socialText = _uc > 0 ? ('已有 ' + _uc + ' 位同行解锁') : '已有多位同行解锁';
     /* [S0 §2.6] 叠加 lock-gate 视觉皮肤，既有 #lock-area 解锁逻辑/打码机制不变 */
@@ -2564,7 +2621,7 @@ window.DETAIL = (function () {
       '<div class="la-body">' + rowsHtml + '</div>' +
       '<div class="la-paywall" id="paywall">' +
         '<div class="lp-head"><div class="lp-head-left"><div class="lp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-lock"/></svg></div><div class="lp-text"><div class="lp-title">解锁查看全部核心信息</div><div class="lp-subtitle">已隐藏 ' + rows.length + ' 项核心信息 · 解锁后完全公开</div></div></div>' +
-        '<div class="lp-price"><span class="lp-currency">' + cur + '</span><span class="lp-amount">' + price + '</span>' + origHtml + priceBadge + '</div>' + calcLine + breakNote + '</div></div>' +
+        '<div class="lp-price"><span class="lp-currency">' + cur + '</span><span class="lp-amount">' + price + '</span>' + origHtml + lineHtml + priceBadge + '</div>' + calcLine + breakNote + '</div></div>' +
         '<div class="lp-benefits"><span class="lp-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg>即时解锁</span><span class="lp-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg>安全支付</span><span class="lp-benefit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-check"/></svg>未对接可退</span></div>' +
         '<div class="lp-foot"><div class="lp-social">' + socialText + '</div><div class="lp-trust"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><use href="#i-shield"/></svg>安全加密</div></div>' +
       '</div></div>';
@@ -3148,7 +3205,7 @@ window.DETAIL = (function () {
       window.FileDownload.onUnlockRequired = function () { tryUnlock(); };
       window.FileDownload.onView = function (rec) { if (rec && rec.name) DETAIL.viewPdf(rec.name); };
     }
-    var origLine = up.tiered ? '<span style="font-size:13px;color:var(--text-3);text-decoration:line-through;margin-left:8px;">¥' + up.original + '</span>' : ''; /* 划线价人民币元 */
+    var origLine = up.tiered ? '<span style="font-size:13px;color:var(--text-3);text-decoration:line-through;margin-left:8px;">¥' + up.original + '</span>' : ''; /* 划线价人民币元（本变量未引用，保留备查） */
 
     /* ============================================================================
        V2.0 付费弹窗辅助函数：价值标签/核心卖点条/统一流程/信任背书/解锁清单
@@ -3249,7 +3306,9 @@ window.DETAIL = (function () {
       var sheet = UI.sheet();
       sheet.setText('解锁与对方沟通权限'); /* [FIX BM-013] 付费 Sheet 标题统一为「沟通权限」；[FEAT 取消冻结机制] 建企买卖不再有冻结标题 */
       var discM3 = creditDiscountRate();
-      var regularCostM3 = Math.round(up.price * (up.mode === 'credit' ? discM3 : 1));
+      /* 基数 = 划线价 original（空回退原价 price）；结果价 = round(基数 × 折扣比例)；会员/入驻折扣按身份替换、不相乘。 */
+      var _baseM3 = (up.original != null) ? up.original : up.price;
+      var regularCostM3 = Math.round(_baseM3 * (up.mode === 'credit' ? discM3 : 1));
       var costM3 = regularCostM3;
       var balM3 = window.CreditStore ? CreditStore.read().balance : 0;
       var creditEnough = balM3 >= costM3;
@@ -3264,12 +3323,32 @@ window.DETAIL = (function () {
         /* [FIX E1-16/E2-20] 解锁 Sheet 价格区：折扣价 + 计算过程 + 会员折扣标识 + 入驻折扣提示 */
         var _isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
         var _discNum = Math.round(discM3 * 100) / 10; /* 0.8 -> 8 折 */
-        var _origShow = up.original || (discM3 < 1 ? up.price : null);
-        var _discBadge = _isMember ? '<span class="up-disc">会员' + _discNum + ' 折</span>' : (discM3 < 1 ? '<span class="up-disc">入驻' + _discNum + ' 折</span>' : '');
-        var _calcLine = (discM3 < 1 && up.price) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">¥' + up.price + ' × ' + discM3 + ' = ¥' + costM3 + '</div>' : '';
+        var P3 = up.price, L3 = (up.original != null) ? up.original : null;
+        /* 折扣身份：会员 Active 覆盖入驻/合伙人；否则区分合伙人/入驻 */
+        var _idyM3 = window.deriveIdentity ? deriveIdentity() : {};
+        var _discWho3 = '';
+        if (_isMember) {
+          var _tier3 = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : '';
+          _discWho3 = (_tier3 === 'svip' ? 'SVIP' : 'VIP');
+        } else if (discM3 < 1) {
+          _discWho3 = _idyM3.partner ? '合伙人' : ((_idyM3.enterprise === 'resident' || (_idyM3.entryTypes && _idyM3.entryTypes.length)) ? '入驻' : '');
+        }
+        var _discBadge = (discM3 < 1) ? '<span class="up-disc">' + (_discWho3 ? _discWho3 + ' ' : '') + _discNum + ' 折</span>' : '';
+        /* 首单限时价仅面向游客/注册/实名三类基础用户（排除会员/合伙人/入驻/企业认证） */
+        var _baseUserM3 = !_isMember && !_idyM3.partner && !(_idyM3.enterprise === 'resident' || (_idyM3.entryTypes && _idyM3.entryTypes.length)) && !(_idyM3.enterprise === 'verified');
+        /* 原价 P：有划线价→划线；无划线价→基础单价不划线；划线价 L 仅有线时展示 */
+        var _origShow = P3;
+        var _origHtml3 = (L3 != null)
+          ? '<span class="up-orig" style="text-decoration:line-through;">¥' + P3 + '</span>'
+          : '<span class="up-orig">原价 ¥' + P3 + '</span>';
+        var _lineHtml3 = (L3 != null) ? '<span class="up-line" style="font-size:12px;color:var(--text-2);margin-left:6px;">划线价 ¥' + L3 + '</span>' : '';
+        var _calcSeg3 = '原价 ¥' + P3;
+        if (L3 != null) _calcSeg3 += ' → 划线价 ¥' + L3;
+        if (discM3 < 1) _calcSeg3 += ' → ' + (_discWho3 ? _discWho3 + ' ' : '') + _discNum + ' 折';
+        var _calcLine = (L3 != null || discM3 < 1) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">' + _calcSeg3 + ' → ¥' + costM3 + '</div>' : '';
         var _freeHint = '账户余额 ' + balM3 + ' 积分' + (creditEnough ? '' : '，积分不足');
         /* [V4.0 首单限时价] 有新营销态时走“限时凭证”，否则保持原价格块（零回归） */
-        promoOn = PromoCard.eligible({ scene: 'unlock', mode: up.mode, regular: regularCostM3, categoryKey: catKeyM3, memberActive: _isMember });
+        promoOn = PromoCard.eligible({ scene: 'unlock', mode: up.mode, regular: regularCostM3, categoryKey: catKeyM3, memberActive: _isMember, baseUser: _baseUserM3 });
         if (promoOn) {
           /* 活动仍在 24h 内才按首单价扣费；expired 预览只做视觉收束，不享受首单价 */
           promoCharged = PromoCard.remain() > 0;
@@ -3282,9 +3361,9 @@ window.DETAIL = (function () {
         } else {
           /* [FIX E3-8] 破冰/限时价旁标注正式期恢复原价 */
           var _breakNote = (window.ModeStore && ModeStore.isBreakIn() && _origShow) ? '<div style="font-size:10px;color:var(--accent);margin-top:2px;">限时优惠 · 正式期恢复原价 ¥' + _origShow + '</div>' : '';
-          var _endedNote = (typeof PromoCard !== 'undefined' && PromoCard.ended && PromoCard.ended({ scene: 'unlock', categoryKey: catKeyM3, memberActive: _isMember })) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">限时活动已结束，当前为常规价</div>' : '';
+          var _endedNote = (typeof PromoCard !== 'undefined' && PromoCard.ended && PromoCard.ended({ scene: 'unlock', categoryKey: catKeyM3, memberActive: _isMember, baseUser: _baseUserM3 })) ? '<div style="font-size:10px;color:var(--text-3);margin-top:2px;">限时活动已结束，当前为常规价</div>' : '';
           priceHtml = '<div class="unlock-price credit"><span class="up-amt">¥' + costM3 + '</span><span class="up-unit">元</span>' +
-            (_origShow ? '<span class="up-orig">¥' + _origShow + '</span>' : '') +
+            _origHtml3 + _lineHtml3 +
             _discBadge +
             '<div class="up-sub">' + _freeHint + '</div>' + _calcLine + _breakNote + _endedNote + '</div>';
         }
@@ -3489,12 +3568,12 @@ window.DETAIL = (function () {
           iconColor: 'var(--danger)'
         };
       }
-      /* 类型1：未完成个人入驻 */
-      if (t === 'entry' || r.indexOf('个人入驻') >= 0 || r.indexOf('入驻') >= 0 && r.indexOf('标准') < 0 && r.indexOf('简历') < 0) {
+      /* 类型1：未完成持证个人入驻 */
+      if (t === 'entry' || r.indexOf('持证个人入驻') >= 0 || r.indexOf('入驻') >= 0 && r.indexOf('标准') < 0 && r.indexOf('简历') < 0) {
         return {
           type: 'entry',
-          title: '需要个人入驻',
-          desc: '完成求职者个人入驻后，即可向企业投递简历。入驻流程约2分钟，认证后享受优先推荐。',
+          title: '需要持证个人入驻',
+          desc: '完成求职者持证个人入驻后，即可向企业投递简历。入驻流程约2分钟，认证后享受优先推荐。',
           btnText: '去入驻',
           btnHref: '../profile/auth.html?tab=personal',
           iconColor: 'var(--primary)'
@@ -3543,6 +3622,14 @@ window.DETAIL = (function () {
       /* 动态设置描述 */
       var descEl = document.getElementById('deliverModalDesc');
       if (descEl) descEl.textContent = cfg.desc;
+      /* 动态设置解锁提示条 */
+      var noticeEl = document.getElementById('deliverModalNoticeText');
+      if (noticeEl) {
+        noticeEl.textContent = cfg.type === 'resume' ? '补全简历信息后即可投递目标岗位'
+          : cfg.type === 'standard' ? '完成求职者入驻后，即可在线应聘投递'
+          : cfg.type === 'entry' ? '完成个人专业入驻后，即可浏览并投递平台岗位'
+          : '如有疑问，可联系平台客服协助处理';
+      }
       /* 动态设置按钮文案 */
       var goBtn = document.getElementById('deliverGoEdit');
       if (goBtn) goBtn.textContent = cfg.btnText;
@@ -3670,7 +3757,8 @@ window.DETAIL = (function () {
     /* M3：积分解锁执行（会员按折扣扣积分 → 不足去充值）；[FEAT 取消冻结机制] 建企买卖同走此通路。会员不免费，折扣由 creditDiscountRate() 折算。 */
     function payGo(rec, up, payCost, promoCat) {
       if (up.mode === 'free') { unlock('已开放沟通权限'); return; } /* [FIX BM-013] 文案统一沟通权限 */
-      var costG = (typeof payCost === 'number' && payCost > 0) ? payCost : Math.round(up.price * creditDiscountRate());
+      var _baseG = (up.original != null) ? up.original : up.price; /* 基数=划线价original，空回退原价price；结果价=round(基数×折扣) */
+      var costG = (typeof payCost === 'number' && payCost > 0) ? payCost : Math.round(_baseG * creditDiscountRate());
       if (window.CreditStore && CreditStore.read().balance >= costG) {
         CreditStore.consume(costG, '解锁' + ((rec.title || rec.name || '') + '').slice(0, 12));
         recordUnlockOrder(rec, { method: 'credit', credits: costG });
@@ -3694,7 +3782,8 @@ window.DETAIL = (function () {
     /* [FIX BM-011 / E1-09] 单次解锁：微信/支付宝只走人民币流水(unlock_sim_pay/unlock_cny_pay)→平台收入台账，不再双扣积分；积分支付走上面 credit 分支只扣积分 */
     function simulatePayUnlock(rec, up, method, payCost, promoMeta) {
       var rate = creditToCnyRate();
-      var costCredit = (typeof payCost === 'number' && payCost > 0) ? payCost : Math.round(up.price * (up.mode === 'credit' ? creditDiscountRate() : 1));
+      var _baseC = (up.original != null) ? up.original : up.price; /* 基数=划线价original，空回退原价price；结果价=round(基数×折扣) */
+      var costCredit = (typeof payCost === 'number' && payCost > 0) ? payCost : Math.round(_baseC * (up.mode === 'credit' ? creditDiscountRate() : 1));
       var rmb = Math.round(costCredit * rate);
       var markPromo = function () { if (promoMeta && promoMeta.catKey) PromoCard.markUsed(promoMeta.catKey); };
       var payName = method === 'alipay' ? '支付宝' : (method === 'balance' ? '余额支付' : (method === 'credit' ? '积分支付' : '微信支付'));

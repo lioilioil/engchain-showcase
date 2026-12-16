@@ -289,13 +289,13 @@ html[data-theme="dark"] .fab-help{color:#FFF0CF;
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/enterprise-taxonomy.js"></script>
-<script src="../../js/publish-types.js?v=20261205c"></script>
+<script src="../../js/publish-types.js?v=20261213c"></script>
 <script src="../../js/publish-workbench.js"></script>
 <script src="../../js/publish-type-sheet.js"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){
   /* ── 登录 / 实名门控（统一收敛到 guest-gate 的 checkIdentity；保留直写 fallback 防加载异常） ── */
@@ -434,17 +434,16 @@ html[data-theme="dark"] .fab-help{color:#FFF0CF;
       return n;
     });
   }
-  /* 锁定原因文案：详细类需企业认证；求职类需个人专业入驻；企业已认证但经营类别不符给范围原因 */
+  /* 锁定原因文案：详细类可发 2 级范围由后台三维矩阵配置，未命中规则给矩阵原因；
+     求职类需个人专业入驻；企业已认证但经营类别不符给范围原因 */
   function lockReason(typeKey){
     var t=(window.PUBLISH_TYPES&&PUBLISH_TYPES[typeKey])?PUBLISH_TYPES[typeKey]:null;
     if(!t) return '需认证';
     if(window.canPublishType && acc){
       var g=window.canPublishType(typeKey,acc);
-      var idy=acc&&acc.identity;
-      var ent=idy&&(idy.enterprise==='verified'||idy.enterprise==='resident');
-      if(!g.ok && ent) return g.reason||'当前企业类型不可发布';
+      if(!g.ok) return g.reason||(t.detailLevel==='detail'?'可发范围由后台配置':'需认证');
     }
-    if(t.detailLevel==='detail') return '需企业认证';
+    if(t.detailLevel==='detail') return '可发范围由后台配置';
     if(t.cat==='求职') return '需专业入驻';
     return '需认证';
   }

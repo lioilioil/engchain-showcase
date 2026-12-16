@@ -49,12 +49,11 @@
   function getAuth() {
     try { return JSON.parse(localStorage.getItem('engchain-auth') || '{}'); } catch (e) { return {}; }
   }
-  /** 福利任务完成数（4 项：实名 / 首发 / 邀请 / 企认） */
+  /** 福利任务完成数（3 项：实名 / 邀请 / 企认） */
   function getWelfareDone() {
     var done = 0;
     var auth = getAuth();
     if (auth.realname && auth.realname.ok) done++;
-    if (localStorage.getItem('engchain-published') === '1') done++;
     if (localStorage.getItem('engchain-invited') === '1') done++;
     if (auth.enterprise && auth.enterprise.ok) done++;
     return done;
@@ -263,8 +262,7 @@
 
     var welfare = [
       { icon: 'shield',   title: '完成实名认证', desc: '解锁信息发布与联系能力', amount: '¥50', unit: '积分', href: root + 'pages/profile/auth.html',       ok: !!(getAuth().realname && getAuth().realname.ok) },
-      { icon: 'doc',      title: '首次发布供需', desc: '首页曝光推荐',             amount: '¥30', unit: '积分', href: root + 'pages/publish/index.html',    ok: localStorage.getItem('engchain-published') === '1' },
-      { icon: 'share',    title: '邀请好友注册', desc: '分销佣金资格',             amount: '¥20', unit: '积分/人', href: root + 'pages/distribution/index.html', ok: localStorage.getItem('engchain-invited') === '1' },
+      { icon: 'share',    title: '邀请好友注册', desc: '按后台邀请奖励配置结算（L1/L2）', amount: '—', unit: '邀请奖励', href: root + 'pages/distribution/index.html', ok: localStorage.getItem('engchain-invited') === '1' },
       { icon: 'company',  title: '完成企业认证', desc: '企业专属标识',             amount: '¥100', unit: '积分', href: root + 'pages/profile/auth.html',      ok: !!(getAuth().enterprise && getAuth().enterprise.ok) },
     ];
 

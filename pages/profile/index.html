@@ -700,9 +700,9 @@ html, body { margin:0; padding:0; background:var(--bg); }
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script src="../../js/avatar-pool.js"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <!-- 演示场景弹窗：代理体系模块，供 DEMO_SCENARIOS build() 走真实接口播种 -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -844,7 +844,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
   var ENTRY_TYPE_MAP = {
     construction: { label: '建筑入驻', badge: '蓝V', cls: 'blueV' },
     agency:       { label: '服务商入驻', badge: '金V', cls: 'goldV' },
-    /* [M4-4] 旧企业合伙人 partner 已摘除；省代走代理体系单独徽标（非个人合伙人紫） */
+    /* [M4-4] 旧企业合伙人 partner 已摘除；省代走代理体系单独徽标（非独立合伙人紫） */
     provinceAgent:{ label: '省级总代', badge: '授权', cls: 'exclusive' }
   };
   function entryBadgeHtml(type) {
@@ -1493,8 +1493,8 @@ html, body { margin:0; padding:0; background:var(--bg); }
     var delegateCount = 0;
     try { if (window.Delegates) delegateCount = Delegates.counts().all; } catch (e) {}
 
-    var acc = window.entryAccess ? entryAccess() : { dist: false, agency: false };
-    var distUnlocked = !!acc.dist;
+    var acc = window.entryAccess ? entryAccess() : { dist: false, agency: false, standardDist: false, partnerWb: false };
+    var distUnlocked = !!acc.standardDist;
     var idy = currentIdentity();
     var resumeUnlocked = !!(idy && (idy.identities.indexOf('pro') >= 0 || idy.identities.indexOf('partner') >= 0));
 
@@ -1861,16 +1861,31 @@ html, body { margin:0; padding:0; background:var(--bg); }
     /* 纯代理：分销中心对其不开放，引导回合作工作台，不走入驻开通流程 */
     if (key === 'dist') {
       var _pa = null; try { _pa = window.entryAccess ? entryAccess() : null; } catch (e) {}
-      if (_pa && _pa.isPureAgent) {
+      /* 独立合伙人 → 专属工作台，不进标准分销中心 */
+      if (_pa && (_pa.partnerWb || _pa.isIndividualPartner)) {
+        var pbHref = '../partner/workbench.html';
+        if (window.UI && UI.dialog) UI.dialog({ title: '独立合伙人工作台', text: '您已是独立合伙人，推广返佣与获客请在专属工作台查看。', ok: '前往独立合伙人工作台', cancel: '取消', onOk: function () { location.href = pbHref; } });
+        else location.href = pbHref;
+        return;
+      }
+      /* 省代 → 合作工作台，不进标准分销中心 */
+      if (_pa && _pa.agent && _pa.agent.active) {
         var paHref = (window.UI && UI.workbenchHref) ? UI.workbenchHref() : '../province-agent/uni/pages/home.html';
-        if (window.UI && UI.dialog) UI.dialog({ title: '合作工作台 · 代理身份', text: '省代/代理的分账在合作工作台台账内查看，为内部测算、不进入分销返佣；请前往合作工作台。', ok: '前往合作工作台', cancel: '取消', onOk: function () { location.href = paHref; } });
+        if (window.UI && UI.dialog) UI.dialog({ title: '合作工作台 · 省代身份', text: '省代团队与区域管理请在合作工作台查看，不进入标准分销中心。', ok: '前往合作工作台', cancel: '取消', onOk: function () { location.href = paHref; } });
         else location.href = paHref;
+        return;
+      }
+      /* 旧纯代理兜底 */
+      if (_pa && _pa.isPureAgent) {
+        var paHref2 = (window.UI && UI.workbenchHref) ? UI.workbenchHref() : '../province-agent/uni/pages/home.html';
+        if (window.UI && UI.dialog) UI.dialog({ title: '合作工作台 · 代理身份', text: '省代/代理的分账在合作工作台台账内查看，为内部测算、不进入分销返佣；请前往合作工作台。', ok: '前往合作工作台', cancel: '取消', onOk: function () { location.href = paHref2; } });
+        else location.href = paHref2;
         return;
       }
     }
     var cfg = {
-      dist: { title: '分销中心 · 未开通', text: '完成<b>企业专业入驻</b>（建筑/服务商）或申请<b>个人合伙人</b>（推广返佣）后开通分销返佣；省代/代理体系走合作工作台台账线。', href: 'auth-prep.html?type=center' },
-      agency: { title: '服务经营 · 未开通', text: '完成「<b>服务商企业</b>」入驻后开通服务经营：<br>服务橱窗、案例展示与资质档案。', href: 'entry.html' },
+      dist: { title: '标准分销中心 · 未开通', text: '完成<b>企业专业入驻</b>（建筑/服务商）后开通标准分销中心；独立合伙人走专属推广工作台，省代/代理走合作工作台台账线。', href: 'auth-prep.html?type=center' },
+      agency: { title: '服务经营 · 未开通', text: '完成「<b>服务商企业</b>」入驻后开通服务经营：<br>服务发布展示、案例展示与资质档案。', href: 'entry.html' },
       resume: { title: '简历投递 · 未开通', text: '完成<b>个人专业入驻</b>（专业资质认证）后开通简历投递与人才展示。', href: 'auth-prep.html?type=center' }
     };
     var c = cfg[key] || { title: '功能未开通', text: '前往认证中心查看开通条件', href: 'auth-prep.html?type=center' };
@@ -1988,29 +2003,7 @@ html, body { margin:0; padding:0; background:var(--bg); }
       }
     } catch (e) {}
   }
-  /* [FEAT 9.2-2] 入驻年度订阅到期提醒（进入统一通知流） */
-  function renderEntryRenew() {
-    try {
-      if (window.EntryStore && EntryStore.needRenew && EntryStore.needRenew()) {
-        var s = EntryStore.read();
-        var daysLeft = Math.ceil((s.expireAt - Date.now()) / 864e5);
-        /* nid 带到期时间：续费后 expireAt 变化即为新通知，不会被历史已读误伤 */
-        NT_POOL.push({ nid:'entry-renew:' + s.expireAt, prio:3, type:'renew', title:'入驻即将到期', sub:'剩余 ' + daysLeft + ' 天到期，续费后可继续享受全部权益', cta:'续费 ›', act:'__renewEntry()' });
-      }
-    } catch(e) {}
-  }
-  window.__renewEntry = function() {
-    try {
-      var s = EntryStore.read();
-      var t = MOCK.entryTypeById(s.type);
-      var fc = window.FeeConfigStore ? FeeConfigStore.entry(s.type) : t;
-      var price = (fc && fc.yearly != null) ? fc.yearly : ((t && t.yearly) ? t.yearly.price : 0);
-      var r = EntryStore.renew(price);
-      if (r && r.error) { UI.toast(r.error, 'warn'); return; }
-      UI.toast('续费成功，入驻有效期延长一年', 'ok');
-      setTimeout(function(){ location.reload(); }, 1000);
-    } catch(e) { UI.toast('续费失败: ' + e.message, 'warn'); }
-  };
+  /* 入驻为一次性按次收费，无年度订阅/到期续费，已移除到期提醒与续费入口。 */
 
   /* ---------- 业务通知：单源收集 → 优先级排序 → 金色枢纽统一渲染 ----------
      （各渲染函数将通知推入 NT_POOL，由本函数排序渲染；
@@ -2137,7 +2130,6 @@ html, body { margin:0; padding:0; background:var(--bg); }
     renderOrgIdentity();
     renderHistory();
     renderCreditScore();
-    renderEntryRenew(); /* [FEAT 9.2-2] */
     refreshTaskCenter(); /* 业务通知空态整卡隐藏 */
     renderFooterUid();  /* P3-2 页脚 UID 动态化 */
     mountQuickGlass();  /* 常用服务卡片 WebGL 液态玻璃 */

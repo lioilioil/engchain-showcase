@@ -17,6 +17,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="stylesheet" href="../../css/state.css">
 <link rel="stylesheet" href="../../css/mp-visitor.css?v=20261211a">
 <link rel="stylesheet" href="../../css/guest-gate.css">
+<link rel="stylesheet" href="../../css/guest-bottom-bar.css">
 <link rel="stylesheet" href="../../css/liquid-cta.css?v=20260928182312">
 </head>
 <body>
@@ -90,11 +91,11 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -105,6 +106,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/mp-visitor.js?v=20261211a"></script>
 <script src="../../js/liquid-glass.iife.js?v=2026100310"></script>
 <script src="../../js/liquid-cta.js?v=20260928184535"></script>
+<script src="../../js/guest-bottom-bar.js?v=2026121601"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -167,8 +169,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (joinBtn) {
       joinBtn.style.display = '';
       function renderJoinCta() {
+        /* 未登录（游客口径：engchain-state.loggedIn 缺失/为假）：可点击弹统一登录引导，不再纯置灰 */
+        if (_isVisitor()) {
+          joinBtn.textContent = '登录后申请加入';
+          joinBtn.classList.remove('off');
+          joinBtn.onclick = function () {
+            if (window.GuestGate) {
+              GuestGate.open({
+                mode: 'overlay', icon: 'user', badge: '游客模式',
+                title: '登录后申请加入企业',
+                note: '提交加入申请需先登录账号，申请由企业管理员在成员管理中审批。',
+                benefits: ['解锁联系方式与报价', '发布供需', '邀请返佣 / 发布激励赚收益', '查看企业资质'],
+                btnText: '去登录 / 注册', btnHref: '../auth/login.html'
+              });
+            } else {
+              location.href = '../auth/login.html';
+            }
+          };
+          return;
+        }
         var u = (window.DataBus && DataBus.current) ? DataBus.current() : null;
-        if (!u) { joinBtn.textContent = '登录后申请加入'; joinBtn.classList.add('off'); return; }
         /* 每次实时重读企业实体，保证提交申请/审批后按钮状态即时刷新 */
         var live = OrgsStore.get(orgIdParam);
         if (!live) { joinBtn.textContent = '申请加入企业'; joinBtn.classList.remove('off'); return; }
@@ -464,7 +484,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         mode: 'overlay', icon: 'user', badge: '游客模式',
         title: '登录后查看企业核心信息',
         note: '实际控制人、持股比例与联系方式需登录后解锁，完成实名认证即可发起对接、洽谈合作。',
-        benefits: ['登录即查看企业完整档案与联系方式', '实名认证后可发起对接、洽谈合作', '信息加密传输，平台不售卖联系方式'],
+        benefits: ['解锁联系方式与报价', '发布供需', '邀请返佣 / 发布激励赚收益', '查看企业资质'],
         btnText: '去登录 / 注册', btnHref: '../auth/login.html'
       });
       return;

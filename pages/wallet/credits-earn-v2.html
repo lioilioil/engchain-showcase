@@ -14,6 +14,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <link rel="icon" href="data:,">
 <title>赚积分 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-bottom-bar.css">
 <link rel="stylesheet" href="../../css/credits.css?v=2026112222">
 <link rel="stylesheet" href="../../css/credits-earn-v2.css?v=20261126p9">
 </head>
@@ -68,26 +69,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <div class="pe2-card" id="nw-steps"></div>
     </section>
 
-    <!-- ③ 连续签到 -->
-    <section class="pe2-sec" data-pe2-sec="checkin">
-      <div class="pe2-sec-head">
-        <span class="pe2-sec-t">连续签到</span>
-        <span class="pe2-sec-hint is-mute" id="ck-ring">未开始</span>
-      </div>
-      <div class="pe2-card pe2-ck">
-        <div class="pe2-scale" id="ck-week"></div>
-        <div class="pe2-ck-actions">
-          <div class="pe2-ck-status" id="ck-status" hidden>
-            <span class="pe2-ck-ok"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>今日已签</span>
-            <span class="pe2-ck-tip" id="ck-tip"></span>
-          </div>
-          <button class="btn btn-primary pe2-ck-btn" id="ck-btn" data-pe2="checkin-btn" type="button">签到</button>
-        </div>
-        <p class="pe2-ck-foot" id="ck-sub"></p>
-      </div>
-    </section>
-
-    <!-- ④ 邀请同行 -->
+    <!-- ② 邀请同行 -->
     <section class="pe2-sec" data-pe2-sec="invite">
       <div class="pe2-sec-head">
         <span class="pe2-sec-t">邀请同行</span>
@@ -129,15 +111,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/credits-core.js"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-bottom-bar.js?v=2026121601"></script>
 <script>
 (function(){
 window.__ROOT__='../../';
 
 /* 口径与工具统一取自 CC（js/credits-core.js），不在此重复定义 */
-var RW=CC.RW, loggedIn=CC.loggedIn, fmt=CC.fmt, esc=CC.esc, unlocksOf=CC.unlocksOf;
+var RW=CC.RW, loggedIn=CC.loggedIn, fmt=CC.fmt, esc=CC.esc, unlocksOf=CC.unlocksOf,
+    rewardAmt=CC.rewardAmt, entryRewardKey=CC.entryRewardKey;
 var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ─────────── 状态读取（与原页同一套 store 口径） ─────────── */
@@ -146,25 +130,22 @@ function readClaimed(){
   try {
     c.register = CreditStore.claimed('register');
     c.realname = CreditStore.claimed('realname');
-    c.entry    = CreditStore.claimed('entry');
+    var ek = entryRewardKey();
+    c.entry    = CreditStore.claimed(ek) || CreditStore.claimed('entry');
   } catch(e){}
   return c;
 }
 function readRealDone(){ try { return !!(AuthStore.read().realname && AuthStore.read().realname.ok); } catch(e){ return false; } }
 function readEntryDone(){ try { var en=EntryStore.read(); return !!(en.type && en.active); } catch(e){ return false; } }
-function readCheckin(){ try { return CheckinStore.read(); } catch(e){ return { last:'', count:0 }; } }
-function checkedToday(){ try { return CheckinStore.checkedToday(); } catch(e){ return false; } }
 
 function todayPlan(claimed, realDone, entryDone){
   var left=0, done=0, possible=0;
-  [['register',Number(RW.register),claimed.register],
-   ['realname', Number(RW.realname), claimed.realname],
-   ['entry',    Number(RW.entry),    claimed.entry]].forEach(function(t){
+  [['register',rewardAmt('register'),claimed.register],
+   ['realname', rewardAmt('realname'),claimed.realname],
+   ['entry',    rewardAmt(entryRewardKey()),claimed.entry]].forEach(function(t){
     possible += t[1];
     if (t[2]) done += t[1]; else left += t[1];
   });
-  possible += Number(RW.checkin);
-  if (checkedToday()) done += Number(RW.checkin); else left += Number(RW.checkin);
   return { left:left, done:done, possible:possible };
 }
 
@@ -198,22 +179,21 @@ function animateBalance(el, target){
    旧版把"已达成的奖励"排到了"未办理的任务"之后，会让可领的分白白沉底。 */
 function nextStep(claimed, realDone, entryDone){
   if (!loggedIn()) {
-    return { label:'登录后领取 ' + fmt(Number(RW.register)+Number(RW.realname)+Number(RW.entry)) + ' 分',
+    return { label:'登录后领取 ' + fmt(rewardAmt('register')+rewardAmt('realname')+rewardAmt(entryRewardKey())) + ' 分',
              act:'login', target:null, key:null };
   }
-  if (!claimed.register)               return { label:'领取注册礼 +' + fmt(RW.register),   act:'claim', target:'tasks', key:'register' };
-  if (realDone && !claimed.realname)   return { label:'领取实名奖励 +' + fmt(RW.realname), act:'claim', target:'tasks', key:'realname' };
-  if (entryDone && !claimed.entry)     return { label:'领取入驻奖励 +' + fmt(RW.entry),    act:'claim', target:'tasks', key:'entry' };
-  if (!realDone)                       return { label:'完成实名认证 +' + fmt(RW.realname), act:'go', target:'tasks', key:'realname' };
-  if (!entryDone)                      return { label:'完成企业入驻 +' + fmt(RW.entry),    act:'go', target:'tasks', key:'entry' };
-  if (!checkedToday()) return { label:'签到 +' + fmt(RW.checkin) + ' 分', act:'checkin', target:'checkin', key:null };
-  return { label:'邀请同行 +' + fmt(RW.invite) + ' 分/人', act:'invite', target:'invite', key:null };
+  if (!claimed.register)               return { label:'领取注册礼 +' + fmt(rewardAmt('register')),   act:'claim', target:'tasks', key:'register' };
+  if (realDone && !claimed.realname)   return { label:'领取实名奖励 +' + fmt(rewardAmt('realname')), act:'claim', target:'tasks', key:'realname' };
+  if (entryDone && !claimed.entry)     return { label:'领取入驻奖励 +' + fmt(rewardAmt(entryRewardKey())),    act:'claim', target:'tasks', key:'entry' };
+  if (!realDone)                       return { label:'完成实名认证 +' + fmt(rewardAmt('realname')), act:'go', target:'tasks', key:'realname' };
+  if (!entryDone)                      return { label:'完成企业入驻 +' + fmt(rewardAmt(entryRewardKey())),    act:'go', target:'tasks', key:'entry' };
+  return { label:'邀请同行 · 按后台邀请奖励结算', act:'invite', target:'invite', key:null };
 }
 
-/* 今日进度刻度：4 格 = 注册礼 / 实名 / 入驻 / 签到，已领取即点亮 */
+/* 今日进度刻度：3 格 = 注册礼 / 实名 / 入驻，已领取即点亮 */
 function renderDots(n){
   var h = '';
-  for (var i = 0; i < 4; i++) h += '<span class="pe2-hero-dot' + (i < n ? ' is-on' : '') + '"></span>';
+  for (var i = 0; i < 3; i++) h += '<span class="pe2-hero-dot' + (i < n ? ' is-on' : '') + '"></span>';
   document.getElementById('ce-dots').innerHTML = h;
 }
 
@@ -223,7 +203,7 @@ function renderStrip(){
   try { bal = CreditStore.read().balance || 0; } catch(e){}
   var el = document.getElementById('ce-bal');
   var plan = todayPlan(claimed, realDone, entryDone);
-  var doneUnits = (claimed.register?1:0) + (claimed.realname?1:0) + (claimed.entry?1:0) + (checkedToday()?1:0);
+  var doneUnits = (claimed.register?1:0) + (claimed.realname?1:0) + (claimed.entry?1:0);
 
   if (!loggedIn()) {
     el.textContent='—'; el.classList.add('dash');
@@ -240,7 +220,7 @@ function renderStrip(){
     document.getElementById('ce-bal-hint').hidden = true;
     document.getElementById('ce-prog').hidden = false;
     document.getElementById('ce-eq').textContent = fmt(unlocksOf(bal));
-    document.getElementById('ce-frac').textContent = doneUnits + '/4';
+    document.getElementById('ce-frac').textContent = doneUnits + '/3';
     document.getElementById('ce-left-wrap').hidden = plan.left <= 0;
     document.getElementById('ce-left').textContent = '+' + fmt(plan.left);
     renderDots(doneUnits);
@@ -252,7 +232,7 @@ function renderStrip(){
   var nx = nextStep(claimed, realDone, entryDone);
   document.getElementById('ce-next').textContent = nx.label;
   var btn = document.getElementById('ce-next-btn');
-  var btnLabel = { login:'去登录', claim:'去领取', go:'去办理', checkin:'去签到', invite:'去邀请' };
+  var btnLabel = { login:'去登录', claim:'去领取', go:'去办理', invite:'去邀请' };
   document.getElementById('ce-next-label').textContent = btnLabel[nx.act] || '去办理';
   btn.dataset.act = nx.act;
   btn.dataset.target = nx.target || '';
@@ -274,7 +254,7 @@ document.getElementById('ce-next-btn').addEventListener('click', function(){
 function renderQuest(){
   var claimed = readClaimed(), realDone=readRealDone(), entryDone=readEntryDone();
   var guest = !loggedIn();
-  var amt = { register:Number(RW.register), realname:Number(RW.realname), entry:Number(RW.entry) };
+  var amt = { register:rewardAmt('register'), realname:rewardAmt('realname'), entry:rewardAmt(entryRewardKey()) };
   var total = amt.register + amt.realname + amt.entry;
   var primaryKey = nextStep(claimed, realDone, entryDone).key;
 
@@ -395,99 +375,9 @@ function bumpHero(){
   el.classList.add('is-bump');
 }
 
-/* ─────────── ③ 连续签到 ─────────── */
-function renderStreak(){
-  var st = readCheckin();
-  var checked = checkedToday();
-  var count = Number(st.count) || 0;
-  var base = Number(RW.checkin), bonus = Number(RW.checkinStreak), cycle = Number(RW.checkinStreakDays);
-  var filled = checked ? (((count-1)%cycle)+1) : (count%cycle);
-  if (count>0 && count%cycle===0 && checked) filled = cycle;
-  var guest = !loggedIn();
-
-  /* 段头：说"已连签几天"，不再报与轨道重复的 x/7 */
-  document.getElementById('ck-ring').textContent = count > 0 ? ('已连签 ' + count + ' 天') : '未开始';
-
-  /* 刻度轨：节点 + 连线，已走过的段染金 */
-  var html = '';
-  for (var i = 1; i <= cycle; i++) {
-    var cls = 'pe2-node';
-    if (i <= filled) cls += ' is-done';
-    else if (!checked && i === filled + 1) cls += ' is-next';
-    if (i === cycle) cls += ' is-reward';
-    html += '<span class="' + cls + '" data-pe2-day="' + i + '">' +
-      '<i class="pe2-node-dot"></i><b class="pe2-node-d">' + i + '</b></span>';
-  }
-  var wk = document.getElementById('ck-week');
-  wk.innerHTML = html;
-  wk.style.setProperty('--pe2-fill', cycle > 1 ? String(Math.max(0, (filled - 1) / (cycle - 1))) : '0');
-
-  /* 动作区：已签 → 状态行；未签 → 按钮。两者互斥，不留死按钮 */
-  var btn = document.getElementById('ck-btn');
-  var status = document.getElementById('ck-status');
-  var nextDay = filled + 1;
-
-  if (checked) {
-    btn.hidden = true;
-    status.hidden = false;
-    var tip;
-    if (filled >= cycle) tip = '一轮已满，明天重新开始';
-    else if (nextDay === cycle) tip = '明天 <b>+' + fmt(base) + '</b> · 第 ' + cycle + ' 天开箱';
-    else tip = '明天 <b>+' + fmt(base) + '</b>';
-    document.getElementById('ck-tip').innerHTML = tip;
-  } else {
-    status.hidden = true;
-    btn.hidden = false;
-    btn.classList.remove('off');
-    btn.classList.toggle('is-quiet', guest);
-    btn.dataset.act = guest ? 'login' : 'checkin';
-    btn.textContent = guest ? '登录后签到'
-      : ('签到 +' + fmt(base) + (nextDay === cycle ? ' · 开箱' : ''));
-  }
-
-  document.getElementById('ck-sub').innerHTML =
-    '每天 +' + fmt(base) + ' 分，连签第 ' + cycle + ' 天开箱再 <b>+' + fmt(bonus) + '</b> 分';
-}
-
-document.getElementById('ck-btn').addEventListener('click', function(){
-  if (this.dataset.act==='login') { location.href='../auth/login.html'; return; }
-  if (this.dataset.act!=='checkin') return;
-  var r = { ok:false };
-  try { r = CheckinStore.checkin(); } catch(e){}
-  if (r.ok) {
-    UI.toast('签到 +' + r.credits + ' 分', 'ok');
-    if (r.extra) openChest(r);
-  } else {
-    UI.toast('今天已经签过了，明天再来', 'warn');
-  }
-  renderAll(r.ok);
-  if (r.ok) { popLastNode(); bumpHero(); }
-});
-
-/* 今天这一格点亮：缩放落定 + 金环扩散（重绘后再点，保证节点已在文档里） */
-function popLastNode(){
-  if (reduceMotion) return;
-  var done = document.querySelectorAll('#ck-week .pe2-node.is-done');
-  if (!done.length) return;
-  var el = done[done.length - 1];
-  el.classList.add('is-pop');
-  setTimeout(function(){ el.classList.remove('is-pop'); }, 760);
-}
-
-function openChest(r){
-  var sh = UI.sheet();
-  sh.setText('连签 ' + r.count + ' 天');
-  sh.html('<div class="okw">' +
-    '<div class="ok-ring"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>' +
-    '<div class="ok-t">签到成功</div>' +
-    '<div class="ok-amt">+' + r.credits + '<small>分</small></div>' +
-    '<div class="ok-d">开出连签奖励 +' + r.extra + ' 分<br>明天再来，继续保持</div>' +
-    '<button class="btn btn-primary btn-block" onclick="UI.closeSheet()">知道了</button></div>').show();
-}
-
 /* ─────────── ④ 邀请同行 ─────────── */
 function renderInvite(){
-  document.getElementById('iv-total').textContent = '+' + fmt(RW.invite) + ' 分/人';
+  document.getElementById('iv-total').textContent = '邀请奖励按后台配置结算';
   var acct = 'demo@engchain.cn';
   try { var s = UI.state.get(); acct = (s && s.account) || acct; } catch(e){}
   document.getElementById('iv-code').textContent = loggedIn() ? acct : '—';
@@ -525,18 +415,14 @@ document.getElementById('iv-copy').addEventListener('click', function(){
 var BADGES = [
   { key:'register', name:'注册礼',   desc:'完成注册流程',  asset:'badge2-register', icon:'badge'  },
   { key:'realname', name:'实名认证', desc:'完成实名认证',  asset:'badge2-realname', icon:'shield' },
-  { key:'entry',    name:'企业入驻',  desc:'完成企业入驻',  asset:'badge2-entry',    icon:'company'},
-  { key:'streak3',  name:'连签 3 天', desc:'连续签到 3 天', asset:'badge2-streak3',  icon:'bolt'   },
-  { key:'streak7',  name:'连签 7 天', desc:'连续签到 7 天', asset:'badge2-streak7',  icon:'award'  }
+  { key:'entry',    name:'企业入驻',  desc:'完成企业入驻',  asset:'badge2-entry',    icon:'company'}
 ];
 
-function badgeOn(key, claimed, realDone, entryDone, count){
+function badgeOn(key, claimed, realDone, entryDone){
   switch (key) {
     case 'register': return claimed.register;
     case 'realname': return claimed.realname || realDone;
     case 'entry':    return claimed.entry || entryDone;
-    case 'streak3':  return count >= 3;
-    case 'streak7':  return count >= 7;
   }
   return false;
 }
@@ -557,19 +443,15 @@ function badgeMedia(b, on){
 var BADGE_GO = {
   register: { kind:'sec',  to:'tasks' },
   realname: { kind:'link', to:'../profile/auth-personal.html' },
-  entry:    { kind:'link', to:'../profile/entry.html' },
-  streak3:  { kind:'sec',  to:'checkin' },
-  streak7:  { kind:'sec',  to:'checkin' }
+  entry:    { kind:'link', to:'../profile/entry.html' }
 };
 
 /* 徽章达成进度：让 sheet 回答"我还差多少"，而不是只显示一个灰圈 */
-function badgeProgress(b, claimed, realDone, entryDone, count){
+function badgeProgress(b, claimed, realDone, entryDone){
   switch (b.key) {
     case 'register': return { cur: claimed.register ? 1 : 0, max: 1, text: claimed.register ? '已完成' : '未完成' };
     case 'realname': return { cur: (claimed.realname || realDone) ? 1 : 0, max: 1, text: (claimed.realname || realDone) ? '已完成' : '未完成' };
     case 'entry':    return { cur: (claimed.entry || entryDone) ? 1 : 0, max: 1, text: (claimed.entry || entryDone) ? '已完成' : '未完成' };
-    case 'streak3':  return { cur: Math.min(count, 3), max: 3, text: Math.min(count, 3) + ' / 3 天' };
-    case 'streak7':  return { cur: Math.min(count, 7), max: 7, text: Math.min(count, 7) + ' / 7 天' };
   }
   return { cur: 0, max: 1, text: '—' };
 }
@@ -579,9 +461,8 @@ function openBadge(key){
   BADGES.forEach(function(x){ if (x.key === key) b = x; });
   if (!b) return;
   var claimed = readClaimed(), realDone = readRealDone(), entryDone = readEntryDone();
-  var count = Number(readCheckin().count) || 0;
-  var on = badgeOn(b.key, claimed, realDone, entryDone, count);
-  var pg = badgeProgress(b, claimed, realDone, entryDone, count);
+  var on = badgeOn(b.key, claimed, realDone, entryDone);
+  var pg = badgeProgress(b, claimed, realDone, entryDone);
   var pct = Math.round((pg.cur / pg.max) * 100);
 
   var sh = UI.sheet();
@@ -620,12 +501,11 @@ var bdPrev = {}, bdBooted = false;
 
 function renderBadges(){
   var claimed = readClaimed(), realDone=readRealDone(), entryDone=readEntryDone();
-  var count = Number(readCheckin().count) || 0;
   var onCount = 0;
   var next = {};
 
   var cells = BADGES.map(function(b){
-    var on = badgeOn(b.key, claimed, realDone, entryDone, count);
+    var on = badgeOn(b.key, claimed, realDone, entryDone);
     if (on) onCount++;
     var fresh = bdBooted && on && !bdPrev[b.key];
     next[b.key] = on;
@@ -666,7 +546,6 @@ if (window.MutationObserver) {
 function renderAll(){
   renderStrip();
   renderQuest();
-  renderStreak();
   renderInvite();
   renderBadges();
 }

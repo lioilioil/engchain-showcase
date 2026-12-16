@@ -242,7 +242,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <span class="ri-hint" id="ri-earn-total">一次性任务合计 650 分</span>
       </div>
       <div class="ri-list" id="ri-earn"></div>
-      <div class="ri-note">一次性奖励每账号仅发放一次，到账即进入积分账户；签到按自然日计算，连签第 <b id="ri-streak-days">7</b> 天额外 +<b id="ri-streak-bonus">50</b> 分，断签重新累计。</div>
+      <div class="ri-note">一次性奖励每账号仅发放一次，到账即进入积分账户。</div>
     </div>
 
     <!-- ④ 怎么用 -->
@@ -292,7 +292,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <div class="ri-dcard" id="ri-dc-agency"><div class="ri-dn">服务商企业</div><div class="ri-dv">7<small>折</small></div><div class="ri-dp" id="ri-dp-agency">每条 69 分</div></div>
         <div class="ri-dcard" id="ri-dc-annual"><div class="ri-dn">会员等级</div><div class="ri-dv">7/5<small>折</small></div><div class="ri-dp" id="ri-dp-annual">VIP 7 折 · SVIP 5 折</div></div>
       </div>
-      <div class="ri-note">折扣按<b>多身份取最优</b>自动生效，无需申请：建筑企业 8 折、服务商 7 折、个人合伙人 8 折；会员等级另享解锁折扣（VIP 7 折、SVIP 5 折）。会员到期后折扣即恢复原价，已解锁内容不受影响。</div>
+      <div class="ri-note">折扣按<b>多身份取最优</b>自动生效，无需申请：建筑企业 8 折、服务商 7 折、独立合伙人 8 折；会员等级另享解锁折扣（VIP 7 折、SVIP 5 折）。会员到期后折扣即恢复原价，已解锁内容不受影响。</div>
     </div>
 
     <!-- ⑤ 算三笔账 -->
@@ -424,19 +424,24 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   <div class="ri-cta">
     <button class="btn btn-primary" onclick="location.href='credits.html'">充值积分</button>
-    <button class="btn ghost" onclick="location.href='credits-earn.html'">免费赚积分</button>
+    <button class="btn ghost" onclick="location.href='credits-earn-v2.html'">免费赚积分</button>
   </div>
 </div>
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <script>
 (function(){
   window.__ROOT__ = '../../';
   var CFG  = (MOCK.business && MOCK.business.credits) || {};
   var RW   = CFG.rewards || {};
+  /* 四项自身行为赠予金额：后台覆盖层(RewardConfigStore)优先，回落 RW 种子 */
+  function rewardAmt(key, seed){
+    var base = (seed != null) ? seed : (RW[key] != null ? Number(RW[key]) : 0);
+    try { return window.RewardConfigStore ? RewardConfigStore.get(key, base) : base; } catch(e){ return base; }
+  }
   var CONS = CFG.consume || {};
   var packs = (CFG.packages && CFG.packages.length) ? CFG.packages : [];
 
@@ -522,26 +527,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* ---- 怎么赚 ---- */
   var claimedReg = false;
   try { claimedReg = CreditStore.claimed('register'); } catch(e){}
+  var seedEntry = (RW.entryConstruction != null) ? RW.entryConstruction : (RW.entry != null ? RW.entry : 500);
+  var seedAgency = (RW.entryAgency != null) ? RW.entryAgency : seedEntry;
   var earn = [
     { icon:'star',   tint:'rgba(176,138,60,.12)', color:'var(--primary-dim)',
-      name:'注册礼', desc:'完成注册自动发放，每个账号一次', amt: Number(RW.register !== undefined ? RW.register : 50), flag: claimedReg ? '已发放' : '' },
+      name:'注册礼', desc:'完成注册自动发放，每个账号一次', amt: rewardAmt('register', RW.register), flag: claimedReg ? '已发放' : '' },
     { icon:'user',   tint:'rgba(43,107,79,.12)', color:'var(--success)',
-      name:'实名认证', desc:'身份证 + 人脸认证，完成后自动到账', amt: Number(RW.realname !== undefined ? RW.realname : 100),
+      name:'实名认证', desc:'身份证 + 人脸认证，完成后自动到账', amt: rewardAmt('realname', RW.realname),
       href:'../profile/auth-personal.html', act:'去认证' },
-    { icon:'company', tint:'rgba(124,91,189,.12)', color:'var(--purple)',
-      name:'企业入驻', desc:'认证企业资料，开通经营权益', amt: Number(RW.entry !== undefined ? RW.entry : 500),
+    { icon:'company', tint:'rgba(176,138,60,.14)', color:'#8a6d3b',
+      name:'企业入驻·建筑', desc:'建筑蓝V入驻通过，开通经营权益', amt: rewardAmt('entryConstruction', seedEntry),
       href:'../profile/entry.html', act:'去入驻' },
-    { icon:'clock',  tint:'rgba(176,138,60,.12)', color:'var(--primary-dim)',
-      name:'每日签到', desc:'每天一次，连签第 ' + (Number(RW.checkinStreakDays) || 7) + ' 天额外 +' + (Number(RW.checkinStreak) || 50) + ' 分', amt: Number(RW.checkin !== undefined ? RW.checkin : 10),
-      href:'credits-earn.html', act:'去签到', suffix:'/天' },
+    { icon:'company', tint:'rgba(124,91,189,.12)', color:'var(--purple)',
+      name:'企业入驻·服务商', desc:'服务商金V入驻通过，开通经营权益', amt: rewardAmt('entryAgency', seedAgency),
+      href:'../profile/entry.html', act:'去入驻' },
     { icon:'users',  tint:'rgba(43,107,79,.12)', color:'var(--success)',
-      name:'邀请好友', desc:'好友注册时填写你的邀请码，成功后到账', amt: Number(RW.invite !== undefined ? RW.invite : 50),
-      href:'credits-earn.html', act:'去邀请', suffix:'/人' }
+      name:'邀请好友', desc:'好友注册填写邀请码，按后台邀请奖励配置（L1/L2）结算', amt: 0,
+      href:'credits-earn-v2.html', act:'去邀请', suffix:'' }
   ];
-  var onceTotal = earn[0].amt + earn[1].amt + earn[2].amt;
+  var onceTotal = earn[0].amt + earn[1].amt + earn[2].amt + earn[3].amt;
   set('ri-earn-total', '一次性任务合计 ' + fmt(onceTotal) + ' 分');
-  set('ri-streak-days', Number(RW.checkinStreakDays) || 7);
-  set('ri-streak-bonus', Number(RW.checkinStreak) || 50);
   set('ri-pk-n', packs.length || 3);
 
   $('ri-earn').innerHTML = earn.map(function(e){

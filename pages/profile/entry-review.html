@@ -31,9 +31,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply -->
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
@@ -66,7 +66,16 @@ function render(){
   /* 终审通过 / 已生效 */
   if(e.status==='active'&&e.active){
     /* 入驻积分奖励（claim 防重，后台终审通过后进入本页时补发） */
-    try{var cfg=(MOCK.business.credits&&MOCK.business.credits.rewards)||{};CreditStore.claim('entry',cfg.entry||500,'企业入驻奖励');}catch(err){}
+    try{
+      var cfg=(MOCK.business.credits&&MOCK.business.credits.rewards)||{};
+      var rk=(type==='agency')?'entryAgency':'entryConstruction';
+      var seed=(cfg[rk]!=null)?cfg[rk]:(cfg.entry||500);
+      var rAmt=window.RewardConfigStore?RewardConfigStore.get(rk,seed):seed;
+      CreditStore.claim(rk,rAmt,type==='agency'?'服务商入驻奖励':'建筑入驻奖励');
+      /* 线B：入驻终审通过 → 邀请方 L1/L2 邀请奖励 */
+      var meId=DataBus.current()?DataBus.current().id:'';
+      if(meId&&window.ReferralReward)ReferralReward.settle(rk,meId);
+    }catch(err){}
     root.innerHTML=
       headCard('done','<svg class="ic" style="width:26px;height:26px;"><use href="#i-check"/></svg>','审核通过 · 入驻生效',label+' 已完成两级审核，专属标识与经营权益已开通')+
       infoCard([['入驻类型',label+' · '+(t?t.badge:'')],['入驻订单',e.orderId||'—'],['生效时间',fmtT(e.paidAt)],['有效期至',fmtT(e.expireAt)]])+

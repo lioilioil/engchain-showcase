@@ -48,9 +48,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/unlock-pricing.js?v=20261126b"></script>
 <script src="../../js/agent-ledger.js"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/domain.js"></script>
+<script src="../../js/stores.js?v=20261215b"></script>
+<script src="../../js/databus.js?v=20261215a"></script>
+<script src="../../js/domain.js?v=20261215c"></script>
 <script>
 (function(){window.__ROOT__='../../';
 /* ===== 门控：仅平台内部人员（DataBus.isPlatformStaff）；其他人整页渲染无权限占位 ===== */
@@ -78,7 +78,15 @@ function enStatus(s){return s==='pending'?'待初审':(s==='first_ok'?'待终审
 function bname(x){var u=DataBus.byId(x);return u?(u.name||x):x;}
 var TABS=[
   {k:'entry',label:'入驻审核'},{k:'supply',label:'发布审核'},
-  {k:'cert',label:'认证年审'}
+  {k:'cert',label:'认证年审'},
+  {k:'baseline',label:'发布基线'},
+  {k:'matrix',label:'权限矩阵'},
+  {k:'discount',label:'解锁折扣'},
+  {k:'reward',label:'积分赠予'},
+  {k:'incentive',label:'发布激励'},
+  {k:'rebate',label:'分销返佣'},
+  {k:'referral',label:'邀请奖励'},
+  {k:'grant',label:'后台赠分'}
 ];
 var cur='entry';
 function renderStats(){
@@ -125,6 +133,7 @@ function renderSettleRule(){
     '<div class="pf-card" style="border-color:rgba(176, 138, 60, .35);">'+
     '<div class="pf-top"><b>代理分账规则常量</b><span class="pf-st" style="color:var(--primary-dim);">后台执行比例</span></div>'+
     '<div class="pf-meta">省代分账盘 = 平台合格消费 × '+share+'%；省代团队成员渠道获客统一归集省代单盘结算。</div>'+
+    '<div class="pf-meta">账户归属：普通用户进个人积分 / 个人余额；独立合伙人现金进结算池、纯线下不进余额、无在线提现；省代无个人账户，团队积分 / 团队余额按 L1+L2 整网归集，线下标记 + 可在线提现。本“团队”仅指省代团队，与企业组织团队无关。</div>'+
     '<div class="pf-meta">T+'+((D.frozenDays||0))+' 冻结转 settled；冻结期内退款剔除，当月红字冲减、跨月等额回冲。</div>'+
     '<div class="pf-meta">计入合格消费：'+elig+'。</div>'+
     '<div class="pf-meta">不计入：'+excl+'。</div>'+
@@ -156,7 +165,7 @@ function renderEntry(){
     else acts='<button class="pf-btn ghost" onclick="window.entryAct(\''+u.id+'\',\'reopen\')">重新提交</button>';
     return '<div class="pf-card">'+
       '<div class="pf-top"><b>'+u.name+'</b><span class="pf-st" style="color:'+stc+';">'+enStatus(e.status)+'</span></div>'+
-      '<div class="pf-meta">申请：'+entryLabel(type)+' · 入驻费 '+fmt(e.fee||0)+' · '+(e.cycle==='yearly'?'年度订阅':'一次性')+'</div>'+
+      '<div class="pf-meta">申请：'+entryLabel(type)+' · 入驻费 '+fmt(e.fee||0)+' · 一次性按次</div>'+
       '<div class="pf-meta">提交于 '+ftime(e.submittedAt||e.paidAt)+' · 联系人 '+(e.contact||u.name)+' · '+(e.tel||'—')+'</div>'+
       (e.note?'<div class="pf-meta" style="color:var(--danger);">驳回原因：'+e.note+'</div>':'')+
       '<div class="pf-acts">'+acts+'</div></div>';
@@ -206,7 +215,8 @@ window.pfConfirm=function(title,desc,cb){
 };
 window.pfConfirmOk=function(){var p=window._pfConfirm;if(!p)return;p.sh.close();window._pfConfirm=null;if(p.cb)p.cb();};
 window.pfConfirmCancel=function(){var p=window._pfConfirm;if(!p)return;p.sh.close();window._pfConfirm=null;};
-/* 审核定价弹窗：基于系统默认原价/划线价/次数，可覆盖该条记录；留空沿用系统默认。不留存改前快照。 */
+/* 审核定价弹窗：基于系统默认原价/划线价/次数，可覆盖该条记录；留空沿用系统默认。
+   划线价=系统销售定价（低于原价，可空），是折扣系数计算基数；留空则以原价为基数，前端不展示划线。不留存改前快照。 */
 window.pfPricingSheet=function(rec,sys,cb){
   sys=sys||{price:0,original:null,unlockLimit:-1};
   var sh=UI.sheet(); sh.setText('审核 · 解锁定价');
@@ -214,10 +224,10 @@ window.pfPricingSheet=function(rec,sys,cb){
   var inputStyle='width:100%;box-sizing:border-box;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg-card-2);color:var(--text-1);outline:none;margin-bottom:12px;';
   var labelStyle='display:block;font-size:12px;color:var(--text-2);margin:0 0 4px;';
   sh.html('<div style="padding:2px 2px 6px;">'+
-    '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.7;">系统默认：原价 ¥'+sys.price+' · 划线 '+(sys.original==null?'无':'¥'+sys.original)+' · 次数 '+(sys.unlockLimit===-1?'无限制':sys.unlockLimit+' 人次')+'。留空沿用系统默认；划线价不得高于原价，可留空表示无划线。</div>'+
-    '<label style="'+labelStyle+'">原价（元）</label>'+
+    '<div style="font-size:12px;color:var(--text-2);margin-bottom:12px;line-height:1.7;">系统默认：原价 ¥'+sys.price+' · 划线价 '+(sys.original==null?'无（回退原价）':'¥'+sys.original)+' · 次数 '+(sys.unlockLimit===-1?'无限制':sys.unlockLimit+' 人次')+'。留空沿用系统默认；划线价为系统销售定价（低于原价），是会员/入驻折扣系数的计算基数，可空；留空则以原价为基数，前端不展示划线。</div>'+
+    '<label style="'+labelStyle+'">原价（元，基础单价，标价展示）</label>'+
     '<input id="pf-price" type="number" min="0" step="1" style="'+inputStyle+'" value="'+sys.price+'">'+
-    '<label style="'+labelStyle+'">划线价（元，可空）</label>'+
+    '<label style="'+labelStyle+'">划线价（元，可空；系统销售定价，低于原价，折扣系数乘此价；留空以原价为基数、不展示划线）</label>'+
     '<input id="pf-original" type="number" min="0" step="1" style="'+inputStyle+'" value="'+origDefault+'">'+
     '<label style="'+labelStyle+'">解锁次数上限（人次，-1 为无限制）</label>'+
     '<input id="pf-limit" type="number" step="1" style="'+inputStyle+'" value="'+sys.unlockLimit+'">'+
@@ -238,7 +248,7 @@ window.pfPricingOk=function(){
   if(isNaN(price)||price<0)price=sys.price;
   var original=(origEl&&origEl.value!=='')?Number(origEl.value):null;
   if(original!=null&&(isNaN(original)||original<0))original=null;
-  if(original!=null&&original>price)original=price; /* 划线 ≤ 原价 */
+  if(original!=null&&original>price)original=price; /* 划线价 ≤ 原价；空则回退原价作基数，前端不展示划线 */
   var unlockLimit=(limEl&&limEl.value!=='')?Number(limEl.value):sys.unlockLimit;
   if(isNaN(unlockLimit)||unlockLimit<-1)unlockLimit=sys.unlockLimit;
   p.sh.close();window._pfPricing=null;
@@ -365,17 +375,17 @@ function renderCert(){
   var body=document.getElementById('pf-body');if(!body)return;
   /* 平台规费：入驻费 / 认证费 / 年审费，取值优先 FeeConfigStore 后台覆盖，回落 MOCK 标准价。
      破冰期减免已取消。认证收主体核验与背书，入驻费收发布与经营权益，两笔独立、互不抵扣。 */
-  var con={fee:2998,original:6998,yearly:2698},age={fee:2998,original:6998,yearly:2698},cf={enterprise:498,annualReview:599};
+  var con={fee:2998,original:6998},age={fee:2998,original:6998},cf={enterprise:498,annualReview:599};
   try{if(window.FeeConfigStore){con=FeeConfigStore.entry('construction');age=FeeConfigStore.entry('agency');cf=FeeConfigStore.cert();}}catch(e){}
   var certStd=cf.enterprise||0,revStd=cf.annualReview||0;
   function numInput(id,val){return '<input id="'+id+'" type="number" min="0" step="1" value="'+(val!=null?val:'')+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
   var feeConfigHtml='<div class="pf-card" style="border-color:rgba(176, 138, 60, .35);">'+
     '<div class="pf-top"><b>平台收费标准配置</b><span class="pf-st" style="color:var(--primary-dim);">后台可调</span></div>'+
-    '<div class="pf-meta">入驻费：实付价 + 挂牌原价（划线展示）+ 年度订阅价；建筑企业与服务商企业统一档，可分别调整。认证费无划线价。修改即时生效，不留改前快照。</div>'+
-    '<div class="pf-meta" style="margin-top:6px;"><b>建筑企业入驻</b>（实付 / 挂牌原价 / 年费）</div>'+
-    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-c-con',con.fee)+numInput('fee-o-con',con.original)+numInput('fee-y-con',con.yearly)+'</div>'+
-    '<div class="pf-meta"><b>服务商企业入驻</b>（实付 / 挂牌原价 / 年费）</div>'+
-    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-c-age',age.fee)+numInput('fee-o-age',age.original)+numInput('fee-y-age',age.yearly)+'</div>'+
+    '<div class="pf-meta">入驻为一次性按次收费，无年度订阅。每项含原价（挂牌价，较高）与划线价（实收，原价划掉后旁标）；建筑企业与服务商企业可分别调整，原价可设为免费。企业认证仅原价、无划线价。修改即时生效，不留改前快照。</div>'+
+    '<div class="pf-meta" style="margin-top:6px;"><b>建筑企业入驻</b>（原价挂牌 / 划线实收）</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-o-con',con.original)+numInput('fee-c-con',con.fee)+'</div>'+
+    '<div class="pf-meta"><b>服务商企业入驻</b>（原价挂牌 / 划线实收）</div>'+
+    '<div style="display:flex;gap:8px;margin-bottom:10px;">'+numInput('fee-o-age',age.original)+numInput('fee-c-age',age.fee)+'</div>'+
     '<div class="pf-meta"><b>企业认证</b>（首次核验 / 年度年审）</div>'+
     '<div style="display:flex;gap:8px;margin-bottom:12px;">'+numInput('fee-cert-ent',certStd)+numInput('fee-cert-rev',revStd)+'</div>'+
     '<div class="pf-acts"><button class="pf-btn gold" onclick="window.feeConfigSave()">保存收费标准</button></div></div>';
@@ -408,13 +418,13 @@ function renderCert(){
       '<div class="pf-acts">'+acts+'</div></div>';
   }).join('');
 }
-/* 保存平台规费后台配置：入驻两类（实付/挂牌/年费）+ 认证首次核验 + 年审；写入 FeeConfigStore 覆盖层。 */
+/* 保存平台规费后台配置：入驻两类（原价挂牌 original / 划线实收 fee）+ 认证首次核验 + 年审；写入 FeeConfigStore 覆盖层。无年度订阅。 */
 window.feeConfigSave=function(){
   if(!window.FeeConfigStore){if(window.UI)UI.toast('配置存储不可用','warn');return;}
   function v(id){var el=document.getElementById(id);return el?Number(el.value):NaN;}
   function clean(n,fb){return (isNaN(n)||n<0)?fb:n;}
-  var con={fee:clean(v('fee-c-con'),2998),original:clean(v('fee-o-con'),6998),yearly:clean(v('fee-y-con'),2698)};
-  var age={fee:clean(v('fee-c-age'),2998),original:clean(v('fee-o-age'),6998),yearly:clean(v('fee-y-age'),2698)};
+  var con={fee:clean(v('fee-c-con'),2998),original:clean(v('fee-o-con'),6998)};
+  var age={fee:clean(v('fee-c-age'),2998),original:clean(v('fee-o-age'),6998)};
   FeeConfigStore.setEntry('construction',con);
   FeeConfigStore.setEntry('agency',age);
   FeeConfigStore.setCert({enterprise:clean(v('fee-cert-ent'),498),annualReview:clean(v('fee-cert-rev'),599)});
@@ -453,8 +463,449 @@ window.certAct=function(sid,act){
   doAct();
 };
 
+/* ===== 发布基线：各身份档每订阅月条数，后台可配 + 层级判定交互 ===== */
+function renderBaseline(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var B=window.PublishBaselineStore;
+  var cur=B?B.all():{};
+  var curLimit=(window.PushOnceStore&&PushOnceStore.catLimit)?PushOnceStore.catLimit():3;
+  var rows=[
+    {k:'agent',label:'省代',hint:'独立参数，须高于建筑 / 服务商'},
+    {k:'resident-construction',label:'企业入驻·建筑',hint:'须高于企业认证'},
+    {k:'resident-agency',label:'企业入驻·服务商',hint:'须高于企业认证，与建筑同档可相等'},
+    {k:'enterprise',label:'企业认证',hint:'须高于独立合伙人'},
+    {k:'partner',label:'独立合伙人',hint:'独立参数，须高于持证个人入驻'},
+    {k:'professional',label:'持证个人入驻',hint:'须高于实名个人'},
+    {k:'verified',label:'实名个人',hint:'须高于 0（注册 / 游客为 0）'},
+    {k:'registered',label:'注册会员',hint:'固定 0，表内显示 -',readonly:true},
+    {k:'guest',label:'游客',hint:'固定 0，表内显示 -',readonly:true}
+  ];
+  function inp(r){var v=cur[r.k];return '<input id="bl-'+r.k+'" type="number" min="0" step="1" value="'+v+'"'+(r.readonly?' readonly style="opacity:.55;"':'')+' style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>每订阅月发布条数基线</b><span class="pf-st" style="color:var(--primary-dim);">后台可调 · 层级判定</span></div>'+
+    '<div class="pf-meta">各身份档每月可发条数基线（全类型合计，30 天订阅月），层级须自上而下：省代 ＞ 建筑 / 服务商 ＞ 企业认证 ＞ 独立合伙人 ＞ 持证个人入驻 ＞ 实名个人 ＞ 注册＝游客＝0；会员 VIP/SVIP 加成与购包额度另行相加，不计入本基线。出现倒挂将被拦截、不予保存。</div>'+
+    rows.map(function(r){return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="flex:1;"><b>'+r.label+'</b><div style="font-size:11px;color:var(--text-3);">'+r.hint+'</div></div><div style="width:110px;">'+inp(r)+'</div></div>';}).join('')+
+    '<div style="margin:14px 0 4px;border-top:1px dashed var(--line);padding-top:12px;">'+
+      '<b>非会员 · 单次定向推送可选品类上限</b>'+
+      '<div class="pf-meta">非会员单次发起定向推送最多可选的可发布品类个数；会员 VIP/SVIP（pushAllCats）可选全品类、不限个数。种子 3，可后台调整。</div>'+
+      '<div style="display:flex;align-items:center;gap:10px;"><div style="flex:1;">可选品类上限（个）</div><div style="width:110px;"><input id="po-catlimit" type="number" min="1" step="1" value="'+curLimit+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;"></div></div>'+
+    '</div>'+
+    '<div class="pf-acts"><button class="pf-btn gold" onclick="window.baselineSave()">保存基线配置</button></div></div>';
+  body.innerHTML=html;
+}
+window.baselineSave=function(){
+  if(!window.PublishBaselineStore){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function v(k){var el=document.getElementById('bl-'+k);return el?Number(el.value):NaN;}
+  var keys=['agent','resident-construction','resident-agency','enterprise','partner','professional','verified','registered','guest'];
+  var val={};
+  for(var i=0;i<keys.length;i++){var n=v(keys[i]);if(isNaN(n)||n<0){if(window.UI)UI.toast('数值无效：'+keys[i],'warn');return;}val[keys[i]]=Math.floor(n);}
+  val.registered=0;val.guest=0;
+  var errs=[];
+  if(!(val.agent>val['resident-construction']&&val.agent>val['resident-agency']))errs.push('省代须高于建筑 / 服务商');
+  if(!(val['resident-construction']>val.enterprise&&val['resident-agency']>val.enterprise))errs.push('建筑 / 服务商须高于企业认证');
+  if(!(val.enterprise>val.partner))errs.push('企业认证须高于独立合伙人');
+  if(!(val.partner>val.professional))errs.push('独立合伙人须高于持证个人入驻');
+  if(!(val.professional>val.verified))errs.push('持证个人入驻须高于实名个人');
+  if(!(val.verified>0))errs.push('实名个人须高于 0');
+  if(errs.length){if(window.UI)UI.toast('层级倒挂，未保存：'+errs.join('；'),'warn');return;}
+  PublishBaselineStore.setAll(val);
+  var cl=document.getElementById('po-catlimit');
+  if(cl){var cn=Number(cl.value);if(isNaN(cn)||cn<1){if(window.UI)UI.toast('推送品类上限须 ≥ 1','warn');return;}if(window.PushOnceStore&&PushOnceStore.setCatLimit)PushOnceStore.setCatLimit(Math.floor(cn));}
+  try{DataBus.audit('发布基线调整','平台运营台','各身份档月基线 / 非会员推送品类上限','');}catch(e){}
+  if(window.UI)UI.toast('发布基线已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+/* ---- 解锁积分折扣系数 · 后台可调覆盖层（CreditDiscountStore） ----
+   六档：会员 vip 0.7 / svip 0.5；入驻建筑 construction 0.8 / 服务商 agency 0.8；独立合伙人 partner 0.8；省代 agent 0.6。
+   结果价 = 基数 × 系数；基数 = 划线价 original（空回退原价 price）；0 < 系数 ≤ 1，1 = 不打折。
+   优先级：会员 Active ＞ 省代 ＞ 独立合伙人 ＞ 入驻取最小；按身份替换执行，不相乘。 */
+function renderDiscount(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var CD=window.CreditDiscountStore;
+  var cur=CD?CD.all():{};
+  var rows=[
+    {k:'vip',label:'VIP 会员',hint:'会员档解锁折扣系数（种子 0.7）'},
+    {k:'svip',label:'SVIP 会员',hint:'会员档解锁折扣系数（种子 0.5），应 ≤ VIP'},
+    {k:'construction',label:'企业入驻 · 建筑蓝V',hint:'入驻折扣系数（种子 0.8）'},
+    {k:'agency',label:'企业入驻 · 服务商金V',hint:'入驻折扣系数（种子 0.8）'},
+    {k:'partner',label:'独立合伙人',hint:'推广激励折扣系数（种子 0.8）'},
+    {k:'agent',label:'省代（省级总代）',hint:'分销省代折扣系数（种子 0.6）'}
+  ];
+  function inp(r){var v=cur[r.k];return '<input id="cd-'+r.k+'" type="number" min="0.1" max="1" step="0.05" value="'+v+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>解锁积分折扣系数</b><span class="pf-st" style="color:var(--primary-dim);">后台可调</span></div>'+
+    '<div class="pf-meta">结果价 = 基数 × 系数；基数 = 划线价 original（空回退原价 price）；0 &lt; 系数 ≤ 1，1 = 不打折。优先级：会员 VIP/SVIP Active ＞ 省代 0.6 ＞ 独立合伙人 0.8 ＞ 入驻取最小，按身份替换、不相乘；未配置时回落种子值。下列为开发默认种子，非商业报价。</div>'+
+    rows.map(function(r){return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="flex:1;"><b>'+r.label+'</b><div style="font-size:11px;color:var(--text-3);">'+r.hint+'</div></div><div style="width:110px;">'+inp(r)+'</div></div>';}).join('')+
+    '<div class="pf-acts"><button class="pf-btn gold" onclick="window.discountSave()">保存折扣系数</button></div></div>';
+  body.innerHTML=html;
+}
+window.discountSave=function(){
+  if(!window.CreditDiscountStore){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function v(k){var el=document.getElementById('cd-'+k);return el?Number(el.value):NaN;}
+  var keys=['vip','svip','construction','agency','partner','agent'];
+  var val={};
+  for(var i=0;i<keys.length;i++){var n=v(keys[i]);if(isNaN(n)||n<=0||n>1){if(window.UI)UI.toast('系数须在 (0, 1] 区间：'+keys[i],'warn');return;}val[keys[i]]=Math.round(n*100)/100;}
+  if(!(val.svip<=val.vip)){if(window.UI)UI.toast('SVIP 系数应 ≤ VIP（会员越高折扣越低）','warn');return;}
+  CreditDiscountStore.setAll(val);
+  try{DataBus.audit('解锁折扣系数调整','平台运营台','VIP/SVIP/建筑/服务商/合伙人/省代折扣系数','');}catch(e){}
+  if(window.UI)UI.toast('折扣系数已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+/* ---- 四项自身行为积分赠予金额 · 后台可调覆盖层（RewardConfigStore） ----
+   register 注册礼 50 / realname 实名礼 100 / entryConstruction 建筑蓝V入驻礼 500 / entryAgency 服务商金V入驻礼 500。
+   一次性、仅对应身份完成动作后发放；未配置回落 data.js 种子。 */
+/* ---- 分销返佣：三档费率 + 五来源开关（RebateConfig，LS engchain-rebate-config） ---- */
+function renderRebate(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var C=window.RebateConfig;
+  if(!C){body.innerHTML='<div class="pf-card"><div class="pf-meta">返佣配置存储不可用。</div></div>';return;}
+  var cfg=C.getConfig();
+  function num(id,v){return '<input type="number" min="0" max="100" step="1" id="'+id+'" value="'+(v==null?'':v)+'" style="width:74px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  function chk(id,on,label){return '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'> '+label+'</label>';}
+  var rows=[
+    {key:'personal',name:'注册基础档',note:'全部已注册用户（企业认证/建筑/服务商入驻叠加并入此档）',fields:[
+      {id:'rb-p-t1',label:'一级 L1',v:cfg.tiers.personal.t1},
+      {id:'rb-p-t2',label:'二级 L2',v:cfg.tiers.personal.t2}]},
+    {key:'partner',name:'独立合伙人档',note:'实名前置 · 全国无区域限制',fields:[
+      {id:'rb-pt-t1',label:'一级 L1',v:cfg.tiers.partner.t1},
+      {id:'rb-pt-t2',label:'二级 L2',v:cfg.tiers.partner.t2}]},
+    {key:'agent',name:'省代档',note:'按授权省内外差异化，无省视为省外',fields:[
+      {id:'rb-a-t1',label:'同省一级',v:cfg.tiers.agent.t1},
+      {id:'rb-a-rt1',label:'省外一级',v:cfg.tiers.agent.remoteT1},
+      {id:'rb-a-t2',label:'二级 L2',v:cfg.tiers.agent.t2}]}
+  ];
+  var rateRows=rows.map(function(r){
+    var cells=r.fields.map(function(f){return '<span style="font-size:12px;color:var(--text-3);">'+f.label+' '+num(f.id,f.v)+'%</span>';}).join('');
+    return '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;"><div style="min-width:150px;"><b>'+r.name+'</b><div style="font-size:11px;color:var(--text-3);">'+r.note+'</div></div>'+cells+'</div>';
+  }).join('');
+  var srcs=[
+    {k:'order',label:'订单成交（原型无结算闭环，默认关，待订单模块接入）'},
+    {k:'entry',label:'企业入驻付费'},
+    {k:'unlock',label:'站内解锁消费（仅人民币实付）'},
+    {k:'membership',label:'VIP/SVIP 订阅（含续费）'},
+    {k:'tool',label:'单项运营工具（置顶/定向推送/条数加成）'}
+  ];
+  var srcChk=srcs.map(function(s){return chk('rb-src-'+s.k,!!(cfg.sources[s.k]&&cfg.sources[s.k].enabled),s.label);}).join('');
+  body.innerHTML='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>分销返佣 · 三档费率与来源开关</b><span class="pf-st" style="color:var(--primary-dim);">后台可调</span></div>'+
+    '<div class="pf-meta">仅人民币实付计入返佣基数，钱包充值不计、积分支付不计现金返佣；邀请注册仅发固定积分、不发现金。层级固定两级：L1 直推 / L2 间推。下列为开发默认种子，非商业报价。</div>'+
+    '<div class="group-label" style="margin:12px 0 6px;">三档费率（%）</div>'+rateRows+
+    '<div class="group-label" style="margin:12px 0 6px;">计佣来源开关</div><div style="display:flex;flex-direction:column;gap:8px;">'+srcChk+'</div>'+
+    '<div class="pf-acts"><button class="pf-btn gold" onclick="window.rebateSave()">保存返佣配置</button></div></div>';
+}
+window.rebateSave=function(){
+  var C=window.RebateConfig;if(!C){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function n(id){var el=document.getElementById(id);return el?Number(el.value):NaN;}
+  function chk(id){var el=document.getElementById(id);return el?el.checked:false;}
+  var tiers={
+    personal:{t1:n('rb-p-t1'),t2:n('rb-p-t2')},
+    partner:{t1:n('rb-pt-t1'),t2:n('rb-pt-t2')},
+    agent:{t1:n('rb-a-t1'),remoteT1:n('rb-a-rt1'),t2:n('rb-a-t2')}
+  };
+  for(var k in tiers){for(var f in tiers[k]){var x=tiers[k][f];if(isNaN(x)||x<0||x>100){if(window.UI)UI.toast('费率须为 0-100：'+k+'.'+f,'warn');return;}}}
+  C.setTiers(tiers);
+  ['order','entry','unlock','membership','tool'].forEach(function(k){C.setSource(k,chk('rb-src-'+k));});
+  try{DataBus.audit('分销返佣配置调整','平台运营台','三档费率/五来源开关','');}catch(e){}
+  if(window.UI)UI.toast('返佣配置已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+function renderReward(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var RC=window.RewardConfigStore;
+  var cur=RC?RC.all():{};
+  var rows=[
+    {k:'register',label:'注册礼',hint:'注册会员完成注册一次性赠送（种子 50）'},
+    {k:'realname',label:'实名礼',hint:'实名个人认证通过一次性赠送（种子 100）'},
+    {k:'entryConstruction',label:'企业入驻 · 建筑蓝V',hint:'建筑入驻通过一次性赠送（种子 500）'},
+    {k:'entryAgency',label:'企业入驻 · 服务商金V',hint:'服务商入驻通过一次性赠送（种子 500）'}
+  ];
+  function inp(r){var v=cur[r.k]!=null?cur[r.k]:'';return '<input id="rw-'+r.k+'" type="number" min="0" step="1" value="'+v+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>自身行为积分赠予金额</b><span class="pf-st" style="color:var(--primary-dim);">后台可调</span></div>'+
+    '<div class="pf-meta">四项一次性固定积分，仅对应身份完成动作后发放，不可提现/转让；未配置时回落种子值。下列为开发默认种子，非商业报价。</div>'+
+    rows.map(function(r){return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="flex:1;"><b>'+r.label+'</b><div style="font-size:11px;color:var(--text-3);">'+r.hint+'</div></div><div style="width:110px;">'+inp(r)+'</div></div>';}).join('')+
+    '<div class="pf-acts"><button class="pf-btn gold" onclick="window.rewardSave()">保存赠予金额</button></div></div>';
+  body.innerHTML=html;
+}
+window.rewardSave=function(){
+  if(!window.RewardConfigStore){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function v(k){var el=document.getElementById('rw-'+k);return el?Number(el.value):NaN;}
+  var keys=['register','realname','entryConstruction','entryAgency'];
+  var val={};
+  for(var i=0;i<keys.length;i++){var n=v(keys[i]);if(isNaN(n)||n<0){if(window.UI)UI.toast('赠予金额须为 ≥0 整数：'+keys[i],'warn');return;}val[keys[i]]=Math.round(n);}
+  RewardConfigStore.setAll(val);
+  try{DataBus.audit('积分赠予金额调整','平台运营台','注册礼/实名礼/建筑/服务商入驻礼金额','');}catch(e){}
+  if(window.UI)UI.toast('赠予金额已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+/* ---- 邀请奖励（被邀人动作→邀请方 L1/L2，独立于自礼与消费返佣；engchain-referral-reward-config） ---- */
+var RR_SCENES=[
+  {k:'register',label:'注册',hint:'被邀人完成注册'},
+  {k:'realname',label:'实名',hint:'实名个人认证通过'},
+  {k:'entryConstruction',label:'建筑蓝V入驻',hint:'建筑企业入驻通过'},
+  {k:'entryAgency',label:'服务商金V入驻',hint:'服务商入驻通过'}
+];
+var RR_TIERS=[{k:'personal',label:'基础档'},{k:'partner',label:'独立档1#'},{k:'agent',label:'独立档2#'}];
+var RR_LEVELS=[{k:1,label:'L1 直推'},{k:2,label:'L2 间推'}];
+function renderReferral(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var RC=window.ReferralRewardConfig;
+  if(!RC){body.innerHTML='<div class="pf-card"><div class="pf-meta">邀请奖励配置存储不可用。</div></div>';return;}
+  var cfg=RC.getConfig();
+  var cs=cfg.cashSettle||{};
+  function sw(id,on,label){return '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-1);cursor:pointer;margin-right:14px;"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'> '+label+'</label>';}
+  function cell(sc,tier,lv){
+    var scn=(cfg.scenes&&cfg.scenes[sc])||{};
+    var r=((scn.rules&&scn.rules[tier])||{})['l'+lv]||{};
+    var mode=r.mode||'base', kind=r.kind||'credits';
+    var val=mode==='base'?(Number(r.pct)||0):(Number(r.value)||0);
+    var sel='<select id="rr-m-'+sc+'-'+tier+'-'+lv+'" style="font-size:12px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg-card-2);color:var(--text-1);outline:none;">'+
+      '<option value="base"'+(mode==='base'?' selected':'')+'>基数×比例</option>'+
+      '<option value="fixed-credits"'+(mode==='fixed'&&kind==='credits'?' selected':'')+'>固定积分</option>'+
+      '<option value="fixed-cash"'+(mode==='fixed'&&kind==='cash'?' selected':'')+'>固定现金</option></select>';
+    var num='<input id="rr-v-'+sc+'-'+tier+'-'+lv+'" type="number" min="0" step="1" value="'+val+'" style="width:74px;font-size:12px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';
+    return '<div style="display:flex;align-items:center;gap:6px;">'+sel+num+'</div>';
+  }
+  var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>邀请奖励 · 被邀人动作→邀请方</b><span class="pf-st" style="color:var(--primary-dim);">后台可选积分或现金</span><span class="pf-st" style="color:var(--primary-dim);">后台自定义参数</span></div>'+
+    '<div class="pf-meta">与「自身行为积分赠予」「分销返佣」三条独立线：被邀人完成注册/实名/入驻后，按三档向其 L1 直推、L2 间推结算。发放形态后台可选：基数=被邀人该场景自礼积分×比例，或固定积分 / 固定现金；各档比例与固定数值为后台自定义参数。积分即时入账不冻结，现金冻结→T+1结算→发放。下列为开发默认种子，非商业报价。</div>'+
+    '<div style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 14px;font-size:13px;color:var(--text-1);">'+
+      '<span>现金冻结天数 <input id="rr-freeze" type="number" min="0" step="1" value="'+(Number(cs.freezeDays)||1)+'" style="width:64px;font-size:12px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg-card-2);color:var(--text-1);outline:none;"> 天</span>'+
+      '<span>结算说明 <input id="rr-note" type="text" value="'+(cs.settleNote||'工作日 T+1 到账')+'" style="width:180px;font-size:12px;padding:5px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg-card-2);color:var(--text-1);outline:none;"></span>'+
+    '</div>';
+  RR_SCENES.forEach(function(sc){
+    var scn=(cfg.scenes&&cfg.scenes[sc.k])||{enabled:true,l2Enabled:true,rules:{}};
+    html+='<div style="border-top:1px dashed var(--line);padding:10px 0;">'+
+      '<div style="margin-bottom:8px;"><b>'+sc.label+'</b><span style="font-size:11px;color:var(--text-3);">（'+sc.hint+'）</span>'+
+      sw('rr-en-'+sc.k,!!scn.enabled,'启用')+sw('rr-l2-'+sc.k,!!scn.l2Enabled,'L2 间推')+'</div>';
+    RR_TIERS.forEach(function(tier){
+      html+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">'+
+        '<span style="width:86px;font-size:12px;color:var(--text-2);">'+tier.label+'</span>';
+      RR_LEVELS.forEach(function(lv){
+        html+='<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-3);">'+lv.label+cell(sc.k,tier.k,lv.k)+'</span>';
+      });
+      html+='</div>';
+    });
+    html+='</div>';
+  });
+  html+='<div class="pf-acts"><button class="pf-btn gold" onclick="window.referralSave()">保存邀请奖励配置</button></div></div>';
+  body.innerHTML=html;
+}
+window.referralSave=function(){
+  if(!window.ReferralRewardConfig){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  function num(id){var el=document.getElementById(id);return el?Number(el.value):NaN;}
+  function txt(id){var el=document.getElementById(id);return el?el.value:'';}
+  var out={};
+  for(var i=0;i<RR_SCENES.length;i++){
+    var sk=RR_SCENES[i].k;
+    var enabled=document.getElementById('rr-en-'+sk).checked;
+    var l2Enabled=document.getElementById('rr-l2-'+sk).checked;
+    var rules={};
+    for(var t=0;t<RR_TIERS.length;t++){
+      var tk=RR_TIERS[t].k; rules[tk]={};
+      for(var l=0;l<RR_LEVELS.length;l++){
+        var lk=RR_LEVELS[l].k;
+        var mode=document.getElementById('rr-m-'+sk+'-'+tk+'-'+lk).value;
+        var v=num('rr-v-'+sk+'-'+tk+'-'+lk);
+        if(isNaN(v)||v<0){if(window.UI)UI.toast('数值须为 ≥0：'+RR_SCENES[i].label+'·'+RR_TIERS[t].label+'·L'+lk,'warn');return;}
+        if(mode==='base') rules[tk]['l'+lk]={mode:'base',pct:Math.round(v*100)/100};
+        else if(mode==='fixed-credits') rules[tk]['l'+lk]={mode:'fixed',kind:'credits',value:Math.round(v)};
+        else rules[tk]['l'+lk]={mode:'fixed',kind:'cash',value:Math.round(v*100)/100};
+      }
+    }
+    ReferralRewardConfig.setScene(sk,{enabled:enabled,l2Enabled:l2Enabled,rules:rules});
+  }
+  var fd=num('rr-freeze'), note=txt('rr-note');
+  if(!isNaN(fd)&&fd>=0) ReferralRewardConfig.setCashSettle({freezeDays:Math.round(fd),settleNote:note||'工作日 T+1 到账'});
+  try{DataBus.audit('邀请奖励配置调整','平台运营台','四场景×三档×L1/L2 基数/固定、现金结算','');}catch(e){}
+  if(window.UI)UI.toast('邀请奖励配置已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+/* ---- 信息发布激励：浏览量阶梯，达标一次性赠予积分/现金（PublishIncentiveConfig） ---- */
+function renderIncentive(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  var C=window.PublishIncentiveConfig;
+  if(!C){body.innerHTML='<div class="pf-card"><div class="pf-meta">激励配置存储不可用。</div></div>';return;}
+  if(!window._incModel){
+    var c=C.getConfig();
+    window._incModel={enabled:c.enabled,briefEnabled:c.briefEnabled,detailEnabled:c.detailEnabled,
+      tiers:c.tiers.map(function(t){return {minViews:t.minViews,credits:t.credits,cash:t.cash,enabled:t.enabled};})};
+  }
+  var m=window._incModel;
+  function chk(id,on,label){return '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text-1);cursor:pointer;"><input type="checkbox" id="'+id+'" '+(on?'checked':'')+'> '+label+'</label>';}
+  function num(id,v,ph){return '<input type="number" min="0" step="1" id="'+id+'" value="'+v+'" style="width:84px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;">';}
+  var rows=m.tiers.map(function(t,i){
+    return '<div class="inc-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">'+
+      '<span style="width:46px;color:var(--text-3);font-size:12px;">第'+(i+1)+'档</span>'+
+      '<span style="font-size:12px;color:var(--text-3);">门槛 '+num('inc-mv-'+i,t.minViews)+'</span>'+
+      '<span style="font-size:12px;color:var(--text-3);">积分 '+num('inc-cr-'+i,t.credits)+'</span>'+
+      '<span style="font-size:12px;color:var(--text-3);">现金¥ '+num('inc-ca-'+i,t.cash)+'</span>'+
+      chk('inc-on-'+i,t.enabled,'启用')+
+      '<button class="pf-btn" style="padding:6px 10px;font-size:12px;" onclick="window.incDelRow('+i+')">删除</button>'+
+    '</div>';
+  }).join('');
+  body.innerHTML='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>信息发布激励 · 浏览量阶梯</b><span class="pf-st" style="color:var(--primary-dim);">后台可选积分或现金</span><span class="pf-st" style="color:var(--primary-dim);">后台自定义参数</span></div>'+
+    '<div class="pf-meta">符合简要类/详细类发布的发布者默认参与、无需报名；条目累计曝光达到阶梯门槛后一次性赠予奖励；发放形态后台可选（每档可分别配置积分额 / 现金额），阶梯曝光门槛与奖励数值为后台自定义参数；每档仅发一次、跨档独立。积分入积分账户不可提现，现金入余额可按提现规则提现。下列为开发默认种子，非商业报价。</div>'+
+    '<div style="display:flex;gap:18px;flex-wrap:wrap;margin:10px 0;">'+
+      chk('inc-enable',m.enabled,'总开关（开启后激励生效）')+
+      chk('inc-brief',m.briefEnabled,'简要类参与')+
+      chk('inc-detail',m.detailEnabled,'详细类参与')+
+    '</div>'+
+    '<div id="inc-rows">'+(rows||'<div class="pf-meta">暂无阶梯，点击「添加一档」。</div>')+'</div>'+
+    '<div class="pf-acts">'+
+      '<button class="pf-btn" onclick="window.incAddRow()">添加一档</button>'+
+      '<button class="pf-btn gold" onclick="window.incentiveSave()">保存激励配置</button>'+
+    '</div></div>';
+}
+window.incAddRow=function(){ window._incModel.tiers.push({minViews:0,credits:0,cash:0,enabled:true}); renderIncentive(); };
+window.incDelRow=function(i){ window._incModel.tiers.splice(i,1); renderIncentive(); };
+window.incentiveSave=function(){
+  var C=window.PublishIncentiveConfig; if(!C){if(window.UI)UI.toast('配置存储不可用','warn');return;}
+  var m=window._incModel;
+  var sw={
+    enabled:document.getElementById('inc-enable').checked,
+    briefEnabled:document.getElementById('inc-brief').checked,
+    detailEnabled:document.getElementById('inc-detail').checked
+  };
+  var tiers=[];
+  var rows=document.querySelectorAll('#inc-rows .inc-row');
+  for(var i=0;i<rows.length;i++){
+    var mv=Number(document.getElementById('inc-mv-'+i).value);
+    var cr=Number(document.getElementById('inc-cr-'+i).value);
+    var ca=Number(document.getElementById('inc-ca-'+i).value);
+    var on=document.getElementById('inc-on-'+i).checked;
+    if(isNaN(mv)||mv<0){if(window.UI)UI.toast('第'+(i+1)+'档浏览门槛须为 ≥0 整数','warn');return;}
+    if(isNaN(cr)||cr<0){if(window.UI)UI.toast('第'+(i+1)+'档积分须为 ≥0 数','warn');return;}
+    if(isNaN(ca)||ca<0){if(window.UI)UI.toast('第'+(i+1)+'档现金须为 ≥0 金额','warn');return;}
+    tiers.push({minViews:Math.round(mv),credits:Math.round(cr),cash:Math.round(ca*100)/100,enabled:on});
+  }
+  C.setSwitches(sw);
+  C.setTiers(tiers);
+  try{DataBus.audit('发布激励配置调整','平台运营台','浏览量阶梯门槛/积分/现金','');}catch(e){}
+  window._incModel=null;
+  if(window.UI)UI.toast('激励配置已保存','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+/* ---- 后台赠分：按 指定用户 / 指定身份 / 指定用户特征 赠送指定数值积分（DataBus.grantCredits 入账） ---- */
+var GRANT_ROLES=[
+  {k:'guest',label:'游客（未登录·无账户，不可赠予）'},
+  {k:'registered',label:'注册会员'},
+  {k:'realname',label:'实名个人'},
+  {k:'pro',label:'持证个人入驻'},
+  {k:'partner',label:'独立合伙人'},
+  {k:'enterprise',label:'企业认证（未入驻）'},
+  {k:'construction',label:'企业入驻·建筑蓝V'},
+  {k:'agency',label:'企业入驻·服务商金V'},
+  {k:'agent',label:'省代'}
+];
+var _gInp='style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;"';
+function _grantAgentActive(uid){
+  try{var pa=JSON.parse(localStorage.getItem('engchain-province-agents')||'[]');if(Array.isArray(pa))for(var i=0;i<pa.length;i++){if(pa[i].uid===uid&&(pa[i].status==='active'||pa[i].status==='suspended'))return true;}}catch(e){}
+  return false;
+}
+function _grantEntryType(u,t){
+  var types=(u.identity&&u.identity.entryTypes)||(u.entry&&u.entry.type?[u.entry.type]:[])||[];
+  return types.indexOf(t)>=0;
+}
+function _grantMatch(u,mode,target){
+  if(mode==='user')return u.id===target;
+  if(mode==='role'){
+    var st=DataBus.statusOf(u);
+    if(target==='agent')return _grantAgentActive(u.id);
+    if(target==='construction')return st==='resident'&&_grantEntryType(u,'construction');
+    if(target==='agency')return st==='resident'&&_grantEntryType(u,'agency');
+    return st===target;
+  }
+  if(mode==='feature'){
+    var f=target||{};
+    if(f.tier){var mt=(u.member&&u.member.tier)||'none';if(mt!==f.tier)return false;}
+    if(f.province){var prov=(u.identity&&u.identity.region&&u.identity.region.province)||(u.region&&u.region.province)||'';if(prov.indexOf(f.province)<0)return false;}
+    return true;
+  }
+  return false;
+}
+function _grantRead(){
+  var mode=document.getElementById('gr-mode').value;
+  var amount=Number(document.getElementById('gr-amount').value);
+  var note=(document.getElementById('gr-note').value||'').trim();
+  var target;
+  if(mode==='user')target=document.getElementById('gr-user').value;
+  else if(mode==='role')target=document.getElementById('gr-role').value;
+  else target={tier:document.getElementById('gr-tier').value,province:document.getElementById('gr-province').value.trim()};
+  return {mode:mode,target:target,amount:amount,note:note};
+}
+function renderGrant(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  /* 重绘前保留当前模式与已填数值/备注，避免切模式后丢失 */
+  var prevMode=(document.getElementById('gr-mode')||{}).value||'user';
+  var keepAmt=(document.getElementById('gr-amount')||{}).value||'';
+  var keepNote=(document.getElementById('gr-note')||{}).value||'';
+  var users=[];try{users=DataBus.users()||[];}catch(e){}
+  var userOpts=users.map(function(u){return '<option value="'+u.id+'">'+u.id+' · '+(u.name||'未命名')+'（'+(u.account||'无账号')+'）</option>';}).join('');
+  var roleOpts=GRANT_ROLES.map(function(r){return '<option value="'+r.k+'">'+r.label+'</option>';}).join('');
+  var modeOpts=[['user','指定用户（单个精确）'],['role','指定身份（批量）'],['feature','指定用户特征（会员档位 / 归属省）']]
+    .map(function(o){return '<option value="'+o[0]+'"'+(o[0]===prevMode?' selected':'')+'>'+o[1]+'</option>';}).join('');
+  var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>后台主动赠分</b><span class="pf-st" style="color:var(--primary-dim);">运营操作</span></div>'+
+    '<div class="pf-meta">向指定用户 / 指定身份 / 指定用户特征赠送指定数值积分，入账至对应账户余额并写流水；预览仅核算不落库。</div>'+
+    '<div style="margin-bottom:10px;"><b>目标方式</b><select id="gr-mode" '+_gInp+' onchange="renderGrant()">'+modeOpts+'</select></div>'+
+    '<div id="gr-target-box"></div>'+
+    '<div style="margin-bottom:10px;"><b>赠送积分数值</b><input id="gr-amount" type="number" min="1" step="1" placeholder="如 100" value="'+keepAmt+'" '+_gInp+'></div>'+
+    '<div style="margin-bottom:10px;"><b>赠分备注（可选）</b><input id="gr-note" type="text" placeholder="如：活动奖励 / 补偿发放" value="'+keepNote+'" '+_gInp+'></div>'+
+    '<div id="grant-preview" style="margin:10px 0;font-size:12.5px;color:var(--text-3);"></div>'+
+    '<div class="pf-acts"><button class="pf-btn" onclick="window.grantPreview()">预览命中</button><button class="pf-btn gold" onclick="window.grantRun()">执行赠分</button></div></div>';
+  body.innerHTML=html;
+  /* 按保留的模式渲染目标控件（onchange 重渲染后回选） */
+  var mode=prevMode;
+  var box=document.getElementById('gr-target-box');
+  if(mode==='user'){
+    box.innerHTML='<div style="margin-bottom:10px;"><b>选择用户</b><select id="gr-user" '+_gInp+'>'+userOpts+'</select></div>';
+  }else if(mode==='role'){
+    box.innerHTML='<div style="margin-bottom:10px;"><b>选择身份</b><select id="gr-role" '+_gInp+'>'+roleOpts+'</select></div>';
+  }else{
+    box.innerHTML=
+      '<div style="margin-bottom:10px;"><b>会员档位</b><select id="gr-tier" '+_gInp+'>'+
+        '<option value="">不限</option><option value="vip">VIP</option><option value="svip">SVIP</option></select></div>'+
+      '<div style="margin-bottom:10px;"><b>归属省（模糊匹配，可空）</b><input id="gr-province" type="text" placeholder="如：四川" '+_gInp+'></div>';
+  }
+}
+window.renderGrant=renderGrant;
+window.grantPreview=function(){
+  var cfg=_grantRead();
+  var users=[];try{users=DataBus.users()||[];}catch(e){}
+  var hits=users.filter(function(u){return _grantMatch(u,cfg.mode,cfg.target);});
+  var box=document.getElementById('grant-preview');if(!box)return;
+  if(!hits.length){box.innerHTML='<span style="color:var(--text-3);">未命中任何用户，请调整目标条件。</span>';return;}
+  var list=hits.map(function(u){return u.id+' · '+(u.name||'未命名')+'（'+(u.account||'无账号')+'）';}).join('<br>');
+  box.innerHTML='命中 <b>'+hits.length+'</b> 人：<br>'+list;
+};
+window.grantRun=function(){
+  var cfg=_grantRead();
+  if(!(Number.isInteger(cfg.amount)&&cfg.amount>0)){if(window.UI)UI.toast('赠送积分数值须为 >0 整数','warn');return;}
+  var res;try{res=DataBus.grantCredits({mode:cfg.mode,target:cfg.target,amount:cfg.amount,note:cfg.note});}catch(e){res={ok:false,error:String(e)};}
+  if(!res||!res.ok){if(window.UI)UI.toast((res&&res.error)||'赠分失败','warn');return;}
+  if(window.UI)UI.toast('已向 '+res.hits.length+' 人发放 +'+res.amount+' 积分','ok');
+  renderStats();renderBody();renderAudit();
+};
+
+function renderMatrix(){
+  var body=document.getElementById('pf-body');if(!body)return;
+  body.innerHTML=
+    '<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
+    '<div class="pf-top"><b>详细类发布权限矩阵</b><span class="pf-st" style="color:var(--primary-dim);">后台可自定义</span></div>'+
+    '<div class="pf-meta">对详细类八子类型按「身份 / 会员 / 分销」三维配置可发布范围；规则间 OR、规则内 AND。</div>'+
+    '<div class="pf-acts"><a class="pf-btn gold" href="publish-matrix.html">打开矩阵编辑页</a></div>'+
+    '</div>';
+}
 function renderBody(){
-  var fns={entry:renderEntry,supply:renderSupply,cert:renderCert};
+  var fns={entry:renderEntry,supply:renderSupply,cert:renderCert,baseline:renderBaseline,matrix:renderMatrix,discount:renderDiscount,reward:renderReward,incentive:renderIncentive,rebate:renderRebate,referral:renderReferral,grant:renderGrant};
   if(fns[cur])fns[cur]();
 }
 /* 最近操作：读全局审计 engchain-audit，筛出平台运营台动作，倒序展示 8 条 */

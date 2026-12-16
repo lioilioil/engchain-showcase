@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/wallet/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>我的权益 · 已购产品明细 · 工程链</title>
+<link rel="stylesheet" href="../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
+<style>
+  .bf-scroll{ flex:1 1 auto; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; padding:12px 14px 140px; }
+
+  /* 会员状态卡 */
+  .bf-member{ position:relative; overflow:hidden; border-radius:18px; padding:18px 18px 16px; margin-bottom:14px;
+    background:linear-gradient(135deg, var(--primary-soft, rgba(176,138,60,.12)), rgba(176,138,60,.04));
+    border:1px solid var(--accent-line, rgba(176,138,60,.25)); }
+  .bf-member .bm-tag{ display:inline-flex; align-items:center; gap:5px; padding:3px 10px; border-radius:999px;
+    background:linear-gradient(135deg,#b08a3c,#8a6a2e); color:#fff; font-size:11px; font-weight:700; letter-spacing:.04em; }
+  .bf-member .bm-name{ font-size:17px; font-weight:800; color:var(--text-1); margin-top:10px; }
+  .bf-member .bm-meta{ font-size:12px; color:var(--text-2); margin-top:5px; line-height:1.6; }
+  .bf-member .bm-meta b{ font-family:var(--font-num); color:var(--primary-dim); font-weight:700; }
+  .bf-member .bm-empty{ font-size:13px; color:var(--text-2); margin-top:8px; line-height:1.6; }
+  .bf-member .bm-cta{ display:inline-flex; margin-top:12px; padding:9px 18px; border-radius:10px; font-size:13px; font-weight:700;
+    background:linear-gradient(135deg,#b08a3c,#8a6a2e); color:#fff; text-decoration:none; }
+
+  /* 本月可用概览：次级浅底信息条，与金色主状态卡区分主次 */
+  .bf-overview{ margin-bottom:14px; border-radius:14px; padding:13px 15px;
+    background:var(--primary-soft); border:1px solid var(--accent-line,rgba(176,138,60,.20)); }
+  .bf-overview .bo-name{ font-size:14px; font-weight:700; color:var(--primary-dim); margin-bottom:6px; }
+  .bf-overview .bo-meta{ font-size:12px; color:var(--text-2); line-height:1.7; }
+  .bf-overview .bo-meta b{ font-family:var(--font-num); color:var(--primary-dim); font-weight:700; }
+
+  /* 分区标题 */
+  .bf-sec-title{ font-size:14px; font-weight:800; color:var(--text-1); margin:6px 2px 10px; letter-spacing:.01em; }
+
+  /* 批次卡 */
+  .bf-item{ border-radius:14px; padding:14px 15px; margin-bottom:10px; background:var(--bg-card,#fff);
+    border:1px solid var(--card-border,var(--line,rgba(0,0,0,.06))); }
+  .bf-item.is-expired, .bf-item.is-used{ opacity:.62; }
+  .bi-row1{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .bi-left{ font-size:14px; font-weight:800; color:var(--text-1); }
+  .bi-left .num{ font-family:var(--font-num); color:var(--primary-dim); font-size:18px; }
+  .bi-left .of{ font-size:12px; color:var(--text-3); font-weight:600; }
+  .bi-badge{ flex:none; padding:3px 10px; border-radius:999px; font-size:11px; font-weight:700; }
+  .bi-badge.st-active{ background:var(--primary-soft,rgba(176,138,60,.14)); color:var(--primary-dim); }
+  .bi-badge.st-expired{ background:var(--bg-card-2,#f0f0f0); color:var(--text-3); }
+  .bi-badge.st-used{ background:var(--bg-card-2,#f0f0f0); color:var(--text-3); }
+  .bi-row2{ font-size:12px; color:var(--text-2); margin-top:8px; line-height:1.7; }
+  .bi-row2 .lbl{ color:var(--text-3); }
+  .bi-row2 b{ font-family:var(--font-num); font-weight:700; }
+  .bi-row3{ display:flex; align-items:baseline; gap:8px; margin-top:8px; padding-top:9px; border-top:1px dashed var(--line,rgba(0,0,0,.08)); }
+  .bi-price{ font-family:var(--font-num); font-size:16px; font-weight:800; color:var(--primary-dim); }
+  .bi-orig{ font-family:var(--font-num); font-size:12px; color:var(--text-3); text-decoration:line-through; }
+  .bi-method{ margin-left:auto; font-size:11px; color:var(--text-3); }
+
+  /* 类型标签：置顶(金) / 推送(冷蓝) / 加量(中性)，低饱和不抢主状态徽章 */
+  .bi-type{ flex:none; padding:2px 9px; border-radius:999px; font-size:10.5px; font-weight:700; line-height:1.5; white-space:nowrap; }
+  .tt-top{ background:var(--primary-soft,rgba(176,138,60,.14)); color:var(--primary-dim); }
+  .tt-push{ background:rgba(58,110,150,.12); color:#3a6e96; }
+  .tt-extra{ background:var(--bg-card-2,#f0f0f0); color:var(--text-2); }
+  .bi-row1{ display:flex; align-items:center; justify-content:flex-start; gap:8px; }
+  .bi-left{ flex:1; min-width:0; }
+
+  /* 购买记录计数 */
+  .bf-count{ font-size:11px; font-weight:600; color:var(--text-3); margin-left:6px; }
+
+  /* 分页 bar：居中 pill 页码，当前页金实心 */
+  .bf-pager{ display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:6px; padding:14px 0 6px; }
+  .bf-pager button{ min-width:36px; height:36px; padding:0 10px; border-radius:10px; border:1px solid var(--card-border,var(--line)); background:var(--bg-card); color:var(--text-2); font-size:13px; font-family:var(--font-num); cursor:pointer; transition:background .18s,color .18s,box-shadow .18s; }
+  .bf-pager button.on{ background:var(--primary); color:#fff; border-color:transparent; font-weight:800; box-shadow:0 3px 10px rgba(176,138,60,.32); }
+  .bf-pager button:disabled{ opacity:.45; cursor:not-allowed; }
+  .bf-pager .pg-prev,.bf-pager .pg-next{ font-family:var(--font-sans); }
+
+  /* 空态 */
+  .bf-empty{ text-align:center; padding:56px 24px; color:var(--text-3); }
+  .bf-empty .e-ic{ width:52px; height:52px; margin:0 auto 12px; border-radius:16px; display:flex; align-items:center; justify-content:center;
+    background:var(--primary-soft,rgba(176,138,60,.12)); color:var(--primary-dim); }
+  .bf-empty .e-t{ font-size:14px; font-weight:700; color:var(--text-2); }
+  .bf-empty .e-cta{ display:inline-flex; margin-top:16px; padding:9px 18px; border-radius:10px; font-size:13px; font-weight:700;
+    background:linear-gradient(135deg,#b08a3c,#8a6a2e); color:#fff; text-decoration:none; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">我的权益</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="bf-scroll" id="bf-root"></div>
+</div>
+
+<script src="../../js/data.js?v=20261212c"></script>
+<script src="../../js/common.js?v=20261211b"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
+<script>
+(function(){
+  var root = document.getElementById('bf-root');
+  function fmtDate(ts){ if(!ts) return '—'; var d=new Date(ts); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  /* ---- 会员状态卡 ---- */
+  function memberCard(){
+    var active = window.MemberStore && MemberStore.isActive();
+    var tier = active ? MemberStore.tier() : 'none';
+    var cfg = (window.MOCK && MOCK.business && MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || null;
+    if (active && cfg) {
+      var s = MemberStore.read();
+      var expireAt = s.expireAt || 0;
+      var days = Math.max(0, Math.ceil((expireAt - Date.now()) / 86400000));
+      return '<div class="bf-member">' +
+        '<span class="bm-tag">' + esc(cfg.label || tier) + '</span>' +
+        '<div class="bm-name">' + esc(cfg.label || tier) + ' 生效中</div>' +
+        '<div class="bm-meta">到期时间：<b>' + fmtDate(expireAt) + '</b> · 剩余 <b>' + days + '</b> 天</div>' +
+        '</div>';
+    }
+    return '<div class="bf-member">' +
+      '<div class="bm-name">未开通会员</div>' +
+      '<div class="bm-empty">开通 VIP / SVIP 可解锁更多可发类型与专属折扣。</div>' +
+      '<a class="bm-cta" href="membership.html">去开通</a>' +
+      '</div>';
+  }
+
+  /* ---- 本月可用权益概览：会员赠送置顶剩余 + 加购置顶剩余 + 推送剩余 ---- */
+  function overview(){
+    var active = window.MemberStore && MemberStore.isActive();
+    var tier = active ? MemberStore.tier() : 'none';
+    var monthTop = window.TopSpotStore ? TopSpotStore.monthRemaining() : 0;
+    var buyTop = window.TopSpotStore ? TopSpotStore.remaining() : 0;
+    var pushLeft = window.PushOnceStore ? PushOnceStore.remaining() : 0;
+    var topLabel = tier === 'svip' ? 'SVIP 本月置顶赠送' : (tier === 'vip' ? 'VIP 本月置顶赠送' : '本月置顶赠送');
+    return '<div class="bf-overview">' +
+      '<div class="bo-name">本月可用权益</div>' +
+      '<div class="bo-meta">' + topLabel + '：<b>' + monthTop + '</b> 个　·　加购置顶剩余：<b>' + buyTop + '</b> 个</div>' +
+      '<div class="bo-meta">定向推送剩余：<b>' + pushLeft + '</b> 次（未使用 30 天有效）</div>' +
+      '</div>';
+  }
+
+  /* ---- 合并三类购买记录为统一流水，按购买时间倒序，10条/页 ---- */
+  var PAGE_SIZE = 10;
+  var state = { page: 1, all: [] };
+
+  var TYPE_META = {
+    topSpot:  { label: '信息置顶',     cls: 'tt-top' },
+    pushOnce: { label: '定向推送',     cls: 'tt-push' },
+    extraPost:{ label: '增加发布数量', cls: 'tt-extra' }
+  };
+  var UNIT = { topSpot: '个', pushOnce: '次', extraPost: '条' };
+
+  function collect(){
+    var tops = (window.TopSpotStore && TopSpotStore.listAll) ? TopSpotStore.listAll() : [];
+    var pushes = (window.PushOnceStore && PushOnceStore.listAll) ? PushOnceStore.listAll() : [];
+    var extra = (window.ExtraPostStore && ExtraPostStore.listAll) ? ExtraPostStore.listAll() : [];
+    var merged = [];
+    tops.forEach(function(it){ merged.push({ type:'topSpot', data: it }); });
+    pushes.forEach(function(it){ merged.push({ type:'pushOnce', data: it }); });
+    extra.forEach(function(it){ merged.push({ type:'extraPost', data: it }); });
+    merged.sort(function(a,b){ return b.data.boughtAt - a.data.boughtAt; });
+    return merged;
+  }
+
+  function cardHTML(entry){
+    var it = entry.data, meta = TYPE_META[entry.type];
+    var badgeMap = { active:['st-active','生效中'], expired:['st-expired','已过期'], used:['st-used','已用尽'] };
+    var b = badgeMap[it.state] || badgeMap.active;
+    var cls = it.state === 'expired' ? 'is-expired' : (it.state === 'used' ? 'is-used' : '');
+    var orig = it.originalPrice != null ? '<span class="bi-orig">¥' + it.originalPrice + '</span>' : '';
+    var method = { balance:'余额', wechat:'微信', alipay:'支付宝' }[it.method] || it.method || '';
+    var unit = UNIT[entry.type] || '';
+    return '<div class="bf-item ' + cls + '">' +
+      '<div class="bi-row1">' +
+        '<span class="bi-type ' + meta.cls + '">' + meta.label + '</span>' +
+        '<span class="bi-left">剩余 <span class="num">' + it.left + '</span> <span class="of">/ 共 ' + it.qty + ' ' + unit + '</span></span>' +
+        '<span class="bi-badge ' + b[0] + '">' + b[1] + '</span>' +
+      '</div>' +
+      '<div class="bi-row2"><span class="lbl">购买时间：</span>' + fmtDate(it.boughtAt) +
+        '　<span class="lbl">有效期至：</span>' + fmtDate(it.expireAt) +
+        (it.state === 'active' ? '　<b>剩余 ' + it.daysLeft + ' 天</b>' : '') + '</div>' +
+      '<div class="bi-row3">' +
+        '<span class="bi-price">¥' + it.price + '</span>' + orig +
+        '<span class="bi-method">' + esc(method) + '</span>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function emptyState(){
+    return '<div class="bf-empty">' +
+      '<div class="e-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="26" height="26"><path d="M20 7h-9M14 17H5M17 7a2 2 0 1 0-2-2 2 2 0 0 0 2 2zM7 17a2 2 0 1 0-2-2 2 2 0 0 0 2 2z"/></svg></div>' +
+      '<div class="e-t">暂无购买记录</div>' +
+      '<a class="e-cta" href="membership.html">去购买</a>' +
+    '</div>';
+  }
+
+  function pagerHTML(total){
+    var tp = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (tp <= 1) return '';
+    var h = '<div class="bf-pager">';
+    h += '<button class="pg-prev" data-act="prev"' + (state.page <= 1 ? ' disabled' : '') + '>‹ 上一页</button>';
+    for (var p = 1; p <= tp; p++){
+      h += '<button class="pg-num' + (p === state.page ? ' on' : '') + '" data-page="' + p + '">' + p + '</button>';
+    }
+    h += '<button class="pg-next" data-act="next"' + (state.page >= tp ? ' disabled' : '') + '>下一页 ›</button>';
+    h += '</div>';
+    return h;
+  }
+
+  function bindPager(){
+    var log = document.getElementById('bf-log');
+    if (!log) return;
+    log.querySelectorAll('.bf-pager button').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        if (btn.disabled) return;
+        var act = btn.dataset.act;
+        if (act === 'prev'){ if (state.page > 1) state.page--; }
+        else if (act === 'next'){ state.page++; }
+        else if (btn.dataset.page){ state.page = parseInt(btn.dataset.page, 10); }
+        renderLog();
+      });
+    });
+  }
+
+  function renderLog(){
+    var all = state.all || [];
+    var tp = Math.max(1, Math.ceil(all.length / PAGE_SIZE));
+    if (state.page > tp) state.page = tp;
+    if (state.page < 1) state.page = 1;
+    var log = document.getElementById('bf-log');
+    if (!log) return;
+    if (!all.length){ log.innerHTML = emptyState(); return; }
+    var start = (state.page - 1) * PAGE_SIZE;
+    var items = all.slice(start, start + PAGE_SIZE);
+    var html = '<div class="bf-sec-title">购买记录<span class="bf-count">共 ' + all.length + ' 条</span></div>';
+    items.forEach(function(en){ html += cardHTML(en); });
+    html += pagerHTML(all.length);
+    log.innerHTML = html;
+    bindPager();
+  }
+
+  function render(){
+    if (!root) return;
+    state.all = collect();
+    var tp = Math.max(1, Math.ceil(state.all.length / PAGE_SIZE));
+    if (state.page > tp) state.page = tp;
+    if (state.page < 1) state.page = 1;
+    root.innerHTML = memberCard() + overview() + '<div id="bf-log"></div>';
+    renderLog();
+  }
+
+  render();
+  window.addEventListener('engchain:member', render);
+  window.addEventListener('engchain:extra-posts', render);
+  window.addEventListener('engchain:top-spots', render);
+  window.addEventListener('engchain:push-once', render);
+  window.addEventListener('engchain:balance', render);
+})();
+</script>
+</body>
+</html>

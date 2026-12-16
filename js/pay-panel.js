@@ -1,6 +1,6 @@
 /* =====================================================================
    js/pay-panel.js —— 统一支付方式选择面板（复用 app.css .pm-* 类）
-   - 供信息解锁、订单/会员/入驻/运营包/电签包等各场景复用
+   - 供信息解锁、订单/会员/入驻/电签包等各场景复用
    - 余额足额仅用于判定「余额支付」是否可选；微信/支付宝恒可选，不依赖余额
    依赖：js/common.js（UI.money / UI.esc / UI.toast、PayOrder）；js/stores.js（CreditStore/BalanceStore 快照可由调用方传入）
    引入顺序：common.js → stores.js → pay-panel.js

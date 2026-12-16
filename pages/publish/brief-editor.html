@@ -516,18 +516,18 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/publish-catalog.js"></script>
 <script src="../../js/pickx.js?v=202611221550"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
 <!-- 省代区域工具（M4-1 本省免解锁已下线，信息解锁与普通企业一致走积分付费；detail.js 预览复用同一 UnlockStore 口径） -->
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-region.js"></script>
 <script src="../../js/enterprise-taxonomy.js"></script>
-<script src="../../js/publish-types.js?v=20261205c"></script><script src="../../js/publish-workbench.js"></script>
+<script src="../../js/publish-types.js?v=20261213c"></script><script src="../../js/publish-workbench.js"></script>
 <script src="../../js/publish-type-sheet.js"></script>
 <script src="../../js/privacy-guard.js"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/unlock-pricing.js?v=20261126b"></script><script src="../../js/unlock-core.js?v=20261212b"></script><script src="../../js/file-download.js?v=2"></script><script src="../../js/sanitize.js?v=1"></script><script src="../../js/detail.js?v=20261212c"></script>
+<script src="../../js/unlock-pricing.js?v=20261126b"></script><script src="../../js/unlock-core.js?v=20261212b"></script><script src="../../js/file-download.js?v=2"></script><script src="../../js/sanitize.js?v=1"></script><script src="../../js/detail.js?v=20261213c"></script>
 <script src="../../js/talent-adapter.js"></script>
 <script>
 (function(){
@@ -634,7 +634,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       var flag = '';
       if (idy.enterprise === 'resident') flag = '企业入驻 · ' + ((idy.entryTypes||[]).indexOf('agency')>=0?'服务商企业':'建筑企业');
       else if (idy.enterprise === 'verified') flag = '企业认证';
-      else if (idy.personal === 'professional' || idy.personal === 'full') flag = '个人入驻 · ' + ((st.user && st.user.userType === 'jobseeker') ? '应聘类' : '标准类');
+      else if (idy.personal === 'professional' || idy.personal === 'full') flag = '持证个人入驻 · ' + ((st.user && st.user.userType === 'jobseeker') ? '应聘类' : '标准类');
       else flag = '个人认证 · 实名用户';
       document.getElementById('acct-ic').textContent = (nm||'人').charAt(0);
       document.getElementById('acct-name').textContent = nm;
@@ -717,7 +717,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       if (intentBox) intentBox.style.display = 'none';
       if (cardBox) cardBox.innerHTML =
         '<div class="be-card" style="padding:15px;">' +
-          '<div style="font-size:12.5px;color:var(--text-2);line-height:1.7;margin-bottom:10px;">未检测到完整的入驻简历。发布求职后，企业方将无法看到您的证书、工作履历、项目经验与期望薪资等信息，请先完善个人入驻简历。</div>' +
+          '<div style="font-size:12.5px;color:var(--text-2);line-height:1.7;margin-bottom:10px;">未检测到完整的入驻简历。发布求职后，企业方将无法看到您的证书、工作履历、项目经验与期望薪资等信息，请先完善持证个人入驻简历。</div>' +
           '<a class="btn btn-primary" style="display:inline-block;text-decoration:none;" href="../profile/resume-edit.html">去完善简历</a>' +
         '</div>';
       return;
@@ -1763,17 +1763,8 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       var __gateAcc = window.entryAccess ? entryAccess() : null;
       var __gate = window.canPublishType(typeKey, __gateAcc);
       if (!__gate.ok) { if (window.UI && UI.toast) UI.toast(__gate.reason || '当前企业类型不可发布该信息', 'warn'); return; }
-      if (window.ENTERPRISE_TAXONOMY && window.entTypesOfAccount && window.publishScopeOf && window.EngchainCatalog && EngchainCatalog.subScope) {
-        var __scopeB = window.publishScopeOf(typeKey);
-        var __ovB = EngchainCatalog.subScope(CAT, subcatV);
-        if (__scopeB && __ovB && __ovB.l2) {
-          var __effB = Object.assign({}, __scopeB, { l2: __ovB.l2 });
-          if (!ENTERPRISE_TAXONOMY.scopeAllows(__effB, entTypesOfAccount(__gateAcc))) {
-            if (window.UI && UI.toast) UI.toast('当前经营类型不可发布「' + (subcatV || CAT) + '」类信息', 'warn');
-            return;
-          }
-        }
-      }
+      /* [三维矩阵替代] 旧 l2 经营类型二次校验（publishScopeOf/subScope/scopeAllows）已由
+         详细类八子类型身份/会员/分销三维矩阵替代，按决策取消 l2/l3 细类、只按大类，故停用本段。 */
     }
     /* 人才分支子类品名已隐藏，不取页面子类；身份标签由适配器按证书类型写入 */
     var subRaw = isTalentSupply ? '' : fields.sub.value.trim();

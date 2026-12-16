@@ -319,12 +319,10 @@
   }
 
   /* 消息页访客态：仅保留系统类通知；摘除邀请/业务动作按钮与卡片链接；
-     条目点击仍走既有详情 sheet（只读查看）。分类子栏与顾问私域卡隐藏。 */
+     条目点击仍走既有详情 sheet（只读查看）。分类子栏隐藏。 */
   function slimMessages(scope) {
     if (!document.body || document.body.dataset.tab !== 'message') return;
     var root = scope || document;
-    var priv = root.querySelectorAll('.ps-private-card');
-    for (var i = 0; i < priv.length; i++) priv[i].style.display = 'none';
     var sub = root.querySelectorAll('.notice-subbar');
     for (var s = 0; s < sub.length; s++) sub[s].style.display = 'none';
     var items = root.querySelectorAll('.n-item');

@@ -130,39 +130,51 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/domain.js"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/domain.js?v=20261215c"></script>
 <script src="../../js/agent-rules.js"></script>
 <script src="../../js/agent-tax.js"></script>
 <script src="../../js/agent-store.js"></script>
 <script src="../../js/agent-access.js?v=20261205c"></script>
 <script src="../../js/agent-region.js"></script>
-<script src="../../js/guest-gate.js"></script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';
-var acc=window.entryAccess?entryAccess():{isResident:false,dist:false,statusId:'registered',distTier:'base'};
-/* [M4-8/M3-7] 海报/邀请直达URL 按钮级门控：纯代理身份关闭旧推广海报；
-   叠加入驻/个人合伙人保留（并集不互关）；base/limited 旧企业原样放行。 */
+var acc=window.entryAccess?entryAccess():{isResident:false,dist:false,statusId:'registered',distTier:'personal'};
+/* 海报/邀请直达URL 按钮级门控：持分销/代理资格即放行（三档统一）；旧无资格情形由 AgentAccess 兜底。 */
 if (window.AgentAccess && !AgentAccess.legacyExitAllowed('poster', acc)) {
   var posterAgentHref = UI.workbenchHref();
   if (window.GuestGate) GuestGate.open({
     mode:'replace', icon:'image', badge:'代理身份',
     title:'代理身份不开放推广海报',
-    note:'省代/代理走代理线分账，不使用旧邀请海报与直达注册链接；叠加个人合伙人可保留其个人线物料。',
+    note:'省代/代理走代理线分账，不使用旧邀请海报与直达注册链接；叠加独立合伙人可保留其个人线物料。',
     btnText:'返回', btnHref:'index.html', altText:'合作工作台 ›', altHref:posterAgentHref
   });
   return;
 }
-if(!acc.dist){
-  var isGuest=(acc.statusId==='guest');
+if(acc.statusId==='guest'){
   if (window.GuestGate) GuestGate.open({
     mode:'replace', icon:'image', badge:'游客模式',
     title:'登录后获取推广海报',
     note:'专属推广物料仅对登录用户可见。',
-    btnText: isGuest?'去登录':'去入驻',
-    btnHref: isGuest?'../auth/login.html':'../profile/entry.html',
-    altText:'返回分销中心 ›', altHref:'index.html'
+    btnText:'去登录',
+    btnHref:'../auth/login.html',
+    altText:'返回标准分销中心 ›', altHref:'index.html'
+  });
+  return;
+}
+/* 合伙人与普通用户共用本推广物料页；省代→合作工作台，不进入标准分销子页 */
+/* 省代：引导至合作工作台，不进入标准分销子页 */
+if(acc.agent && acc.agent.active){
+  var posterAgentHref2=(window.UI&&UI.workbenchHref)?UI.workbenchHref():'../province-agent/uni/pages/home.html';
+  if (window.GuestGate) GuestGate.open({
+    mode:'replace', icon:'image', badge:'省代身份',
+    title:'省代请使用合作工作台',
+    note:'标准分销中心面向普通推广用户；省代物料与分账请在合作工作台查看。',
+    btnText:'前往合作工作台',
+    btnHref:posterAgentHref2,
+    altText:'返回标准分销中心 ›', altHref:'index.html'
   });
   return;
 }
@@ -177,14 +189,9 @@ var CODE=Referral.codeOf(uid);
 var LINK=location.origin+location.pathname.replace(/pages\/distribution\/[^/]+$/,'')+'pages/auth/login.html?invite='+CODE+'&ch=poster';
 
 /* 费率 */
-var isInd=!!acc.isIndividualPartner;
-var tr={t1:0,t2:0};
-if(isInd){
-  var ip=RULE('distribution.individualPartner',{tier1:8,tier2:2});
-  tr={t1:ip.tier1,t2:ip.tier2};
-}else{
-  tr=RULE('distribution.tiers.'+(acc.distTier||'base'),{t1:0,t2:0});
-}
+/* [v3.1] 按 distTier 取新三档：personal 12/8 / partner 30/5 / agent 同省50·省外12·二级8，不再读废弃 individualPartner */
+var tier=acc.distTier||'personal';
+var tr=RULE('distribution.tiers.'+tier,{t1:0,t2:0});
 
 /* 推荐人 */
 document.getElementById('pr-name').textContent=NICK;

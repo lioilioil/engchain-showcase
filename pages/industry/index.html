@@ -14,6 +14,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <title>行业资讯 · 工程链</title>
 <link rel="stylesheet" href="../../css/app.css?v=20261211a">
 <link rel="stylesheet" href="../../css/mp-visitor.css?v=20261211a">
+<link rel="stylesheet" href="../../css/guest-gate.css">
+<link rel="stylesheet" href="../../css/guest-bottom-bar.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
 <style>
 /* ═══════════════════════════════════════════════════════════
@@ -244,7 +246,7 @@ body { background: var(--bg); }
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script>
 (function () {
   window.__ROOT__ = '../../';
@@ -544,6 +546,27 @@ body { background: var(--bg); }
   function openDetail(id) {
     var a = ARTICLES.find(function (x) { return x.id === id; });
     if (!a) return;
+    /* P0-1：游客点全文不展开，弹登录引导（列表卡片仍公开）；已登录走原逻辑。
+       本页未初始化 UI.state，故自包含读 localStorage engchain-state：仅明确 loggedIn:true 放行，
+       无记录 / loggedIn:false / status:guest 一律按游客拦截。 */
+    var _guest = true;
+    try {
+      var _d = JSON.parse(localStorage.getItem('engchain-state') || '{}');
+      if (_d.loggedIn === true) _guest = false;
+    } catch (e) { _guest = true; }
+    if (_guest && window.GuestGate) {
+      var redirect = encodeURIComponent(location.pathname + location.search);
+      GuestGate.open({
+        mode: 'overlay',
+        title: '登录后阅读全文',
+        note: '注册 / 登录即可阅读完整行业资讯，解锁更多平台内容。',
+        benefits: ['解锁联系方式与报价', '发布供需', '邀请返佣 / 发布激励赚收益', '查看企业资质'],
+        btnText: '登录 / 注册',
+        btnHref: '../auth/login.html?redirect=' + redirect,
+        altText: '先逛逛'
+      });
+      return;
+    }
     markRead(id);
     if (currentSheet) { currentSheet.close(); currentSheet = null; }
     var sh = UI.sheet();
@@ -785,6 +808,8 @@ body { background: var(--bg); }
   if (qid) openDetail(qid);
 })();
 </script>
+<script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/mp-visitor.js?v=20261211a"></script>
+<script src="../../js/guest-bottom-bar.js?v=2026121601"></script>
 </body>
 </html>

@@ -80,12 +80,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 </div>
 
+<script src="../../js/track.js"></script>
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261212c"></script>
+<script src="../../js/stores.js?v=20261215c"></script>
 <script src="../../js/avatar-pool.js"></script>
-<script src="../../js/databus.js?v=20261210b"></script>
-<script src="../../js/domain.js"></script>
+<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/domain.js?v=20261215c"></script>
 <script>
 (function(){window.__ROOT__='../../';
 /* 协议链接：打开统一协议弹窗（多协议 tab；同意勾选 / 拒绝取消勾选） */
@@ -118,6 +119,26 @@ window.sendCode=function(){var phone=document.getElementById('phone').value.trim
 window.togglePwd=function(){var p=document.getElementById('password');var b=document.getElementById('pwd-toggle');if(!p)return;p.type=p.type==='password'?'text':'password';if(b){var eye='<svg class="pw-ic" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224,128c-14,28.1-43.3,64-96,64S46,156.1,32,128C46,99.9,75.3,64,128,64S210,99.9,224,128Z"/><circle cx="128" cy="128" r="32"/></svg>';var off='<svg class="pw-ic" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M221.9,177.3a8,8,0,0,1-11.2,1.9C193.7,161.5,165,136,128,136s-65.7,25.5-82.7,43.2a8,8,0,0,1-11.2-11.2C44.6,155.9,73,128,128,128s83.4,27.9,93.9,40a8,8,0,0,1,1.9,11.3Z"/><path d="M105.4,98.6a8,8,0,0,1,11.3-11.3l-11.3,11.3Z"/><path d="M150.6,98.6a8,8,0,0,0-11.3-11.3l11.3,11.3Z"/><path d="M32,128c14-28.1,43.3-64,96-64s82,35.9,96,64c-14,28.1-43.3,64-96,64S46,156.1,32,128Z" opacity=".3"/></svg>';b.innerHTML=p.type==='password'?eye:off;}};
 
 window.goHome=function(){location.href='../../home.html';};
+/* P0-3：登录/注册成功后按 ?redirect= 回来源页重试被拦动作；无 redirect 或校验不通过则回首页。
+   安全：仅放行站内来源（file:/// 或相对路径），拒绝 http(s)://、// 协议相对外链、javascript:/data:/blob: 等。 */
+window.goAfterLogin=function(type){
+  var def='../../home.html';
+  /* P0-6 埋点：type='register' 记 register_success，否则 login_success；随后记 back_retry 回流 */
+  try{ if(window.Track) window.Track.event(type==='register'?'register_success':'login_success',{via:type||'login'}); }catch(e){}
+  try{
+    var qs=new URLSearchParams(location.search);
+    var r=qs.get('redirect');
+    if(r){
+      var d=decodeURIComponent(r);
+      if(d && !/^\s*(https?:)?\/\//i.test(d) && !/^\s*(javascript:|data:|blob:)/i.test(d)){
+        try{ if(window.Track) window.Track.event('back_retry',{redirect:d}); }catch(e){}
+        location.href=d;return;
+      }
+    }
+  }catch(e){}
+  try{ if(window.Track) window.Track.event('back_retry',{redirect:def}); }catch(e){}
+  location.href=def;
+};
 window.login=function(){if(!document.getElementById('agree').checked){UI.toast('请先阅读并同意《用户服务协议》《隐私政策》等文件','warn');return;}
   var tab=document.querySelector('.ft.is-on');var mode=tab?tab.getAttribute('data-mode'):'sms';
   var phone=document.getElementById('phone').value.trim();var isEmail=phone.indexOf('@')>-1;
@@ -136,7 +157,7 @@ window.login=function(){if(!document.getElementById('agree').checked){UI.toast('
   }
   /* P3-11 */var st=UI.state.get();var matchedId='',matchedUser=null;try{if(window.DataBus){var us=DataBus.users()||[];for(var i=0;i<us.length;i++){var u=us[i];if(u&&(u.account===phone||u.phone===phone||u.mobile===phone)){matchedId=u.id;matchedUser=u;break;}}if(matchedId){
       if(mode==='pwd'&&matchedUser&&matchedUser.pwd&&matchedUser.pwd!==pwd){UI.toast('手机号或密码错误','err');return;}
-      var nu=DataBus.login(matchedId);if(nu){if(nu.banned){UI.toast('该账号已被封禁','err');setTimeout(function(){location.href='banned.html';},800);return;}UI.toast('登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);return;}}}}catch(e){}/* P2-17 匹配不到：验证码登录即新用户注册；密码/邮箱走下方演示回退 */
+      var nu=DataBus.login(matchedId);if(nu){if(nu.banned){UI.toast('该账号已被封禁','err');setTimeout(function(){location.href='banned.html';},800);return;}UI.toast('登录成功','ok');setTimeout(function(){goAfterLogin('login');},800);return;}}}}catch(e){}/* P2-17 匹配不到：验证码登录即新用户注册；密码/邮箱走下方演示回退 */
 
   /* 登录/注册合一：验证码登录未命中用户表 → 视为新用户注册（原 register.html 能力并入本页）：
      落用户表拿稳定 uid → 注册礼 50 积分（claim 防重）→ 新人礼定向消息 → 链接/手填邀请码绑定 L1 分销关系 */
@@ -148,24 +169,26 @@ window.login=function(){if(!document.getElementById('agree').checked){UI.toast('
     if(window.DataBus){try{if(DataBus.ensureCurrentSynced)DataBus.ensureCurrentSynced();}catch(e2){}DataBus.audit('登录','账号',phone,newUid?'验证码注册（新账号）':'手动登录（新账号演示）');}
     try{
       var cfg=(window.MOCK&&MOCK.business.credits&&MOCK.business.credits.rewards)||{};
-      if(newUid&&window.CreditStore)CreditStore.claim('register',cfg.register||50,'注册礼');
+      var regAmt = window.RewardConfigStore ? RewardConfigStore.get('register', cfg.register) : (cfg.register||50);
+      if(newUid&&window.CreditStore)CreditStore.claim('register',regAmt,'注册礼');
       if(newUid&&window.DataBus&&DataBus.pushDirectMessage){
-        DataBus.pushDirectMessage(newUid,'新人礼已到账','恭喜注册成功，50 积分已发放至账户，可用于解锁供需详情与增值服务。');
+        DataBus.pushDirectMessage(newUid,'新人礼已到账','恭喜注册成功，'+regAmt+' 积分已发放至账户，可用于解锁供需详情与增值服务。');
       }
       var invCode=document.getElementById('invite')?document.getElementById('invite').value.trim():'';
       if(invCode&&newUid&&window.Referral){
         var rb=Referral.bind(invCode,newUid,'register');
         if(rb.error){UI.toast('邀请码未生效：'+rb.error,'warn');}
-        else{try{CreditStore.inviteReward(invCode);}catch(e){}}
       }
+      /* 线B：被邀人注册完成 → 邀请方 L1/L2 邀请奖励（独立于上方注册礼） */
+      if(newUid&&window.ReferralReward){try{ReferralReward.settle('register',newUid);}catch(e){}}
     }catch(e){}
-    UI.toast(newUser?'注册成功':'登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);return;
+    UI.toast(newUser?'注册成功':'登录成功','ok');setTimeout(function(){goAfterLogin(newUser?'register':'login');},800);return;
   }
 
   /* 密码登录未命中 / 邮箱演示：维持原手动登录回退，不落表 */
   try{UI.state.set({loggedIn:true,account:phone||st.account||'demo@engchain.cn'});}catch(e){}/* P3-13/FIX 不再硬编码 status:'registered'：该写法会把既有真实身份降级为注册会员且无正常操作可恢复；身份交由 DataBus.ensureCurrentSynced() 按权威用户表对齐 */
   if(window.DataBus){try{if(DataBus.ensureCurrentSynced)DataBus.ensureCurrentSynced();}catch(e2){}DataBus.audit('登录','账号',phone||'新账号','手动登录（新账号演示）');}
-  UI.toast('登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);};
+  UI.toast('登录成功','ok');setTimeout(function(){goAfterLogin('login');},800);};
 
 /* ---- 视图 A：本机号码一键登录（运营商网关取号 Mock，不接真实 SDK） ---- */
 (function(){
@@ -220,13 +243,13 @@ window.login=function(){if(!document.getElementById('agree').checked){UI.toast('
       try{UI.state.set({loggedIn:true,account:plain});}catch(e){}
       try{if(window.DataBus&&DataBus.ensureCurrentSynced)DataBus.ensureCurrentSynced();}catch(e){}
       try{if(window.DataBus)DataBus.audit('登录','账号',plain,'本机号码一键登录');}catch(e){}
-      UI.toast('登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);return;
+      UI.toast('登录成功','ok');setTimeout(function(){goAfterLogin('login');},800);return;
     }
     /* 新号：沿用登录/注册合一的演示回退口径（与视图 B 匹配不到一致），不强制落表 */
     try{UI.state.set({loggedIn:true,account:plain});}catch(e){}
     try{if(window.DataBus&&DataBus.ensureCurrentSynced)DataBus.ensureCurrentSynced();}catch(e){}
     try{if(window.DataBus)DataBus.audit('登录','账号',plain,'本机号码一键登录（新账号演示）');}catch(e){}
-    UI.toast('登录成功','ok');setTimeout(function(){location.href='../../home.html';},800);
+    UI.toast('登录成功','ok');setTimeout(function(){goAfterLogin('login');},800);
   };
 
   /* 首次进入：默认落验证码/密码视图 B；视图 A 本机一键登录（演示命中种子号）不在首屏展示 */
