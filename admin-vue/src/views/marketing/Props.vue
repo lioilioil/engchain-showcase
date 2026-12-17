@@ -4,7 +4,7 @@ import { ElMessage } from 'element-plus'
 
 const props = ref([
   { id: 'p1', name: '信息置顶', price: 50, unit: '元/7天', desc: '广场排序置前 + 金色置顶标识，会员中心购买' },
-  { id: 'p2', name: '定向推送', price: 50, unit: '元/次', desc: '精准推送至目标品类，30 天有效，会员中心购买' },
+  { id: 'p2', name: '定向推送', price: 50, unit: '元/次', desc: '按画像人群定向推送，30 天有效，会员中心购买' },
   { id: 'p3', name: '按条加量', price: 100, unit: '元/条', desc: '订阅月额度外加发，30 天批次有效，会员中心购买' }
 ])
 

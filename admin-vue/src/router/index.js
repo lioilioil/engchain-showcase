@@ -183,7 +183,7 @@ export const MENU_GROUPS = [
       { title: '解锁折扣系数', path: '/system/discount' },
       { title: '积分赠予金额', path: '/system/reward' },
       { title: '发布激励', path: '/system/incentive' },
-      { title: '后台赠分', path: '/system/grant' },
+      { title: '后台赠予', path: '/system/grant' },
       { title: '分销返佣配置', path: '/system/rebate' },
       { title: '邀请奖励配置', path: '/system/referral' },
       { title: '运营周期', path: '/system/phase' },

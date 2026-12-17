@@ -228,7 +228,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261215c"></script>
+<script src="../../js/stores.js?v=20261217a"></script>
 <script src="../../js/databus.js?v=20261213d"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script src="../../js/corp-sheet.js?v=2026112121"></script>
@@ -519,6 +519,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     rebate: { icon: 'share', tint: 'rgba(82,196,26,.12)', color: 'var(--success)', name: '分销返佣', tag: '已入账', tagColor: 'var(--success)', tagBg: 'rgba(82,196,26,.12)' },
     reward: { icon: 'star', tint: 'rgba(82,196,26,.12)', color: 'var(--success)', name: '发布激励', tag: '已入账', tagColor: 'var(--success)', tagBg: 'rgba(82,196,26,.12)' },
     referral_cash: { icon: 'share', tint: 'rgba(176,138,60,.16)', color: 'var(--primary-dim)', name: '邀请奖励', tag: '已入账', tagColor: 'var(--success)', tagBg: 'rgba(82,196,26,.12)' },
+    admin_grant_cash: { icon: 'wallet', tint: 'rgba(176,138,60,.16)', color: 'var(--primary-dim)', name: '后台提交现金', tag: '已入账', tagColor: 'var(--success)', tagBg: 'rgba(82,196,26,.12)' },
+    admin_revoke: { icon: 'swap', tint: 'rgba(192,68,42,.10)', color: 'var(--warning)', name: '撤回后台赠予', tag: '已撤回', tagColor: 'var(--warning)', tagBg: 'rgba(192,68,42,.10)' },
     'in': { icon: 'wallet', tint: 'rgba(22,22,22,.06)', color: 'var(--text-2)', name: '订单收款', tag: '已入账', tagColor: 'var(--success)', tagBg: 'rgba(82,196,26,.12)' },
     pay: { icon: 'wallet', tint: 'rgba(22,22,22,.06)', color: 'var(--text-2)', name: '消费支出', tag: '已支付', tagColor: 'var(--text-2)', tagBg: 'var(--bg-inset)' },
     /* 余额支付在解锁类款项中的两笔：信息解锁 / 委托信息解锁（流水由 BalanceStore.consume 单笔记账） */
@@ -586,12 +588,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   function logRow(l) {
     var t = TX_LOG[l.type] || TX_LOG.pay;
-    var tag = '<span class="tx-tag" style="color:' + t.tagColor + ';background:' + t.tagBg + ';">' + t.tag + '</span>';
+    var recalled = l.status === 'recalled';
+    var tagMeta = recalled ? { tag: '已撤回', tagColor: 'var(--warning)', tagBg: 'rgba(192,68,42,.10)' } : t;
+    var tag = '<span class="tx-tag" style="color:' + tagMeta.tagColor + ';background:' + tagMeta.tagBg + ';">' + tagMeta.tag + '</span>';
+    var sub = '单号 <b class="mono">' + (l.id || '—') + '</b> ' + tag + (l.reason ? ' · ' + l.reason : '');
     var sign = l.amount > 0 ? '+' : '-';
     return '<div class="tx-row tx-click" onclick="TxSheet.open(\'log\',\'' + (l.id || '') + '\')">' +
       '<span class="tx-ic" style="background:' + t.tint + ';color:' + t.color + ';"><svg class="ic"><use href="#i-' + t.icon + '"/></svg></span>' +
       '<div class="tx-main"><div class="tx-title">' + t.name + '</div>' +
-      '<div class="tx-sub">单号 <b class="mono">' + (l.id || '—') + '</b> ' + tag + '</div></div>' +
+      '<div class="tx-sub">' + sub + '</div></div>' +
       '<div class="tx-amt" style="color:' + (l.amount > 0 ? 'var(--success)' : 'var(--text-1)') + ';">' + sign + '¥' + Math.abs(l.amount || 0).toLocaleString() + '</div></div>';
   }
 
@@ -666,12 +671,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var amt = Number(l.credits) || 0;
       var type = amt > 0 ? 'earn' : (amt < 0 ? 'spend' : 'free');
       if (l.type === 'credits_expired') type = 'expire';
+      if (l.type === 'admin_revoke') type = 'revoke';
       var d = new Date(l.ts || Date.now());
       var dateStr = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
       var icon = (type === 'earn') ? 'sparkle' : (type === 'free' ? 'tag' : 'eye');
       if (l.type === 'recharge') icon = 'wallet';
       else if (l.type === 'unlock') icon = 'eye';
       else if (type === 'expire') icon = 'clock';
+      else if (type === 'revoke') icon = 'swap';
       else if (l.reason && /奖励|签到|邀请/.test(l.reason)) icon = 'star';
       return {
         type: type, icon: icon,
@@ -685,7 +692,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     earn: { label: '获取', cls: 'tx-tag--earn', color: 'var(--success)' },
     spend: { label: '消费', cls: 'tx-tag--spend', color: 'var(--danger)' },
     free: { label: '免费', cls: 'tx-tag--free', color: 'var(--primary-dim)' },
-    expire: { label: '到期', cls: 'tx-tag--exp', color: 'var(--warning)' }
+    expire: { label: '到期', cls: 'tx-tag--exp', color: 'var(--warning)' },
+    revoke: { label: '撤回', cls: 'tx-tag--exp', color: 'var(--warning)' }
   };
   function renderCreditTx() {
     var el = document.getElementById('tx-list');
@@ -697,7 +705,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       var amtText = r.amount === 0 ? '免费' : sign + Math.abs(r.amount).toLocaleString('zh-CN') + ' 分';
       var amtColor = r.amount > 0 ? 'var(--success)' : (r.amount < 0 ? 'var(--text-1)' : 'var(--primary-dim)');
       return '<div class="tx-row">' +
-        '<span class="tx-ic" style="background:' + (r.type === 'earn' ? 'rgba(82,196,26,.1)' : r.type === 'free' ? 'var(--primary-soft)' : 'rgba(234,102,104,.08)') + ';color:' + meta.color + ';"><svg class="ic"><use href="#i-' + r.icon + '"/></svg></span>' +
+        '<span class="tx-ic" style="background:' + (r.type === 'earn' ? 'rgba(82,196,26,.1)' : r.type === 'free' ? 'var(--primary-soft)' : (r.type === 'expire' || r.type === 'revoke') ? 'rgba(192,68,42,.10)' : 'rgba(234,102,104,.08)') + ';color:' + meta.color + ';"><svg class="ic"><use href="#i-' + r.icon + '"/></svg></span>' +
         '<div class="tx-main"><div class="tx-title">' + r.title + '</div>' +
         '<div class="tx-sub">' + r.sub + '<span class="tx-tag ' + meta.cls + '">' + meta.label + '</span></div></div>' +
         '<div class="tx-amt" style="color:' + amtColor + ';">' + amtText + '</div></div>';

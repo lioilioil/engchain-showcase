@@ -109,13 +109,13 @@
     catch (e) { return false; }
   }
 
-  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/入驻企业，服务商除外 */
+  /* §4.1 我的招聘可见：已登录 && 企业认证(verified)/入驻企业（含建筑、服务商）或省代 */
   function canShowMyJobs() {
     try {
       if (!loggedIn()) return false;
       var a = access(); if (!a) return false;
       var ent = a.identity ? a.identity.enterprise : 'none';
-      return (ent === 'verified' || ent === 'resident') && !a.agency;
+      return (ent === 'verified' || ent === 'resident') || !!(a.agent && a.agent.active);
     } catch (e) { return false; }
   }
 

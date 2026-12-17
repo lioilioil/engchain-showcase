@@ -106,7 +106,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <body>
 <script src="js/data.js?v=20261211a"></script>
 <script src="js/common.js?v=20261211b"></script>
-<script src="js/stores.js?v=20261205c"></script>
+<script src="js/stores.js?v=20261217a"></script>
 <script src="js/databus.js?v=20261213d"></script>
 <script src="js/agent-rules.js"></script>
 <script src="js/agent-tax.js"></script>
@@ -268,6 +268,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   (function embedBoot(){
     var qs = new URLSearchParams(location.search);
     var sc = qs.get('scenario'), pg = qs.get('page');
+    /* 对比表"以该身份打开"透传 title=页面名称、role=当前身份：组合为窗口标签标题，关键信息（页面名 · 身份）前置，
+       不挂长平台后缀，窄标签截断时优先保留主体；缺任一参数则回落默认标题。 */
+    var _pt = (qs.get('title') || '').trim(), _pr = (qs.get('role') || '').trim();
+    if (_pt || _pr) {
+      document.title = [_pt, _pr].filter(Boolean).join(' · ');
+    }
+    /* 容错兜底：未编码手工直达 URL 会把内层 query（role/type 等）割裂到外层参数，
+       此处把外壳保留参数 scenario/page 之外的散落参数回拼到目标页 query 末尾，
+       恢复完整内层 URL；编码链接外层无散落参数，兜底不触发、无副作用。 */
+    if (pg) {
+      var _extra = [];
+      qs.forEach(function (v, k) {
+        if (k === 'scenario' || k === 'page' || k === 'title' || k === 'role' || v == null) return;
+        var _qi = pg.indexOf('?');
+        var _has = _qi > -1 ? pg.slice(_qi) : '';
+        if (_has.indexOf(k + '=') > -1) return;
+        _extra.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+      });
+      if (_extra.length) pg += (pg.indexOf('?') > -1 ? '&' : '?') + _extra.join('&');
+    }
     if (!sc && !pg) return;            // 非直达：保持 showcase 默认演示形态
     document.body.classList.add('embed-mode');
     applyModel('fullscreen');          // 复用闭包入口：清掉 iphone/pura 竞争态，置全屏铺满并 fitFrame

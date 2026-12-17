@@ -48,6 +48,7 @@ window.CC = (function () {
     var cr = Number(l.credits) || 0;
     if (l.type === 'credits_expired') return 'expire';
     if (l.type === 'admin_grant') return 'bonus';
+    if (l.type === 'admin_revoke') return 'revoke';
     if (l.type === 'content_incentive') return 'bonus';
     if (cr > 0) return /签到|奖励|邀请|注册礼|入驻|实名|发布|曝光|浏览/.test(l.reason || '') ? 'bonus' : 'recharge';
     return 'spend';
@@ -56,6 +57,7 @@ window.CC = (function () {
     recharge: { tag:'充值', icon:'wallet', color:'var(--primary-dim)', bg:'var(--primary-soft)' },
     bonus:    { tag:'奖励', icon:'star',   color:'var(--success)',     bg:'rgba(43,107,79,.12)' },
     spend:    { tag:'解锁', icon:'eye',    color:'var(--danger)',      bg:'rgba(234,102,104,.10)' },
+    revoke:   { tag:'撤回', icon:'swap',   color:'var(--warning)',     bg:'rgba(192,68,42,.10)' },
     expire:   { tag:'到期', icon:'clock',  color:'var(--warning)',     bg:'rgba(192,68,42,.10)' }
   };
 

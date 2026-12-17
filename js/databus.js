@@ -620,6 +620,30 @@ window.DataBus = (function () {
     var types = (u.identity && u.identity.entryTypes) || (u.entry && u.entry.type ? [u.entry.type] : []) || [];
     return types.indexOf(t) >= 0;
   }
+  /* 后台赠予单可撤回周期：入账起 30 天（超期不可撤回） */
+  var GRANT_REVOKE_DAYS = 30;
+  function _grantId(prefix) { return prefix + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 6).toUpperCase(); }
+  /* 后台赠予命中匹配（user 精确 / role 身份 / feature 会员档位·归属省），赠分与赠现金共用 */
+  function _grantMatch(u, mode, target) {
+    if (mode === 'user') return u.id === target;
+    if (mode === 'role') {
+      var st = statusOf(u);
+      if (target === 'agent') return _agentActive(u.id);
+      if (target === 'construction') return st === 'resident' && _hasEntryType(u, 'construction');
+      if (target === 'agency') return st === 'resident' && _hasEntryType(u, 'agency');
+      return st === target;
+    }
+    if (mode === 'feature') {
+      var f = target || {};
+      if (f.tier) { var mt = (u.member && u.member.tier) || 'none'; if (mt !== f.tier) return false; }
+      if (f.province) {
+        var prov = (u.identity && u.identity.region && u.identity.region.province) || (u.region && u.region.province) || '';
+        if (prov.indexOf(f.province) < 0) return false;
+      }
+      return true;
+    }
+    return false;
+  }
 
   /* ---- 后台主动赠分（admin grant）：按 指定用户 / 指定身份 / 指定用户特征 向命中用户赠送指定数值积分。
      opts: { mode:'user'|'role'|'feature', target, amount, note }
@@ -665,22 +689,127 @@ window.DataBus = (function () {
       u.credits = u.credits || { balance: 0, logs: [] };
       if (!Array.isArray(u.credits.logs)) u.credits.logs = [];
       u.credits.balance = (u.credits.balance || 0) + amount;
-      u.credits.logs.unshift({ type: 'admin_grant', credits: amount, reason: note || '后台赠分', ts: now, status: 'success', operator: '平台运营台', mode: mode, target: String(target) });
-      hits.push({ id: u.id, name: u.name || '', account: u.account || '', balance: u.credits.balance });
+      var gId = _grantId('AG');
+      u.credits.logs.unshift({ id: gId, type: 'admin_grant', credits: amount, reason: note || '后台赠分', ts: now, status: 'success', operator: '平台运营台', mode: mode, target: String(target) });
+      hits.push({ id: u.id, name: u.name || '', account: u.account || '', balance: u.credits.balance, grantId: gId });
     });
     saveUsers(all);
 
-    /* 当前登录用户命中：同步本地 CreditStore 余额与流水 */
+    /* 当前登录用户命中：同步本地 CreditStore 余额与流水（复用同一单号，便于撤回回标） */
     var cur = current();
     if (cur && window.CreditStore && hits.some(function (h) { return h.id === cur.id; })) {
       var c = CreditStore.read();
       c.balance = (c.balance || 0) + amount;
       c.logs = c.logs || [];
-      c.logs.unshift({ type: 'admin_grant', credits: amount, reason: note || '后台赠分', ts: now, status: 'success' });
+      var hit = hits.filter(function (h) { return h.id === cur.id; })[0];
+      c.logs.unshift({ id: hit ? hit.grantId : _grantId('AG'), type: 'admin_grant', credits: amount, reason: note || '后台赠分', ts: now, status: 'success' });
       CreditStore.write(c);
     }
     audit('后台赠分', '平台运营台', mode + ' 命中 ' + hits.length + ' 人', '+' + amount + ' 积分' + (note ? ' · ' + note : ''));
     return { ok: true, amount: amount, hits: hits };
+  }
+
+  /* ---- 后台提交现金（admin grant cash）：按 指定用户 / 指定身份 / 指定用户特征 向命中用户赠送现金，入账可用余额。
+       opts: { mode:'user'|'role'|'feature', target, amount(元·两位小数), note }；金额 >0、最多两位小数；当前登录命中同步本地 BalanceStore；写审计。 */
+  function grantCash(opts) {
+    opts = opts || {};
+    var raw = Number(opts.amount);
+    if (!(raw > 0)) return { ok: false, error: '现金金额须为 >0 数值', hits: [] };
+    var amt = Math.round(raw * 100) / 100;
+    var mode = opts.mode || 'user';
+    var target = opts.target;
+    var note = opts.note || '';
+    var all = loadUsers();
+    var hits = [];
+    var now = Date.now();
+
+    all.forEach(function (u) {
+      if (!_grantMatch(u, mode, target)) return;
+      u.balance = u.balance || { balance: 0, frozen: 0, totalIn: 0, totalRebate: 0, logs: [] };
+      if (!Array.isArray(u.balance.logs)) u.balance.logs = [];
+      u.balance.balance = Math.round(((u.balance.balance || 0) + amt) * 100) / 100;
+      var gId = _grantId('CG');
+      u.balance.logs.unshift({ id: gId, type: 'admin_grant_cash', amount: amt, reason: note || '后台提交现金', ts: now, status: 'success', operator: '平台运营台', mode: mode, target: String(target) });
+      hits.push({ id: u.id, name: u.name || '', account: u.account || '', balance: u.balance.balance, grantId: gId });
+    });
+    saveUsers(all);
+
+    var cur = current();
+    if (cur && window.BalanceStore && hits.some(function (h) { return h.id === cur.id; })) {
+      var b = BalanceStore.read();
+      b.balance = Math.round(((b.balance || 0) + amt) * 100) / 100;
+      b.logs = b.logs || [];
+      var hit = hits.filter(function (h) { return h.id === cur.id; })[0];
+      b.logs.unshift({ id: hit ? hit.grantId : _grantId('CG'), type: 'admin_grant_cash', amount: amt, reason: note || '后台提交现金', ts: now, status: 'success' });
+      BalanceStore.write(b);
+    }
+    audit('后台提交现金', '平台运营台', mode + ' 命中 ' + hits.length + ' 人', '+' + amt + ' 元' + (note ? ' · ' + note : ''));
+    return { ok: true, amount: amt, hits: hits };
+  }
+
+  /* ---- 撤回后台赠予（积分 admin_grant / 现金 admin_grant_cash）：
+       30 天可撤回周期；允许余额扣成负数（后续入账优先抵扣）；原单标记 recalled，追加负向撤回流水，写审计。
+       opts: { kind:'credits'|'cash', targetUid, logId, note(必填) } */
+  function revokeGrant(opts) {
+    opts = opts || {};
+    var kind = opts.kind;
+    var uid = opts.targetUid;
+    var logId = opts.logId;
+    var note = (opts.note || '').trim();
+    if (!note) return { ok: false, error: '撤回备注必填' };
+    if (kind !== 'credits' && kind !== 'cash') return { ok: false, error: '未知赠予类型' };
+    var u = byId(uid);
+    if (!u) return { ok: false, error: '目标用户不存在' };
+    var bucket = kind === 'credits'
+      ? (u.credits = u.credits || { balance: 0, logs: [] })
+      : (u.balance = u.balance || { balance: 0, logs: [] });
+    if (!Array.isArray(bucket.logs)) bucket.logs = [];
+
+    var rec = null;
+    for (var i = 0; i < bucket.logs.length; i++) {
+      var l = bucket.logs[i];
+      var matchType = kind === 'credits' ? l.type === 'admin_grant' : l.type === 'admin_grant_cash';
+      if (l.id === logId && matchType) { rec = l; break; }
+    }
+    if (!rec) return { ok: false, error: '未找到对应赠予单' };
+    if (rec.status === 'recalled') return { ok: false, error: '该赠予单已撤回' };
+    var now = Date.now();
+    if (now - (rec.ts || 0) > GRANT_REVOKE_DAYS * 24 * 3600 * 1000) return { ok: false, error: '已超过 30 天可撤回期限' };
+
+    var amt = Number(rec.amount != null ? rec.amount : rec.credits) || 0;
+    bucket.balance = Math.round(((bucket.balance || 0) - amt) * 100) / 100;
+    rec.status = 'recalled';
+    rec.recalledAt = now;
+    rec.recalledBy = '平台运营台';
+    rec.revokeNote = note;
+    var _rvEntry = { id: _grantId('RV'), type: 'admin_revoke', kind: kind, reason: note, refLogId: logId, ts: now, status: 'success', operator: '平台运营台' };
+    if (kind === 'credits') _rvEntry.credits = -amt; else _rvEntry.amount = -amt;
+    bucket.logs.unshift(_rvEntry);
+    saveUsers(loadUsers());
+
+    var cur = current();
+    if (cur && cur.id === uid) {
+      if (kind === 'credits' && window.CreditStore) {
+        var c = CreditStore.read();
+        c.balance = Math.round(((c.balance || 0) - amt) * 100) / 100;
+        c.logs = c.logs || [];
+        var localC = c.logs.filter(function (x) { return x.id === logId && x.type === 'admin_grant'; })[0];
+        if (localC) { localC.status = 'recalled'; localC.recalledAt = now; localC.recalledBy = '平台运营台'; localC.revokeNote = note; }
+        c.logs.unshift({ type: 'admin_revoke', kind: kind, credits: -amt, reason: note, refLogId: logId, ts: now, status: 'success' });
+        CreditStore.write(c);
+      }
+      if (kind === 'cash' && window.BalanceStore) {
+        var b2 = BalanceStore.read();
+        b2.balance = Math.round(((b2.balance || 0) - amt) * 100) / 100;
+        b2.logs = b2.logs || [];
+        var localB = b2.logs.filter(function (x) { return x.id === logId && x.type === 'admin_grant_cash'; })[0];
+        if (localB) { localB.status = 'recalled'; localB.recalledAt = now; localB.recalledBy = '平台运营台'; localB.revokeNote = note; }
+        b2.logs.unshift({ id: _grantId('RV'), type: 'admin_revoke', kind: kind, amount: -amt, reason: note, refLogId: logId, ts: now, status: 'success' });
+        BalanceStore.write(b2);
+      }
+    }
+    audit('撤回后台赠予', '平台运营台', kind + ' · ' + uid, '-' + amt + (kind === 'cash' ? ' 元' : ' 积分') + ' · ' + note);
+    return { ok: true, balance: bucket.balance };
   }
 
   /* ---- 平台统计（后台数据总览 KPI / 运营看板用） ---- */
@@ -1704,6 +1833,41 @@ window.DataBus = (function () {
     window.dispatchEvent(new CustomEvent('engchain:messages', { detail: msg }));
     return msg;
   }
+
+  /* ---- 定向推送任务（原型预留）：对自己发布的信息按画像特征圈人，定时经消息页以系统通知卡片下发。
+     画像批量匹配与定时调度为后端能力；原型阶段仅落任务记录 + 给发起人写一条系统通知卡片，targetUids 预留。 */
+  var PUSH_TASK_KEY = 'engchain-push-tasks';
+  function loadPushTasks() {
+    try { var a = JSON.parse(LS.getItem(PUSH_TASK_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function savePushTasks(a) { try { LS.setItem(PUSH_TASK_KEY, JSON.stringify(a)); } catch (e) {} }
+  function enqueuePushTask(opts) {
+    opts = opts || {};
+    var me = current();
+    var audience = opts.audience || {};
+    var summary = Object.keys(audience).map(function (k) { return (audience[k] || []).join('、'); }).filter(Boolean).join('；');
+    var slotMap = { immediate: '立即发送', am: '上午 9–12 点', pm: '下午 12–18 点', evening: '晚间 18–22 点' };
+    var when = opts.when || '';
+    var slot = slotMap[opts.slot] || '立即发送';
+    var task = {
+      id: 'PT' + String(Date.now()).slice(-9),
+      uid: me ? me.id : '',
+      postId: opts.postId || '',
+      audience: audience,
+      audienceSummary: summary,
+      when: when, slot: slot,
+      source: opts.source || 'purchase',
+      status: 'scheduled',
+      targetUids: [],
+      createdAt: new Date().toISOString(),
+      left: opts.left != null ? opts.left : 0
+    };
+    var tasks = loadPushTasks(); tasks.unshift(task); savePushTasks(tasks);
+    var msgBody = '信息 #' + task.postId + ' 已按画像人群排期' + (when ? '（' + when + ' ' + slot + '）' : '（' + slot + '）') + '：' + summary + '。';
+    if (me && me.id) pushDirectMessage(me.id, '定向推送已排期', msgBody);
+    return task;
+  }
+  function listPushTasks() { return loadPushTasks(); }
 
 
   /* ---- Phase 4 资金中心 API ----
@@ -2803,7 +2967,7 @@ window.DataBus = (function () {
   return {
     USERS_KEY: USERS_KEY, HIST_KEY: HIST_KEY, AUDIT_KEY: AUDIT_KEY,
     users: loadUsers, byId: byId, byMobile: byMobile, current: current, history: history,
-    login: login, logout: logout, resetAll: resetAll, audit: audit, syncUser: syncUser, grantCredits: grantCredits, stats: stats, isGuest: isGuest,
+    login: login, logout: logout, resetAll: resetAll, audit: audit, syncUser: syncUser, grantCredits: grantCredits, grantCash: grantCash, revokeGrant: revokeGrant, stats: stats, isGuest: isGuest,
     ensureCurrentSynced: ensureCurrentSynced,
     /* 账号注销链路 */
     closeRequest: closeRequest, isClosing: isClosing, detectCloseIssues: detectCloseIssues,
@@ -2821,6 +2985,7 @@ window.DataBus = (function () {
     markOrderRefunded: markOrderRefunded,
     unlockTtlDays: unlockTtlDays, unlockOrderState: unlockOrderState,
     MSG_KEY: MSG_KEY, messages: loadMessages, publishMessage: publishMessage, pushDirectMessage: pushDirectMessage,
+    enqueuePushTask: enqueuePushTask, listPushTasks: listPushTasks,
     /* Phase 3 用户与认证中心 */
     TYPE_LABEL: TYPE_LABEL,
     statusOf: statusOf, tagOf: tagOf, entryFeeOf: entryFeeOf,

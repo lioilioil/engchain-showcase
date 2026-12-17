@@ -2189,7 +2189,7 @@
   /* ---- 发布能力矩阵（v2 叠加身份模型）：按账号实时计算可用品类 ----
      个人侧：实名→材料/设备/劳务(D+S)+资质招商(D)；专业入驻→+求职(S，单独核准)
      企业侧：认证→材料/设备/劳务(D+S)+资质招商(D+S)+招聘(D)+建企买卖(D，非服务商)
-             建筑入驻→+建企买卖(S)；服务商入驻→资质招商仅D、招聘/建企买卖不可发、+服务商(S，
+             建筑入驻→+建企买卖(S)；服务商入驻→招聘(D)可发、建企买卖(D)不可发、+服务商(S，
              编辑器内由 data-locked 锁定机制控制仅工作台可见)
      return: role==='demand'? 需求侧品类数组 : 供应侧品类数组 */
   function publishableCats(acc, role) {
@@ -2209,9 +2209,9 @@
     if (isPer) d.push('资质招商');
     if (isEnt) {
       d.push('资质招商');
+      d.push('招聘'); /* 企业认证/入驻（含建筑、服务商）均可发布招聘岗位、收取简历 */
       if (!isAgency) {
         s.push('资质招商');
-        d.push('招聘');
         d.push('建企买卖');
       }
       if (isConst) s.push('建企买卖');
@@ -2232,7 +2232,7 @@
        实名 verified 无会员      → BRIEF7
        专业 professional 无会员  → BRIEF7 + TALENT
        叠加 full（pro+partner）   → 继承 professional 基线 BRIEF7 + TALENT
-       VIP / SVIP 个人          → DETAIL8 + BRIEF7 + TALENT
+       VIP / SVIP 个人          → DETAIL8 + BRIEF7（TALENT 应聘仅持证个人入驻自带，不随会员解锁）
        企业 verified / resident → BRIEF7 + DETAIL8（人才应聘为个人通道，不对企业开放）
        省代 active              → BRIEF7 + DETAIL8（不含人才应聘 TALENT，个人求职通道不对省代开放；自带基础发布权，月限额=省代10条基线+会员加成+购包额度，身份档取最高不累加） */
   var PUB_BRIEF7 = ['material-demand', 'labor-demand', 'equipment-demand', 'transport-demand', 'franchise-demand', 'trade-demand', 'agency-demand', 'investment-demand', 'investment-supply'];
@@ -2250,11 +2250,11 @@
     /* [叠加] 独立合伙人叠加在实名个人之上，继承实名的简要需求发布权（BRIEF7）；
        人才应聘(TALENT)仍属持证个人入驻专属，不随 partner 下放。 */
     else if (per === 'verified' || per === 'partner') set = set.concat(PUB_BRIEF7);
-    /* 会员增量：详细类对所有身份叠加；人才应聘仅个人线叠加（企业、省代不开放个人应聘通道） */
+    /* 会员增量：仅叠加详细类八子类型；人才应聘 TALENT 为持证个人入驻身份专属，
+       不随 VIP/SVIP 下放（企业线、省代本就不开放个人应聘通道） */
     var tier = idy.memberTier || 'none';
     if (tier === 'vip' || tier === 'svip') {
       set = set.concat(PUB_DETAIL8);
-      if (ent === 'none' && !(idy.agent && idy.agent.active)) set = set.concat(PUB_TALENT);
     }
     return set.filter(function (v, i) { return set.indexOf(v) === i; });
   }
@@ -2269,7 +2269,7 @@
     if (canPublishType(idy, typeKey)) return { ok: true };
     var per = idy.personal || 'none', ent = idy.enterprise || 'none';
     if (per === 'none' && ent === 'none') return { ok: false, reason: '请先登录并完成实名认证后再发布信息', guide: 'realname' };
-    if (typeKey === 'talent-supply') return { ok: false, reason: '人才应聘需专业身份或开通会员', guide: 'member' };
+    if (typeKey === 'talent-supply') return { ok: false, reason: '人才应聘需完成持证个人入驻，购买会员不解锁应聘', guide: 'member' };
     return { ok: false, reason: '当前身份暂不可发布该类型', guide: null };
   }
 
@@ -3008,7 +3008,8 @@
   };
 
   /* [独立SKU·定向推送] engchain-push-once：50元/次，购买 q 次；未使用 30 天有效，到期作废。
-     选可发布品类与用户标签发起一次定向推送，发起动作在推送发起页接入。 */
+     对自己发布的信息按目标画像特征人群发起一次定向推送，经消息页定时下发；发起动作在会员中心推送弹窗接入。
+     推送资格 = 会员本月赠送次数(pushSlots) 或 已购 SKU 剩余次数；两者皆无则任何身份不可发起。品类不作为推送筛选维度。 */
   var PushOnceStore = makeStore('engchain-push-once', { items: [] }, 'engchain:push-once');
   PushOnceStore.cfg = function () { return ((MOCK.business.membership && MOCK.business.membership.pushOnce) || {}); };
   PushOnceStore.priceFor = function (qty) { var c = this.cfg(); var u = (c.price != null) ? c.price : 50; return Math.round(u * (qty || 0) * 100) / 100; };
@@ -3062,42 +3063,61 @@
         return Object.assign({}, it, { left: left, state: state, daysLeft: state === 'active' ? Math.max(0, Math.ceil((it.expireAt - now) / 86400000)) : 0 });
       });
   };
-  PushOnceStore.consume = function () {
-    var now = Date.now(); var s = this.read(); var hit = null;
+  PushOnceStore.isAvailable = function () { return this.poolRemaining() > 0; };
+
+  /* ---- 统一推送次数池：会员月赠送次数(VIP1/SVIP3，按订阅月重置) + 购买次数合并，先扣会员后扣购买 ---- */
+  /* 会员当前订阅月起点：以 MemberStore.startedAt 起每 30 天切一段；非活跃会员返回 0 */
+  PushOnceStore._memberMonthStart = function () {
+    try {
+      var s = (window.MemberStore && MemberStore.read) ? MemberStore.read() : {};
+      if (!s.active || !s.expireAt || s.expireAt <= Date.now()) return 0;
+      var start = s.startedAt || 0;
+      if (!start) return 0;
+      var k = Math.floor((Date.now() - start) / (30 * 864e5));
+      return start + k * 30 * 864e5;
+    } catch (e) { return 0; }
+  };
+  /* 本月赠送记录：periodStart 不匹配即按当前档位重置 granted=pushSlots、used=0（跨月/换档清零不结转） */
+  PushOnceStore.monthRec = function () {
+    var ms = this._memberMonthStart();
+    var s = this.read();
+    if (!ms) { if (s.month) { s.month = null; this.write(s); } return null; }
+    if (!s.month || s.month.periodStart !== ms) {
+      var tier = (window.MemberStore && MemberStore.tier) ? MemberStore.tier() : 'none';
+      var cfg = ((MOCK.business.membership && MOCK.business.membership.tiers && MOCK.business.membership.tiers[tier]) || {});
+      s.month = { periodStart: ms, tier: tier, granted: (cfg.pushSlots || 0), used: 0 };
+      this.write(s);
+    }
+    return s.month;
+  };
+  /* 本月会员剩余赠送次数 */
+  PushOnceStore.monthRemaining = function () {
+    var m = this.monthRec();
+    return m ? Math.max(0, m.granted - m.used) : 0;
+  };
+  /* 统一池剩余 = 会员本月赠送 + 购买次数 */
+  PushOnceStore.poolRemaining = function () {
+    return this.monthRemaining() + this.remaining();
+  };
+  /* 推送资格：会员本月赠送或已购 SKU 剩余次数 > 0；两者皆无则不可发起 */
+  PushOnceStore.canPush = function () { return this.poolRemaining() > 0; };
+  /* 从统一池取 1 次：先扣会员本月赠送，不足再 FIFO 扣购买次数；都无则报错 */
+  PushOnceStore.takePush = function () {
+    var m = this.monthRec(); var s = this.read();
+    if (m && (m.granted - m.used) > 0) {
+      m.used += 1; this.write(s);
+      return { ok: true, source: 'member', left: this.poolRemaining() };
+    }
+    var now = Date.now(); var hit = null;
     (s.items || []).forEach(function (it) {
       if (hit) return;
       if (it.expireAt <= now) return;
       if ((it.qty - (it.used || 0)) <= 0) return;
       hit = it;
     });
-    if (!hit) return { error: '暂无可用定向推送次数' };
+    if (!hit) return { error: '暂无可用推送次数，开通会员或在会员中心购买' };
     hit.used = (hit.used || 0) + 1; this.write(s);
-    return { used: hit.used, left: Math.max(0, hit.qty - hit.used) };
-  };
-  PushOnceStore.isAvailable = function () { return this.remaining() > 0; };
-
-  /* 定向推送品类门控：会员（档位 pushAllCats=true）可选全部可发布品类、不限个数；
-     非会员单次可选品类数受 maxCatsPerPush 限制（种子=data.js pushOnce，LS engchain-push-catlimit 后台可覆盖）。 */
-  PushOnceStore.catLimit = function () {
-    var cfg = this.cfg();
-    var seed = (cfg.maxCatsPerPush != null) ? cfg.maxCatsPerPush : 3;
-    try {
-      var raw = localStorage.getItem('engchain-push-catlimit');
-      if (raw) { var o = JSON.parse(raw); if (o && typeof o.maxCatsPerPush === 'number') return o.maxCatsPerPush; }
-    } catch (e) {}
-    return seed;
-  };
-  PushOnceStore.setCatLimit = function (n) {
-    var v = Math.max(1, Math.floor(n || 1));
-    try { localStorage.setItem('engchain-push-catlimit', JSON.stringify({ maxCatsPerPush: v })); } catch (e) {}
-    return v;
-  };
-  PushOnceStore.pushCatPolicy = function () {
-    if (window.MemberStore && MemberStore.isActive && MemberStore.isActive()) {
-      var cfg = MemberStore._cfg(MemberStore.tier());
-      if (cfg && cfg.pushAllCats) return { unlimited: true, max: Infinity };
-    }
-    return { unlimited: false, max: this.catLimit() };
+    return { ok: true, source: 'purchase', left: this.poolRemaining() };
   };
 
   /* ---- [FEAT 9.2-5] 行业资讯/数据报告订阅 Store（P2） ----

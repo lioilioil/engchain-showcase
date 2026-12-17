@@ -48,7 +48,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/unlock-pricing.js?v=20261126b"></script>
 <script src="../../js/agent-ledger.js"></script>
 <script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/stores.js?v=20261215b"></script>
+<script src="../../js/stores.js?v=20261217a"></script>
 <script src="../../js/databus.js?v=20261215a"></script>
 <script src="../../js/domain.js?v=20261215c"></script>
 <script>
@@ -86,7 +86,7 @@ var TABS=[
   {k:'incentive',label:'发布激励'},
   {k:'rebate',label:'分销返佣'},
   {k:'referral',label:'邀请奖励'},
-  {k:'grant',label:'后台赠分'}
+  {k:'grant',label:'后台赠予'}
 ];
 var cur='entry';
 function renderStats(){
@@ -468,7 +468,6 @@ function renderBaseline(){
   var body=document.getElementById('pf-body');if(!body)return;
   var B=window.PublishBaselineStore;
   var cur=B?B.all():{};
-  var curLimit=(window.PushOnceStore&&PushOnceStore.catLimit)?PushOnceStore.catLimit():3;
   var rows=[
     {k:'agent',label:'省代',hint:'独立参数，须高于建筑 / 服务商'},
     {k:'resident-construction',label:'企业入驻·建筑',hint:'须高于企业认证'},
@@ -485,11 +484,6 @@ function renderBaseline(){
     '<div class="pf-top"><b>每订阅月发布条数基线</b><span class="pf-st" style="color:var(--primary-dim);">后台可调 · 层级判定</span></div>'+
     '<div class="pf-meta">各身份档每月可发条数基线（全类型合计，30 天订阅月），层级须自上而下：省代 ＞ 建筑 / 服务商 ＞ 企业认证 ＞ 独立合伙人 ＞ 持证个人入驻 ＞ 实名个人 ＞ 注册＝游客＝0；会员 VIP/SVIP 加成与购包额度另行相加，不计入本基线。出现倒挂将被拦截、不予保存。</div>'+
     rows.map(function(r){return '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="flex:1;"><b>'+r.label+'</b><div style="font-size:11px;color:var(--text-3);">'+r.hint+'</div></div><div style="width:110px;">'+inp(r)+'</div></div>';}).join('')+
-    '<div style="margin:14px 0 4px;border-top:1px dashed var(--line);padding-top:12px;">'+
-      '<b>非会员 · 单次定向推送可选品类上限</b>'+
-      '<div class="pf-meta">非会员单次发起定向推送最多可选的可发布品类个数；会员 VIP/SVIP（pushAllCats）可选全品类、不限个数。种子 3，可后台调整。</div>'+
-      '<div style="display:flex;align-items:center;gap:10px;"><div style="flex:1;">可选品类上限（个）</div><div style="width:110px;"><input id="po-catlimit" type="number" min="1" step="1" value="'+curLimit+'" style="width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg-card-2);color:var(--text-1);outline:none;"></div></div>'+
-    '</div>'+
     '<div class="pf-acts"><button class="pf-btn gold" onclick="window.baselineSave()">保存基线配置</button></div></div>';
   body.innerHTML=html;
 }
@@ -509,9 +503,7 @@ window.baselineSave=function(){
   if(!(val.verified>0))errs.push('实名个人须高于 0');
   if(errs.length){if(window.UI)UI.toast('层级倒挂，未保存：'+errs.join('；'),'warn');return;}
   PublishBaselineStore.setAll(val);
-  var cl=document.getElementById('po-catlimit');
-  if(cl){var cn=Number(cl.value);if(isNaN(cn)||cn<1){if(window.UI)UI.toast('推送品类上限须 ≥ 1','warn');return;}if(window.PushOnceStore&&PushOnceStore.setCatLimit)PushOnceStore.setCatLimit(Math.floor(cn));}
-  try{DataBus.audit('发布基线调整','平台运营台','各身份档月基线 / 非会员推送品类上限','');}catch(e){}
+  try{DataBus.audit('发布基线调整','平台运营台','各身份档月基线','');}catch(e){}
   if(window.UI)UI.toast('发布基线已保存','ok');
   renderStats();renderBody();renderAudit();
 };
@@ -831,7 +823,9 @@ function _grantMatch(u,mode,target){
   }
   return false;
 }
+var GRANT_REVOKE_MS=30*24*3600*1000;
 function _grantRead(){
+  var kind=(document.getElementById('gr-kind')||{}).value||'credits';
   var mode=document.getElementById('gr-mode').value;
   var amount=Number(document.getElementById('gr-amount').value);
   var note=(document.getElementById('gr-note').value||'').trim();
@@ -839,28 +833,52 @@ function _grantRead(){
   if(mode==='user')target=document.getElementById('gr-user').value;
   else if(mode==='role')target=document.getElementById('gr-role').value;
   else target={tier:document.getElementById('gr-tier').value,province:document.getElementById('gr-province').value.trim()};
-  return {mode:mode,target:target,amount:amount,note:note};
+  return {kind:kind,mode:mode,target:target,amount:amount,note:note};
+}
+/* 汇总全部用户的后台赠予原始单（赠分 admin_grant / 赠现金 admin_grant_cash），按时间倒序 */
+function _grantRecords(){
+  var users=[];try{users=DataBus.users()||[];}catch(e){return [];}
+  var recs=[];
+  users.forEach(function(u){
+    ((u.credits&&u.credits.logs)||[]).forEach(function(l){
+      if(l.type==='admin_grant')recs.push({uid:u.id,name:u.name||'',account:u.account||'',kind:'credits',logId:l.id,amount:l.credits,reason:l.reason,ts:l.ts,status:l.status,revokeNote:l.revokeNote,recalledAt:l.recalledAt});
+    });
+    ((u.balance&&u.balance.logs)||[]).forEach(function(l){
+      if(l.type==='admin_grant_cash')recs.push({uid:u.id,name:u.name||'',account:u.account||'',kind:'cash',logId:l.id,amount:l.amount,reason:l.reason,ts:l.ts,status:l.status,revokeNote:l.revokeNote,recalledAt:l.recalledAt});
+    });
+  });
+  recs.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+  return recs;
 }
 function renderGrant(){
   var body=document.getElementById('pf-body');if(!body)return;
-  /* 重绘前保留当前模式与已填数值/备注，避免切模式后丢失 */
+  /* 重绘前保留当前形态/模式与已填数值/备注，避免切换后丢失 */
+  var prevKind=(document.getElementById('gr-kind')||{}).value||'credits';
   var prevMode=(document.getElementById('gr-mode')||{}).value||'user';
   var keepAmt=(document.getElementById('gr-amount')||{}).value||'';
   var keepNote=(document.getElementById('gr-note')||{}).value||'';
   var users=[];try{users=DataBus.users()||[];}catch(e){}
   var userOpts=users.map(function(u){return '<option value="'+u.id+'">'+u.id+' · '+(u.name||'未命名')+'（'+(u.account||'无账号')+'）</option>';}).join('');
   var roleOpts=GRANT_ROLES.map(function(r){return '<option value="'+r.k+'">'+r.label+'</option>';}).join('');
+  var kindOpts=[['credits','赠送积分'],['cash','提交现金']]
+    .map(function(o){return '<option value="'+o[0]+'"'+(o[0]===prevKind?' selected':'')+'>'+o[1]+'</option>';}).join('');
   var modeOpts=[['user','指定用户（单个精确）'],['role','指定身份（批量）'],['feature','指定用户特征（会员档位 / 归属省）']]
     .map(function(o){return '<option value="'+o[0]+'"'+(o[0]===prevMode?' selected':'')+'>'+o[1]+'</option>';}).join('');
+  var isCash=prevKind==='cash';
+  var amtLabel=isCash?'提交现金额度（元 · 两位小数）':'赠送积分数值（整数）';
+  var amtStep=isCash?'0.01':'1';
+  var actLabel=isCash?'提交现金':'执行赠分';
   var html='<div class="pf-card" style="border-color:rgba(176,138,60,.35);">'+
-    '<div class="pf-top"><b>后台主动赠分</b><span class="pf-st" style="color:var(--primary-dim);">运营操作</span></div>'+
-    '<div class="pf-meta">向指定用户 / 指定身份 / 指定用户特征赠送指定数值积分，入账至对应账户余额并写流水；预览仅核算不落库。</div>'+
+    '<div class="pf-top"><b>后台主动赠予</b><span class="pf-st" style="color:var(--primary-dim);">运营操作</span></div>'+
+    '<div class="pf-meta">向指定用户 / 指定身份 / 指定用户特征赠送指定数值积分或现金，入账至对应账户余额并写流水；预览仅核算不落库。后台赠予单入账起 30 天内可撤回。</div>'+
+    '<div style="margin-bottom:10px;"><b>赠予形态</b><select id="gr-kind" '+_gInp+' onchange="renderGrant()">'+kindOpts+'</select></div>'+
     '<div style="margin-bottom:10px;"><b>目标方式</b><select id="gr-mode" '+_gInp+' onchange="renderGrant()">'+modeOpts+'</select></div>'+
     '<div id="gr-target-box"></div>'+
-    '<div style="margin-bottom:10px;"><b>赠送积分数值</b><input id="gr-amount" type="number" min="1" step="1" placeholder="如 100" value="'+keepAmt+'" '+_gInp+'></div>'+
-    '<div style="margin-bottom:10px;"><b>赠分备注（可选）</b><input id="gr-note" type="text" placeholder="如：活动奖励 / 补偿发放" value="'+keepNote+'" '+_gInp+'></div>'+
+    '<div style="margin-bottom:10px;"><b>'+amtLabel+'</b><input id="gr-amount" type="number" min="0.01" step="'+amtStep+'" placeholder="'+(isCash?'如 50.50':'如 100')+'" value="'+keepAmt+'" '+_gInp+'></div>'+
+    '<div style="margin-bottom:10px;"><b>赠予备注（可选）</b><input id="gr-note" type="text" placeholder="如：活动奖励 / 补偿发放" value="'+keepNote+'" '+_gInp+'></div>'+
     '<div id="grant-preview" style="margin:10px 0;font-size:12.5px;color:var(--text-3);"></div>'+
-    '<div class="pf-acts"><button class="pf-btn" onclick="window.grantPreview()">预览命中</button><button class="pf-btn gold" onclick="window.grantRun()">执行赠分</button></div></div>';
+    '<div class="pf-acts"><button class="pf-btn" onclick="window.grantPreview()">预览命中</button><button class="pf-btn gold" onclick="window.grantRun()">'+actLabel+'</button></div></div>'+
+    '<div id="grant-records"></div>';
   body.innerHTML=html;
   /* 按保留的模式渲染目标控件（onchange 重渲染后回选） */
   var mode=prevMode;
@@ -875,6 +893,27 @@ function renderGrant(){
         '<option value="">不限</option><option value="vip">VIP</option><option value="svip">SVIP</option></select></div>'+
       '<div style="margin-bottom:10px;"><b>归属省（模糊匹配，可空）</b><input id="gr-province" type="text" placeholder="如：四川" '+_gInp+'></div>';
   }
+  renderGrantRecords();
+}
+function renderGrantRecords(){
+  var box=document.getElementById('grant-records');if(!box)return;
+  var recs=_grantRecords();
+  if(!recs.length){box.innerHTML='<div class="pf-card"><div class="pf-meta">暂无后台赠予记录。</div></div>';return;}
+  var rows=recs.map(function(r){
+    var expired=!(Date.now()-(r.ts||0)<=GRANT_REVOKE_MS);
+    var recalled=r.status==='recalled';
+    var amt=r.kind==='cash'?'¥'+Number(r.amount).toFixed(2):r.amount+' 分';
+    var tag=recalled?'已撤回':(expired?'已超可撤回期':'可撤回');
+    var btn=(!recalled&&!expired)
+      ? '<button class="pf-btn" onclick="window.grantRevoke(\''+r.uid+'\',\''+r.logId+'\',\''+r.kind+'\')">撤回</button>'
+      : '<button class="pf-btn" disabled style="opacity:.4">'+tag+'</button>';
+    var sub=(r.reason||'')+(recalled&&r.revokeNote?' · 撤回备注：'+r.revokeNote:'');
+    return '<div class="pf-card" style="margin-top:10px;">'+
+      '<div class="pf-top"><b>'+r.uid+' · '+(r.name||'未命名')+'</b><span class="pf-st">'+(r.kind==='cash'?'现金':'积分')+' · '+amt+'</span></div>'+
+      '<div class="pf-meta">'+(sub||'无备注')+' · '+(r.ts?new Date(r.ts).toLocaleString():'')+' · '+tag+'</div>'+
+      '<div class="pf-acts">'+btn+'</div></div>';
+  }).join('');
+  box.innerHTML='<div class="pf-top" style="margin:12px 0 6px;"><b>后台赠予记录</b><span class="pf-st">30 天内可撤回</span></div>'+rows;
 }
 window.renderGrant=renderGrant;
 window.grantPreview=function(){
@@ -888,11 +927,38 @@ window.grantPreview=function(){
 };
 window.grantRun=function(){
   var cfg=_grantRead();
-  if(!(Number.isInteger(cfg.amount)&&cfg.amount>0)){if(window.UI)UI.toast('赠送积分数值须为 >0 整数','warn');return;}
-  var res;try{res=DataBus.grantCredits({mode:cfg.mode,target:cfg.target,amount:cfg.amount,note:cfg.note});}catch(e){res={ok:false,error:String(e)};}
-  if(!res||!res.ok){if(window.UI)UI.toast((res&&res.error)||'赠分失败','warn');return;}
-  if(window.UI)UI.toast('已向 '+res.hits.length+' 人发放 +'+res.amount+' 积分','ok');
+  if(cfg.kind==='cash'){
+    if(!(Number(cfg.amount)>0)||Math.round(cfg.amount*100)/100!==Number(cfg.amount)){if(window.UI)UI.toast('现金金额须为 >0、最多两位小数','warn');return;}
+  }else{
+    if(!(Number.isInteger(cfg.amount)&&cfg.amount>0)){if(window.UI)UI.toast('赠送积分数值须为 >0 整数','warn');return;}
+  }
+  var res;
+  try{
+    res=cfg.kind==='cash'
+      ? DataBus.grantCash({mode:cfg.mode,target:cfg.target,amount:cfg.amount,note:cfg.note})
+      : DataBus.grantCredits({mode:cfg.mode,target:cfg.target,amount:cfg.amount,note:cfg.note});
+  }catch(e){res={ok:false,error:String(e)};}
+  if(!res||!res.ok){if(window.UI)UI.toast((res&&res.error)||'赠予失败','warn');return;}
+  if(window.UI)UI.toast(cfg.kind==='cash'?'已向 '+res.hits.length+' 人提交 +'+res.amount+' 元':'已向 '+res.hits.length+' 人发放 +'+res.amount+' 积分','ok');
   renderStats();renderBody();renderAudit();
+};
+window.grantRevoke=function(uid,logId,kind){
+  var ov=document.createElement('div');ov.className='modal-overlay show';
+  ov.innerHTML='<div class="dialog"><div class="d-head"><div class="d-title">撤回后台赠予</div></div>'+
+    '<div class="d-text">将撤回该笔'+(kind==='cash'?'现金':'积分')+'赠予并冲减对应余额（允许余额为负，后续入账优先抵扣）。请填写撤回备注（必填）。</div>'+
+    '<div style="padding:0 16px 12px;"><input id="rv-note" placeholder="如：误发撤回 / 补偿纠正" '+_gInp+'></div>'+
+    '<div class="d-actions"><button class="btn btn-ghost d-cancel">取消</button><button class="btn btn-danger d-ok">确认撤回</button></div></div>';
+  document.body.appendChild(ov);
+  var note=ov.querySelector('#rv-note');
+  ov.querySelector('.d-cancel').onclick=function(){ov.remove();};
+  ov.querySelector('.d-ok').onclick=function(){
+    var nv=(note.value||'').trim();
+    if(!nv){if(window.UI)UI.toast('撤回备注必填','warn');return;}
+    var res;try{res=DataBus.revokeGrant({kind:kind,targetUid:uid,logId:logId,note:nv});}catch(e){res={ok:false,error:String(e)};}
+    if(!res||!res.ok){if(window.UI)UI.toast((res&&res.error)||'撤回失败','warn');return;}
+    ov.remove();if(window.UI)UI.toast('已撤回','ok');
+    renderStats();renderBody();renderAudit();
+  };
 };
 
 function renderMatrix(){

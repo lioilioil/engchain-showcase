@@ -71,6 +71,14 @@
   .st-vip{background:var(--purple-bg); color:var(--purple-ink); border:1px solid #ddd0e6;}
   /* 注释内差异字样强调：与同标签格的不同注释区分（蓝） */
   .tdiff{color:var(--blue-ink); font-weight:600;}
+  /* 会员增量徽章：标签直显叠加内容（类型/条数/名额/品类），允许折行、左对齐，避免窄格溢出；
+     VIP/SVIP 两档上下堆叠各一行；圆点绝对定位，不占纵向流 */
+  .badge.vdelta{position:relative; white-space:normal; max-width:100%; flex-direction:column;
+    align-items:flex-start; text-align:left; line-height:1.35; padding-left:18px;}
+  .badge.vdelta::before{position:absolute; left:8px; top:7px; margin-top:0;}
+  .badge.vdelta .vd-tier{display:block; white-space:nowrap;}
+  .badge.vdelta .vd-tier b{font-weight:700;}
+  .badge.vdelta .vd-tier + .vd-tier{margin-top:1px;}
   /* ⑥a 保留入口：入口锁定可见（半透明+锁），点击被拦并引导至满足条件步骤（琥珀） */
   .st-keep{background:#f6ecdd; color:#9a7434; border:1px solid #e6d4b4;}
   /* ⑥ 不可用：无资格 / 非本通道 / 不适用 / 无账户（灰）；进入类即“无入口” */
@@ -295,8 +303,11 @@
     opacity:.18;
   }
 
-  /* ===== A3 打印：跨页表头重复、行不割裂、底色保留 ===== */
-  @page { size: A3; margin: 12mm 10mm; }
+  /* ===== 打印：跨页表头重复、行不割裂、底色保留 =====
+     size 必须为 auto：Chromium(Chrome/Edge) 一旦在 @page 用 size 显式指定纸张(如 A3)，
+     打印预览会锁定纸张与方向、隐藏/禁用“布局(纵向/横向)”下拉，导致选 A3 后无法切横版。
+     置为 auto 后，纸张规格与横/纵方向由打印预览界面自由选择，页边距仍在此统一控制。 */
+  @page { size: auto; margin: 12mm 10mm; }
 
   @media print {
     /* 强制打印徽章/表头底色，避免浏览器默认去色 */
@@ -317,7 +328,7 @@
     tr, .mcard, .src, .foot, tr.band { page-break-inside: avoid; }
     table { page-break-inside: auto; }
 
-    /* 主表 / 第九章表释放最小宽度，随 A3 宽度自适应铺满 */
+    /* 主表 / 第九章表释放最小宽度，随所选纸张宽度自适应铺满 */
     .main-table, .pg-table { min-width:0; width:100%; }
     table { font-size:11.6px; }
     thead th, tbody td { padding:7px 7px; }
@@ -391,14 +402,14 @@
         <tr class="relation-row">
           <td class="item">身份关系 · 互斥 / 并存 / 叠加<span class="en">Relation · Mutex / Stackable</span></td>
           <td class="cell"><span class="badge st-ban"><span class="bt">斥·与已登录身份互斥</span></span><span class="small">与一切已登录身份互斥；未登录零态，一旦登录即脱离游客，不与任何身份并存。</span></td>
-          <td class="cell"><span class="badge st-ban"><span class="bt">斥·与游客互斥</span></span><span class="badge st-can"><span class="bt">并·可并列实名/合伙人/企业认证</span></span><span class="badge st-auth"><span class="bt">叠·登录底座（自身为前置）</span></span><span class="small">登录基础态，可向上叠加实名 / 独立合伙人 / 企业认证；未实名前无发布、投递、付费解锁权；与游客互斥。</span></td>
-          <td class="cell"><span class="badge st-can"><span class="bt">并·与合伙人叠加、与企业线并行</span></span><span class="badge st-auth"><span class="bt">叠·持证个人入驻/合伙人/企业认证共同前置底座</span></span><span class="small">持证个人入驻、独立合伙人、企业认证的共同前置；可与合伙人叠加、与企业线并行，本身不与任何身份互斥。</span></td>
+          <td class="cell"><span class="badge st-ban"><span class="bt">斥·与游客互斥</span></span><span class="badge st-auth"><span class="bt">叠·登录底座，实名是第一台阶</span></span><span class="small">登录基础态，向上依次叠加：实名 → 持证个人入驻 / 独立合伙人 → 企业认证 → 企业入驻；独立合伙人、企业认证 / 入驻均须先完成实名；未实名前无发布、投递、付费解锁权；与游客互斥。</span></td>
+          <td class="cell"><span class="badge st-auth"><span class="bt">叠·可叠加持证个人入驻/合伙人</span></span><span class="badge st-can"><span class="bt">并·与企业线并行</span></span><span class="badge st-auth"><span class="bt">叠·持证个人入驻/合伙人/企业认证共同前置底座</span></span><span class="small">持证个人入驻、独立合伙人、企业认证的共同前置；可与持证个人入驻、独立合伙人叠加（二者可同时持有），与企业线并行，本身不与任何身份互斥。</span></td>
           <td class="cell"><span class="badge st-can"><span class="bt">并·与合伙人并列、与企业线并行</span></span><span class="badge st-auth"><span class="bt">叠·叠加于实名</span></span><span class="small">叠加于实名之上；与独立合伙人可同时持有（identities 并列，不互斥）；是发人才应聘、投递简历的基础；与企业线并行。</span></td>
           <td class="cell"><span class="badge st-ban"><span class="bt">斥·与省代互斥</span></span><span class="badge st-can"><span class="bt">并·与 pro、企业认证/入驻并行</span></span><span class="badge st-auth"><span class="bt">叠·叠加于实名，可叠加 pro</span></span><span class="small">前置实名；与持证个人入驻、企业认证/入驻并行不互斥；省代负责人及组织成员（owner/admin/member）禁申请合伙人；结算档省代优先、合伙人让位不叠加；无区域限制。</span></td>
-          <td class="cell"><span class="badge st-can"><span class="bt">并·与个人线并行</span></span><span class="badge st-auth"><span class="bt">叠·前置实名；企业入驻的前置</span></span><span class="small">前置实名；为企业入驻的前置（认证通过方可入驻）；与个人线（实名/入驻/合伙人）并行不互斥。</span></td>
+          <td class="cell"><span class="badge st-can"><span class="bt">并·与个人线并行</span></span><span class="badge st-auth"><span class="bt">叠·前置实名；企业入驻的前置</span></span><span class="small">前置实名；为企业入驻的前置（认证通过方可入驻）；与个人线（实名 / 持证个人入驻 / 合伙人）并行不互斥。</span></td>
           <td class="cell"><span class="badge st-ban"><span class="bt">斥·与服务商身份互斥</span></span><span class="badge st-can"><span class="bt">并·与个人线并行</span></span><span class="badge st-auth"><span class="bt">叠·前置企业认证</span></span><span class="small">前置企业认证；与服务商入驻互斥（同一主体只可持一个入驻大类，不可并存、不可换类）；与个人线并行；结算并入注册基础档。</span></td>
           <td class="cell"><span class="badge st-ban"><span class="bt">斥·与建筑企业身份互斥</span></span><span class="badge st-can"><span class="bt">并·与个人线并行</span></span><span class="badge st-auth"><span class="bt">叠·前置企业认证</span></span><span class="small">前置企业认证；与建筑入驻互斥（同一主体只可持一个入驻大类，不可并存、不可换类）；与个人线并行；结算并入注册基础档。</span></td>
-          <td class="cell"><span class="badge st-ban"><span class="bt">斥·与合伙人互斥</span></span><span class="badge st-can"><span class="bt">并·独立判定·不从属企业</span></span><span class="small">独立判定，不依赖企业认证/入驻；组织成员禁申请独立合伙人；结算档最高优先，兼任时合伙人让位；不从属任何企业。</span></td>
+          <td class="cell"><span class="badge st-ban"><span class="bt">斥·与合伙人互斥</span></span><span class="badge st-can"><span class="bt">并·独立判定·不从属企业，与个人线/企业线并行</span></span><span class="small">独立判定，不依赖企业认证 / 入驻；与个人线、企业入驻线并行但分属不同体系；省代负责人及组织成员（owner / admin / member）禁申请独立合伙人；结算档最高优先，兼任时合伙人让位；不从属任何企业。</span></td>
         </tr>
 
         <!-- ===== 2. 信息发布 ===== -->
@@ -432,7 +443,7 @@
           <td class="item">人才应聘发布<span class="en">求职通道</span></td>
           <td class="cell"><span class="badge st-off">不可发布</span><span class="small">需先登录并实名</span></td>
           <td class="cell"><span class="badge st-off">不可发布</span><span class="small">需先登录并实名</span></td>
-          <td class="cell"><span class="badge st-off">不可发布</span><span class="small">需专业入驻或开通会员</span></td>
+          <td class="cell"><span class="badge st-off">不可发布</span><span class="small">需完成持证个人入驻；购买会员不解锁应聘</span></td>
           <td class="cell"><span class="badge st-can">可发布</span><span class="small">个人专业入驻(提交资质)为基础；jobseeker 且简历完整可发</span></td>
           <td class="cell"><span class="badge st-off">不可发布</span><span class="small">与应聘不互斥；基线未叠加个人专业入驻时无直发，叠加 pro 后可发</span></td>
           <td class="cell"><span class="badge st-off">不可发布</span><span class="small">企业不开放个人应聘通道</span></td>
@@ -453,52 +464,52 @@
           <td class="cell"><b>12 条/订阅月</b><span class="small">独立参数基线（＞建筑/服务商）；可购按条加量 SKU 叠加额度池；仅 VIP/SVIP 加成相加</span></td>
         </tr>
         <tr>
-          <td class="item">VIP/SVIP 可发类型叠加<span class="en">publishableTypes · 范围增量</span></td>
+          <td class="item">VIP/SVIP 可发类型叠加 <span class="badge st-param">后台自定义参数</span><span class="en">publishableTypes · 范围增量</span></td>
           <td class="cell"><span class="badge st-off">不可叠加</span><span class="small">未订阅会员</span></td>
           <td class="cell"><span class="badge st-off">不可叠加</span><span class="small">未订阅会员</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应；个人线另加人才应聘</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应（已有人才应聘，叠加详细类）</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应；个人线另加人才应聘</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应，企业线不加人才应聘</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">+详细供应</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span><span class="small">人才应聘需持证个人入驻，会员不解锁</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span><span class="small">已有人才应聘，叠加详细类</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span><span class="small">人才应聘需持证个人入驻，会员不解锁</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span><span class="small">企业线不加人才应聘</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span></td>
+          <td class="cell"><span class="badge st-vip vdelta">+详细供应</span></td>
           <td class="cell"><span class="badge st-off">不可叠加</span><span class="small">本就覆盖简要+详细，无需范围叠加（不含个人应聘）</span></td>
         </tr>
         <tr>
-          <td class="item">VIP/SVIP 月条数加成<span class="en">dailyLimit · 数量增量</span></td>
+          <td class="item">VIP/SVIP 月条数加成 <span class="badge st-param">后台自定义参数</span><span class="en">dailyLimit · 数量增量</span></td>
           <td class="cell"><span class="badge st-off">无加成</span><span class="small">未订阅会员</span></td>
           <td class="cell"><span class="badge st-off">无加成</span><span class="small">未订阅会员</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加身份基线</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP +5 / SVIP +10 条，叠加省代基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加身份基线</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>+5</span><span class="vd-tier"><b>SVIP</b>+10</span></span><span class="small">叠加省代基线</span></td>
         </tr>
         <tr>
-          <td class="item">VIP/SVIP 每月赠送置顶名额<span class="en">topSlots · 订阅月赠送，跨月清零不结转</span></td>
+          <td class="item">VIP/SVIP 每月赠送置顶名额 <span class="badge st-param">后台自定义参数</span><span class="en">topSlots · 订阅月赠送，跨月清零不结转</span></td>
           <td class="cell"><span class="badge st-off">无赠送</span><span class="small">未订阅会员</span></td>
           <td class="cell"><span class="badge st-off">无赠送</span><span class="small">未订阅会员</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶（50元/7天）同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月；跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">VIP 赠 1 个/月 · SVIP 赠 3 个/月，叠加省代身份；跨月清零不结转</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶（50元/7天）同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">跨月清零不结转；与加购置顶同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 个</span><span class="vd-tier"><b>SVIP</b>3 个</span></span><span class="small">叠加省代身份；跨月清零不结转</span></td>
         </tr>
         <tr>
-          <td class="item">VIP/SVIP 定向推送品类范围<span class="en">pushAllCats · 非会员单次限数，会员全品类不限；推送次数另购（50元/次）</span></td>
-          <td class="cell"><span class="badge st-off">不可发起</span><span class="small">未登录，需登录并购买推送次数</span></td>
-          <td class="cell"><span class="badge st-off">不可发起</span><span class="small">需购买推送次数；非会员单次限 3 个可发布品类</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后可选全品类、不限个数；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；推送次数按次另购</span></td>
-          <td class="cell"><span class="badge st-vip">会员叠加</span><span class="small">非会员单次限 3 个可发布品类（后台可配）；订阅 VIP/SVIP 后全品类不限；叠加省代身份</span></td>
+          <td class="item">VIP/SVIP 定向推送资格与次数 <span class="badge st-param">后台自定义参数</span><span class="en">pushSlots · 订阅会员本月赠送推送次数（VIP 1 次 / SVIP 3 次），跨月清零不结转；推送资格＝会员本月赠送次数或已购 SKU 剩余次数，单独购买见独立付费 SKU 行</span></td>
+          <td class="cell"><span class="badge st-off">无资格</span><span class="small">未登录；订阅 VIP/SVIP 或单独购买推送次数后方可发起</span></td>
+          <td class="cell"><span class="badge st-off">无资格</span><span class="small">未订阅会员；可在会员中心单独购买推送次数</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">会员本月赠送推送次数，跨月清零不结转；与加购次数同池，先扣赠送再扣购买</span></td>
+          <td class="cell"><span class="badge st-vip vdelta"><span class="vd-tier"><b>VIP</b>1 次</span><span class="vd-tier"><b>SVIP</b>3 次</span></span><span class="small">叠加省代身份；跨月清零不结转</span></td>
         </tr>
 
         <!-- ===== 3. 信息解锁 ===== -->
@@ -568,7 +579,7 @@
           <td class="cell"><span class="badge st-can">可解锁</span><span class="small">29 积分解锁，企业付费查看，人才免费发布</span></td>
           <td class="cell"><span class="badge st-inherit">承·企业认证</span><span class="small">继承企业认证权限，29 积分解锁，企业付费查看，人才免费发布</span></td>
           <td class="cell"><span class="badge st-inherit">承·企业认证</span><span class="small">继承企业认证权限，29 积分解锁，企业付费查看，人才免费发布</span></td>
-          <td class="cell"><span class="badge st-inherit">承·企业认证</span><span class="small">继承企业认证权限，29 积分解锁，企业付费查看，人才免费发布</span></td></tr>
+          <td class="cell"><span class="badge st-can"><span class="bt">省代独立资格·同级开放</span></span><span class="small">省代独立资格位，与企业认证同级开放；29 积分解锁，企业付费查看，人才免费发布。</span></td></tr>
         </tr>
         <tr>
           <td class="item">付费查看电话/微信<span class="en">解锁后揭示</span></td>
@@ -635,7 +646,7 @@
           <td class="cell"><span class="badge st-off">-</span><span class="small">无单独积分赠予</span></td>
         </tr>
         <tr>
-          <td class="item">后台赠予 adminGrant <span class="badge st-param">后台操作</span><span class="en">运营可向指定用户 / 指定身份 / 指定用户特征赠送指定数值积分</span></td>
+          <td class="item">后台赠予 adminGrant <span class="badge st-param">后台操作</span><span class="badge st-param">30天可撤回</span><span class="en">运营可向指定用户 / 指定身份 / 指定用户特征赠送指定数值积分；30 天内可撤回，撤回需二次确认并填写必填备注，余额不足允许扣成负余额（后续入账优先抵扣），撤回生成负向流水并关联原单</span></td>
           <td class="cell"><span class="badge st-off">无账户</span><span class="small">游客无账户，不可赠予</span></td>
           <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动赠送指定积分</span></td>
           <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动赠送指定积分</span></td>
@@ -773,7 +784,7 @@
         <tr>
           <td class="item">信息发布激励 <span class="badge st-cfg">后台可选积分或现金</span><span class="badge st-param">后台自定义参数</span><span class="en">content view incentive · 符合发布类型即默认参与、无需报名；浏览量三档逐档达标、每档仅一次：①≥100浏览赠50积分；②≥500浏览赠现金¥5；③≥2000浏览赠200积分+¥10（种子值，门槛与奖励后台可配，发放形态可选积分或现金）</span></td>
           <td class="cell"><span class="badge st-off"><span class="bt">不涉及</span></span><span class="small">无账户，不参与激励</span></td>
-          <td class="cell"><span class="badge st-can"><span class="bt">默认参与</span></span><span class="small">发布简要类，曝光逐档达阶梯门槛按档赠予，每档一次</span></td>
+          <td class="cell"><span class="badge st-off"><span class="bt">未实名不参与</span></span><span class="small">未实名无发布权，不参与激励；完成实名并有发布条目后，按浏览量阶梯门槛按档赠予，每档一次</span></td>
           <td class="cell"><span class="badge st-can"><span class="bt">默认参与</span></span><span class="small">发布简要类，曝光逐档达阶梯门槛按档赠予，每档一次</span></td>
           <td class="cell"><span class="badge st-can"><span class="bt">默认参与</span></span><span class="small">简要/详细类发布，曝光逐档达阶梯门槛按档赠予，每档一次</span></td>
           <td class="cell"><span class="badge st-can"><span class="bt">默认参与</span></span><span class="small">简要/详细类发布，曝光逐档达阶梯门槛按档赠予，每档一次</span></td>
@@ -785,6 +796,18 @@
         <tr>
           <td class="item">积分奖励来源 <span class="badge st-cfg">后台自定义</span><span class="en">credits.rewards｜固定积分，非比例，不可提现</span></td>
           <td class="cell" colspan="9"><b>自身行为赠予（第五章 · 共 4 项，金额均后台可配）</b>：注册礼 +50（完成注册）；实名认证 +100；企业入驻·建筑 +500；企业入驻·服务商 +500（各自入驻通过发放）。<b>邀请奖励（第六章 · 被邀人动作→邀请方）</b>：被邀人完成注册/实名/入驻后，按结算档向 L1 直推/L2 间推结算，基数=被邀人该场景自礼积分×比例，或固定积分/固定现金，后台可配。<span class="small">自身赠予为固定积分（非消费比例），邀请奖励按场景×档×层配置；均仅限平台内解锁兑换，不可提现/转让，有效期 365 天到期清零；与现金余额分销返佣、自身赠予三线独立、不互通。</span></td>
+        </tr>
+        <tr>
+          <td class="item">后台提交现金 adminGrantCash <span class="badge st-param">后台操作</span><span class="badge st-param">30天可撤回</span><span class="en">运营因部分原因向指定用户 / 指定身份 / 指定用户特征主动增加现金余额；金额按两位小数（元）入账；30 天内可撤回，撤回需二次确认并填写必填备注，余额不足允许扣成负余额（后续入账优先抵扣），撤回生成负向流水并关联原单；与积分赠予为两条独立账户线</span></td>
+          <td class="cell"><span class="badge st-off">无账户</span><span class="small">游客无账户，不可赠予现金</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
+          <td class="cell"><span class="badge st-can">可获赠</span><span class="small">运营可按用户/身份/特征主动增加指定现金余额，30 天内可撤回</span></td>
         </tr>
 
         <!-- ===== 7. 开通费用 ===== -->
@@ -935,17 +958,17 @@
 
   <!-- ===== VIP / SVIP 叠加 ===== -->
   <div class="stack-title">VIP / SVIP 会员叠加说明（跨身份订阅，非独立身份）</div>
-  <p class="stack-note">会员叠加在<b>个人身份</b>之上，承载「可发类型范围 + 解锁折扣 + 每订阅月条数加成 + 每月赠送置顶名额 + 全品类定向推送」；置顶加购、推送次数、按条加量为独立付费 SKU，与会员赠送额度同池叠加。会员不免费解锁详情，仅折扣。</p>
+  <p class="stack-note">会员叠加在<b>个人身份</b>之上，承载「可发类型范围 + 解锁折扣 + 每订阅月条数加成 + 每月赠送置顶名额 + 每月赠送定向推送次数」；置顶加购、推送次数、按条加量为独立付费 SKU，与会员赠送额度同池叠加。会员不免费解锁详情，仅折扣。</p>
   <div class="cards">
     <div class="mcard vip">
       <h3>VIP 会员</h3>
       <div class="price"><b>¥39</b>/月 · <b>¥399</b>/年</div>
       <ul>
-        <li><b>全部类型发布</b>：简要 · 详细 · 应聘（同 SVIP 类型范围）</li>
+        <li><b>发布类型范围</b>：叠加详细供应类；应聘通道需持证个人入驻，会员不解锁</li>
         <li><b>解锁折扣 0.7x（7 折）</b>，会员档覆盖（替代）入驻折扣，不相乘</li>
         <li><b>每订阅月条数基线 +5</b>（身份基线 + 会员加成）</li>
         <li><b>每月赠送置顶 1 个</b>，跨月清零不结转；与加购置顶同池，先扣赠送</li>
-        <li><b>全品类定向推送</b>：可选全部可发布品类、不限个数（推送次数按次另购）</li>
+        <li><b>定向推送 1 次/月</b>，跨月清零不结转；不足按次另购 50 元/次</li>
         <li>优先客服响应</li>
       </ul>
       <div class="foot-note">订阅走余额 / 微信 / 支付宝；有效期内续费在原到期日顺延，过期即时回落 none。</div>
@@ -954,11 +977,11 @@
       <h3>SVIP 会员</h3>
       <div class="price"><b>¥99</b>/月 · <b>¥999</b>/年</div>
       <ul>
-        <li><b>全部类型发布</b>：同 VIP，折扣与条数更高</li>
+        <li><b>发布类型范围</b>：同 VIP，折扣与条数更高</li>
         <li><b>解锁折扣 0.5x（5 折）</b>，会员档覆盖（替代）入驻折扣，不相乘</li>
         <li><b>每订阅月条数基线 +10</b>（更高基线 + 加成）</li>
         <li><b>每月赠送置顶 3 个</b>，跨月清零不结转；与加购置顶同池，先扣赠送</li>
-        <li><b>全品类定向推送</b>：可选全部可发布品类、不限个数（推送次数按次另购）</li>
+        <li><b>定向推送 3 次/月</b>，跨月清零不结转；不足按次另购 50 元/次</li>
         <li>专属标识 + 优先客服响应</li>
       </ul>
       <div class="foot-note">会员档位、价格、条数、折扣均为 Demo 演示参数，可后台调整，不构成对外承诺。</div>
@@ -1163,15 +1186,15 @@
        ['st-can','可发','企业入驻可发'],
        ['st-off','独立栈','']
      ]},
-     {it:'我的招聘 my-jobs（企业发布/管理）',en:'need=jobs，仅企业认证/入驻（非服务商）',c:[
+     {it:'我的招聘 my-jobs（企业发布/管理）',en:'need=jobs，企业认证 / 企业入驻（建筑·服务商）可发布与管理',c:[
        ['st-ban','被拦→登录','登录门'],
        ['st-ban','被拦','非企业身份'],
        ['st-ban','被拦→企业认证','need=jobs 实名个人被拦'],
        ['st-ban','被拦→企业认证','个人线不可发企业招聘'],
        ['st-ban','被拦→企业线','返佣角色无招聘通道'],
-       ['st-can','可发','非服务商类型可发布/管理'],
-       ['st-can','可发','可发布/管理招聘'],
-       ['st-can','可发','可发布/管理招聘'],
+       ['st-can','可发','企业认证可发布/管理招聘'],
+       ['st-can','可发','建筑入驻可发布/管理招聘'],
+       ['st-can','可发','服务商入驻可发布/管理招聘'],
        ['st-off','独立栈','']
      ]}
    ]},
@@ -1269,7 +1292,7 @@
    ]}
   ];
 
-  function cell(c,rs,j,src){
+  function cell(c,rs,j,src,pageName,roleName){
     var b=c[0]||'st-off', t=c[1]||'', s=c[2]||'', ent=c[3]||null;
     var rAttr=rs?(' rowspan="'+rs+'"'):'';
     /* 第4项 ent=[cls,text]：仅在原可达性badge后追加进入类三态标签，不改原描述 */
@@ -1286,9 +1309,15 @@
     } else {
       inner='<span class="badge '+b+'">'+t+'</span>';
     }
-    /* 有目标页 src 且该列有对应身份场景 key：在标签/释义下方挂"以该身份打开"独立窗口链接（被拦/不适用格也挂，便于直览该身份门控态差异） */
+    /* 有目标页 src 且该列有对应身份场景 key：在标签/释义下方挂"以该身份打开"独立窗口链接（被拦/不适用格也挂，便于直览该身份门控态差异）。
+       title=对比表页面名称（剥离括号内释义，只留主名，避免窄标签截断主体）、role=当前身份名，随链接透传给 showcase 作为窗口标签标题，关键信息前置。 */
+    var shortName = (pageName || '').replace(/[（(].*$/, '').trim();
     var openLink = (src && j!=null && SCEN_KEYS[j])
-      ? '<a class="open-link" href="showcase.html?scenario='+encodeURIComponent(SCEN_KEYS[j])+'&page='+encodeURIComponent(src)+'" target="_blank" onclick="return openPreviewIdentity(this.href)">▶ 以该身份打开</a>'
+      ? '<a class="open-link" href="showcase.html?scenario='+encodeURIComponent(SCEN_KEYS[j])
+        +'&page='+encodeURIComponent(src)
+        +'&title='+encodeURIComponent(shortName)
+        +'&role='+encodeURIComponent(roleName||'')
+        +'" target="_blank" onclick="return openPreviewIdentity(this.href)">▶ 以该身份打开</a>'
       : '';
     return '<td class="cell"'+rAttr+'>'+inner+entBadge+(s?'<span class="small">'+s+'</span>':'')+openLink+'</td>';
   }
@@ -1306,7 +1335,7 @@
           row+='<td class="cat" rowspan="'+n+'">'+r.it+'</td>';
         }
         row+='<td class="pagename">'+p[0]+(p[1]?'<span class="pen">'+p[1]+'</span>':'')+'</td>';
-        row+=r.c.map(function(cc,j){return cell(cc,null,j,src);}).join('');
+        row+=r.c.map(function(cc,j){return cell(cc,null,j,src,p[0],COLS[j][0]);}).join('');
         row+='</tr>';
         tb+=row;
       });
@@ -1350,7 +1379,7 @@
       <li>板块解锁基准价、积分奖励渠道、有效期、充值包：<code>js/data.js</code> <code>business.credits</code>（987–1034）。</li>
       <li>分销三档与门槛：注册 <code>personal</code> L1 12%/L2 8%、独立合伙人 <code>partner</code> L1 30%/L2 5%、省代 <code>agent</code> 同省 L1 50%/省外 L1 12%/L2 8%，统一满¥50、T+1：<code>js/data.js</code> <code>business.distribution</code>（863–864）；档位判定 <code>js/domain.js?v=20261215c</code> <code>safeDistTier()/isDistributor()</code>（省代优先&gt;合伙人&gt;注册）；返佣引擎 <code>Rebate.createFromEvent()</code>（按授权省内外选率）。</li>
       <li>注册礼发放：<code>js/stores.js</code> <code>CreditStore.claim('register')</code>（登录后一次性领取，无实名门控）；余额提现通用规则 <code>js/data.js</code> <code>business.withdraw</code>（947）。</li>
-      <li>独立付费 SKU 购买（信息置顶 / 定向推送 / 按条加量）：<code>js/stores.js</code> <code>TopSpotStore</code> / <code>PushOnceStore</code> / <code>ExtraPostStore</code>，会员中心会员页下单、仅拦游客，不按身份门控。</li>
+      <li>独立付费 SKU 购买（信息置顶 / 定向推送 / 按条加量）：<code>js/stores.js</code> <code>TopSpotStore</code> / <code>PushOnceStore</code> / <code>ExtraPostStore</code>，会员中心会员页下单、仅拦游客，不按身份门控；定向推送资格＝会员本月赠送次数(<code>pushSlots</code>) 或已购 SKU 剩余次数，统一池先扣赠送后扣购买。</li>
       <li>企业认证费/年审、入驻费（原价挂牌/划线实收，一次性按次，无年度订阅）：<code>js/data.js</code> <code>certification</code>（970）、<code>entryTypes</code>（1056–1063）。</li>
       <li>VIP/SVIP 档位价格与权益：<code>js/data.js</code> <code>membership.tiers</code>（1080–1101）；订阅 <code>MemberStore</code>（stores.js 2641–2701）；对比页 <code>pages/wallet/membership.html</code>。</li>
       <li>求职者投递门控：<code>js/databus.js</code> <code>canDeliverResume()</code>（2147–2170）；企业解锁简历 <code>js/apply-resume.js</code>。</li>
