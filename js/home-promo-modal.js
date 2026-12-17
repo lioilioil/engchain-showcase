@@ -201,9 +201,12 @@
           '<div class="hpm-track" id="hpm-track">' + trackHtml + '</div>' +
           dotsHtml +
         '</div>' +
-        '<button type="button" class="hpm-close" id="hpm-close" aria-label="关闭" hidden>' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
-        '</button>' +
+        '<div class="hpm-close-wrap" id="hpm-close-wrap">' +
+          '<button type="button" class="hpm-close is-disabled" id="hpm-close" aria-label="关闭" aria-disabled="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>' +
+          '</button>' +
+          '<div class="hpm-close-count" id="hpm-close-count" aria-live="polite"></div>' +
+        '</div>' +
       '</div>';
 
     (d.querySelector('.phone') || d.body).appendChild(root);
@@ -213,7 +216,7 @@
       slides: slides,
       idx: 0,
       timer: null,
-      readyTimer: null,
+      tickTimer: null,
       ready: false,
       closing: false,
       escHandler: null,
@@ -226,6 +229,7 @@
     var track = root.querySelector('#hpm-track');
     var dots = root.querySelectorAll('.hpm-dot');
     var closeBtn = root.querySelector('#hpm-close');
+    var countEl = root.querySelector('#hpm-close-count');
     var stage = root.querySelector('.hpm-stage');
 
     function goTo(n) {
@@ -314,20 +318,33 @@
     };
     d.addEventListener('visibilitychange', ctrl.onVis);
 
-    /* 关闭：倒计时结束后钮才可用；遮罩点击不关闭 */
-    ctrl.readyTimer = w.setTimeout(function () {
+    /* 关闭钮倒计时：前 N 秒禁用并在图标下方显示剩余整秒，归零后可关闭；遮罩点击不关闭 */
+    var totalMs = cfg.closeCountdown;
+    var startTs = Date.now();
+    function makeReady() {
       ctrl.ready = true;
-      closeBtn.hidden = false;
-      /* 强制回流后再上就绪类，保证淡入过渡生效 */
+      if (ctrl.tickTimer) { w.clearInterval(ctrl.tickTimer); ctrl.tickTimer = null; }
+      countEl.style.display = 'none';
+      closeBtn.classList.remove('is-disabled');
+      closeBtn.setAttribute('aria-disabled', 'false');
+      /* 强制回流后再上就绪类，保证过渡生效 */
       void closeBtn.offsetWidth;
       closeBtn.classList.add('is-ready');
-    }, cfg.closeCountdown);
+    }
+    function renderCount() {
+      var remain = totalMs - (Date.now() - startTs);
+      var sec = Math.ceil(remain / 1000);
+      if (sec <= 0) { makeReady(); return; }
+      countEl.textContent = sec + 's';
+    }
+    renderCount();
+    ctrl.tickTimer = w.setInterval(renderCount, 200);
 
     function close() {
       if (ctrl.closing) return;
       ctrl.closing = true;
       stop();
-      if (ctrl.readyTimer) w.clearTimeout(ctrl.readyTimer);
+      if (ctrl.tickTimer) { w.clearInterval(ctrl.tickTimer); ctrl.tickTimer = null; }
       d.removeEventListener('keydown', ctrl.escHandler);
       d.removeEventListener('visibilitychange', ctrl.onVis);
       root.classList.add('hpm-leave');
