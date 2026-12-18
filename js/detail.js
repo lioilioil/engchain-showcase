@@ -256,6 +256,33 @@ window.DETAIL = (function () {
     }).join('') + '</div>';
   }
   function sec(label, inner) { return '<div class="detail-section"><div class="ds-label">' + label + '</div>' + inner + '</div>'; }
+  /* 标签：本条录入的检索/展示标签，详细类详情正文顶部独立标签区；无标签不渲染空区块 */
+  function tagsSec(r) {
+    var tags = (r.tags || []).map(function (x) { return cfgText(x); }).filter(function (x) { return x; });
+    if (!tags.length) return '';
+    return sec('标签', '<div class="qual-chips">' + tags.map(function (x) { return '<span class="tag tag-primary">' + x + '</span>'; }).join('') + '</div>');
+  }
+  /* 交易速览：材料/劳务/设备/运输四类供应录入的「数量/规格/交付」在正文的统一落点；
+     招聘、服务商、招商、建企买卖不注入。标签与编辑器分类型文案一致；空值不渲染空行，整段为空不输出区块。 */
+  var PARAM_LABELS = {
+    material:  { qty: '数量 / 规模',         spec: '规格 / 参数',             delivery: '交付 / 工期' },
+    labor:     { qty: '人数 / 班组规模',    spec: '工种与技能构成',         delivery: '进场时间 / 可承接工期' },
+    equipment: { qty: '设备台数 / 周转规模', spec: '型号 / 成色 / 来源',    delivery: '进场时间 / 档期' },
+    transport: { qty: '运力 / 车辆规模',    spec: '车型 / 载重 / 适配货种', delivery: '调度时效 / 服务范围' }
+  };
+  function paramsSec(r, key) {
+    var lb = PARAM_LABELS[key];
+    if (!lb) return '';
+    var rows = [];
+    var qty = String(r.qty || '').trim();
+    if (qty) rows.push({ k: lb.qty, v: qty + (r.unit ? ' ' + cfgText(r.unit) : '') });
+    var spec = String(r.spec || '').trim();
+    if (spec) rows.push({ k: lb.spec, v: cfgText(spec) });
+    var delivery = String(r.delivery || '').trim();
+    if (delivery) rows.push({ k: lb.delivery, v: cfgText(delivery) });
+    if (!rows.length) return '';
+    return sec('交易速览', dList(rows));
+  }
   /* 附件大小（字符串）→ KB 数值，供 FileDownload 进度环使用 */
   function fileSizeKb(size) {
     var kb = 2048, m = String(size || '').match(/([\d.]+)\s*(KB|MB|GB|B)/i);
@@ -264,9 +291,12 @@ window.DETAIL = (function () {
   }
   /* 统一「相关附件」区块：真实上传原件 r.files[]；FileDownload 文件卡支持在线浏览 / 下载，未解锁由 Lock.file 磨砂层遮挡，解锁后可打开。无 files 时整段不渲染。 */
   function attachFilesSec(r, locked) {
-    if (!r.files || !r.files.length) return '';
+    /* 兼容旧版单文件字段 file（字符串）：归一为文件列表；不补造大小/摘要，无文件即不渲染 */
+    var files = Array.isArray(r.files) ? r.files.slice() : [];
+    if (!files.length && r.file) files = [{ name: r.file, size: '', summary: '' }];
+    if (!files.length) return '';
     var html = '<div class="fd-list">';
-    r.files.forEach(function (f, idx) {
+    files.forEach(function (f, idx) {
       var fid = 'att_' + (r.id || 'rec') + '_' + idx;
       var inner = window.FileDownload.renderInnerRing({ id: fid, name: f.name, size: fileSizeKb(f.size), sub: f.size || '附件' });
       html += Lock.file(inner, locked, '解锁查看文件');
@@ -420,7 +450,7 @@ window.DETAIL = (function () {
     }).join('');
     var gtTitle = GUARANTEE_TITLE[rec.bizKey] || '平台保障';
     return sec(gtTitle, '<div class="gt-wrap">' +
-      '<div class="gt-head">' + icon('shield') + '<div><div class="gt-head-t">' + gtTitle + ' · 交易全流程安心护航</div><div class="gt-head-s">工程链平台为每笔交易提供全链路保障</div></div></div>' +
+      '<div class="gt-head">' + icon('shield') + '<div><div class="gt-head-t">' + gtTitle + ' · 交易全流程安心护航</div><div class="gt-head-s">工程链平台为每笔交易提供全链路保障</div><div class="gt-head-note" style="margin-top:4px;font-size:11px;color:var(--text-3);">平台通用保障规则，非本条发布者单独承诺</div></div></div>' +
       '<div class="gt-grid">' + rows + '</div>' +
       '</div>');
   }
@@ -718,12 +748,12 @@ window.DETAIL = (function () {
     if (!docs || !docs.length) return '';
     return '<div class="mat-docs">' + docs.map(function (d) {
       var inner = '<div class="md-ic">' + icon('doc') + '</div>' +
-        '<div class="md-body"><div class="md-name">' + cfgText(d.n) + '</div>' +
+        '<div class="md-body"><div class="md-name">' + cfgText(d.n || d.k) + '</div>' +
         '<div class="md-sub">' + (d.file ? '附件 · 可预览首页，全文需解锁' : (d.lock && locked ? '完整信息待解锁' : cfgText(d.v || '已核验'))) + '</div></div>' +
         (d.file ? '<div class="md-go">' + icon('doc') + '</div>' : '');
       if (d.file) return Lock.file('<div class="mat-doc is-file">' + inner + '</div>', locked, '解锁查看 / 下载文件');
       var sub = d.lock ? Lock.partial(d.v || '完整编号待解锁', locked, '编号待解锁') : cfgText(d.v);
-      return '<div class="mat-doc"><div class="md-ic">' + icon('doc') + '</div><div class="md-body"><div class="md-name">' + cfgText(d.n) + '</div><div class="md-sub">' + sub + '</div></div></div>';
+      return '<div class="mat-doc"><div class="md-ic">' + icon('doc') + '</div><div class="md-body"><div class="md-name">' + cfgText(d.n || d.k) + '</div><div class="md-sub">' + sub + '</div></div></div>';
     }).join('') + '</div>';
   }
   /* 联系与对接卡：主体免费，电话/微信/门牌就近打码 + 卡内就近解锁胶囊 */
@@ -751,6 +781,7 @@ window.DETAIL = (function () {
     var h = '';
     var _introM = introText(r);
     if (_introM) h += sec(demand ? '采购说明' : '供应说明', '<div class="ds-text">' + sanitizeInline(_introM, locked, { selfName: selfNameOf(r) }) + '</div>');
+    h += paramsSec(r, 'material');
     /* 等级 chips 已在 Hero 速览条展示，核心参数区直接从参数表开始，避免重复 */
     var specInner = (m.spec && m.spec.length) ? matKVTable(m.spec, locked) : (r.fields && r.fields.length ? dList(r.fields) : '');
     if (specInner) h += sec('核心参数', specInner);
@@ -844,6 +875,7 @@ window.DETAIL = (function () {
     var h = '';
     var _introE = introText(r);
     if (_introE) h += sec(demand ? '求租说明' : '设备说明', '<div class="ds-text">' + sanitizeInline(_introE, locked, { selfName: selfNameOf(r) }) + '</div>');
+    h += paramsSec(r, 'equipment');
     if (e.specs && e.specs.length) h += sec('核心技术参数', equipSpecCard(e.specs));
     if (e.fee) h += sec('费用与计价', equipFee(e.fee, locked));
     if (e.trade && e.trade.length) h += sec('交易 · 结算 · 租期', matKVTable(e.trade, locked));
@@ -957,6 +989,17 @@ window.DETAIL = (function () {
     var h = '';
     var _introL = introText(r);
     if (_introL) h += sec(demand ? '用工需求说明' : '班组介绍', '<div class="ds-text">' + sanitizeInline(_introL, locked, { selfName: selfNameOf(r) }) + '</div>');
+    h += paramsSec(r, 'labor');
+    /* 班组速览：总人数 / 当前可派 / 常驻地区（labor.overview 空值整段隐藏） */
+    /* 班组速览：总人数 / 进场时效 / 年龄结构 / 常驻地区（labor.overview 空值整段隐藏） */
+    /* 注：total 种子值已含“人”单位，不再二次拼接；available 为进场时效短语，非人数，不再拼“人” */
+    var _ov = l.overview || {};
+    var _ovRows = [];
+    if (_ov.total) _ovRows.push({ k: '班组总人数', v: _ov.total });
+    if (_ov.available) _ovRows.push({ k: '进场时效', v: _ov.available });
+    if (_ov.age) _ovRows.push({ k: '人员年龄结构', v: _ov.age });
+    if (_ov.area) _ovRows.push({ k: '常驻 / 可服务地区', v: _ov.area });
+    if (_ovRows.length) h += sec('班组速览', dList(_ovRows, locked));
     if (l.workforce && l.workforce.length) h += sec(demand ? '工种需求明细' : '班组工种与人数', laborWorkforce(l.workforce));
     if (l.wage) h += sec('工资与计价', laborWage(l.wage, locked));
     if (l.trade && l.trade.length) h += sec('合同 · 结算 · 考勤', matKVTable(l.trade, locked));
@@ -1342,7 +1385,7 @@ window.DETAIL = (function () {
     var _introA = introText(r, 'agencyDetail');
     if (_introA) h += sec('服务介绍', '<div class="ds-text">' + sanitizeInline(_introA, locked, { selfName: selfNameOf(r, c) }) + '</div>' + agencyRefundBadge(r, c));
     /* [分片X P1-07] serviceCats 服务类目标签（兼容顶层与 agencyDetail 嵌套，空则整段不渲染） */
-    var _svcCats = (r.serviceCats || (r.agencyDetail && r.agencyDetail.serviceCats) || []).filter(function (x) { return x; });
+    var _svcCats = (r.serviceCats || (r.agencyDetail && r.agencyDetail.serviceCats) || r.cats || []).filter(function (x) { return x; });
     if (_svcCats.length) h += sec('服务类目', '<div class="qual-chips">' + _svcCats.map(function (q) { return '<span class="tag tag-primary">' + cfgText(q) + '</span>'; }).join('') + '</div>');
     /* C片：空键不渲染空表格，逐行过滤后无内容则整段隐藏（MOCK 富记录字段齐全不受影响） */
     var _agTypeRows = [
@@ -1601,8 +1644,8 @@ window.DETAIL = (function () {
   function tradeQualPack(qp, locked) {
     if (!qp || !qp.length) return '';
     return '<div class="qual-pack-card">' + qp.map(function (q) {
-      var name = (typeof q === 'string') ? q : q.name;
-      var lv = (typeof q === 'string') ? franchParseLv(q) : q.level;
+      var name = (typeof q === 'string') ? q : (q.name || q.k);
+      var lv = (typeof q === 'string') ? franchParseLv(q) : (q.level || q.v);
       var expiry = (typeof q === 'string') ? '' : q.expiry;
       var certNo = (typeof q === 'string') ? '' : q.certNo;
       var m = franchMonthsLeft(expiry);
@@ -1680,10 +1723,27 @@ window.DETAIL = (function () {
   }
   function tradeBody(r, c) {
     var locked = !UnlockStore.isUnlocked(r);
+    /* 收购要求（demand）：付款交割 / 风险容忍 / 尽调资料 / 尽调要求 / 经营底线 */
+    var _pay = r.buyPayment || {}, _risk = r.buyRisk || {}, _biz = r.buyBiz || {};
+    var _buyRows = [];
+    if (_pay.payWay) _buyRows.push({ k: '可接受付款方式', v: _pay.payWay });
+    if (_pay.custodyReq) _buyRows.push({ k: '资金共管要求', v: _pay.custodyReq });
+    if (_pay.cycleReq) _buyRows.push({ k: '期望交割周期', v: _pay.cycleReq });
+    if (_risk.maxRisk) _buyRows.push({ k: '可接受最高风险等级', v: _risk.maxRisk });
+    if (_risk.litigationAccept) _buyRows.push({ k: '涉诉接受度', v: _risk.litigationAccept });
+    if (_risk.dishonestForbid) _buyRows.push({ k: '失信/限高要求', v: _risk.dishonestForbid });
+    if (_risk.debtTolerance) _buyRows.push({ k: '隐性债务容忍度', v: _risk.debtTolerance });
+    if (_biz.minRevenue) _buyRows.push({ k: '最低年营收', v: _biz.minRevenue });
+    if (_biz.profitReq) _buyRows.push({ k: '盈利要求', v: _biz.profitReq });
+    if (_biz.taxCreditReq) _buyRows.push({ k: '纳税信用要求', v: _biz.taxCreditReq });
+    if (r.siteVisitReq) _buyRows.push({ k: '现场尽调要求', v: r.siteVisitReq });
+    var _buyInner = _buyRows.length ? dList(_buyRows, locked) : '';
+    if (r.buyDocs && r.buyDocs.length) _buyInner += '<div class="qual-chips">' + r.buyDocs.map(function (x) { return '<span class="tag tag-primary">' + cfgText(x) + '</span>'; }).join('') + '</div>';
     /* C片：平台综合分取自 CompositeScore；无有效信号整卡不渲染，不出默认分 */
     var agg = (window.CompositeScore && c) ? CompositeScore.ofCompany(c) : null;
     var radar = r.riskRadar || {};
     var h = agg ? platformScoreCard(agg, locked) : '';
+    if (_buyInner && (r.dir || r.role) === 'demand') h += sec('收购要求', _buyInner);
     /* 风险等级速览（联动雷达） */
     if (radar.level) {
       var lvCls = radar.level === '高' ? 'high' : (radar.level === '中' ? 'mid' : 'low');
@@ -1698,8 +1758,7 @@ window.DETAIL = (function () {
         }).join('') + '</div></div>';
     }
     if (h) h = sec('交易概况', h);
-    /* 风险自评雷达（六维 · 发布方自填） */
-    if (radar.scores) h += sec('风险自评雷达', riskRadarChart(radar, locked));
+    /* 风险等级速览保留在「交易概况」；六维自评雷达整块已移除（等级与六维明细不在正文重复渲染） */
     /* 企业概况：注册资本/成立日期为工商公开信息明文；股权结构/股权质押/info[]（含法定代表人等股东身份）未解锁 Lock.full（H7 虚假锁修正） */
     var baseRows = [];
     if (r.registeredCapital) baseRows.push({ k: '注册资本', v: r.registeredCapital });
@@ -1729,6 +1788,7 @@ window.DETAIL = (function () {
     else if (r.delivery) dealRows.push({ k: '变更周期与交接', v: r.delivery });
     if (r.urgentReason) dealRows.push({ k: '转让原因', v: r.urgentReason });
     if (r.priceDrop) dealRows.push({ k: '降价幅度', v: r.priceDrop, lock: 'price', placeholder: '降价幅度待解锁' });
+    if (r.fundCustody) dealRows.push({ k: '资金监管安排', v: r.fundCustody, lock: true });
     if (r.originalPrice) dealRows.push({ k: '挂牌原价', v: r.originalPrice, lock: 'price', placeholder: '原价待解锁' });
     if (dealRows.length) h += sec('交易 · 结算 · 交付', dList(dealRows, locked) + tradePayment(r.paymentTerms, locked));
     /* 股权 · 税务 · 社保 · 账户：税务/社保清缴状态公开；银行账户（开户行）/对外担保（金额）/在建工程（名称·金额·进度）未解锁 Lock.full（H8 虚假锁修正） */
@@ -1746,12 +1806,15 @@ window.DETAIL = (function () {
     if (r.ongoingProjects && r.ongoingProjects.length) {
       finRows.push({ k: '在建工程', v: r.ongoingProjects.map(function (p) { return p.name + '（' + p.amount + ' · ' + p.progress + ' · ' + p.payment + '）'; }).join('；'), lock: true });
     }
+    if (r.ongoingHandover) finRows.push({ k: '在建工程处置安排', v: r.ongoingHandover, lock: true });
     if (finRows.length) h += sec('股权 · 税务 · 社保 · 账户', dList(finRows, locked));
     /* 司法涉诉 */
     if (r.litigation) h += sec('司法涉诉', litigationTimeline(r.litigation, locked));
     /* 尽调档案：声明项（可提供哪些尽调/审计/评估资料，pdfFiles）；真实上传原件 r.files 统一进「相关附件」区块 */
     var ddDecl = (r.pdfFiles || []).map(function (p) { return { name: p.name, type: p.type || '资料', real: false }; });
-    if (ddDecl.length) h += sec('尽调档案', ddPdfList(ddDecl, locked));
+    var ddInner = ddPdfList(ddDecl, locked);
+    if (r.siteVisit) ddInner += dList([{ k: '现场尽调安排', v: r.siteVisit, lock: true }], locked);
+    if (ddDecl.length || r.siteVisit) h += sec('尽调档案', ddInner);
     h += attachFilesSec(r, locked);
     /* 风险与承诺 */
     if (r.hiddenDebtCommitment) h += sec('风险与承诺', commitmentCard(r.hiddenDebtCommitment, locked));
@@ -1866,14 +1929,23 @@ window.DETAIL = (function () {
     var h = '';
     var _introT = introText(r);
     if (_introT) h += sec(transportIsDemand(r) ? '用车说明' : '服务说明', '<div class="ds-text">' + sanitizeInline(_introT, locked, { selfName: selfNameOf(r, c) }) + '</div>');
-    /* [付费墙 M3] fields 中计价/费率/单价/结算/账期/运距类行未解锁 Lock.full：优先数据 lock 标记，代码侧关键词启发式兜底 */
+    h += paramsSec(r, 'transport');
+    /* 运力速览：仅保留车队规模 / 运力说明；车型明细归「车辆运力」，线路/调度/车次等已在结构化块呈现，避免四处重复 */
+    var _tpOv = tp.overview || {};
+    var _tpOvRows = [];
+    if (_tpOv.fleet) _tpOvRows.push({ k: '车队规模', v: _tpOv.fleet });
+    if (_tpOv.capacity) _tpOvRows.push({ k: '运力说明', v: _tpOv.capacity });
+    if (_tpOvRows.length) h += sec('运力速览', dList(_tpOvRows, locked));
+    /* [付费墙 M3] fields 中计价/费率/单价/结算/账期/运距类行未解锁 Lock.full：优先数据 lock 标记，代码侧关键词启发式兜底；
+       同时剔除已被结构化「车辆运力 / 运力速览」覆盖的车辆、线路、调度类行，避免重复 */
+    var _FIELD_DUP = /运力配置|车辆|车型|台数|车队|服务线路|线路|调度能力|运力说明|车次/;
     if (r.fields && r.fields.length) {
       var _tf = r.fields.map(function (f) {
         var _fk = String(f.k || '');
         var _fLock = !!f.lock || /计价|费率|单价|结算|账期|运距|运价|月租|包干/.test(_fk);
         return { k: f.k, v: f.v, lock: _fLock };
-      });
-      h += sec('运输信息', dList(_tf, locked));
+      }).filter(function (f) { return !_FIELD_DUP.test(f.k); });
+      if (_tf.length) h += sec('运输信息', dList(_tf, locked));
     }
     if (tp.vehicles && tp.vehicles.length) {
       /* [V-P2-04] 空车辆项不输出、空部件不拼空分隔符；空 note 不产生悬空「；」 */
@@ -1897,7 +1969,9 @@ window.DETAIL = (function () {
       }).join('') + '</div>');
     }
     if (tp.settle) h += sec('结算与开票', '<div class="ds-text">' + Lock.full(tp.settle, locked) + '</div>');
-    if (tp.guarantee && tp.guarantee.length) h += sec('服务保障', dList(tp.guarantee));
+    /* 服务保障：剔除与运力速览重复的“运力保证/车次”类承诺行，仅留时效、安全等承诺 */
+    var _gt = (tp.guarantee || []).filter(function (g) { return !/运力保证|车队|车次|运力/.test(String(g.k || '') + String(g.v || '')); });
+    if (_gt.length) h += sec('服务保障', dList(_gt));
     /* 我方营运资质：专业页 qualTags 标签（车队自身许可/保险/从业资格）；兼容历史 r.qual 文本，且供应方不再用采购视角“资质要求”标题 */
     var _tqs = ((tp && tp.qualTags) || []).filter(function (x) { return x; });
     if (_tqs.length) h += sec('我方营运资质', '<div class="qual-chips">' + _tqs.map(function (q) { return '<span class="tag tag-primary">' + cfgText(q) + '</span>'; }).join('') + '</div>');
@@ -2806,28 +2880,59 @@ window.DETAIL = (function () {
   }
   function isBriefSimple(rec) {
     if (!rec || rec.detailLevel !== 'brief') return false;
-    var detailKeys = ['mat', 'labor', 'equip', 'transport', 'fc', 'tradeDetail', 'agencyDetail', 'personnelDetail', 'talentDetail'];
+    /* 详细负载信号：嵌套详情子对象，或顶层遗留键值参数表(fields)。
+       命中任一即不按简版模板渲染，交由对应专业渲染器；简要类种子已在数据层剥离 fields。 */
+    var detailKeys = ['mat', 'labor', 'equip', 'transport', 'fc', 'tradeDetail', 'agencyDetail', 'personnelDetail', 'talentDetail', 'fields'];
     for (var i = 0; i < detailKeys.length; i++) if (rec[detailKeys[i]]) return false;
     return true;
   }
   function briefAccountHtml(rec, c) {
     var locked = !UnlockStore.isUnlocked(rec);
-    var name = (c && c.name) ? c.name : (rec.company || rec.publisherName || '发布方');
-    var flag = rec.verified ? '企业认证' : (rec.company ? '企业认证' : '个人认证 · 实名');
+    var pub = null;
+    try { pub = (window.DataBus && DataBus.byId) ? DataBus.byId(rec.publisher) : null; } catch (ePub) { pub = null; }
+    /* 企业判定以记录自身 company 字段为准：档案查询未匹配会回退首条企业，不能据此把个人主体误判为企业 */
+    var _isOrg = !!rec.company;
+    var name = rec.company || (rec.contact && rec.contact.name) || (pub && pub.name) || rec.publisherName || '发布方';
+    /* 认证标识按真实证据取值：企业需记录 verified 或档案企业认证通过；个人需档案实名通过；
+       证据不足时给中性标签，不主张“认证/实名”，避免无据标识 */
+    var entOk = !!(rec.verified || (pub && pub.auth && pub.auth.enterprise && pub.auth.enterprise.ok));
+    var realOk = !!(pub && pub.auth && pub.auth.realname && pub.auth.realname.ok);
+    var verified = _isOrg ? entOk : realOk;
+    var flag = _isOrg ? (entOk ? '企业认证' : '企业主体 · 待认证') : (realOk ? '个人 · 已实名' : '个人发布');
     var phoneFull = (rec.contact && rec.contact.phone) || rec.phone || '';
     var wechatFull = (rec.contact && rec.contact.wechat) || rec.wechat || '';
-    function row(k, v, action) { return '<div class="cc-row"><span class="k">' + k + '</span><span class="v">' + v + '</span>' + (action || '') + '</div>'; }
     /* [掩码优化 G2] 未解锁发布主体就近打码：企业主体走企业名掩码，个人主体走姓名掩码；解锁原地还原 */
-    var _isOrg = !!(c && c.name) || !!rec.company;
     var nameHtml = _isOrg ? UI.pwpCompany(name, locked) : namePartial(name, locked);
+    var avatarChar = String(name || '发').charAt(0);
+    /* 渠道行：渠道图标 + 标签/值 + 动作按钮 */
+    function channelRow(type, label, value, action) {
+      return '<div class="ba-row">' +
+        '<span class="ba-ic">' + (_ccIcons[type] || _ccIcons.copy) + '</span>' +
+        '<span class="ba-meta"><span class="ba-label">' + label + '</span><span class="ba-value">' + value + '</span></span>' +
+        action + '</div>';
+    }
     /* C片 G-P5 配套：contact 为空（账号档案未带电话/微信）时隐藏对应行，不留空白占位、不写假号码 */
-    var rows = row('发布账号', nameHtml) +
-      row('账号认证', '<span class="tag tag-gold" style="font-size:10px;padding:2px 8px;">' + flag + '</span>');
-    if (phoneFull) rows += row('联系电话', Lock.partial(phoneFull, locked), ccAction('phone', phoneFull, locked));
-    if (wechatFull) rows += row('微信号', Lock.full(wechatFull, locked), ccAction('copy', wechatFull, locked));
-    return '<div class="contact-card">' +
-      '<div class="cc-list">' + rows + '</div>' +
-      Lock.inline(locked, '解锁与对方沟通权限', '电话 · 微信 · 完整文件', unlockCreditText(rec)) +
+    var rows = '';
+    if (phoneFull) rows += channelRow('phone', '联系电话', Lock.partial(phoneFull, locked), ccAction('phone', phoneFull, locked));
+    if (wechatFull) rows += channelRow('copy', '微信号', Lock.full(wechatFull, locked), ccAction('copy', wechatFull, locked));
+    var badge = verified
+      ? '<span class="cc-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><use href="#i-check"/></svg>' + flag + '</span>'
+      : '';
+    var subHtml = verified ? '' : '<div class="cc-sub">' + flag + '</div>';
+    /* 解锁条只列本条实际存在的联系方式/附件；无任何渠道时不渲染解锁条，避免暗示不存在的信息 */
+    var _ch = [];
+    if (phoneFull) _ch.push('电话');
+    if (wechatFull) _ch.push('微信');
+    if (rec.files && rec.files.length) _ch.push('完整文件');
+    else if (rec.file) _ch.push('完整文件');
+    var _strip = _ch.length ? Lock.inline(locked, '解锁与对方沟通权限', _ch.join(' · '), unlockCreditText(rec)) : '';
+    return '<div class="contact-card brief-account">' +
+      '<div class="cc-head">' +
+        '<div class="cc-avatar">' + avatarChar + '</div>' +
+        '<div class="cc-id"><div class="cc-name">' + nameHtml + '</div>' + subHtml + '</div>' +
+        badge +
+      '</div>' +
+      '<div class="cc-list ba-list">' + rows + '</div>' + _strip +
       '</div>';
   }
   function briefTemplate(rec) {
@@ -2853,41 +2958,17 @@ window.DETAIL = (function () {
       },
       sections: function (r, c) {
         var locked = !UnlockStore.isUnlocked(r);
-        var ai = r.aiAnalysis || {};
         var h = '';
-        /* 信息要点：城市/预算/数量/工期，取记录标签 + 顶层 price/location */
-        var points = [];
-        if (r.location) points.push({ k: '城市', v: r.location });
-        else if (r.city) points.push({ k: '城市', v: r.city });
-        if (r.price || r.budget) points.push({ k: '预算', v: r.price || r.budget, priceLock: true });
-        if (r.qty) points.push({ k: '数量', v: r.qty });
-        if (r.unit) points.push({ k: '单位', v: r.unit });
-        if (r.delivery) points.push({ k: '工期', v: r.delivery });
-        /* 预计回报率：两个数值区间（稳健 / 进取，%），发布方测算口径 */
-        if (r.expectReturn && r.expectReturn.stable && r.expectReturn.growth) {
-          var _hor = r.expectReturn.horizon ? r.expectReturn.horizon + ' ' : '';
-          points.push({ k: '预计回报率', v: '稳健 ' + _hor + r.expectReturn.stable + ' · 进取 ' + _hor + r.expectReturn.growth });
-        }
-        (ai.tags || []).forEach(function (tg) {
-          var k = String(tg.k || ''), v = String(tg.v || '');
-          if (!k) return;
-          var hit = points.some(function (p) { return p.k === k; });
-          if (!hit && v) points.push({ k: k, v: v });
-        });
-        if (points.length) {
-          h += sec('信息要点', '<div class="ai-points">' + points.map(function (p) {
-            /* [付费墙 H1h] 预算/精确价格未解锁 Lock.price 占位，其余要点明文 */
-            var pv = p.priceLock ? Lock.price(p.v, locked, '预算待解锁') : cfgText(p.v);
-            return '<div class="ai-point"><span class="ap-k">' + cfgText(p.k) + '</span><span class="ap-v">' + pv + '</span></div>';
-          }).join('') + '</div>');
-        }
-        /* 「结构化分析」整节已删：标签与「结构化速览」重复，速览 + 信息要点已足够 */
+        /* 简要类不展示信息要点表：结构化信息仅以 Hero「结构化速览」标签呈现；
+           城市/预算/数量/工期等若无对应结构化字段，不补空行或占位，避免无据要点 */
         var _introB = introText(r);
         if (_introB) h += sec('信息说明', '<div class="ds-text">' + sanitizeInline(_introB, locked, { selfName: selfNameOf(r, c) }) + '</div>');
-        if (r.fields && r.fields.length) h += sec('补充信息', dList(r.fields));
-        if (r.files && r.files.length) {
+        /* 简要类不渲染顶层 fields 键值参数表：结构化参数只保留在详细类专业渲染器；
+           简要记录的必要信息已并入一句话描述（信息说明）。 */
+        var _hasFile = (r.files && r.files.length) || !!r.file;
+        if (_hasFile) {
           /* C片 01§4①：files[].summary 文件摘要文本公开可见，逐文件渲染（无摘要的文件只显示名称，不补假说明） */
-          var fileSummaries = r.files.filter(function (f) { return f.summary; }).map(function (f) {
+          var fileSummaries = (r.files || []).filter(function (f) { return f.summary; }).map(function (f) {
             return '<div class="ds-text" style="margin-top:6px;color:var(--text-2);">' + cfgText(f.name) + '：' + cfgText(f.summary) + '</div>';
           }).join('');
           h += attachFilesSec(r, locked);
@@ -3029,15 +3110,15 @@ window.DETAIL = (function () {
     if (phoneEl) phoneEl.classList.toggle('is-unlocked', !!unlocked);
     if ($('nav-title')) $('nav-title').textContent = t.label;
     if ($('hero')) $('hero').innerHTML = t.hero(rec, c);
-    /* [分片X P1-06/P2-05] Hero 后处理：subCate 副标题、有效期/可议价角标
+    /* [分片X P1-06/P2-05] Hero 后处理：subCate 副标题、有效期角标
        图片统一走下方「图文详情」的内容组，不再保留独立的图片画廊 */
     try {
       var heroEl = $('hero');
       if (heroEl) {
         var heroBadges = '';
         if (rec.subCate) heroBadges += '<span class="dh-subcate">' + cfgText(rec.subCate) + '</span>';
-        if (rec.negotiable) heroBadges += '<span class="dh-badge dh-badge--deal">可议价</span>';
-        if (rec.expireDays) heroBadges += '<span class="dh-badge dh-badge--expire">有效期剩余 ' + cfgText(rec.expireDays) + ' 天</span>';
+        /* 简要类只有 TTL 配置（expireDays）、无真实到期时间戳，不再展示“剩余 N 天”角标，避免误导 */
+        if (!briefMode && rec.expireDays) heroBadges += '<span class="dh-badge dh-badge--expire">有效期剩余 ' + cfgText(rec.expireDays) + ' 天</span>';
         if (heroBadges) {
           var dhTag = heroEl.querySelector('.dh-tag');
           if (dhTag) dhTag.insertAdjacentHTML('afterend', '<div class="dh-badges">' + heroBadges + '</div>');
@@ -3070,7 +3151,7 @@ window.DETAIL = (function () {
         '<div class="ds-text">本项为个人/项目方的项目合作意向，平台按区域与资质等级撮合匹配，对接前请核实对方主体资质与合同条款。</div>' +
         '<a class="demand-export-btn" href="../franchise/index.html">查看可合作招商方</a>');
     }
-    var __bodyHtml = contentBlocksSec(rec, (resolved && resolved.typeKey) || rec.bizKey) + __demandExtras + t.sections(rec, c) + certHtml + reviewSec(rec, c) + guaranteeSec(rec) + relatedSec(rec) + investDisclaimerHtml(rec);
+    var __bodyHtml = contentBlocksSec(rec, (resolved && resolved.typeKey) || rec.bizKey) + __demandExtras + (briefMode ? '' : tagsSec(rec)) + t.sections(rec, c) + certHtml + reviewSec(rec, c) + guaranteeSec(rec) + relatedSec(rec) + investDisclaimerHtml(rec);
     if ($('body')) $('body').innerHTML = __bodyHtml;
     /* [需求确认] 同类推荐卡片滚动点亮：渲染完成后初始化默认半透明 + 视口中线点亮 */
     initRecommendDim();

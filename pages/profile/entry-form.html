@@ -26,6 +26,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
 
   <div class="scroll ef-scroll">
+    <!-- Step 指示器 -->
+    <div class="ef-steps" id="step-indicator"></div>
+
     <!-- 类型头卡 -->
     <div class="ef-head">
       <span class="ef-head-ic" id="head-ic"><svg class="ic"><use href="#i-company"/></svg></span>
@@ -37,9 +40,6 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         <div class="text-3 fs-11" style="margin-top:3px;" id="type-sub"></div>
       </div>
     </div>
-
-    <!-- Step 指示器 -->
-    <div class="ef-steps" id="step-indicator"></div>
 
     <!-- 私域陪跑：顾问可协助核对/代录资料（原型演示） -->
     <button type="button" class="ef-guide" onclick="openKefu()">
@@ -72,7 +72,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 </div>
 
 <script src="../../js/data.js?v=20261212c"></script>
-<script src="../../js/common.js?v=20261211b"></script>
+<script src="../../js/common.js?v=20261218b"></script>
 <script src="../../js/enterprise-taxonomy.js?v=20261127"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
@@ -103,14 +103,29 @@ if(__typeQ==='provinceAgent'){
 }
 /* ============ 配置 ============ */
 var DRAFT_KEY='engchain-draft-entry';
-var STEP_NAMES=['联系与经营','建筑资质','企业介绍','企业案例','确认提交'];
-var QUAL_LEVELS=['特级','一级','二级','三级'];
-var CASE_TYPES=['房屋建筑','市政公用','公路工程','水利水电','其他'];
+var STEP_NAMES_CON=['联系与经营','建筑资质','企业介绍','企业案例','确认提交'];
+var STEP_NAMES_AG=['联系与经营','资质证书','企业介绍','服务案例','确认提交'];
+/* 资质等级：建筑企业按施工资质等级；服务商按执业/资质证书等级 */
+var QUAL_LEVELS_CON=['特级','一级','二级','三级'];
+var QUAL_LEVELS_AG=['甲级','乙级','暂定级','其他'];
+/* 案例类型：建筑企业按工程类型；服务商按服务品类（对齐经营类型分类） */
+var CASE_TYPES_CON=['房屋建筑','市政公用','公路工程','水利水电','其他'];
+var CASE_TYPES_AG=['资质代办','工程担保','造价咨询','劳务派遣','企业服务','招投标','人才证照','工程检测','工程保险','监理咨询','评估审计','认证信用'];
+/* 所属行业：建筑口径 / 服务商口径 */
+var INDUSTRIES_CON=['房屋建筑业','市政公用','建筑装饰装修','建筑劳务分包','专业技术服务业','房地产经营','软件和信息技术服务业','其他'];
+var INDUSTRIES_AG=['招标代理与造价咨询','工程监理与项目管理','工程检测与试验认证','人力资源与劳务派遣','工程担保与保险服务','企业管理与商务咨询','认证认可与信用评价','其他'];
 var STAFF_SIZES=['1-20人','21-50人','51-100人','101-500人','500人以上'];
-var INDUSTRIES=['房屋建筑业','市政公用工程','建筑装饰装修','建筑劳务分包','专业技术服务业','房地产经营','软件和信息技术服务业','其他'];
 
 /* ============ 状态 ============ */
 var type=new URLSearchParams(location.search).get('type')||'construction';
+var isAgency=type==='agency';
+var STEP_NAMES=isAgency?STEP_NAMES_AG:STEP_NAMES_CON;
+var QUAL_LEVELS=isAgency?QUAL_LEVELS_AG:QUAL_LEVELS_CON;
+var CASE_TYPES=isAgency?CASE_TYPES_AG:CASE_TYPES_CON;
+var INDUSTRIES=isAgency?INDUSTRIES_AG:INDUSTRIES_CON;
+/* 旧档案中大写中文数字等级归一化，保证可在选择器内正确命中 */
+var LEVEL_SYN={'壹级':'一级','贰级':'二级','叁级':'三级','肆级':'四级'};
+function canonLevel(v){return LEVEL_SYN[v]||v;}
 var t=MOCK.entryTypeById(type);
 var fc=window.FeeConfigStore?FeeConfigStore.entry(type):t;
 var fee=0, orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
@@ -175,7 +190,7 @@ function renderIndicator(){
   for(var i=0;i<5;i++){
     var done=i<currentStep;
     var active=i===currentStep;
-    var cls='ef-step'+(done?' done':'')+(active?' active':'');
+    var cls='ef-step'+(done?' done':'')+(active?' active':'')+(i<=currentStep?' can-go':'');
     var inner=done?'<svg class="ic" style="width:14px;height:14px;"><use href="#i-check"/></svg>':(i+1);
     html+='<div class="'+cls+'" data-step="'+i+'">'
       +'<span class="ef-step-dot">'+inner+'</span>'
@@ -268,11 +283,12 @@ function entTypeField(){
     var l3s=ENTERPRISE_TAXONOMY.l3List(type,code);
     if(!l3s.length) return '';
     var entry=form.entTypes.filter(function(e){return e.l2===code;})[0];
-    var opts='<option value="">全部经营形态（选填）</option>'+l3s.map(function(l3){
-      return '<option value="'+l3+'"'+(entry&&entry.l3===l3?' selected':'')+'>'+esc(ENTERPRISE_TAXONOMY.l3Label(type,code,l3))+'</option>';
-    }).join('');
+    var l3Label=entry&&entry.l3?ENTERPRISE_TAXONOMY.l3Label(type,code,entry.l3):'';
     return '<div class="ef-ent-l3" data-l3-block="'+code+'" style="'+(entry?'':'display:none;')+'">'
-      +'<select class="ap-input ef-input ef-select ef-ent-l3-select" data-l3="'+code+'">'+opts+'</select></div>';
+      +'<div class="ef-select-field" data-picker="entl3" data-l3="'+code+'" data-value="'+esc(entry?entry.l3:'')+'">'
+      +'<span class="ef-select-label'+(l3Label?'':' ph')+'">'+(l3Label||'全部经营形态（选填）')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div></div>';
   }).join('');
   return '<div class="ef-field ef-field-ta"><label>经营类型 <span class="ef-req">*</span></label>'
     +'<div class="ef-ent-types" id="f-enttypes"><div class="ef-chips">'+chips+'</div>'+l3blocks+'</div>'
@@ -284,6 +300,53 @@ function toggleEntType(code){
   if(idx>=0)form.entTypes.splice(idx,1);
   else form.entTypes.push({l1:type,l2:code,l3:''});
 }
+/* 选择器触发器回填：更新显示文案与缓存值 */
+function syncPickField(f, value, label, ph){
+  f.setAttribute('data-value', value||'');
+  var lab=f.querySelector('.ef-select-label');
+  if(lab){lab.textContent=label||ph;lab.classList.toggle('ph',!value);}
+}
+function openPickerField(field){
+  var kind=field.getAttribute('data-picker');
+  if(kind==='industry'){
+    UI.optionPicker({title:'选择所属行业',placeholder:'请选择所属行业',
+      items:INDUSTRIES.map(function(v){return {value:v,label:v};}),
+      value:form.industry,
+      onChange:function(v){
+        form.industry=v;
+        clearErr('f-industry');
+        syncPickField(field,v,v,'请选择所属行业');
+        collectStep1();saveDraft();
+      }});
+  }else if(kind==='entl3'){
+    var code=field.getAttribute('data-l3');
+    var l3s=ENTERPRISE_TAXONOMY.l3List(type,code);
+    var entry=form.entTypes.filter(function(e){return e.l2===code;})[0];
+    var cur=entry?entry.l3:'';
+    UI.optionPicker({title:'选择经营形态',placeholder:'全部经营形态（选填）',
+      items:l3s.map(function(l3){return {value:l3,label:ENTERPRISE_TAXONOMY.l3Label(type,code,l3)};}),
+      value:cur,
+      onChange:function(v){
+        if(entry)entry.l3=v;
+        var lab=v?ENTERPRISE_TAXONOMY.l3Label(type,code,v):'';
+        syncPickField(field,v,lab,'全部经营形态（选填）');
+        saveDraft();
+      }});
+  }else if(kind==='quallevel'){
+    var qi=Number(field.getAttribute('data-idx'));
+    var q=form.qualifications[qi];
+    UI.optionPicker({title:'选择证书等级',items:QUAL_LEVELS.map(function(v){return {value:v,label:v};}),value:q.level,
+      onChange:function(v){q.level=v;syncPickField(field,v,v,'请选择等级');collectStep2();saveDraft();}});
+  }else if(kind==='staff'){
+    UI.optionPicker({title:'选择员工规模',items:STAFF_SIZES.map(function(v){return {value:v,label:v};}),value:form.intro.staffSize,
+      onChange:function(v){form.intro.staffSize=v;syncPickField(field,v,v,'请选择员工规模');collectStep3();saveDraft();}});
+  }else if(kind==='casetype'){
+    var ci=Number(field.getAttribute('data-idx'));
+    var c=form.cases[ci];
+    UI.optionPicker({title:'选择服务类型',items:CASE_TYPES.map(function(v){return {value:v,label:v};}),value:c.type,
+      onChange:function(v){c.type=v;syncPickField(field,v,v,'请选择类型');collectStep4();saveDraft();}});
+  }
+}
 function renderStep1(){
   return '<div class="group-title">联系与经营信息</div>'
   +'<div class="group ap-group">'
@@ -293,14 +356,14 @@ function renderStep1(){
     +'<div class="ef-field"><label>联系电话 <span class="ef-req">*</span></label>'
       +'<input id="f-tel" class="ap-input mono ef-input" type="tel" placeholder="用于平台审核对接" maxlength="11" value="'+esc(form.tel)+'">'
       +'<div class="ef-err"></div></div>'
-    +'<div class="ef-field"><label>经营范围 <span class="ef-req">*</span></label>'
-      +'<textarea id="f-scope" class="ap-textarea ef-input" placeholder="主营业务 / 服务范围（至少10字）" rows="3">'+esc(form.scope)+'</textarea>'
+    +'<div class="ef-field"><label>'+(isAgency?'服务范围':'经营范围')+' <span class="ef-req">*</span></label>'
+      +'<textarea id="f-scope" class="ap-textarea ef-input" placeholder="'+(isAgency?'主营服务内容 / 覆盖范围（至少10字）':'主营业务 / 服务范围（至少10字）')+'" rows="3">'+esc(form.scope)+'</textarea>'
       +'<div class="ef-err"></div></div>'
     +'<div class="ef-field"><label>所属行业 <span class="ef-req">*</span></label>'
-      +'<select id="f-industry" class="ap-input ef-input ef-select">'
-      +'<option value="">请选择所属行业</option>'
-      +INDUSTRIES.map(function(ind){return '<option value="'+ind+'"'+(form.industry===ind?' selected':'')+'>'+ind+'</option>';}).join('')
-      +'</select><div class="ef-err"></div></div>'
+      +'<div class="ef-select-field" id="f-industry" data-picker="industry" data-value="'+esc(form.industry)+'">'
+      +'<span class="ef-select-label'+(form.industry?'':' ph')+'">'+(form.industry||'请选择所属行业')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div><div class="ef-err"></div></div>'
     +entTypeField()
   +'</div>'
   +'<div class="group-title">办公地址</div>'
@@ -339,7 +402,7 @@ function renderStep1(){
   +'</div>';
 }
 function bindStep1(){
-  var ids=['f-contact','f-tel','f-scope','f-industry','f-province','f-city','f-district','f-detail','f-website','f-ctrl-name','f-ctrl-title','f-ctrl-ratio','f-ctrl-phone','f-ctrl-wechat'];
+  var ids=['f-contact','f-tel','f-scope','f-province','f-city','f-district','f-detail','f-website','f-ctrl-name','f-ctrl-title','f-ctrl-ratio','f-ctrl-phone','f-ctrl-wechat'];
   ids.forEach(function(id){
     var el=document.getElementById(id);
     if(!el)return;
@@ -349,8 +412,6 @@ function bindStep1(){
       saveDraft();
     });
   });
-  var ind=document.getElementById('f-industry');
-  if(ind)ind.addEventListener('change',function(){clearErr('f-industry');collectStep1();saveDraft();});
   var entBox=document.getElementById('f-enttypes');
   if(entBox){
     entBox.querySelectorAll('.ef-chip').forEach(function(btn){
@@ -361,22 +422,13 @@ function bindStep1(){
         renderStep();
       });
     });
-    entBox.querySelectorAll('[data-l3]').forEach(function(sel){
-      sel.addEventListener('change',function(){
-        var code=sel.getAttribute('data-l3');
-        var entry=null;
-        for(var i=0;i<form.entTypes.length;i++){if(form.entTypes[i].l2===code){entry=form.entTypes[i];break;}}
-        if(entry)entry.l3=sel.value;
-        saveDraft();
-      });
-    });
   }
 }
 function collectStep1(){
   form.contact=val('f-contact');
   form.tel=val('f-tel');
   form.scope=val('f-scope');
-  form.industry=val('f-industry');
+  /* 所属行业由底部弹层选择器直接写入 form.industry，此处不从 DOM 回读 */
   form.entTypes.forEach(function(e){e.l1=type;});
   form.address.province=val('f-province');
   form.address.city=val('f-city');
@@ -395,8 +447,8 @@ function validateStep1(){
   else if(!/^[\u4e00-\u9fa5·]{2,16}$/.test(form.contact)){showErr('f-contact','请填写正确的联系人姓名（2-16个汉字）');ok=false;}
   if(!form.tel){showErr('f-tel','请填写联系电话');ok=false;}
   else if(!/^1[3-9]\d{9}$/.test(form.tel)){showErr('f-tel','请填写正确的11位手机号');ok=false;}
-  if(!form.scope){showErr('f-scope','请填写经营范围');ok=false;}
-  else if(form.scope.length<10){showErr('f-scope','经营范围至少10个字');ok=false;}
+  if(!form.scope){showErr('f-scope',isAgency?'请填写服务范围':'请填写经营范围');ok=false;}
+  else if(form.scope.length<10){showErr('f-scope',(isAgency?'服务范围':'经营范围')+'至少10个字');ok=false;}
   if(!form.industry){showErr('f-industry','请选择所属行业');ok=false;}
   if(!form.entTypes.length){showErr('err-enttypes','请选择至少一个经营类型');ok=false;}
   if(!form.address.province){showErr('f-province','请填写省份');ok=false;}
@@ -411,22 +463,24 @@ function validateStep1(){
 
 /* ============ Step2: 建筑资质 ============ */
 function renderStep2(){
-  var reqNote=type==='construction'
+  var reqNote=!isAgency
     ?'<div class="ef-note">建筑企业需至少添加 1 项资质</div>'
-    :'<div class="ef-note">资质为选填，可添加多项企业资质证书</div>';
+    :'<div class="ef-note">资质证书、执业许可、体系认证等为选填，可上传多项证书备查</div>';
   var list=form.qualifications.length?form.qualifications.map(function(q,i){
+    q.level=canonLevel(q.level||'');
     return '<div class="ef-card" data-qidx="'+i+'">'
       +'<button class="ef-card-del" onclick="window.__delQual('+i+')">×</button>'
-      +'<div class="ef-card-title">资质 '+ (i+1) +'</div>'
-      +'<div class="ef-field"><label>资质名称 <span class="ef-req">*</span></label>'
-        +'<input id="q-name-'+i+'" class="ap-input ef-input" placeholder="如：建筑工程施工总承包" value="'+esc(q.name)+'">'
+      +'<div class="ef-card-title">'+(isAgency?'证书':'资质')+' '+ (i+1) +'</div>'
+      +'<div class="ef-field"><label>'+(isAgency?'证书名称':'资质名称')+' <span class="ef-req">*</span></label>'
+        +'<input id="q-name-'+i+'" class="ap-input ef-input" placeholder="'+(isAgency?'如：招标代理资质 / 造价咨询资质 / CMA 检测资质':'如：建筑工程施工总承包')+'" value="'+esc(q.name)+'">'
         +'<div class="ef-err"></div></div>'
-      +'<div class="ef-field"><label>资质等级</label>'
-        +'<select id="q-level-'+i+'" class="ap-input ef-input ef-select">'
-          +QUAL_LEVELS.map(function(lv){return '<option value="'+lv+'"'+(q.level===lv?' selected':'')+'>'+lv+'</option>';}).join('')
-        +'</select></div>'
+      +'<div class="ef-field"><label>'+(isAgency?'证书等级':'资质等级')+'</label>'
+        +'<div class="ef-select-field" data-picker="quallevel" data-idx="'+i+'" data-value="'+esc(q.level)+'">'
+        +'<span class="ef-select-label'+(q.level?'':' ph')+'">'+(q.level||'请选择等级')+'</span>'
+        +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+        +'</div></div>'
       +'<div class="ef-field"><label>证书编号 <span class="ef-req">*</span></label>'
-        +'<input id="q-no-'+i+'" class="ap-input mono ef-input" placeholder="证书编号" value="'+esc(q.no)+'">'
+        +'<input id="q-no-'+i+'" class="ap-input mono ef-input" placeholder="'+(isAgency?'资质/许可证书编号':'证书编号')+'" value="'+esc(q.no)+'">'
         +'<div class="ef-err"></div></div>'
       +'<div class="ef-field"><label>有效期至</label>'
         +'<input id="q-exp-'+i+'" class="ap-input ef-input" type="date" value="'+esc(q.expireAt)+'"></div>'
@@ -435,10 +489,10 @@ function renderStep2(){
           +(q.image?'<div class="ef-up-img-wrap"><img src="'+q.image+'" class="ef-up-preview" alt="证书"><button class="up-reupload" onclick="event.stopPropagation();window.__upQualImg('+i+')">重新上传</button></div>':'<div class="ef-up-ph"><svg class="ic" style="width:20px;height:20px;"><use href="#i-upload"/></svg><span>上传证书图片</span></div>')
         +'</div></div>'
     +'</div>';
-  }).join(''):'<div class="ef-empty">暂无资质，点击下方添加</div>';
-  return '<div class="group-title">建筑资质</div>'
+  }).join(''):'<div class="ef-empty">'+(isAgency?'暂无资质证书，点击下方添加':'暂无资质，点击下方添加')+'</div>';
+  return '<div class="group-title">'+(isAgency?'资质证书（选填）':'建筑资质')+'</div>'
     +reqNote+list
-    +'<button class="btn btn-ghost btn-block ef-add-btn" onclick="window.__addQual()">+ 添加资质</button>';
+    +'<button class="btn btn-ghost btn-block ef-add-btn" onclick="window.__addQual()">'+(isAgency?'+ 添加证书':'+ 添加资质')+'</button>';
 }
 function bindStep2(){
   form.qualifications.forEach(function(q,i){
@@ -446,14 +500,12 @@ function bindStep2(){
       var el=document.getElementById(id);
       if(el)el.addEventListener('input',function(){collectStep2();saveDraft();clearErr(id);});
     });
-    var lv=document.getElementById('q-level-'+i);
-    if(lv)lv.addEventListener('change',function(){collectStep2();saveDraft();});
   });
 }
 function collectStep2(){
   form.qualifications.forEach(function(q,i){
     q.name=val('q-name-'+i);
-    q.level=val('q-level-'+i)||QUAL_LEVELS[0];
+    q.level=q.level||QUAL_LEVELS[0];
     q.no=val('q-no-'+i);
     q.expireAt=val('q-exp-'+i);
   });
@@ -466,7 +518,7 @@ function validateStep2(){
   }
   var ok=true;
   form.qualifications.forEach(function(q,i){
-    if(!q.name){showErr('q-name-'+i,'请填写资质名称');ok=false;}
+    if(!q.name){showErr('q-name-'+i,isAgency?'请填写证书名称':'请填写资质名称');ok=false;}
     if(!q.no){showErr('q-no-'+i,'请填写证书编号');ok=false;}
   });
   if(!ok)scrollToFirstErr();
@@ -520,14 +572,15 @@ function renderStep3(){
       +'<div class="ef-input-suffix"><input id="i-capital" class="ap-input mono ef-input" type="number" placeholder="如：1000" value="'+esc(form.intro.capital)+'"><span class="ef-suffix">万元</span></div>'
       +'<div class="ef-err"></div></div>'
     +'<div class="ef-field"><label>员工规模</label>'
-      +'<select id="i-staff" class="ap-input ef-input ef-select">'
-        +STAFF_SIZES.map(function(s){return '<option value="'+s+'"'+(form.intro.staffSize===s?' selected':'')+'>'+s+'</option>';}).join('')
-      +'</select></div>'
+      +'<div class="ef-select-field" data-picker="staff" data-value="'+esc(form.intro.staffSize)+'">'
+      +'<span class="ef-select-label'+(form.intro.staffSize?'':' ph')+'">'+(form.intro.staffSize||'请选择员工规模')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div></div>'
   +'</div>'
   +'<div class="group-title">企业简介</div>'
   +'<div class="group ap-group">'
     +'<div class="ef-field ef-field-ta"><label>简介 <span class="ef-req">*</span></label>'
-      +'<textarea id="i-desc" class="ap-textarea ef-input" placeholder="企业简介（50-500字）" rows="5" maxlength="500">'+esc(form.intro.desc)+'</textarea>'
+      +'<textarea id="i-desc" class="ap-textarea ef-input" placeholder="'+(isAgency?'机构简介、服务团队、擅长领域与典型业绩等（50-500字）':'企业简介（50-500字）')+'" rows="5" maxlength="500">'+esc(form.intro.desc)+'</textarea>'
       +'<div class="ef-char-count"><span id="desc-count">'+descLen+'</span>/500</div>'
       +'<div class="ef-err"></div></div>'
   +'</div>';
@@ -537,8 +590,6 @@ function bindStep3(){
     var el=document.getElementById(id);
     if(el)el.addEventListener('input',function(){collectStep3();saveDraft();clearErr(id);});
   });
-  var staff=document.getElementById('i-staff');
-  if(staff)staff.addEventListener('change',function(){collectStep3();saveDraft();});
   var desc=document.getElementById('i-desc');
   if(desc){
     desc.addEventListener('input',function(){
@@ -551,7 +602,7 @@ function bindStep3(){
 function collectStep3(){
   form.intro.founded=val('i-founded');
   form.intro.capital=val('i-capital');
-  form.intro.staffSize=val('i-staff')||STAFF_SIZES[0];
+  form.intro.staffSize=form.intro.staffSize||STAFF_SIZES[0];
   form.intro.desc=val('i-desc');
 }
 function validateStep3(){
@@ -577,21 +628,22 @@ function renderStep4(){
     return '<div class="ef-card" data-cidx="'+i+'">'
       +'<button class="ef-card-del" onclick="window.__delCase('+i+')">×</button>'
       +'<div class="ef-card-title">案例 '+ (i+1) +'</div>'
-      +'<div class="ef-field"><label>项目名称 <span class="ef-req">*</span></label>'
-        +'<input id="c-name-'+i+'" class="ap-input ef-input" placeholder="如：成都锦澜商业中心项目" value="'+esc(c.name)+'">'
+      +'<div class="ef-field"><label>'+(isAgency?'案例名称':'项目名称')+' <span class="ef-req">*</span></label>'
+        +'<input id="c-name-'+i+'" class="ap-input ef-input" placeholder="'+(isAgency?'如：某产业园区造价咨询服务项目':'如：成都锦澜商业中心项目')+'" value="'+esc(c.name)+'">'
         +'<div class="ef-err"></div></div>'
-      +'<div class="ef-field"><label>项目类型</label>'
-        +'<select id="c-type-'+i+'" class="ap-input ef-input ef-select">'
-          +CASE_TYPES.map(function(tp){return '<option value="'+tp+'"'+(c.type===tp?' selected':'')+'>'+tp+'</option>';}).join('')
-        +'</select></div>'
-      +'<div class="ef-field"><label>项目金额</label>'
+      +'<div class="ef-field"><label>'+(isAgency?'服务类型':'项目类型')+'</label>'
+        +'<div class="ef-select-field" data-picker="casetype" data-idx="'+i+'" data-value="'+esc(c.type)+'">'
+        +'<span class="ef-select-label'+(c.type?'':' ph')+'">'+(c.type||'请选择类型')+'</span>'
+        +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+        +'</div></div>'
+      +'<div class="ef-field"><label>'+(isAgency?'合同金额':'项目金额')+'</label>'
         +'<div class="ef-input-suffix"><input id="c-amount-'+i+'" class="ap-input mono ef-input" type="number" placeholder="如：500" value="'+esc(c.amount)+'"><span class="ef-suffix">万元</span></div></div>'
       +'<div class="ef-field"><label>开始时间</label>'
         +'<input id="c-start-'+i+'" class="ap-input ef-input" type="date" value="'+esc(c.startDate)+'"></div>'
       +'<div class="ef-field"><label>结束时间</label>'
         +'<input id="c-end-'+i+'" class="ap-input ef-input" type="date" value="'+esc(c.endDate)+'"></div>'
       +'<div class="ef-field ef-field-ta"><label>案例描述</label>'
-        +'<textarea id="c-desc-'+i+'" class="ap-textarea ef-input" placeholder="项目概况、亮点等" rows="3">'+esc(c.desc)+'</textarea></div>'
+        +'<textarea id="c-desc-'+i+'" class="ap-textarea ef-input" placeholder="'+(isAgency?'服务内容、对接客户与成果亮点等':'项目概况、亮点等')+'" rows="3">'+esc(c.desc)+'</textarea></div>'
       +'<div class="ef-field ef-field-up"><label>案例图片</label>'
         +'<div class="ef-imgs-row">'+imgs+addBtn+'</div></div>'
     +'</div>';
@@ -603,8 +655,8 @@ function renderStep4(){
       +'<button class="ef-att-del" onclick="window.__delAtt('+i+')">×</button></div>';
   }).join(''):'';
 
-  return '<div class="group-title">企业案例</div>'
-    +'<div class="ef-note">选填，可添加多个代表性项目案例</div>'
+  return '<div class="group-title">'+(isAgency?'服务案例':'企业案例')+'</div>'
+    +'<div class="ef-note">'+(isAgency?'选填，可添加多个代表性服务案例':'选填，可添加多个代表性项目案例')+'</div>'
     +list
     +'<button class="btn btn-ghost btn-block ef-add-btn" onclick="window.__addCase()">+ 添加案例</button>'
     +'<div class="group-title" style="margin-top:18px;">其他附件（选填）</div>'
@@ -621,14 +673,12 @@ function bindStep4(){
         if(id.indexOf('c-name')===0)clearErr(id);
       });
     });
-    var tp=document.getElementById('c-type-'+i);
-    if(tp)tp.addEventListener('change',function(){collectStep4();saveDraft();});
   });
 }
 function collectStep4(){
   form.cases.forEach(function(c,i){
     c.name=val('c-name-'+i);
-    c.type=val('c-type-'+i)||CASE_TYPES[0];
+    c.type=c.type||CASE_TYPES[0];
     c.amount=val('c-amount-'+i);
     c.startDate=val('c-start-'+i);
     c.endDate=val('c-end-'+i);
@@ -639,7 +689,7 @@ function validateStep4(){
   collectStep4();
   var ok=true;
   form.cases.forEach(function(c,i){
-    if(!c.name){showErr('c-name-'+i,'请填写项目名称');ok=false;}
+    if(!c.name){showErr('c-name-'+i,isAgency?'请填写案例名称':'请填写项目名称');ok=false;}
   });
   if(!ok)scrollToFirstErr();
   return ok;
@@ -708,7 +758,7 @@ function renderStep5(){
   var qualHtml=form.qualifications.length?form.qualifications.map(function(q,i){
     return '<div class="ef-sum-item"><b>'+esc(q.name)+'</b>'
       +'<span>'+esc(q.level)+(q.no?' · '+esc(q.no):'')+(q.expireAt?' · 至'+esc(q.expireAt):'')+'</span></div>';
-  }).join(''):'<div class="ef-sum-empty">未填写资质</div>';
+  }).join(''):'<div class="ef-sum-empty">'+(isAgency?'未填写资质证书':'未填写资质')+'</div>';
 
   var introHtml='<div class="ef-sum-item"><b>成立年份</b><span>'+esc(form.intro.founded||'—')+'</span></div>'
     +'<div class="ef-sum-item"><b>注册资本</b><span>'+(form.intro.capital?esc(form.intro.capital)+' 万元':'—')+'</span></div>'
@@ -729,7 +779,7 @@ function renderStep5(){
     +'<div class="ef-sum-item"><b>联系电话</b><span>'+esc(form.tel)+'</span></div>'
     +'<div class="ef-sum-item"><b>所属行业</b><span>'+esc(form.industry||'—')+'</span></div>'
     +'<div class="ef-sum-item"><b>经营类型</b><span>'+esc((window.ENTERPRISE_TAXONOMY?ENTERPRISE_TAXONOMY.entTypesLabel(form.entTypes):(form.entTypes||[]).map(function(e){return e.l2||e.l1;}).join('、'))||'—')+'</span></div>'
-    +'<div class="ef-sum-item ef-sum-desc"><b>经营范围</b><span>'+esc(form.scope)+'</span></div>'
+    +'<div class="ef-sum-item ef-sum-desc"><b>'+(isAgency?'服务范围':'经营范围')+'</b><span>'+esc(form.scope)+'</span></div>'
     +'<div class="ef-sum-item ef-sum-desc"><b>办公地址</b><span>'+esc(addr)+'</span></div>'
     +(form.website?'<div class="ef-sum-item"><b>企业官网</b><span>'+esc(form.website)+'</span></div>':'')
   +'</div>'
@@ -743,7 +793,7 @@ function renderStep5(){
       +'<div class="ef-sum-item"><b>微信号</b><span>'+esc(form.controller.wechat||'—')+'</span></div>'
     +'</div>':'')
   +'<div class="ef-sum-card">'
-    +'<div class="ef-sum-head"><span>建筑资质（'+form.qualifications.length+'项）</span><a class="ef-sum-edit" onclick="window.__goStep(1)">返回修改</a></div>'
+    +'<div class="ef-sum-head"><span>'+(isAgency?'资质证书（':'建筑资质（')+form.qualifications.length+'项）</span><a class="ef-sum-edit" onclick="window.__goStep(1)">返回修改</a></div>'
     +qualHtml
   +'</div>'
   +'<div class="ef-sum-card">'
@@ -751,7 +801,7 @@ function renderStep5(){
     +introHtml
   +'</div>'
   +'<div class="ef-sum-card">'
-    +'<div class="ef-sum-head"><span>企业案例（'+form.cases.length+'个）</span><a class="ef-sum-edit" onclick="window.__goStep(3)">返回修改</a></div>'
+    +'<div class="ef-sum-head"><span>'+(isAgency?'服务案例（':'企业案例（')+form.cases.length+'个）</span><a class="ef-sum-edit" onclick="window.__goStep(3)">返回修改</a></div>'
     +caseHtml
     +(form.attachments.length?'<div class="ef-sum-item"><b>其他附件</b><span>'+form.attachments.length+'个文件</span></div>':'')
   +'</div>'
@@ -996,7 +1046,8 @@ function prefill(){
   if(!form.contact&&!form.tel){
     var a=AuthStore.read();
     form.contact=a.realname.name||(UI.state.get().user)||'';
-    form.tel=a.realname.mobile||'';
+    var pm=a.realname.mobile||'';
+    form.tel=/^1[3-9]\d{9}$/.test(pm)?pm:'';
   }
   if(!form.scope){
     form.scope=type==='construction'?'房屋建筑工程 · 市政公用工程':(type==='agency'?'工程服务 · 招标代理 · 造价咨询':'');
@@ -1012,7 +1063,7 @@ window.fillExample=function(){
   /* Step1: 联系与经营 */
   form.contact=r.name||'陈建国';
   form.tel=r.mobile||'13800138000';
-  form.scope='房屋建筑工程 · 市政公用工程 · 公路工程施工总承包';
+  form.scope=isAgency?'工程招标代理 · 造价咨询 · 工程监理与技术咨询服务':'房屋建筑工程 · 市政公用工程 · 公路工程施工总承包';
   if(d.address){
     form.address.province=d.address.province||'';
     form.address.city=d.address.city||'';
@@ -1026,8 +1077,11 @@ window.fillExample=function(){
       ?[{l1:'agency',l2:'cost',l3:''}]
       :[{l1:'construction',l2:'c-construction',l3:'c-general'}];
   }
-  /* Step2: 建筑资质 */
-  if(d.qualifications&&d.qualifications.length){
+  form.industry=isAgency?'招标代理与造价咨询':(d.industry||'专业技术服务业');
+  /* Step2: 资质证书 / 建筑资质 */
+  if(isAgency){
+    form.qualifications=[{name:'造价咨询资质（乙级）',level:'乙级',no:'ZY202300123',expireAt:'2027-12-31',image:'../../assets/mock-certs/qualification-cert.jpg'}];
+  }else if(d.qualifications&&d.qualifications.length){
     form.qualifications=d.qualifications.map(function(q){
       return {
         name:q.name||'建筑工程施工总承包',
@@ -1047,10 +1101,12 @@ window.fillExample=function(){
     var sm=d.intro.staffSize||'';
     var smMap={'1-20人':'1-20人','21-50人':'21-50人','51-100人':'51-100人','101-500人':'101-500人','200-500人':'101-500人','500人以上':'500人以上'};
     form.intro.staffSize=smMap[sm]||'101-500人';
-    form.intro.desc=d.intro.desc&&d.intro.desc.length>=50?d.intro.desc:'大型建筑施工企业，拥有建筑工程施工总承包一级资质，专注房屋建筑、市政公用、公路工程等领域，累计完成各类工程项目百余项，具备丰富的施工管理经验和技术实力。';
+    form.intro.desc=d.intro.desc&&d.intro.desc.length>=50?d.intro.desc:(isAgency?'专注工程招标代理、造价咨询与工程监理服务，配备注册造价工程师、监理工程师专业团队，擅长项目全过程造价管控与技术咨询，累计服务各类工程咨询项目百余项。':'大型建筑施工企业，拥有建筑工程施工总承包一级资质，专注房屋建筑、市政公用、公路工程等领域，累计完成各类工程项目百余项，具备丰富的施工管理经验和技术实力。');
   }
   /* Step4: 企业案例 */
-  if(d.cases&&d.cases.length){
+  if(isAgency){
+    form.cases=[{name:'某产业园区造价咨询服务项目',type:'造价咨询',amount:'120',startDate:'2021-03-01',endDate:'2021-12-31',desc:'承担园区建设全过程造价咨询、工程量清单编制与结算审核，服务覆盖主体工程与配套设施。',images:['../../assets/mock-certs/qualification-cert.jpg']}];
+  }else if(d.cases&&d.cases.length){
     form.cases=d.cases.map(function(c){
       return {
         name:c.name||'成都地铁18号线',
@@ -1076,6 +1132,26 @@ renderHead();
 renderFee();
 prefill();
 saveDraft();
+/* 步骤指示器：已到达的步骤可点击回跳，未到达步骤不可点 */
+var stepIndicator=document.getElementById('step-indicator');
+if(stepIndicator){
+  stepIndicator.addEventListener('click',function(e){
+    var node=e.target.closest('.ef-step');
+    if(!node)return;
+    var idx=Number(node.getAttribute('data-step'));
+    if(isNaN(idx)||idx>currentStep)return;
+    window.__goStep(idx);
+  });
+}
+/* 表单底部弹层选择器：统一委托打开 */
+var stepContent=document.getElementById('step-content');
+if(stepContent){
+  stepContent.addEventListener('click',function(e){
+    var f=e.target.closest('.ef-select-field');
+    if(!f)return;
+    openPickerField(f);
+  });
+}
 /* 已有审核中入驻记录 → 直接展示结果态，不渲染空白表单 */
 if(!checkPending()){renderAll();}
 window.addEventListener('engchain:mode', renderFee);
@@ -1090,8 +1166,9 @@ window.addEventListener('engchain:store-change', renderFee);
 .ef-head-ic .ic{width:21px;height:21px;}
 
 /* Step 指示器 */
-.ef-steps{display:flex;align-items:flex-start;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px 10px;margin-bottom:14px;position:sticky;top:50px;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.06);}
-.ef-step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0;cursor:pointer;}
+.ef-steps{display:flex;align-items:flex-start;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px 10px;margin-bottom:14px;position:sticky;top:0;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.06);}
+.ef-step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0;cursor:default;}
+.ef-step.can-go{cursor:pointer;}
 .ef-step-dot{width:26px;height:26px;border-radius:50%;background:var(--bg-card-2);color:var(--text-3);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;transition:all .3s var(--e-out);}
 .ef-step-label{font-size:10px;color:var(--text-3);text-align:center;line-height:1.3;white-space:nowrap;}
 .ef-step.active .ef-step-dot{background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);box-shadow:0 3px 10px rgba(176, 138, 60, .35);}
@@ -1116,7 +1193,10 @@ window.addEventListener('engchain:store-change', renderFee);
 .ef-field-ta label{padding-top:8px;}
 .ap-textarea{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:14px;color:var(--text-1);resize:vertical;line-height:1.6;text-align:left;font-family:inherit;}
 .ap-textarea::placeholder{color:var(--text-3);}
-.ef-select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right center;padding-right:20px;}
+.ef-select-field{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer;padding:2px 0;}
+.ef-select-label{font-size:14px;color:var(--text-1);text-align:right;overflow-wrap:break-word;}
+.ef-select-label.ph{color:var(--text-3);}
+.ef-select-chev{flex:none;width:13px;height:13px;color:var(--text-3);}
 .ef-input-suffix{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:4px;}
 .ef-input-suffix .ef-input{flex:0 1 auto;text-align:right;}
 .ef-suffix{font-size:12px;color:var(--text-3);flex:none;}
@@ -1135,7 +1215,6 @@ window.addEventListener('engchain:store-change', renderFee);
 .ef-chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--bg-card-2);color:var(--text-2);font-size:12.5px;font-weight:500;cursor:pointer;}
 .ef-chip.on{background:var(--primary-soft);color:var(--primary-dim,var(--primary));border-color:var(--accent-line,var(--line));font-weight:600;}
 .ef-ent-l3{margin-top:8px;max-width:260px;}
-.ef-ent-l3-select{text-align:left !important;}
 
 /* 多条目卡片 */
 .ef-card{position:relative;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px 14px 10px;margin-bottom:12px;}

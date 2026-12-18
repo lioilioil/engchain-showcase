@@ -74,6 +74,30 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 .fs-tag.selected { border-color: var(--primary); color: var(--primary-dim); background: var(--primary-soft); font-weight: 600; }
 .fs-tag.disabled { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
+/* 地区：城市选择按钮 + 已选城市 chips */
+.fs-city-btn { display: flex; align-items: center; gap: 7px; width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg-card); color: var(--text-1); font-size: 13px; cursor: pointer; text-align: left; }
+.fs-city-btn svg { flex: none; color: var(--text-3); }
+.fs-city-btn span { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-city-count { flex: none !important; font-size: 11px; color: var(--primary-dim); font-weight: 600; }
+.fs-city-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.fs-city-chips .fs-tag { margin: 0; display: inline-flex; align-items: center; }
+.fs-city-chips .fs-tag svg { color: currentColor; }
+
+/* 弹窗顶部已选条件预览条 */
+.fs-selected { margin-bottom: 16px; padding: 10px 12px; background: var(--bg-card-2); border-radius: 11px; }
+.fsl-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.fsl-tag { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; color: var(--primary-dim); background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent); cursor: pointer; }
+.fsl-tag svg { width: 10px; height: 10px; }
+
+/* 城市多选弹窗底部操作栏 */
+.cp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+.cp-count { font-size: 13px; color: var(--text-2); }
+.cp-count b { color: var(--primary-dim); font-family: var(--font-num); }
+.cp-acts { display: flex; gap: 10px; }
+.cp-acts .btn { height: 40px; padding: 0 18px; border-radius: 11px; font-size: 13px; font-weight: 600; }
+/* 城市格勾选态（与 .is-cur 同口径） */
+.cs-cell.selected, .cs-cell.is-cur { color: var(--primary-dim); background: var(--primary-soft); border-color: var(--accent-line); font-weight: 600; }
+
 /* 顶栏右上角搜索入口（原「页内搜索行」收回为图标，点击进发现搜索页） */
 .tb-ic {
   position: relative; width: 34px; height: 34px; border-radius: 50%;
@@ -289,16 +313,40 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   /* 资源类分类对应的 bizKey */
   var RESOURCE_BIZ = { franchise: 'franchise', trade: 'trade', talent: 'talent' };
-  /* 资源类筛选条件 */
-  var RESOURCE_FILTERS = {
-    franchise: { category: ['全部', '施工总承包', '专业承包', '劳务分包', '设计资质', '监理资质', '造价咨询'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '10万以下', '10-50万', '50万以上'], verified: ['全部', '已认证', '未认证'] },
-    trade: { category: ['全部', '建筑公司', '装饰公司', '劳务公司', '设计公司', '监理公司', '其他'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'], verified: ['全部', '已认证', '未认证'] },
-    talent: { category: ['全部', '一级建造师', '二级建造师', '注册工程师', '技术工人', '项目经理', '其他'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '5千以下', '5千-1万', '1-2万', '2万以上'], verified: ['全部', '已认证', '未认证'] }
+  /* 弹窗「分类」选项口径：按一级 tab / 二级 sub 给出（单选；空数组表示该子 tab 不展示分类组）。
+     修正点：service 用服务广场 12 子类；biz 只保留当前列表真实展示的品类；personnel 无细分则隐藏。 */
+  var CAT_OPTIONS = {
+    all: ['材料', '设备', '劳务', '运输', '服务商', '资质招商', '建企买卖', '招聘', '求职', '资金投资'],
+    biz: ['材料', '设备', '劳务', '运输', '资金投资'],
+    service: ['资质代办', '工程担保', '造价咨询', '劳务派遣', '企业服务', '招投标', '人才证照', '工程检测', '工程保险', '监理咨询', '评估审计', '认证信用'],
+    resource: {
+      franchise: ['施工总承包', '专业承包', '劳务分包', '设计资质', '监理资质', '造价咨询'],
+      trade: ['建筑公司', '装饰公司', '劳务公司', '设计公司', '监理公司', '其他'],
+      talent: ['一级建造师', '二级建造师', '注册工程师', '技术工人', '项目经理', '其他'],
+      personnel: []
+    }
   };
-  /* 资金投资专用筛选：分类为四个子场景，预算为出资/融资区间 */
-  var INVEST_FILTERS = { category: ['全部', '项目股权合作', '设备资产融资', '债权借贷撮合', '联合出资合伙人'], city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'], verified: ['全部', '已认证', '未认证'] };
-  /* 供需类通用筛选 */
-  var MATCH_FILTERS = { category: ['全部'].concat(Object.keys(BIZ_MAP)), city: ['全部', '成都', '北京', '上海', '广州', '深圳', '重庆', '昆明', '贵阳'], budget: ['全部', '面议', '1万以下', '1-5万', '5-20万', '20-100万', '100万以上'], verified: ['全部', '已认证', '未认证'] };
+  /* 资金投资子场景（investment 分支分类选项，匹配 s.sub / s.subCate） */
+  var INVEST_SCENES = ['项目股权合作', '设备资产融资', '债权借贷撮合', '联合出资合伙人'];
+  /* 弹窗「分类」当前应展示的选项（单选） */
+  function categoryOptions() {
+    if (type === 'biz') {
+      if (sub === 'investment') return INVEST_SCENES;
+      var bizSub = { material: ['材料'], equipment: ['设备'], labor: ['劳务'], transport: ['运输'] };
+      if (bizSub[sub]) return bizSub[sub];
+      return CAT_OPTIONS.biz;
+    }
+    if (type === 'resource') return CAT_OPTIONS.resource[sub] || [];
+    return CAT_OPTIONS[type] || CAT_OPTIONS.all;
+  }
+  /* 各品类预算 / 薪资 / 价格区间（沿用原市场行情口径） */
+  var BUDGET_OPTIONS = {
+    franchise: ['全部', '面议', '10万以下', '10-50万', '50万以上'],
+    trade: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'],
+    talent: ['全部', '面议', '5千以下', '5千-1万', '1-2万', '2万以上'],
+    investment: ['全部', '面议', '50万以下', '50-200万', '200-500万', '500万以上'],
+    match: ['全部', '面议', '1万以下', '1-5万', '5-20万', '20-100万', '100万以上']
+  };
   /* 分类 → 预算/薪资 联动（依据市场公开行情：资质加盟费、建企转让价、建造师/技术工人薪资、供需类费用区间） */
   var BUDGET_LINK = {
     franchise: {
@@ -344,6 +392,28 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       '联合出资合伙人': ['200-500万','500万以上']
     }
   };
+  /* 当前分类下可选的预算区间 */
+  function budgetOptions() {
+    var k = budgetLinkKey();
+    return BUDGET_OPTIONS[k] || BUDGET_OPTIONS.match;
+  }
+  /* 预算组标签：按品类差异化命名 */
+  function budgetLabel() {
+    if (sub === 'talent') return '薪资';
+    if (sub === 'trade') return '转让价';
+    if (sub === 'franchise') return '挂靠/加盟费';
+    if (sub === 'investment') return '投资额';
+    if (type === 'service') return '服务费';
+    return '预算';
+  }
+  /* 预算联动表 key（与原 linkKey 口径一致） */
+  function budgetLinkKey() {
+    if (type === 'resource' && sub !== 'all' && RESOURCE_BIZ[sub]) return sub;
+    if (type === 'biz' && sub === 'investment') return 'investment';
+    /* 资金投资属投资类预算档，all / biz 主 tab 选中该分类时同样走投资额档位 */
+    if (filterDraft && filterDraft.category === '资金投资') return 'investment';
+    return 'match';
+  }
   /* 一级 tab 的二级分类（资源/供需/服务；供需方向在筛选弹窗中选择）。
      service 子 tab 与服务广场 12 类口径一致（2026-11-04 同步扩展） */
   var SUBTABS = {
@@ -354,7 +424,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 服务子类关键词匹配（与服务广场 CATS 判定正则同口径） */
   var SERVICE_KEYS = {
     '资质代办': ['资质', '代办', '升级', '安许', '新办', '延期', '分立', '增项'],
-    '工程担保': ['担保', '保函', '履约', '投标', '预付款'],
+    '工程担保': ['担保', '保函', '履约', '预付款'],
     '造价咨询': ['造价', '咨询', '结算', '审核', '审计', '预算', '决算'],
     '劳务派遣': ['劳务', '派遣', '用工', '班组'],
     '企业服务': ['工商', '注册', '税务', '记账', '报税', '代账', '财务'],
@@ -372,6 +442,29 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var keys = SERVICE_KEYS[key] || [key];
     for (var i = 0; i < keys.length; i++) if (hay.indexOf(keys[i]) >= 0) return true;
     return false;
+  }
+
+  /* 服务子类 → 承接方适配（与服务广场 CAT_SELLER_LINK 同口径）：仅机构 / 机构+个人 */
+  var SERVICE_SELLER_LINK = {
+    '资质代办': ['org'],
+    '工程担保': ['org'],
+    '造价咨询': ['org', 'personal'],
+    '劳务派遣': ['org'],
+    '企业服务': ['org', 'personal'],
+    '招投标': ['org', 'personal'],
+    '人才证照': ['org', 'personal'],
+    '工程检测': ['org'],
+    '工程保险': ['org'],
+    '监理咨询': ['org'],
+    '评估审计': ['org'],
+    '认证信用': ['org', 'personal']
+  };
+  /* 某服务子类下是否允许该服务方类型；分类为「全部」时不限 */
+  function sellerAllowed(cat, v) {
+    if (v === 'all') return true;
+    if (cat === '全部') return true;
+    var allow = SERVICE_SELLER_LINK[cat];
+    return allow ? allow.indexOf(v) >= 0 : true;
   }
 
   /* 确定性匹配度：按 id 哈希在 62-96 间取值，避免所有卡片统一显示 70% 失去区分度 */
@@ -454,7 +547,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     }
     return out;
   }
-
+  /* 真实数据中出现过的城市（去重，保持出现顺序），用于城市弹窗热门置顶 */
+  function dataCities() {
+    var set = {}, order = [];
+    mergedList().forEach(function (it) {
+      var c = (it.city || '').toString().trim();
+      if (c && !set[c]) { set[c] = 1; order.push(c); }
+    });
+    return order;
+  }
   /* ---- 排序上下文：企业/用户映射 + 匹配偏好 ---- */
   function buildCompanyMap() {
     var m = {};
@@ -573,58 +674,177 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     });
   });
 
-  /* ---- 筛选面板：根据当前分类动态生成 ---- */
+  /* ---- 筛选面板：根据当前分类动态生成（单选 + 多选混合，城市走独立多选弹窗） ---- */
   function getDefaultFilter() {
-    return { dir: '全部', category: '全部', city: '全部', budget: '全部', verified: '全部' };
+    return {
+      dir: 'all', category: '全部', cities: [], geo: 'all', budget: '全部',
+      verified: [], urgency: [], time: 'all', seller: 'all',
+      certLevel: '全部', experience: '全部', arrival: '全部'
+    };
   }
   var filterState = getDefaultFilter();
   var filterDraft = getDefaultFilter();
 
-  function getFilterConfig() {
-    if (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) return RESOURCE_FILTERS[sub];
-    if (type === 'biz' && sub === 'investment') return INVEST_FILTERS;
-    if (type === 'service') return MATCH_FILTERS;
-    return MATCH_FILTERS;
-  }
-  function renderFilterGroups() {
-    var cfg = getFilterConfig();
-    var linkKey = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : ((type === 'biz' && sub === 'investment') ? 'investment' : 'match');
-    var link = BUDGET_LINK[linkKey] || null;
-    var groups = [
-      { key: 'dir', label: '方向', options: ['全部', '供应（我提供）', '需求（我需要）'] },
-      { key: 'category', label: '分类', options: cfg.category },
-      { key: 'city', label: '地区', options: cfg.city },
-      { key: 'budget', label: sub === 'talent' ? '薪资' : '预算', options: cfg.budget },
-      { key: 'verified', label: '认证', options: cfg.verified }
+  /* 方向选项：人才/招聘侧隐藏；投资侧用 投资/融资；其余 供应/需求 */
+  function dirOptions() {
+    if (sub === 'talent' || sub === 'personnel') return null;
+    if (type === 'biz' && sub === 'investment') return [
+      { v: 'supply', label: '投资（出资挂牌）' },
+      { v: 'demand', label: '融资（找资金）' }
     ];
+    return [
+      { v: 'supply', label: '供应（我提供）' },
+      { v: 'demand', label: '需求（我需要）' }
+    ];
+  }
+  var GEO_OPTS = [
+    { v: 'all', label: '不限' }, { v: '同城', label: '同城' },
+    { v: '省内', label: '省内' }, { v: '跨省', label: '跨省' }
+  ];
+  var TIME_OPTS = [
+    { v: 'all', label: '不限' }, { v: '24h', label: '24小时内' },
+    { v: '3d', label: '3天内' }, { v: 'week', label: '一周内' }
+  ];
+  var URGENCY_OPTS = [
+    { v: '急单', label: '急单' }, { v: '热门', label: '热门' }, { v: '火爆', label: '火爆' }
+  ];
+  var VERIFY_OPTS = ['已认证', '已成交', '官方推荐', '未认证'];
+  var SELLER_OPTS = [
+    { v: 'all', label: '不限' }, { v: 'org', label: '机构服务' }, { v: 'personal', label: '个人服务' }
+  ];
+  var CERT_LEVEL_OPTS = ['全部', '一级', '二级', '中级', '高级', '其他'].map(function (o) { return { v: o, label: o }; });
+  var EXP_OPTS = ['全部', '3年以下', '3-5年', '5-10年', '10年以上'].map(function (o) { return { v: o, label: o }; });
+  var ARRIVAL_OPTS = ['全部', '随时到岗', '1周内', '2周内', '1个月内'].map(function (o) { return { v: o, label: o }; });
+
+  function buildGroups() {
+    var groups = [];
+    var dir = dirOptions();
+    if (dir) groups.push({ key: 'dir', label: '方向', type: 'single', options: dir });
+    var cats = categoryOptions();
+    if (cats.length) groups.push({ key: 'category', label: '分类', type: 'single', options: cats.map(function (c) { return { v: c, label: c }; }) });
+    groups.push({ key: 'cities', label: '地区', type: 'city' });
+    groups.push({ key: 'geo', label: '距离', type: 'single', options: GEO_OPTS });
+    groups.push({ key: 'time', label: '发布时间', type: 'single', options: TIME_OPTS });
+    groups.push({ key: 'urgency', label: '状态', type: 'multi', options: URGENCY_OPTS });
+    groups.push({ key: 'verified', label: '信任认证', type: 'multi', options: VERIFY_OPTS.map(function (o) { return { v: o, label: o }; }) });
+    if (type === 'service') groups.push({ key: 'seller', label: '服务方', type: 'single', options: SELLER_OPTS });
+    if (type === 'resource' && sub === 'talent') {
+      groups.push({ key: 'certLevel', label: '证书等级', type: 'single', options: CERT_LEVEL_OPTS });
+      groups.push({ key: 'experience', label: '工作经验', type: 'single', options: EXP_OPTS });
+      groups.push({ key: 'arrival', label: '到岗时间', type: 'single', options: ARRIVAL_OPTS });
+    }
+    groups.push({ key: 'budget', label: budgetLabel(), type: 'single', options: budgetOptions().map(function (o) { return { v: o, label: o }; }) });
+    return groups;
+  }
+
+  /* 分类切换后清理不适用该分类的预算/薪资选项 */
+  function clearInapplicableBudget() {
+    var link = BUDGET_LINK[budgetLinkKey()] || null;
+    if (link && filterDraft.category !== '全部' && link[filterDraft.category] &&
+        link[filterDraft.category].indexOf(filterDraft.budget) === -1) filterDraft.budget = '全部';
+  }
+  /* 分类切换后清理不适用该服务子类的服务方类型（仅机构子类下取消个人服务） */
+  function clearInapplicableSeller() {
+    if (type !== 'service') return;
+    if (!sellerAllowed(filterDraft.category, filterDraft.seller)) filterDraft.seller = 'all';
+  }
+
+  function renderFilterGroups() {
+    var groups = buildGroups();
+    var link = BUDGET_LINK[budgetLinkKey()] || null;
+    var groupByKey = {};
+    groups.forEach(function (g) { groupByKey[g.key] = g; });
+
+    function isDefaultVal(key, v) {
+      if (key === 'geo' || key === 'time' || key === 'seller') return v === 'all';
+      return v === '全部';
+    }
+    function tagHtml(g, opt) {
+      var active, disabled = '';
+      if (g.type === 'multi') active = filterDraft[g.key].indexOf(opt.v) >= 0;
+      else active = !isDefaultVal(g.key, opt.v) && filterDraft[g.key] === opt.v;
+      if (g.key === 'budget' && opt.v !== '全部' && link && filterDraft.category !== '全部' &&
+          link[filterDraft.category] && link[filterDraft.category].indexOf(opt.v) === -1) disabled = ' disabled';
+      if (g.key === 'seller' && opt.v !== 'all' && !sellerAllowed(filterDraft.category, opt.v)) disabled = ' disabled';
+      return '<span class="fs-tag' + (active ? ' selected' : '') + disabled + '" data-g="' + g.key + '" data-v="' + opt.v + '">' + opt.label + '</span>';
+    }
+
     var html = groups.map(function (g) {
-      var opts = g.options.map(function (o) {
-        var active = filterDraft[g.key] === o;
-        var disabled = '';
-        if (g.key === 'budget' && o !== '全部' && link && filterDraft.category !== '全部' && link[filterDraft.category] && link[filterDraft.category].indexOf(o) === -1) disabled = ' disabled';
-        return '<span class="fs-tag' + (active ? ' selected' : '') + disabled + '" data-g="' + g.key + '" data-v="' + o + '">' + o + '</span>';
-      }).join('');
-      return '<div class="filter-group"><div class="filter-group-label">' + g.label + '</div><div>' + opts + '</div></div>';
+      if (g.type === 'city') {
+        var cities = filterDraft.cities;
+        var summary = cities.length ? cities.join('、') : '选择城市（不限）';
+        var chips = cities.map(function (c) {
+          return '<span class="fs-tag selected" data-city-chip="' + c + '">' + c + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:9px;height:9px;margin-left:4px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>';
+        }).join('');
+        return '<div class="filter-group"><div class="filter-group-label">' + g.label + '</div>' +
+          '<button type="button" class="fs-city-btn" id="fs-city-btn">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M12 21s-7-5.2-7-11a7 7 0 1 1 14 0c0 5.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>' +
+            '<span>' + summary + '</span><span class="fs-city-count">' + (cities.length ? '已选 ' + cities.length + ' 城' : '') + '</span>' +
+          '</button><div class="fs-city-chips">' + chips + '</div></div>';
+      }
+      return '<div class="filter-group"><div class="filter-group-label">' + g.label + '</div><div>' +
+        g.options.map(function (o) { return tagHtml(g, o); }).join('') + '</div></div>';
     }).join('');
+
+    /* 已选条件预览条 */
+    html = renderSelectedBar(groups) + html;
     document.getElementById('filter-groups').innerHTML = html;
-    document.querySelectorAll('.fs-tag').forEach(function (el) {
-      el.addEventListener('click', function () {
-        if (el.classList.contains('disabled')) return;
-        filterDraft[el.dataset.g] = el.dataset.v;
-        /* 切换分类时自动清理不适用该分类的预算/薪资筛选 */
-        if (el.dataset.g === 'category' && link && filterDraft.category !== '全部' && link[filterDraft.category] && link[filterDraft.category].indexOf(filterDraft.budget) === -1) filterDraft.budget = '全部';
-        renderFilterGroups();
-      });
+    /* 标签 / 城市 chips / 城市按钮点击统一在 #filter-groups 事件委托中处理 */
+  }
+
+  /* 标签选中/取消：verified、urgency 多选；其余单选 */
+  function applyTag(g, v) {
+    if (g === 'verified') {
+      if (v === '未认证') filterDraft.verified = ['未认证'];
+      else {
+        filterDraft.verified = filterDraft.verified.filter(function (x) { return x !== '未认证'; });
+        if (filterDraft.verified.indexOf(v) < 0) filterDraft.verified.push(v);
+      }
+    } else if (g === 'urgency') {
+      var i = filterDraft.urgency.indexOf(v);
+      if (i < 0) filterDraft.urgency.push(v); else filterDraft.urgency.splice(i, 1);
+    } else {
+      filterDraft[g] = v;
+      if (g === 'category') { clearInapplicableBudget(); clearInapplicableSeller(); }
+      /* 地域二选一：选定就近距离后清空已选具体城市，避免两者叠加把非定位城误滤掉 */
+      if (g === 'geo' && v !== 'all') filterDraft.cities = [];
+    }
+  }
+
+  /* 顶部已选条件预览：可点 × 单项移除 */
+  function renderSelectedBar(groups) {
+    var items = [];
+    groups.forEach(function (g) {
+      if (g.type === 'city') {
+        if (filterDraft.cities.length) items.push({ key: 'cities', label: '地区', text: filterDraft.cities.join('、') });
+      } else if (g.type === 'multi') {
+        if (filterDraft[g.key].length) items.push({ key: g.key, label: g.label, text: filterDraft[g.key].join('、') });
+      } else {
+        var v = filterDraft[g.key];
+        if (v !== 'all' && v !== '全部') items.push({ key: g.key, label: g.label, text: v });
+      }
     });
+    if (!items.length) return '';
+    var tags = items.map(function (it) {
+      return '<span class="fsl-tag" data-rm="' + it.key + '">' + it.label + '：' + UI.esc(it.text) +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></span>';
+    }).join('');
+    return '<div class="fs-selected"><div class="fsl-tags">' + tags + '</div></div>';
+  }
+
+  function removeDraftKey(key) {
+    if (key === 'cities') filterDraft.cities = [];
+    else if (key === 'verified' || key === 'urgency') filterDraft[key] = [];
+    else {
+      var def = buildGroups().filter(function (g) { return g.key === key; })[0];
+      filterDraft[key] = (def && def.type === 'single') ? (key === 'dir' || key === 'geo' || key === 'time' || key === 'seller' ? 'all' : '全部') : '全部';
+    }
   }
 
   window.openFilter = function () {
-    filterDraft = { dir: filterState.dir, category: filterState.category, city: filterState.city, budget: filterState.budget, verified: filterState.verified };
-    /* 打开弹窗时清理不适用当前分类的预算/薪资筛选 */
-    var cfg0 = getFilterConfig();
-    var linkKey0 = (type === 'resource' && sub !== 'all' && RESOURCE_FILTERS[sub]) ? sub : ((type === 'biz' && sub === 'investment') ? 'investment' : 'match');
-    var link0 = BUDGET_LINK[linkKey0] || null;
-    if (link0 && filterDraft.category !== '全部' && link0[filterDraft.category] && link0[filterDraft.category].indexOf(filterDraft.budget) === -1) filterDraft.budget = '全部';
+    filterDraft = JSON.parse(JSON.stringify(filterState));
+    clearInapplicableBudget();
+    clearInapplicableSeller();
     renderFilterGroups();
     var ov = document.getElementById('filter-overlay');
     ov.style.display = 'block';
@@ -647,18 +867,27 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     render();
   };
   window.applyFilter = function () {
-    filterState = { dir: filterDraft.dir, category: filterDraft.category, city: filterDraft.city, budget: filterDraft.budget, verified: filterDraft.verified };
+    filterState = JSON.parse(JSON.stringify(filterDraft));
     updateFilterBadge();
     render();
     closeFilter();
   };
   function updateFilterBadge() {
     var cnt = 0;
-    if (filterState.dir !== '全部') cnt++;
+    if (filterState.dir !== 'all') cnt++;
     if (filterState.category !== '全部') cnt++;
-    if (filterState.city !== '全部') cnt++;
+    if (filterState.cities.length) cnt++;
+    if (filterState.geo !== 'all') cnt++;
     if (filterState.budget !== '全部') cnt++;
-    if (filterState.verified !== '全部') cnt++;
+    if (filterState.verified.length) cnt++;
+    if (filterState.urgency.length) cnt++;
+    if (filterState.time !== 'all') cnt++;
+    if (filterState.seller !== 'all') cnt++;
+    if (type === 'resource' && sub === 'talent') {
+      if (filterState.certLevel !== '全部') cnt++;
+      if (filterState.experience !== '全部') cnt++;
+      if (filterState.arrival !== '全部') cnt++;
+    }
     var badge = document.getElementById('filter-cnt');
     var btn = document.getElementById('filter-btn');
     if (cnt > 0) { badge.style.display = 'inline-block'; badge.textContent = cnt; }
@@ -667,6 +896,119 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (btn) btn.classList.toggle('is-on', cnt > 0);
   }
   document.getElementById('filter-btn').addEventListener('click', openFilter);
+  /* 面板事件委托：预览条移除 / 城市 chip / 城市按钮 / 标签多选单选（重渲染后仍生效） */
+  document.getElementById('filter-groups').addEventListener('click', function (e) {
+    var rm = e.target.closest('[data-rm]');
+    if (rm) { removeDraftKey(rm.dataset.rm); renderFilterGroups(); return; }
+    var chip = e.target.closest('[data-city-chip]');
+    if (chip) {
+      filterDraft.cities = filterDraft.cities.filter(function (x) { return x !== chip.dataset.cityChip; });
+      renderFilterGroups(); return;
+    }
+    if (e.target.closest('#fs-city-btn')) {
+      openCityPicker(filterDraft.cities, function (picked) {
+        filterDraft.cities = picked;
+        /* 地域二选一：选定具体城市后取消就近距离条件 */
+        if (picked.length && filterDraft.geo !== 'all') filterDraft.geo = 'all';
+        renderFilterGroups();
+      });
+      return;
+    }
+    var tag = e.target.closest('[data-g]');
+    if (tag) {
+      if (tag.classList.contains('disabled')) return;
+      applyTag(tag.dataset.g, tag.dataset.v);
+      renderFilterGroups();
+    }
+  });
+
+  /* ---- 多选城市 Bottom Sheet：定位/搜索/热门/省份 A-Z，复用城市选择器视觉格式 ---- */
+  var CITY_HOT = ['成都', '重庆', '西安', '昆明', '贵阳', '北京', '上海', '广州', '深圳', '杭州', '武汉', '南京'];
+  function openCityPicker(selected, onConfirm) {
+    var picked = (selected || []).slice();
+    var sheet = UI.sheet();
+    sheet.setText('选择城市（可多选）');
+    var body = sheet.body();
+    var provData = (UI.cityData || []);
+    var lookup = UI.cityLookup || {};
+    /* 热门：真实数据城市置顶，兜底热门补位去重 */
+    var real = dataCities();
+    var hotList = real.concat(CITY_HOT.filter(function (c) { return real.indexOf(c) < 0; }));
+
+    function cellHtml(c) {
+      var on = picked.indexOf(c) >= 0;
+      return '<button type="button" class="cs-cell' + (on ? ' selected is-cur' : '') + '" data-city="' + c + '">' + c + '</button>';
+    }
+    function provBlock(g) {
+      return '<div class="cs-alpha-item" data-p="' + g[0] + '">' +
+        '<button type="button" class="cs-prov" aria-expanded="false"><span class="cs-prov-name">' + g[0] + '</span>' +
+        '<span class="cs-prov-n">' + g[1].length + '</span>' +
+        '<svg class="cs-prov-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>' +
+        '<div class="cs-prov-cities" hidden>' + g[1].map(cellHtml).join('') + '</div></div>';
+    }
+    function render(kw) {
+      var result = body.querySelector('#cp-result');
+      if (!result) return;
+      if (kw) {
+        var hit = Object.keys(lookup).filter(function (c) { return c.indexOf(kw) > -1 || lookup[c].indexOf(kw) > -1; });
+        result.innerHTML = '<div class="city-sec"><div class="cs-title">搜索结果</div><div class="cs-grid">' +
+          (hit.length ? hit.map(cellHtml).join('') : '<div class="cs-empty">未找到「' + kw + '」相关城市</div>') + '</div></div>';
+      } else {
+        result.innerHTML =
+          '<div class="city-sec" data-sec="hot"><div class="cs-title">热门城市</div><div class="cs-grid">' + hotList.map(cellHtml).join('') + '</div></div>' +
+          '<div class="city-sec" data-sec="prov"><div class="cs-title">按省份选择</div><div class="cs-alpha">' + provData.map(provBlock).join('') + '</div></div>';
+      }
+    }
+    body.innerHTML =
+      '<div class="city-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>' +
+      '<input type="text" id="cp-kw" placeholder="搜索城市名" autocomplete="off"></div><div id="cp-result"></div>';
+    render('');
+    body.querySelector('#cp-kw').addEventListener('input', function () { render(this.value.trim()); });
+
+    body.addEventListener('click', function (e) {
+      var prov = e.target.closest('.cs-prov');
+      if (prov) {
+        var item = prov.parentElement;
+        var cs = item.querySelector('.cs-prov-cities');
+        var open = cs.hidden;
+        cs.hidden = !open;
+        prov.setAttribute('aria-expanded', open ? 'true' : 'false');
+        return;
+      }
+      var cell = e.target.closest('[data-city]');
+      if (!cell) return;
+      var c = cell.dataset.city;
+      var i = picked.indexOf(c);
+      if (i < 0) { picked.push(c); cell.classList.add('selected', 'is-cur'); }
+      else { picked.splice(i, 1); cell.classList.remove('selected', 'is-cur'); }
+      syncCount();
+    });
+
+    var foot = sheet.querySelector('.sheet-foot');
+    if (foot) {
+      foot.innerHTML = '<div class="cp-foot"><span class="cp-count">已选 <b id="cp-n">0</b> 城</span>' +
+        '<div class="cp-acts"><button type="button" id="cp-clear" class="btn btn-ghost">清空</button>' +
+        '<button type="button" id="cp-ok" class="btn btn-primary">确定</button></div></div>';
+    }
+    function syncCount() {
+      var n = document.getElementById('cp-n');
+      if (n) n.textContent = picked.length;
+      var ok = document.getElementById('cp-ok');
+      if (ok) ok.textContent = picked.length ? '确定（' + picked.length + '）' : '确定';
+    }
+    syncCount();
+    var clearBtn = document.getElementById('cp-clear');
+    if (clearBtn) clearBtn.addEventListener('click', function () { picked = []; render(body.querySelector('#cp-kw').value.trim()); syncCount(); });
+    document.getElementById('cp-ok').addEventListener('click', function () {
+      if (onConfirm) onConfirm(picked);
+      sheet.close();
+    });
+    /* 二级城市弹窗：层级抬到筛选弹窗（z-index 9999）之上，避免被遮挡 */
+    sheet.style.zIndex = '10001';
+    var cpOverlay = sheet.nextElementSibling;
+    if (cpOverlay && cpOverlay.classList.contains('sheet-overlay')) cpOverlay.style.zIndex = '10000';
+    sheet.show();
+  }
 
   /* ---- 预算/薪资范围匹配 ---- */
   function matchBudget(item, budget) {
@@ -685,6 +1027,102 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var r = ranges[budget];
     if (!r) return true;
     return val >= r[0] && val < r[1];
+  }
+
+  /* ---- 信任/成交上下文注入（供信任认证筛选与排序共用） ---- */
+  function attachContext(list) {
+    var companyMap = buildCompanyMap();
+    var userMap = buildUserMap();
+    list.forEach(function (it) {
+      var pub = userMap[it.publisher] || userMap[it.userId];
+      if (pub) {
+        it._hasDeal = pub.hasDeal;
+        it._creditLevel = pub.creditLevel;
+        it._punished = pub.punished;
+      }
+      var co = companyMap[it.company] || companyMap[it.companyName];
+      if (co) it._riskFlag = co.riskFlag;
+    });
+  }
+
+  /* ---- 地域 / 时间 / 状态 / 信任 / 服务方 / 人才 匹配辅助 ---- */
+  function viewerCity() {
+    var prefs = buildPrefs();
+    return (prefs && prefs.location) || '成都';
+  }
+  function provinceOfCity(city) {
+    var pm = (window.Ranking && Ranking.cfg().provinceMap) || {};
+    return pm[city] || (UI.cityLookup && UI.cityLookup[city]) || '';
+  }
+  function geoMatch(it, geo) {
+    if (geo === 'all') return true;
+    var vc = viewerCity();
+    var ic = (it.city || '').toString().split('·')[0].trim();
+    if (!ic) return false;
+    if (geo === '同城') return ic === vc;
+    var vp = provinceOfCity(vc), ip = provinceOfCity(ic);
+    if (geo === '省内') return !!(vp && ip && vp === ip);
+    if (geo === '跨省') return !(ic === vc) && !(vp && ip && vp === ip);
+    return true;
+  }
+  function ageHours(it) {
+    if (typeof it.ts === 'number') return (Date.now() - it.ts) / 36e5;
+    /* 无 ts：按 id 哈希兜底（与 Ranking.inferTs 同口径，0–720h） */
+    var h = 0, s = String(it.id || it.title || '');
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h % 720;
+  }
+  function timeMatch(it, t) {
+    var h = ageHours(it);
+    if (t === '24h') return h <= 24;
+    if (t === '3d') return h <= 72;
+    if (t === 'week') return h <= 168;
+    return true;
+  }
+  function urgencyMatch(it, arr) {
+    if (!arr.length) return true;
+    var map = { '急单': it.urgent, '热门': it.hot, '火爆': it.blazing };
+    return arr.some(function (v) { return !!map[v]; });
+  }
+  function verifyMatch(it, arr) {
+    if (!arr.length) return true;
+    return arr.some(function (v) {
+      if (v === '已认证') return !!it.verified;
+      if (v === '已成交') return !!it._hasDeal;
+      if (v === '官方推荐') return !!it.official;
+      if (v === '未认证') return !it.verified;
+      return true;
+    });
+  }
+  function sellerMatch(it, s) {
+    if (s === 'all') return true;
+    var isOrg = !!it.serveType;
+    return s === 'org' ? isOrg : !isOrg;
+  }
+  function certLevelMatch(it, lv) {
+    if (lv === '全部') return true;
+    var c = it.certLevel || '';
+    if (lv === '其他') return ['资格证', '注册执业', '不分等级', ''].indexOf(c) >= 0;
+    return c === lv;
+  }
+  function expMatch(it, ex) {
+    if (ex === '全部') return true;
+    var n = Number(it.experienceNum);
+    if (isNaN(n)) return false;
+    if (ex === '3年以下') return n < 3;
+    if (ex === '3-5年') return n >= 3 && n <= 5;
+    if (ex === '5-10年') return n > 5 && n <= 10;
+    if (ex === '10年以上') return n > 10;
+    return true;
+  }
+  function arrivalMatch(it, a) {
+    if (a === '全部') return true;
+    var t = (it.arrivalTime || '').toString();
+    if (a === '随时到岗') return /随时/.test(t);
+    if (a === '1周内') return /1\s*周|一周|急招/.test(t);
+    if (a === '2周内') return /2\s*周|两周/.test(t);
+    if (a === '1个月内') return /1\s*个月|一个月/.test(t);
+    return true;
   }
 
   /* ---- 卡片骨架已切换为首页 V3 信息卡：发布方在右上、价格在要点行右侧，无需再搬节点 ---- */
@@ -719,11 +1157,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       list = list.filter(function (s) { return ECSearch.match(s, searchKw); });
     }
 
-    /* 筛选条件（方向走 role 兜底 dir） */
-    if (filterState.dir === '供应（我提供）') list = list.filter(function (s) { return roleOf(s) === 'supply'; });
-    if (filterState.dir === '需求（我需要）') list = list.filter(function (s) { return roleOf(s) === 'demand'; });
+    /* 筛选前注入信任/成交上下文（_hasDeal/_creditLevel/_riskFlag），供信任认证筛选与排序共用 */
+    attachContext(list);
+
+    /* ---- 筛选条件（方向走 role 兜底 dir） ---- */
+    if (filterState.dir === 'supply') list = list.filter(function (s) { return roleOf(s) === 'supply'; });
+    if (filterState.dir === 'demand') list = list.filter(function (s) { return roleOf(s) === 'demand'; });
+
     if (filterState.category !== '全部') {
-      if (type === 'biz' && sub === 'investment') {
+      if (type === 'service') {
+        list = list.filter(function (s) { return matchService(s, filterState.category); });
+      } else if (type === 'biz' && sub === 'investment') {
         var scene = filterState.category;
         list = list.filter(function (s) { return (s.sub || s.subCate || '') === scene; });
       } else {
@@ -731,10 +1175,31 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         list = list.filter(function (s) { return bizOf(s) === bizKey; });
       }
     }
-    if (filterState.city !== '全部') list = list.filter(function (s) { return (s.city || s.location || '') === filterState.city || (s.city || s.location || '').indexOf(filterState.city) >= 0; });
+
+    /* 地区：多选城市（命中任一） */
+    if (filterState.cities.length) {
+      list = list.filter(function (s) {
+        var loc = (s.city || s.location || '').toString();
+        return filterState.cities.some(function (c) { return s.city === c || loc.indexOf(c) >= 0; });
+      });
+    }
+    /* 距离：同城 / 省内 / 跨省 */
+    if (filterState.geo !== 'all') list = list.filter(function (s) { return geoMatch(s, filterState.geo); });
+    /* 发布时间窗 */
+    if (filterState.time !== 'all') list = list.filter(function (s) { return timeMatch(s, filterState.time); });
+    /* 急 / 热 / 火爆（多选，满足任一） */
+    if (filterState.urgency.length) list = list.filter(function (s) { return urgencyMatch(s, filterState.urgency); });
+    /* 信任认证（多选，满足任一；未认证与其余互斥已在草稿层处理） */
+    if (filterState.verified.length) list = list.filter(function (s) { return verifyMatch(s, filterState.verified); });
+    /* 服务方：机构 / 个人（仅 service） */
+    if (type === 'service' && filterState.seller !== 'all') list = list.filter(function (s) { return sellerMatch(s, filterState.seller); });
+    /* 人才分支：证书等级 / 经验 / 到岗时间 */
+    if (type === 'resource' && sub === 'talent') {
+      if (filterState.certLevel !== '全部') list = list.filter(function (s) { return certLevelMatch(s, filterState.certLevel); });
+      if (filterState.experience !== '全部') list = list.filter(function (s) { return expMatch(s, filterState.experience); });
+      if (filterState.arrival !== '全部') list = list.filter(function (s) { return arrivalMatch(s, filterState.arrival); });
+    }
     if (filterState.budget !== '全部') list = list.filter(function (s) { return matchBudget(s, filterState.budget); });
-    if (filterState.verified === '已认证') list = list.filter(function (s) { return s.verified; });
-    if (filterState.verified === '未认证') list = list.filter(function (s) { return !s.verified; });
 
     /* [V2 回修 V-P1-05] 本人待审卡从送排序的列表中拆出：Ranking.hardFilter 会无条件跳过
        pending_review（ranking.js:72），直接送排序会被丢弃；审核中卡单独保留并在排序后置顶，

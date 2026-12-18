@@ -87,6 +87,13 @@ window.DataBus = (function () {
       if (!out.detailLevel) out.detailLevel = r.detailLevel;
       if (!out.cat) out.cat = r.cat;
     }
+    /* 标题兜底：旧记录 / 异常缺 title 时，按简介 / 描述 / 正文顺序回落，避免详情 Hero 与列表卡出现空标题 */
+    if (!String(out.title || '').trim()) {
+      out.title = out.intro || out.description || out.desc || out.detail || '';
+    }
+    /* 简要类详情无顶层 fields 键值参数表：归一化时剥离，避免简要模板 / 列表卡渲染遗留参数表。
+       详细类记录（detailLevel !== 'brief'）的顶层 fields 由对应专业渲染器保留，不在此剥离。 */
+    if (out.detailLevel === 'brief' && out.fields) delete out.fields;
     return out;
   }
 

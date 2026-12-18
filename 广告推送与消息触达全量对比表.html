@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engchain3.0 · 广告推送与消息触达全量对比表</title>
+<style>
+  :root{
+    --bg:#f4f2ec; --card:#ffffff; --line:#e6e1d5; --line-soft:#efeae0;
+    --ink:#2b2b28; --sub:#6f6c63; --faint:#9a958a;
+    --gold:#b8894a; --gold-bg:#f3e8d6; --gold-ink:#8a6331; --gold-line:#e4d3b4;
+    --green:#3f7d5b; --green-bg:#e6f0e9; --green-ink:#2f6347; --green-line:#cfe0d6;
+    --blue:#4a6b8a; --blue-bg:#e8eef4; --blue-ink:#3a5a78; --blue-line:#cfdbe6;
+    --purple:#6b5586; --purple-bg:#efe9f3; --purple-ink:#584474; --purple-line:#ddd0e6;
+    --gray:#8a877e; --gray-bg:#eeeeea; --gray-line:#ddd9cf;
+    --red:#a8574b; --red-bg:#f6e7e4; --red-line:#e6cfc9;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased; width:100%; max-width:100%; position:relative;}
+  .wrap{max-width:1500px; margin:0 auto; padding:30px 20px 72px;}
+
+  header{margin-bottom:20px;}
+  header h1{font-size:23px; font-weight:700; margin:0 0 8px; letter-spacing:.5px;}
+  header .sub{font-size:13.5px; color:var(--sub); margin:0 0 14px; max-width:1080px;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:12px 16px; margin:0 0 18px; padding:13px 16px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; font-size:12.6px; color:var(--sub);}
+  .legend .lg{display:flex; align-items:center; gap:7px;}
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:7px;
+    font-size:12px; font-weight:600; white-space:nowrap; min-width:0; flex-shrink:0; line-height:1.35;}
+  .badge::before{content:""; width:7px; height:7px; border-radius:50%; flex:none; background:currentColor; opacity:.9;}
+  /* 类别徽章 */
+  .cat-modal{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .cat-float{background:#e4f0ec; color:#2f6f63; border:1px solid #cbe0da;}
+  .cat-msg{background:#eef0e3; color:#5d6736; border:1px solid #d9dcc3;}
+  .cat-promo{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .cat-ref{background:var(--purple-bg); color:var(--purple-ink); border:1px solid var(--purple-line);}
+  .cat-sys{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+  /* 门槛/状态徽章 */
+  .st-open{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .st-auth{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .st-pay{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .st-off{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+  .st-ban{background:var(--red-bg); color:var(--red); border:1px solid var(--red-line);}
+
+  .table-scroll{border-radius:16px; border:1px solid var(--line); box-shadow:0 1px 3px rgba(80,66,40,.05);
+    max-width:100%; max-height:calc(100vh - 150px); overflow:auto; -webkit-overflow-scrolling:touch;}
+  table{width:100%; max-width:100%; border-collapse:separate; border-spacing:0; background:var(--card);
+    font-size:13px; table-layout:fixed;}
+  .main-table{min-width:1240px;}
+  thead th{position:sticky; top:0; z-index:20; background:#faf7f1; color:var(--sub); font-weight:600;
+    text-align:left; padding:11px 9px; border-bottom:1px solid var(--line); box-shadow:0 1px 0 var(--line);
+    font-size:12.4px; letter-spacing:.2px; word-break:break-word; overflow-wrap:anywhere;}
+  thead th .role{display:block; font-size:13.2px; color:var(--ink); font-weight:700; margin-bottom:2px;}
+  tbody td{padding:10px 9px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:#fbf9f4;}
+  td.item{font-weight:600; color:var(--ink); word-break:break-word;}
+  td.item .en{display:block; font-size:11.5px; color:var(--faint); font-weight:500; margin-top:2px;}
+  td.item .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--faint); font-weight:400;}
+  .cell{font-size:12.6px; color:var(--sub); word-break:break-word; overflow-wrap:anywhere;}
+  .cell b{color:var(--ink); font-weight:600;}
+  .cell .badge{margin:0 6px 4px 0;}
+  .cell .small{display:block; font-size:11.8px; color:var(--faint); margin-top:3px; line-height:1.55;}
+  .cell ul{margin:2px 0 0; padding-left:16px;}
+  .cell li{margin:2px 0;}
+
+  tr.band td{background:#f1ece1; padding:9px 15px; font-weight:700; font-size:13.2px; color:#7d6a48;
+    border-bottom:1px solid var(--line); letter-spacing:.5px;}
+  tr.band td .bn{font-size:11.5px; color:var(--faint); font-weight:500; margin-left:8px;}
+
+  .src{margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px;}
+  .src h3{margin:0 0 10px; font-size:14px;}
+  .src ol{margin:0; padding-left:20px; font-size:12.6px; color:var(--sub);}
+  .src li{margin:6px 0;}
+  .src code, .foot code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px;}
+  .foot{margin-top:18px; padding:14px 18px; background:#fbf8f2; border:1px solid var(--line-soft); border-radius:14px;
+    font-size:12.4px; color:var(--sub); line-height:1.7;}
+  .foot .tag-warn{color:var(--gold-ink); font-weight:700;}
+
+  /* ===== 打印：解除局部滚动，跨页重复表头 ===== */
+  @media print {
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .table-scroll{max-height:none; overflow:visible; border:none; box-shadow:none; border-radius:0;}
+    thead{display:table-header-group;}
+    thead th{position:static; z-index:auto; box-shadow:none;}
+    tr{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Engchain3.0 · 广告推送与消息触达全量对比表</h1>
+    <p class="sub">按项目前端单一数据源逐项核实，覆盖 demo 中<b>以营销推动、消息传达、广告推送为目的</b>的展示位：触发时机、人群门槛与可见规则、展示形态与内容规则、关闭/留存/冷却、数据来源与后台可控口径。系统状态反馈位（弱网提示、回顶部、业务表单面板）不计入营销触达，仅在附录标注排除。</p>
+  </header>
+
+  <div class="legend">
+    <span class="lg"><span class="badge cat-modal">主动弹窗</span> 模态遮罩、锁滚，进入/拦截/订单触发</span>
+    <span class="lg"><span class="badge cat-float">常驻悬浮</span> 非遮罩的常驻条、卡片、轮播、排序广告位</span>
+    <span class="lg"><span class="badge cat-msg">消息体系</span> 消息中心、广播、定向消息、画像定向推送</span>
+    <span class="lg"><span class="badge cat-promo">促销凭证</span> 首单折扣、行为激励、限时券类</span>
+    <span class="lg"><span class="badge cat-ref">推广引流</span> 邀请裂变、分享海报、渠道推广</span>
+    <span class="lg"><span class="badge cat-sys">系统反馈</span> 非营销目的，附录标注排除</span>
+  </div>
+
+  <div class="table-scroll">
+    <table class="main-table">
+      <thead>
+        <tr>
+          <th style="min-width:176px;">展示位 / 组件（代码）</th>
+          <th style="min-width:104px;">类别</th>
+          <th style="min-width:150px;">触发时机</th>
+          <th style="min-width:188px;">人群门槛 / 可见规则</th>
+          <th style="min-width:270px;">展示形态与内容规则</th>
+          <th style="min-width:210px;">关闭 · 留存 · 冷却</th>
+          <th style="min-width:220px;">数据来源 / 后台可控 · 备注</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- ==================== 一、主动触达弹窗 ==================== -->
+        <tr class="band"><td colspan="7">一、主动触达弹窗（模态 · 遮罩锁滚）<span class="bn">进入页面 / 受控动作被拦 / 订单待办触发，遮罩下锁定滚动</span></td></tr>
+
+        <tr>
+          <td class="item">新手引导弹窗<span class="code">GuidePopup</span><span class="en">游客全屏大图 · 注册用户福利卡片</span></td>
+          <td class="cell"><span class="badge cat-modal">主动弹窗</span><span class="small">新手引导</span></td>
+          <td class="cell">用户进入首页后约 <b>0.6 秒</b>自动弹出；按当前是否已注册，弹出对应版本。</td>
+          <td class="cell"><span class="badge st-open">未登录</span>看游客版；<span class="badge st-auth">已注册</span>看福利任务卡；该版本一旦看过，同一设备不再重复弹出。</td>
+          <td class="cell">
+            <ul>
+              <li><b>游客版</b>：全屏大图 + 3 条卖点轮播（每条 3 秒）+「立即注册」主按钮 +「去登录」次链。</li>
+              <li><b>用户版</b>：横幅 + 任务进度（已完成 n/4）+ 福利清单（实名认证 / 邀请好友 / 企业认证）+「稍后再说」「立即前往」（跳到第一个还没完成的任务）。</li>
+            </ul>
+          </td>
+          <td class="cell">游客版只能点右上角 × 关闭，点弹窗遮罩关不掉；用户版可 ×、可稍后再说、可点遮罩关闭。看过的版本不再弹，记忆只存在本机浏览器，不上传服务器。</td>
+          <td class="cell">原型内置静态文案；任务完成进度读取本机登录与认证状态；<b>无后台配置</b>，演示内容。</td>
+        </tr>
+
+        <tr>
+          <td class="item">首页运营弹窗<span class="code">HomePromoModal</span><span class="en">3:4 纯运营图多图轮播</span></td>
+          <td class="cell"><span class="badge cat-modal">主动弹窗</span><span class="small">运营位</span></td>
+          <td class="cell">首页加载完成约 <b>0.35 秒</b>后尝试弹出；同一时刻只显示一个弹窗，已有弹窗正在看时不再叠加新弹窗。</td>
+          <td class="cell">按身份投放：游客 / 未实名 / 已实名 / 已入驻；未限定身份的轮播全员可见；已认证、已入驻用户不再收到认证引导、入驻引导类内容。</td>
+          <td class="cell">
+            <ul>
+              <li>3:4 运营图左右轮播，每 <b>4 秒</b>自动切换，带指示点；可拖拽 / 点按翻页，鼠标悬停暂停。</li>
+              <li>共 7 类内容：认证引导 · 入驻引导 · 活动详情 · 企微顾问 · 外链广告 · 站内页跳转 · 纯图（不可点）。</li>
+              <li>外链只允许普通网页链接，拦截脚本 / 数据等不安全链接。</li>
+            </ul>
+          </td>
+          <td class="cell">前 <b>3 秒不能关闭</b>（倒计时显示剩余秒数），结束后关闭按钮才出现；点遮罩不关；键盘 Esc 可关。整台设备只弹一次：成功展示后不再弹；被弹窗互斥拦下、或没有匹配当前身份的内容时，不计入这次"已弹"。</td>
+          <td class="cell">原型内置演示图；正式环境由运营后台下发，结构一致；轮播内容、切换间隔、不可关时长可在配置中调整。<span class="small">口径说明：代码实际为"只弹一次"，文件头旧注释写"每次进入都尝试弹"，以代码为准。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">游客门控弹窗<span class="code">GuestGate</span><span class="en">受控动作被拦的统一引导</span></td>
+          <td class="cell"><span class="badge cat-modal">主动弹窗</span><span class="small">门控拦截</span></td>
+          <td class="cell">游客点击需要登录才能使用的功能时弹出拦截引导；<b>不是定时自动弹</b>。</td>
+          <td class="cell"><span class="badge st-ban">未登录游客</span>；登录、实名、认证后不再触发。</td>
+          <td class="cell">
+            <ul>
+              <li>两种覆盖方式：整页替换（当前页面被登录引导页整个换掉）或浮层覆盖（盖在当前页面上）。</li>
+              <li>内容含「游客模式」眉标 + 标题 + 说明 + 主按钮（去登录，登录后自动回到原来页面）+ 可选次链；配锁 / 盾牌 / 用户 / 钥匙类图标。</li>
+            </ul>
+          </td>
+          <td class="cell">由登录或跳转动作承接；<b>没有"看过不再弹"的记忆，也没有冷却时间</b>；未登录直接打开深层页面时，一律替换成登录引导。</td>
+          <td class="cell">弹窗文案与跳转落点由各业务页面传入；无后台配置。</td>
+        </tr>
+
+        <tr>
+          <td class="item">待付款订单提醒<span class="code">PendingAlerts / DynamicIsland</span><span class="en">顶部实时活动横幅 · 待办提醒</span></td>
+          <td class="cell"><span class="badge cat-modal">主动弹窗</span><span class="small">订单待办</span></td>
+          <td class="cell">进入首页约 <b>0.35 秒</b>后检查是否有待付款订单；本次进入只提醒一次，刷新或重新进入仍会再提醒。</td>
+          <td class="cell"><span class="badge st-auth">仅已实名用户</span>；没有待付款订单则不弹。</td>
+          <td class="cell">
+            <ul>
+              <li>顶部一条液态玻璃实时活动横幅，按手机机型自适应（灵动岛 / 打孔屏 / 药丸形态）。</li>
+              <li>卡片含「待付款订单」标题、委托标题、说明、业务标签 / 订单号 / 时间、金额；主按钮「立即支付」、次按钮「稍后再说」。</li>
+              <li>顶部横幅不可用时，改用底部弹出层提醒，保证任何机型都能看到。</li>
+            </ul>
+          </td>
+          <td class="cell">点立即支付或稍后再说后，该提醒即移除；切换机型 / 屏幕尺寸重建横幅时，已处理的事项不会复活（各退出路径同步清理记录）。</td>
+          <td class="cell">原型读取本地订单记录；正式环境由后台接口拉取待付款订单；当前为演示数据。</td>
+        </tr>
+
+        <!-- ==================== 二、常驻 / 悬浮非遮罩营销位 ==================== -->
+        <tr class="band"><td colspan="7">二、常驻 / 悬浮非遮罩营销位<span class="bn">不遮内容、不锁滚；常驻条、卡片、轮播、排序广告位</span></td></tr>
+
+        <tr>
+          <td class="item">底部递进引导条<span class="code">GuestBottomBar</span><span class="en">身份分层 · 软触发节奏</span></td>
+          <td class="cell"><span class="badge cat-float">悬浮条</span><span class="small">身份递进引导</span></td>
+          <td class="cell">公开帮助 / 引导 / 全功能页进入即显示；半公开业务页需<b>停留 8 秒、或下滑约一屏</b>，先达到条件才浮出，只触发一次。</td>
+          <td class="cell">
+            <ul>
+              <li><b>未登录</b> → 引导登录注册；</li>
+              <li><b>已登录未实名</b> → 引导实名认证；</li>
+              <li><b>已实名未认证</b> → 不在底部常驻，改由点击具体动作时弹窗引导；</li>
+              <li><b>已完整认证</b> → 不显示。</li>
+            </ul>
+          </td>
+          <td class="cell">底部悬浮条，不遮挡正文；标题 + 副文案 + 主按钮 + 关闭钮。未登录跳登录页（登录后回到来源页），未实名跳实名页。</td>
+          <td class="cell">公开页关闭后<b>本次打开期间不再出现</b>；半公开页关闭后 <b>30 分钟内</b>不再弹出，到期可再次出现，不限每天次数；未登录 / 未实名两类分别记忆。</td>
+          <td class="cell">不依赖其他模块；读取不到登录认证状态时，按未登录保守处理，避免误弹。</td>
+        </tr>
+
+        <tr>
+          <td class="item">营销活动卡片<span class="code">PromoCards</span><span class="en">大卡轮播 · 小条目旗帜</span></td>
+          <td class="cell"><span class="badge cat-float">营销卡片</span><span class="small">轮播 / 旗帜</span></td>
+          <td class="cell">首页首屏自动加载轮播；列表 / 详情 / 我的页加载完成后插入小旗帜；列表内容刷新后自动重新插入。</td>
+          <td class="cell">按四档身份定向：注册引导给游客、实名引导给未实名、入驻引导给已实名、工作台给已入驻；身份不匹配的卡片不出现。</td>
+          <td class="cell">
+            <ul>
+              <li><b>大卡片轮播</b>（首页首屏）：每 4 秒切换，带指示点，悬停 / 触摸暂停；按权重随机抽卡。</li>
+              <li><b>小条目旗帜</b>：金色竖条 +「限时」标签 + 短文案 +「去查看」；列表第 4 条之后起，每 10 条插 1 张，单列表最多 3 张；详情页插在付费解锁区之前（无付费墙则插在正文之后）；我的页插在个人数据统计卡附近。</li>
+            </ul>
+          </td>
+          <td class="cell">已关闭的卡片<b>本次打开期间不再出现</b>；关闭后淡出缩放移除，轮播重新渲染。消息页、返佣记录列表、搜索结果流不插入营销旗帜。</td>
+          <td class="cell">当前卡片池为内置 4 张；正式活动可由后台下发（预留）；搜索结果页不插营销旗。</td>
+        </tr>
+
+        <tr>
+          <td class="item">首页信息流内嵌轮播<span class="code">INFEED_SLIDES</span><span class="en">供需 / 合规曝光卡</span></td>
+          <td class="cell"><span class="badge cat-float">营销轮播</span><span class="small">信息流内嵌</span></td>
+          <td class="cell">首页信息流加载后渲染，嵌在资源 / 供需列表中间，每个列表各插 1 次。</td>
+          <td class="cell"><span class="badge st-open">游客也可见</span>。</td>
+          <td class="cell">4 张轮播卡：精准匹配 · 合规保障 · 热点供应 · 重点需求；含标签、标题、副标题；自动轮播 + 指示点；点击跳到供应列表搜索页。</td>
+          <td class="cell">无关闭按钮；随首页刷新重新加载。</td>
+          <td class="cell">原型内置静态文案，无后台配置。</td>
+        </tr>
+
+        <tr>
+          <td class="item">首页实时动态播报<span class="code">HomeFeed</span><span class="en">社会证明流 · 信任位</span></td>
+          <td class="cell"><span class="badge cat-float">社会证明流</span><span class="small">信任位</span></td>
+          <td class="cell">首页加载后常驻轮播播报，位于活动卡片轮播下方、供需分类标签之前。</td>
+          <td class="cell"><span class="badge st-open">游客可见</span>；昵称、企业名做脱敏打码；金额按万 / 元 / 分 / 积分自动格式化。</td>
+          <td class="cell">
+            <ul>
+              <li>可见 2.5 行（行高 56px），每条停留 3.2 秒、500ms 上移一条，无缝循环。</li>
+              <li>六类动态：新注册 · 已认证 · 已入驻 · 已解锁 · 推广收益 · 已签约；优先取近 24 小时，不足时用近 7 天回补，同类动态穿插打散。</li>
+            </ul>
+          </td>
+          <td class="cell">无关闭按钮；纯展示流，无操作按钮 / 倒计时。</td>
+          <td class="cell">原型内置演示动态池；正式环境由后台快照接口下发；动态池、停留时长、时间窗口可在配置中调整。</td>
+        </tr>
+
+        <tr>
+          <td class="item">商业置地位<span class="code">Ranking · sponsored</span><span class="en">付费置顶穿插排序</span></td>
+          <td class="cell"><span class="badge cat-float">排序广告位</span><span class="small">付费置顶</span></td>
+          <td class="cell">列表排序时自动穿插；没有独立弹窗，也不主动触发。</td>
+          <td class="cell">只有处于付费置顶有效期内的信息进入付费置顶池；普通自然结果同池参与排序。</td>
+          <td class="cell">
+            <ul>
+              <li>付费置顶与自然结果先分开，各自按综合分排序；前 10 条中的第 1、3、5 位穿插付费置顶，最多 3 个坑位。</li>
+              <li>自然结果综合分 = 相关性 30% + 地域 20% + 新鲜度 15% + 信任 20% + 热度 10%，并对违规 / 负面信息降权。</li>
+            </ul>
+          </td>
+          <td class="cell">置顶名额有效期 <b>7 天</b>，到期自动回落为普通自然结果；没有手动关闭开关。</td>
+          <td class="cell">排序权重与坑位数量可在配置中调整；置顶是否生效读取会员 / 权益开通状态。</td>
+        </tr>
+
+        <tr>
+          <td class="item">双 CTA 悬浮坞 / 液态 CTA<span class="code">DualCTA · LiquidCTA</span><span class="en">滚动联动行动按钮</span></td>
+          <td class="cell"><span class="badge cat-float">行动引导位</span><span class="small">滚动联动</span></td>
+          <td class="cell">顶部的静态行动按钮组完全滚出屏幕后，底部悬浮按钮坞出现；滚回顶部后隐藏。液态玻璃效果逐个挂在按钮上，触发点滚出后底部坞显示。</td>
+          <td class="cell">跟随所在页面的业务登录 / 身份门槛；按钮组件本身不单独做身份过滤。</td>
+          <td class="cell">顶部按钮随内容流滚动；底部悬浮坞默认隐藏；玻璃质感明暗联动，按按钮语义取色（主行动金 / 解锁绿 / 中性白）。</td>
+          <td class="cell">无关闭按钮；随滚动位置自动显隐。</td>
+          <td class="cell">无后台配置；图形能力不足或用户偏好减弱透明时，退回普通炭玻璃质感。</td>
+        </tr>
+
+        <!-- ==================== 三、消息传达体系 ==================== -->
+        <tr class="band"><td colspan="7">三、消息传达体系<span class="bn">消息中心聚合、广播、定向消息、画像定向推送</span></td></tr>
+
+        <tr>
+          <td class="item">消息中心<span class="code">pages/message/index.html</span><span class="en">通知聚合 · 分类 · 排序 · 角标</span></td>
+          <td class="cell"><span class="badge cat-msg">消息聚合</span><span class="small">通知中心</span></td>
+          <td class="cell">进入消息页加载；有新消息下发时实时同步进来。</td>
+          <td class="cell">
+            <ul>
+              <li><span class="badge st-ban">未登录游客</span>：只能看到全员广播类与分组文案，操作按钮替换为登录引导；发给本人的消息、通用个人事务条目均不展示。</li>
+              <li>登录后：按账号归属、所在组织角色、省代层级、封禁状态校验；组织角色不符、不是授权省代、被封禁且未被豁免的消息不可见。</li>
+              <li>匹配推荐条目：仅实名及以上身份可见（实名 / 专业入驻 / 合伙人 / 企业认证 / 建企入驻 / 服务商入驻），游客与未实名注册会员不展示。</li>
+            </ul>
+          </td>
+          <td class="cell">
+            <ul>
+              <li>顶部分类标签：全部 / 公告 / 订单 / 资金 / 认证 / 系统 / 风控 / 活动 / 邀请 / 代理 / 推荐；标签只做视觉高亮，<b>不过滤列表</b>，列表始终展示全部通知。</li>
+              <li>消息卡片：类型标签 + 标题 + 时间 + 正文 + 操作按钮；按优先级分层排序（高 → 中 → 低 → 结束态）；同一优先级的待办按办理期限临近度靠前，其余按金额高低、时间新旧排列，未读的排在前面。</li>
+              <li>顶部搜索框可按标题 / 正文检索。</li>
+            </ul>
+          </td>
+          <td class="cell">底部 / 侧边栏的未读角标只统计高、中优先级且未读、且未结束的消息（超过 99 条显示 99+）；低优先级只显示浅圆点，结束态不显示角标。已读状态按消息来源分别记录；消息进入已完成 / 已拒绝 / 已关闭等结束状态后，操作按钮消退。</td>
+          <td class="cell">合并来源：运营公告 + 企业邀请 + 匹配推荐 + 省代待办 + 业务通知（认证 / 入驻 / 邀请 / 财务）+ 系统静态消息；合并去重，结束状态的版本覆盖待处理版本，同一事件只留一条。</td>
+        </tr>
+
+        <tr>
+          <td class="item">运营消息发布 / 广播<span class="code">publishMessage</span><span class="en">后台下发 · 全员广播</span></td>
+          <td class="cell"><span class="badge cat-msg">消息下发</span><span class="small">广播</span></td>
+          <td class="cell">运营在后台发布后，消息写入并同步到用户消息中心。</td>
+          <td class="cell">默认发给全部用户；也可指定目标人群。</td>
+          <td class="cell">类型分公告 / 系统 / 风控 / 活动；条目含标题、正文、目标人群、时间、操作动作、详情。</td>
+          <td class="cell">并入消息中心的未读 / 已读体系，新消息实时同步到消息入口。</td>
+          <td class="cell">正式流程由后台发布、前端写入；原型用本地演示消息。</td>
+        </tr>
+
+        <tr>
+          <td class="item">定向站内消息<span class="code">pushDirectMessage</span><span class="en">仅本人可见</span></td>
+          <td class="cell"><span class="badge cat-msg">消息下发</span><span class="small">定向本人</span></td>
+          <td class="cell">业务事件触发后按账号写入；消息中心按账号过滤，只有本人可见。</td>
+          <td class="cell">按账号归属校验，确属本人才展示；没有归属信息的"本人条目"不视为本人消息，避免旧演示数据在其他账号下泄露。</td>
+          <td class="cell">系统类消息，含标题、正文、"仅本人"标记、时间、定向标记；以消息中心卡片展示。</td>
+          <td class="cell">并入消息中心已读体系。</td>
+          <td class="cell">原型存本地；正式由业务事件广播同步。</td>
+        </tr>
+
+        <tr>
+          <td class="item">定向推送任务<span class="code">enqueuePushTask</span><span class="en">画像圈人 · 定时通知卡片下发</span></td>
+          <td class="cell"><span class="badge cat-msg">主动推送</span><span class="small">画像定向</span></td>
+          <td class="cell">会员中心 / 我的权益 → 定向推送专区「发起定向推送」；先选本人信息、按画像圈选人群、再定时下发。</td>
+          <td class="cell"><span class="badge st-auth">需登录</span>；既非会员、又没有购买次数时不可发起；每次发起扣统一额度 1 次（先扣本月赠送、再扣加购次数）；推送筛选<b>不按商品 / 品类圈人</b>。</td>
+          <td class="cell">
+            <ul>
+              <li>画像五组勾选：身份角色 / 地区 / 入驻类型 / 资质类别 / 供需偏好。</li>
+              <li>发送日期限本周内、不早于今天、不晚于权益有效期；时段槽位：立即发送 · 上午 9–12 · 下午 12–18 · 晚间 18–22。</li>
+              <li>以系统通知卡片经消息页下发给所选画像人群。</li>
+            </ul>
+          </td>
+          <td class="cell">任务记录在本地；原型阶段仅保存任务、并给发起人写一条"定向推送已排期"通知；具体命中哪些人由后端匹配（预留）。</td>
+          <td class="cell">画像批量匹配与定时调度属后端能力，原型仅预留。资格额度＝会员本月赠送次数（VIP 1 次 / SVIP 3 次，跨月清零不结转）或已购 SKU 剩余次数，统一池先扣赠送后扣购买；SKU ¥50/次（原价 ¥69 划线），未用 30 天有效、到期作废。</td>
+        </tr>
+
+        <tr>
+          <td class="item">通知送达偏好<span class="code">pages/profile/notify.html</span><span class="en">站内 / 短信 / 系统推送三渠道开关</span></td>
+          <td class="cell"><span class="badge cat-msg">消息配置</span><span class="small">送达渠道</span></td>
+          <td class="cell">在个人设置进入「送达方式」页由用户自行选择接收渠道；不主动弹窗。</td>
+          <td class="cell"><span class="badge st-auth">需登录</span>；送达偏好只对登录用户可见，游客由引导页提示"登录后设置送达方式"。</td>
+          <td class="cell">三个渠道开关——站内消息通知（站内「消息」页，默认开）· 短信通知（需绑定手机号，默认关）· 系统推送通知（手机通知栏，默认开）；覆盖供需匹配、订单进度、款项到账等动态。</td>
+          <td class="cell">关闭短信 / 推送可减少打扰，但可能错过重要提醒；原型开关仅本地展示，尚未接入后端订阅 / 退订。</td>
+          <td class="cell">原型为本地状态；正式环境渠道订阅与退订由后端通知中心承接。</td>
+        </tr>
+
+        <tr>
+          <td class="item">匹配推荐订阅偏好<span class="code">pages/match/preferences.html</span><span class="en">智能推荐未读提醒开关 · 偏好订阅</span></td>
+          <td class="cell"><span class="badge cat-msg">消息配置</span><span class="small">推荐订阅</span></td>
+          <td class="cell">进入匹配偏好页由用户主动配置品类、细分、方向、地区与推荐开关；不主动弹窗。</td>
+          <td class="cell">页面本身未做登录拦截；进入消息中心后，智能推荐条目仍按实名及以上身份可见（见消息中心行）。</td>
+          <td class="cell">「接收智能推荐」开关（默认开）；关闭后消息中心不再累计智能推荐的未读提醒，推荐列表仍可见；右侧实时匹配预览随选择即时刷新，显示最匹配的前 5 条。</td>
+          <td class="cell">开关与偏好存在本地；「重置」恢复默认全开；原型尚未接入后端订阅 / 退订。</td>
+          <td class="cell">原型为本地偏好；正式环境推荐订阅与未读口径由后端推荐 / 通知中心承接。</td>
+        </tr>
+
+        <!-- ==================== 四、促销凭证 · 激励 · 推广引流 ==================== -->
+        <tr class="band"><td colspan="7">四、促销凭证 · 行为激励 · 推广引流<span class="bn">首单折扣、浏览量激励、邀请裂变</span></td></tr>
+
+        <tr>
+          <td class="item">首单限时价凭证<span class="code">PayPromo</span><span class="en">首单折扣 · 限时倒计时</span></td>
+          <td class="cell"><span class="badge cat-promo">促销凭证</span><span class="small">首单折扣</span></td>
+          <td class="cell">进入支付 / 下单面板时，按资格挂载折扣凭证卡与倒计时。</td>
+          <td class="cell">
+            <ul>
+              <li>活动开关开启；适用场景为解锁、委托、下单、入驻、套餐、附加服务；会员订阅、资质认证场景不参与。</li>
+              <li>会员、合伙人、已入驻、企业认证身份不享受；该品类已用过一次折扣后不再重复享受；商品正价需大于 0。</li>
+            </ul>
+          </td>
+          <td class="cell">
+            <ul>
+              <li>积分按首单折扣率 0.8 折算（保底 1 倍）；人民币按场景定额立减（下单 / 套餐 / 附加服务减 20，入驻减 200）。</li>
+              <li>限时 24 小时，最后 60 分钟进入临界倒计时；凭证卡 + 到期收尾；记录品类核销。</li>
+            </ul>
+          </td>
+          <td class="cell">核销后该品类不再享受；可用参数手动关闭；正式活动接入时，剩余时间由后台有效期接口提供。</td>
+          <td class="cell">参数读演示配置；原型用本地计时与核销记录。</td>
+        </tr>
+
+        <tr>
+          <td class="item">信息发布激励<span class="code">content view incentive</span><span class="en">浏览量阶梯奖励</span></td>
+          <td class="cell"><span class="badge cat-promo">行为激励</span><span class="small">浏览量奖励</span></td>
+          <td class="cell">符合发布类型即默认参与，无需报名；发布条目浏览量逐档达标后发放奖励。</td>
+          <td class="cell">是否参与按简要 / 详细发布档位开关判定；<span class="badge st-ban">未实名</span>没有发布权，不参与；完成实名、并有本人处于生效状态的发布条目后，按档位参与。</td>
+          <td class="cell">三档逐档达标、<b>每档仅一次</b>：≥100 浏览赠 50 积分；≥500 浏览赠现金 ¥5；≥2000 浏览赠 200 积分 + ¥10；我的发布页展示激励进度 / 已领状态。</td>
+          <td class="cell">每档只发一次，跨档不重复；门槛与奖励后台可配。</td>
+          <td class="cell">阶梯（积分 / 现金双发）由后台配置；原型本地记账。</td>
+        </tr>
+
+        <tr>
+          <td class="item">邀请 / 分享推广位<span class="code">share.html · distribution/poster.html · invite-code</span><span class="en">专属海报 · 邀请码裂变</span></td>
+          <td class="cell"><span class="badge cat-ref">推广引流</span><span class="small">邀请裂变</span></td>
+          <td class="cell">从我的页进入分享 / 邀请入口，生成专属推广海报或邀请码。</td>
+          <td class="cell">登录后查看分享记录；游客引导登录。</td>
+          <td class="cell">分享概览卡（累计邀请关系 / 奖励）+ 分享记录列表；生成推广海报，好友注册时填写邀请码即绑定邀请关系，双方各得积分奖励；邀请码、渠道码、获客记录、转化结果在分销 / 省代工作台承接。</td>
+          <td class="cell">邀请关系一次性绑定；奖励按后台邀请奖励配置，按直推一级、间推二级结算。</td>
+          <td class="cell">奖励基数、比例、固定积分或现金均后台可配；原型用本地演示数据。</td>
+        </tr>
+
+        <!-- ==================== 五、附录 ==================== -->
+        <tr class="band"><td colspan="7">五、附录：埋点口径与排除位<span class="bn">非展示位的行为采集，以及不计入营销触达的系统位</span></td></tr>
+
+        <tr>
+          <td class="item">转化埋点<span class="code">Track</span><span class="en">前端漏斗事件采集</span></td>
+          <td class="cell"><span class="badge cat-sys">埋点</span><span class="small">非展示位</span></td>
+          <td class="cell">随引导弹窗 / 底部条曝光、主按钮点击、登录 / 注册成功、登录后回流来源页等动作触发。</td>
+          <td class="cell">不区分身份，只记录事件类型与来源页面。</td>
+          <td class="cell">采集五类事件——引导位曝光、登录 / 注册主按钮点击、登录成功、注册成功、登录后回流来源页。</td>
+          <td class="cell">仅在本机控制台打印 + 本地累计；无后端看板、不上报服务器。</td>
+          <td class="cell">为后续注册漏斗预留口径；本机存储 / 控制台不可用时静默跳过，不影响业务。</td>
+        </tr>
+
+        <tr>
+          <td class="item">弱网 / 断网提示条<span class="code">NetworkBanner</span></td>
+          <td class="cell"><span class="badge cat-sys">系统反馈</span><span class="small">非营销 · 排除</span></td>
+          <td class="cell">监听网络在线 / 离线状态；可用演示参数强制进入离线态。</td>
+          <td class="cell">全员可见，不做身份 / 人群过滤。</td>
+          <td class="cell">离线时顶部提示条 + 重试 / 关闭；网络恢复后短条自动消失；不强制刷新当前页面，已失败的写操作由用户主动重试。</td>
+          <td class="cell">恢复后自动消失；无记忆冷却。</td>
+          <td class="cell">未接真实网络监测服务，原型演示；不计入营销触达位。</td>
+        </tr>
+
+        <tr>
+          <td class="item">回顶部按钮<span class="code">BackToTop</span></td>
+          <td class="cell"><span class="badge cat-sys">导航辅助</span><span class="small">非营销 · 排除</span></td>
+          <td class="cell">页面下滑超过 1.5 个屏幕高度后逐渐出现；回到顶部后渐变消失。</td>
+          <td class="cell">全员可见；纯导航辅助。</td>
+          <td class="cell">屏幕下方居中的圆形玻璃按钮，点击平滑滚动回顶部；玻璃质感与底部主导航一致。</td>
+          <td class="cell">随滚动位置显隐；无关闭按钮。</td>
+          <td class="cell">全局自动加载；不计入营销触达位。</td>
+        </tr>
+
+        <tr>
+          <td class="item">业务表单 / 选择器面板<span class="code">* -sheet.js</span></td>
+          <td class="cell"><span class="badge cat-sys">业务面板</span><span class="small">非营销 · 排除</span></td>
+          <td class="cell">用户在业务流程中主动打开（合同、资质、发票、类别选择等）。</td>
+          <td class="cell">跟随对应业务的登录 / 身份门槛。</td>
+          <td class="cell">操作表单与选择面板，不是推广、推送或消息展示位。</td>
+          <td class="cell">操作完成或关闭后收起。</td>
+          <td class="cell">含企业资料、交易选择、发布类型、图片来源、预览等各类选择面板；不计入本表触达位。</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <div class="src">
+    <h3>核实依据（项目内单一数据源，逐项对应）</h3>
+    <ol>
+      <li>新手引导弹窗：<code>pages/guide/popup.js</code>（GuidePopup 两版形态、身份分流、记忆键 visitor / user）；入口挂载 <code>index.html</code>。</li>
+      <li>首页运营弹窗：<code>js/home-promo-modal.js</code>（身份过滤 identity、7 类 target、3s 关闭倒计时、模态互斥、<code>engchain-promo-shown</code> 首启记忆、HOME_PROMO_CONFIG 覆盖）。</li>
+      <li>游客门控弹窗：<code>js/guest-gate.js</code>（open(opts)、mode replace/overlay、落点与 redirect 由 opts 传入）。</li>
+      <li>待付款订单提醒：<code>js/delegates.js</code>（maybeShowOrderPopup / showOrderRemind，仅实名、同进入一次）；顶部横幅组件 <code>js/dynamic-island.js</code>（PendingAlerts 兼容层，多机型形态与回退 sheet）。</li>
+      <li>底部递进引导条：<code>js/guest-bottom-bar.js</code>（guest / realname / enterprise / done 分层、L0 进入即显、L1 停留 8s 或下滑一屏、30 分钟冷却、分键记忆、gate 埋点）。</li>
+      <li>营销活动卡片：<code>js/promo-cards.js</code>（4 张卡片池、身份四档匹配、权重随机、首页大卡轮播、列表 / 详情 / 我的注入规则、sessionStorage 关闭记忆、列表白名单排除）。</li>
+      <li>首页信息流轮播：<code>home.html</code> 内联 INFEED_SLIDES；实时动态播报 <code>js/home-feed.js</code>（六类动态、2.5 行可视、3.2s/500ms、24h/7d、打码、HOME_FEED_SEED/CONFIG 覆盖）。</li>
+      <li>商业置地位：<code>js/ranking.js</code>（sponsored 分离、前 10 条 1/3/5 位、最多 3 坑位、自然分权重）；置顶激活读 <code>js/stores.js</code> UpgradeStore。</li>
+      <li>CTA 滚动联动：<code>js/dual-cta.js</code>（顶部 CTA 滚出视口显隐底部坞）；<code>js/liquid-cta.js</code>（按钮液态玻璃、trigger 滚出 bar.show、tint 语义与降级）。</li>
+      <li>消息中心：<code>pages/message/index.html</code>（门控 gateVisible、分类子栏、P0–P3 排序、未读角标 badgeCountOf、<code>engchain-msg-badge</code> 写入、搜索、已读键 engchain-msg-read、终态消退）。</li>
+      <li>消息下发：<code>js/databus.js</code>（MSG_KEY 种子、publishMessage 广播、pushDirectMessage 定向本人、enqueuePushTask 画像任务与槽位）。</li>
+      <li>通知送达偏好：<code>pages/profile/notify.html</code>（站内 / 短信 / 系统推送三渠道开关，仅登录用户可见）。</li>
+      <li>匹配推荐订阅偏好：<code>pages/match/preferences.html</code>（智能推荐未读提醒开关、品类 / 方向 / 地区偏好、实时匹配预览 Top 5，本地偏好 Mock）。</li>
+      <li>定向推送发起：<code>pages/wallet/membership.html</code>（openPushLaunch 登录与次数校验、画像五组、本周内 + 有效期定时、四槽位、扣统一池、通知卡片下发）；资格与次数见 <code>js/stores.js</code> PushOnceStore / 会员 pushSlots。</li>
+      <li>首单限时价：<code>js/pay-promo.js</code>（eligible 资格判定、场景白名单、首单折扣率、现金定额立减、24h 限时 / 临界 60min、品类核销、MOCK.business.limitedOffer）。</li>
+      <li>信息发布激励：对比表第六章「信息发布激励」行；阶梯配置与入账引擎 <code>js/stores.js</code> 激励 Store；我的发布页激励进度展示。</li>
+      <li>邀请 / 分享推广：<code>pages/profile/share.html</code>（概览卡、记录列表、邀请码绑定）、<code>pages/distribution/poster.html</code>（专属推广海报母版）；邀请奖励结算 <code>js/domain.js</code> ReferralReward（L1/L2、基数与形态后台可配），配置 <code>js/stores.js</code> ReferralRewardConfigStore。</li>
+      <li>转化埋点：<code>js/track.js</code>（gate_impress / gate_click / login_success / register_success / back_retry，console + localStorage）。</li>
+      <li>排除位：<code>js/network-banner.js</code>（弱网提示）、<code>js/back-to-top.js</code>（回顶部）、各 <code>*-sheet.js</code>（业务表单面板）。</li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <span class="tag-warn">口径说明：</span>本表为纯前端静态 Mock 原型的规则对照，所有价格、折扣、时长、坑位、阶梯门槛均为演示参数且可由后台调整，不代表正式商业报价或对外承诺。表内「触发时机 / 门槛 / 形态 / 留存」以当前前端代码实现为准；标注「原型预留 / 后端能力」的项（画像批量匹配、定时调度、后台素材下发、待付款订单拉取）在 demo 中仅落本地记录或 Mock 种子，未接真实后端。后台 admin-vue 展示参数与前端单一数据源不一致时，以前端 <code>js/data.js</code> / <code>js/stores.js</code> / 对应组件实现为准。
+  </div>
+
+</div>
+</body>
+</html>

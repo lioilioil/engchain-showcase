@@ -23,14 +23,14 @@
   }
   function recKey(rec) { return (rec.bizKey || 'unknown') + '_' + rec.id; }
 
-  /* ---- 定价（委托 UnlockPricing 系统侧配置；记录 unlock 字段可覆盖） ---- */
+  /* ---- 定价（委托 UnlockPricing 系统侧配置；发布方记录级 unlockLimit 优先，其次 unlock 审核覆盖层） ---- */
   function priceOf(rec) {
     var sys = (window.UnlockPricing && UnlockPricing.resolve(rec)) || { price: 19, original: null, unlockLimit: -1, match: null };
     var ov = rec && rec.unlock || null;
     var hasOv = !!ov;
     var price = (hasOv && typeof ov.price === 'number' && ov.price >= 0) ? ov.price : sys.price;
     var original = hasOv ? ov.original : sys.original;
-    var unlockLimit = (hasOv && ov.unlockLimit != null) ? ov.unlockLimit : sys.unlockLimit;
+    var unlockLimit = (rec && typeof rec.unlockLimit === 'number' && rec.unlockLimit != null) ? rec.unlockLimit : (hasOv && ov.unlockLimit != null) ? ov.unlockLimit : sys.unlockLimit;
     if (original != null && original > price) original = price;
     return {
       price: price, original: original, tiered: original != null && original > 0,

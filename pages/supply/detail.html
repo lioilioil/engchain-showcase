@@ -118,7 +118,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
          避免 brief 的 trade/franchise 等被误降级成通用 publish 页（bizKey 保留供解锁 TTL/CTA 取用） */
       var _isBrief = sup.detailLevel === 'brief';
       /* 动态字段映射层：判断用户发布条目是否包含编辑器提交的业务结构化数据 */
-      var _hasRich = !!(sup.mat || sup.equip || sup.labor || sup.fc || sup.tradeDetail || sup.agencyDetail || sup.personnelDetail || sup.talentDetail);
+      var _hasRich = !!(sup.mat || sup.equip || sup.labor || sup.fc || sup.tradeDetail || sup.buyDetail || sup.agencyDetail || sup.personnelDetail || sup.talentDetail);
       /* 含结构化数据的用户条目走专业渲染器；无结构化数据的四类+缺serveType的服务商仍降级为通用渲染器 */
       var _agServe = (sup.agencyDetail && sup.agencyDetail.serveType) || sup.serveType || '';
       var _needDegrade = !_isBrief && ((_isUser && (_bk0 === 'trade' || _bk0 === 'franchise' || _bk0 === 'personnel' || _bk0 === 'talent') && !_hasRich) || (_bk0 === 'agency' && !_agServe && !_hasRich));
@@ -238,6 +238,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         hiddenDebtCommitment: (sup.tradeDetail && (sup.tradeDetail.commitment || sup.tradeDetail.hiddenDebtCommitment)) || sup.hiddenDebtCommitment || '',
         companyProfile: (sup.tradeDetail && sup.tradeDetail.companyProfile) || sup.companyProfile || [],
         /* agency 展开（强类型对齐 agencyBody） */
+        serviceCats: (sup.agencyDetail && sup.agencyDetail.serviceCats) || sup.serviceCats || sup.cats || [],
         serveType: (sup.agencyDetail && sup.agencyDetail.serveType) || sup.serveType || '',
         targetQualLevel: (sup.agencyDetail && sup.agencyDetail.targetQualLevel) || sup.targetQualLevel || '',
         targetQualMajor: (sup.agencyDetail && sup.agencyDetail.targetQualMajor) || sup.targetQualMajor || '',
@@ -308,6 +309,17 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (sup.talentDetail) rec = Object.assign(rec, sup.talentDetail);
       /* redesign-patch20：trade 建企买卖富详情整组展开到 rec 顶层 */
       if (sup.tradeDetail) rec = Object.assign(rec, sup.tradeDetail);
+      /* 建企收购需求：付款交割 / 风险容忍 / 尽调资料 / 尽调要求 / 经营底线 展开到顶层 */
+      if (sup.buyDetail) {
+        var _bd = sup.buyDetail;
+        rec = Object.assign(rec, {
+          buyPayment: _bd.payment || {},
+          buyRisk: _bd.risk || {},
+          buyDocs: _bd.docs || [],
+          siteVisitReq: _bd.siteVisitReq || '',
+          buyBiz: _bd.biz || {}
+        });
+      }
     }
   }
 

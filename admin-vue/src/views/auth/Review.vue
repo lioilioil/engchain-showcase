@@ -180,6 +180,14 @@ function collectMaterials(detail) {
   return [...new Set(out)]
 }
 
+// 材料附件：右侧眼睛在线预览 / 下载箭头下载（原型演示，实际环境对接文件服务）
+function previewMaterial(name) {
+  ElMessage.info('在线预览材料：' + name)
+}
+function downloadMaterial(name) {
+  ElMessage.success('开始下载：' + name)
+}
+
 async function handleAudit(passed) {
   // 驳回时校验意见必填
   if (!passed && !auditForm.value.note.trim()) {
@@ -422,7 +430,17 @@ onMounted(loadData)
         <div class="materials" style="margin-top: 12px">
           <div style="font-size: 13px; font-weight: 600; margin-bottom: 6px">证明材料</div>
           <div v-if="collectMaterials(currentRow.detail).length" class="material-list">
-            <div v-for="(m, i) in collectMaterials(currentRow.detail)" :key="i" class="material-item">📄 {{ m }}</div>
+            <div v-for="(m, i) in collectMaterials(currentRow.detail)" :key="i" class="material-item">
+              <span class="material-item__name">📄 {{ m }}</span>
+              <span class="material-item__acts">
+                <button class="mat-act" title="预览" @click="previewMaterial(m)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button class="mat-act mat-act--dl" title="下载" @click="downloadMaterial(m)">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </button>
+              </span>
+            </div>
           </div>
           <div v-else class="material-empty" style="font-size: 12px; color: #999">无提交材料</div>
         </div>
@@ -496,6 +514,63 @@ onMounted(loadData)
     background: $color-primary;
     color: #fff;
     font-size: 12px;
+  }
+}
+
+.material-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.material-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  background: $color-bg-container;
+
+  &__name {
+    min-width: 0;
+    font-size: 13px;
+    color: $color-text-primary;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__acts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+  }
+}
+
+.mat-act {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  border: 1px solid $color-border;
+  background: transparent;
+  color: $color-text-secondary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  &--dl {
+    background: var(--color-primary-50);
+    color: $color-primary;
+    border-color: var(--color-primary-200);
   }
 }
 </style>

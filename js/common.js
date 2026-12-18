@@ -471,6 +471,63 @@ window.UI = (function () {
     return dd;
   }
 
+  /* ---- 通用底部弹层单选选择器（App 风格，替代 PC 原生 select） ---- */
+  var _opCssEnsured = false;
+  function optionPickerCSS() {
+    if (_opCssEnsured || document.getElementById('op-style')) return;
+    var css =
+      '.op-list{max-height:62vh;overflow-y:auto;padding:4px 0;}' +
+      '.op-item{display:flex;align-items:center;gap:12px;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer;}' +
+      '.op-item:last-child{border-bottom:0;}' +
+      '.op-item:active{background:var(--bg-card-2);border-radius:10px;}' +
+      '.op-radio{flex:none;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--line);display:flex;align-items:center;justify-content:center;transition:all .2s;}' +
+      '.op-radio::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--primary);transform:scale(0);transition:transform .2s;}' +
+      '.op-item.on .op-radio{border-color:var(--primary);}' +
+      '.op-item.on .op-radio::after{transform:scale(1);}' +
+      '.op-body{flex:1;min-width:0;}' +
+      '.op-label{display:block;font-size:14px;color:var(--text-1);overflow-wrap:break-word;}' +
+      '.op-desc{display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.5;overflow-wrap:break-word;}' +
+      '.op-check{flex:none;width:18px;height:18px;color:var(--primary);opacity:0;transition:opacity .2s;}' +
+      '.op-check svg{width:18px;height:18px;}' +
+      '.op-item.on .op-check{opacity:1;}';
+    var style = document.createElement('style');
+    style.id = 'op-style';
+    style.textContent = css;
+    document.head.appendChild(style);
+    _opCssEnsured = true;
+  }
+  function optionPicker(opts) {
+    var o = Object.assign({ title: '请选择', placeholder: null, items: [], value: null, onChange: null, onCancel: null }, opts || {});
+    function escStr(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]; }); }
+    optionPickerCSS();
+    var sh = sheet();
+    sh.setText(o.title);
+    var rows = '';
+    if (o.placeholder != null) {
+      rows += '<div class="op-item' + (!o.value ? ' on' : '') + '" data-val="">' +
+        '<span class="op-radio"></span><span class="op-body"><span class="op-label">' + escStr(o.placeholder) + '</span></span>' +
+        '<span class="op-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span></div>';
+    }
+    o.items.forEach(function (it) {
+      var val = it.value, label = it.label != null ? it.label : it.value, desc = it.desc || '';
+      rows += '<div class="op-item' + (String(val) === String(o.value) ? ' on' : '') + '" data-val="' + escStr(val) + '">' +
+        '<span class="op-radio"></span>' +
+        '<span class="op-body"><span class="op-label">' + escStr(label) + '</span>' + (desc ? '<span class="op-desc">' + escStr(desc) + '</span>' : '') + '</span>' +
+        '<span class="op-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg></span></div>';
+    });
+    sh.html('<div class="op-list">' + rows + '</div>');
+    sh.show();
+    sh.body().addEventListener('click', function (e) {
+      var row = e.target.closest('.op-item');
+      if (!row) return;
+      var v = row.getAttribute('data-val');
+      var item = o.items.filter(function (x) { return String(x.value) === v; })[0];
+      sh.close();
+      if (typeof o.onChange === 'function') o.onChange(v, item);
+    });
+    return sh;
+  }
+
   /* ---- 居中对话框 ---- */
   function dialog(opts) {
     const o = { title: '', text: '', ok: '确定', cancel: '取消', onOk: null, onCancel: null, danger: false, agree: false, agreeHref: '', agreeText: '我已阅读并同意', agreeName: '服务协议', ...opts };
@@ -489,7 +546,9 @@ window.UI = (function () {
     ov.querySelector('.d-text').innerHTML = o.text;
     ov.querySelector('.d-ok').textContent = o.ok;
     ov.querySelector('.d-ok').className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-primary') + ' d-ok';
-    ov.querySelector('.d-cancel').textContent = o.cancel;
+    const cancelBtn = ov.querySelector('.d-cancel');
+    if (o.cancel == null || o.cancel === '') { cancelBtn.style.display = 'none'; }
+    else { cancelBtn.textContent = o.cancel; }
     function close() { ov.remove(); document.body.style.overflow = ''; }
     ov.querySelector('.d-close').addEventListener('click', () => close());
     var agreed = false;
@@ -2171,7 +2230,7 @@ window.UI = (function () {
     }
   }
 
-  return { base, toast, sheet, dialog, agreementModal: agreementModal, agreementAnchorOf: agreementAnchorOf, dropdown, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel, companyMaskText: companyMaskText, pwpCompany: pwpCompany, nameMaskText: nameMaskText, codeMaskText: codeMaskText };
+  return { base, toast, sheet, dialog, agreementModal: agreementModal, agreementAnchorOf: agreementAnchorOf, dropdown, optionPicker, openKefu, back, statusBar, dynamicIsland, money, esc, theme, state: stateStore, closeSheet, tabbar, pageTransition, icon, catIcon, certCard, certArchive, certExpanded, certModal, cityPicker, cityData: CITY_DATA, cityLookup: ALL_CITIES, currentUserId, isOwner, homeUrl, countUp, haptic, workbenchAccess, pinWorkbenchScene, workbenchHref, positionUnitPanel: positionUnitPanel, companyMaskText: companyMaskText, pwpCompany: pwpCompany, nameMaskText: nameMaskText, codeMaskText: codeMaskText };
 })();
 
 /* ============================================================================

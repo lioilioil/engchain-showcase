@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engchain3.0 · 用户操作埋点与锚点全量对比表</title>
+<style>
+  :root{
+    --bg:#f4f2ec; --card:#ffffff; --line:#e6e1d5; --line-soft:#efeae0;
+    --ink:#2b2b28; --sub:#6f6c63; --faint:#9a958a;
+    --gold:#b8894a; --gold-bg:#f3e8d6; --gold-ink:#8a6331; --gold-line:#e4d3b4;
+    --green:#3f7d5b; --green-bg:#e6f0e9; --green-ink:#2f6347; --green-line:#cfe0d6;
+    --blue:#4a6b8a; --blue-bg:#e8eef4; --blue-ink:#3a5a78; --blue-line:#cfdbe6;
+    --purple:#6b5586; --purple-bg:#efe9f3; --purple-ink:#584474; --purple-line:#ddd0e6;
+    --teal:#2f6f63; --teal-bg:#e4f0ec; --teal-line:#cbe0da;
+    --olive:#5d6736; --olive-bg:#eef0e3; --olive-line:#d9dcc3;
+    --cyan:#3a7d8c; --cyan-bg:#e6f0f2; --cyan-line:#c8dde2;
+    --gray:#8a877e; --gray-bg:#eeeeea; --gray-line:#ddd9cf;
+    --red:#a8574b; --red-bg:#f6e7e4; --red-line:#e6cfc9;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased; width:100%; max-width:100%; position:relative;}
+  .wrap{max-width:1500px; margin:0 auto; padding:30px 20px 72px;}
+
+  header{margin-bottom:20px;}
+  header h1{font-size:23px; font-weight:700; margin:0 0 8px; letter-spacing:.5px;}
+  header .sub{font-size:13.5px; color:var(--sub); margin:0 0 14px; max-width:1120px;}
+
+  .legend{display:flex; flex-wrap:wrap; gap:12px 16px; margin:0 0 18px; padding:13px 16px;
+    background:var(--card); border:1px solid var(--line); border-radius:14px; font-size:12.6px; color:var(--sub);}
+  .legend .lg{display:flex; align-items:center; gap:7px;}
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:7px;
+    font-size:12px; font-weight:600; white-space:nowrap; min-width:0; flex-shrink:0; line-height:1.35;}
+  .badge::before{content:""; width:7px; height:7px; border-radius:50%; flex:none; background:currentColor; opacity:.9;}
+  /* 事件组别徽章 */
+  .cat-nav{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .cat-browse{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .cat-gate{background:var(--purple-bg); color:var(--purple-ink); border:1px solid var(--purple-line);}
+  .cat-pub{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .cat-unlock{background:var(--teal-bg); color:var(--teal); border:1px solid var(--teal-line);}
+  .cat-pay{background:var(--olive-bg); color:var(--olive); border:1px solid var(--olive-line);}
+  .cat-dist{background:var(--cyan-bg); color:var(--cyan); border:1px solid var(--cyan-line);}
+  .cat-msg{background:var(--purple-bg); color:var(--purple-ink); border:1px solid var(--purple-line);}
+  .cat-acct{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+  /* 状态徽章 */
+  .st-have{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .st-reserve{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .st-exclude{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+
+  .rules{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin-bottom:22px;}
+  .rules h2{font-size:16px; margin:0 0 12px; letter-spacing:.3px;}
+  .rules h3{font-size:13.5px; margin:16px 0 8px; color:var(--ink);}
+  .rules p{font-size:12.8px; color:var(--sub); margin:6px 0;}
+  .rules ul{margin:4px 0; padding-left:18px;}
+  .rules li{font-size:12.6px; color:var(--sub); margin:3px 0;}
+  .rules code, .src code, .foot code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px;}
+
+  .table-scroll{border-radius:16px; border:1px solid var(--line); box-shadow:0 1px 3px rgba(80,66,40,.05);
+    max-width:100%; overflow-x:auto; overflow-y:visible; -webkit-overflow-scrolling:touch; margin-bottom:22px;}
+  table{width:100%; max-width:100%; border-collapse:separate; border-spacing:0; background:var(--card);
+    font-size:13px; table-layout:fixed;}
+  .main-table{min-width:1380px;}
+  .anchor-table{min-width:1280px;}
+  .metric-table{min-width:1360px;}
+  thead th{position:sticky; top:0; z-index:10; background:#faf7f1; color:var(--sub); font-weight:600;
+    text-align:left; padding:11px 9px; border-bottom:1px solid var(--line); font-size:12.4px; letter-spacing:.2px;
+    word-break:break-word; overflow-wrap:anywhere;}
+  thead th .role{display:block; font-size:13.2px; color:var(--ink); font-weight:700; margin-bottom:2px;}
+  tbody td{padding:10px 9px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:#fbf9f4;}
+  td.item{font-weight:600; color:var(--ink); word-break:break-word;}
+  td.item .en{display:block; font-size:11.5px; color:var(--faint); font-weight:500; margin-top:2px;}
+  td.item .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--faint); font-weight:400;}
+  .cell{font-size:12.6px; color:var(--sub); word-break:break-word; overflow-wrap:anywhere;}
+  .cell b{color:var(--ink); font-weight:600;}
+  .cell .badge{margin:0 6px 4px 0;}
+  .cell .small{display:block; font-size:11.8px; color:var(--faint); margin-top:3px; line-height:1.55;}
+  .cell ul{margin:2px 0 0; padding-left:16px;}
+  .cell li{margin:2px 0;}
+
+  tr.band td{background:#f1ece1; padding:9px 15px; font-weight:700; font-size:13.2px; color:#7d6a48;
+    border-bottom:1px solid var(--line); letter-spacing:.5px;}
+  tr.band td .bn{font-size:11.5px; color:var(--faint); font-weight:500; margin-left:8px;}
+
+  .src{margin-top:26px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px;}
+  .src h3{margin:0 0 10px; font-size:14px;}
+  .src ol{margin:0; padding-left:20px; font-size:12.6px; color:var(--sub);}
+  .src li{margin:6px 0;}
+  .foot{margin-top:18px; padding:14px 18px; background:#fbf8f2; border:1px solid var(--line-soft); border-radius:14px;
+    font-size:12.4px; color:var(--sub); line-height:1.7;}
+  .foot .tag-warn{color:var(--gold-ink); font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Engchain3.0 · 用户操作埋点与锚点全量对比表</h1>
+    <p class="sub">面向产品、运营、研发与测试，按项目前端单一数据源梳理 App demo 内<b>用户操作行为的埋点事件口径</b>与<b>旅程 / 页面锚点规则</b>：每个事件的触发时机、关键属性、身份与来源维度、计数去重与容错规则，以及它支撑的数据分析逻辑；锚点定义旅程阶段边界、归属漏斗与对应指标。当前 demo 仅已接入 5 个注册漏斗事件，本字典其余事件为<b>规则预留</b>（口径已定、尚未接线），接线时按本表装配，不另起口径。</p>
+  </header>
+
+  <div class="legend">
+    <span class="lg"><span class="badge cat-nav">访问导航</span>页面、导航、入口、搜索、筛选、版块曝光</span>
+    <span class="lg"><span class="badge cat-browse">浏览意图</span>列表 / 详情 / 停留 / 收藏 / 咨询</span>
+    <span class="lg"><span class="badge cat-gate">门控身份</span>引导曝光点击、登录注册、身份递进</span>
+    <span class="lg"><span class="badge cat-pub">发布供给</span>编辑器、草稿、提交、结果、记录</span>
+    <span class="lg"><span class="badge cat-unlock">解锁对接</span>解锁位、面板、成败、委托、投递</span>
+    <span class="lg"><span class="badge cat-pay">权益交易</span>支付、订阅、充值提现、积分领取、凭证</span>
+    <span class="lg"><span class="badge cat-dist">分销经营</span>邀请、海报、团队、账目、推送、渠道码</span>
+    <span class="lg"><span class="badge cat-msg">消息关系</span>消息浏览已读、动作、角标、偏好、投诉</span>
+    <span class="lg"><span class="badge cat-acct">账户设置</span>个人中心、认证入驻、设置、注销、反馈</span>
+  </div>
+
+  <div class="legend">
+    <span class="lg"><span class="badge st-have">已接入</span>track.js 现有 5 个事件，已在前端触发</span>
+    <span class="lg"><span class="badge st-reserve">规则预留</span>事件名 / 触发点 / 属性 / 分析口径已定，demo 尚未接线</span>
+    <span class="lg"><span class="badge st-exclude">排除</span>不纳入采集范围（后台、系统反馈位、明文敏感信息）</span>
+  </div>
+
+  <!-- ==================== 〇、通用执行规则 ==================== -->
+  <div class="rules">
+    <h2>〇、通用执行规则（所有事件与锚点共用）</h2>
+
+    <h3>0.1 采集边界与现状</h3>
+    <ul>
+      <li>本期 demo 为纯前端静态 Mock：采集只在本机 <code>console.info</code> + <code>localStorage</code>（<code>Track</code>，键 <code>engchain-track</code>），<b>不上报服务器、无后端看板</b>；后端上报、补发与看板为预留能力，demo 不启用。</li>
+      <li>现状已接入 5 个注册漏斗事件：<code>gate_impress</code> / <code>gate_click</code> / <code>login_success</code> / <code>register_success</code> / <code>back_retry</code>；本字典其余事件均为<b>规则预留</b>，不得在文档或汇报中表述为「已采集」。</li>
+      <li>采集对象为 App 前端 <code>pages/</code> 下 118 个页面的用户操作与页面曝光；管理后台 <code>admin-vue/</code> 的操作不在本表范围。</li>
+    </ul>
+
+    <h3>0.2 身份与会话口径</h3>
+    <ul>
+      <li><b>身份档枚举</b>（对齐《用户身份与权益全量对比表》与 <code>guest-bottom-bar.tier()</code> / <code>checkIdentity</code>）：<code>guest</code> 游客 · <code>registered</code> 注册会员（已登录未实名）· <code>verified</code> 实名个人 · <code>professional</code> 持证个人入驻 · <code>partner</code> 独立合伙人 · <code>enterprise</code> 企业认证 · <code>resident-construction</code> 企业入驻·建筑 · <code>resident-agency</code> 企业入驻·服务商 · <code>agent</code> 省代。</li>
+      <li><b>叠加属性</b>：<code>member_tier</code>（none / vip / svip）为跨身份叠加订阅；<code>workbench_role</code>（— / admin / legal / employee / member）为省代工作台四身份。</li>
+      <li><b>身份解析顺序</b>：<code>loggedIn</code> 优先 <code>UI.state.get().loggedIn</code>，回退 <code>engchain-state.loggedIn</code>；<code>verified / enterprise</code> 优先 <code>AuthStore.read()</code>，回退 <code>engchain-auth</code>；<code>professional / partner / resident / agent</code> 读 <code>DataBus.current()</code> 的 <code>status / distTier / 入驻态</code>。认证数据读不到时<b>保守归 <code>registered</code>，不误标高身份</b>，并计入身份缺失率监控。</li>
+      <li><b>会话划分</b>：标签页打开起新会话；距上一事件超过 30 分钟（预留阈值，可调）视为新会话；<code>session_id</code> 存 <code>sessionStorage</code>；深链进入与刷新不拆会话。</li>
+    </ul>
+
+    <h3>0.3 通用属性字典（每个事件必带）</h3>
+    <div class="table-scroll">
+      <table class="metric-table">
+        <thead>
+          <tr>
+            <th style="min-width:150px;">字段</th>
+            <th style="min-width:110px;">类型</th>
+            <th style="min-width:300px;">含义与口径</th>
+            <th style="min-width:260px;">来源 / 备注</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td class="item">event<span class="code">event</span></td><td class="cell">string</td><td class="cell">事件名，字典内唯一，snake_case。</td><td class="cell"><code>Track.event(name, payload)</code></td></tr>
+          <tr><td class="item">时间戳<span class="code">ts</span></td><td class="cell">number</td><td class="cell">事件发生时刻，客户端时钟毫秒值。</td><td class="cell">装配时生成；时钟偏移在后续后端侧校准。</td></tr>
+          <tr><td class="item">会话标识<span class="code">session_id</span></td><td class="cell">string</td><td class="cell">会话内稳定，跨会话更换；未登录行为先落会话与匿名标识。</td><td class="cell">sessionStorage；预留生成规则见 0.2。</td></tr>
+          <tr><td class="item">匿名标识<span class="code">anon_id</span></td><td class="cell">string</td><td class="cell">本机持久化的单向哈希标识，不含任何明文 PII；用于未登录关联与回访匹配。</td><td class="cell">localStorage；预留生成。</td></tr>
+          <tr><td class="item">账号标识<span class="code">uid</span></td><td class="cell">string | null</td><td class="cell">当前登录账号 uid；游客为 <code>null</code>。</td><td class="cell"><code>DataBus.current()</code>。</td></tr>
+          <tr><td class="item">身份档<span class="code">identity</span></td><td class="cell">enum</td><td class="cell">0.2 九档枚举之一；缺失时保守降级并记缺失。</td><td class="cell">身份解析顺序见 0.2。</td></tr>
+          <tr><td class="item">订阅态<span class="code">member_tier</span></td><td class="cell">enum</td><td class="cell">none / vip / svip；无叠加订阅记 none。</td><td class="cell">UpgradeStore / 会员态。</td></tr>
+          <tr><td class="item">工作台身份<span class="code">workbench_role</span></td><td class="cell">enum</td><td class="cell">— / admin / legal / employee / member；非省代工作台记 —。</td><td class="cell">工作台身份卡回声。</td></tr>
+          <tr><td class="item">来源页<span class="code">from_page</span></td><td class="cell">string</td><td class="cell">来源页路径 + 非敏感 query；不含手机号等明文参数。</td><td class="cell"><code>location.pathname + search</code>。</td></tr>
+          <tr><td class="item">来源锚点<span class="code">from_anchor</span></td><td class="cell">string</td><td class="cell">触发所在的页面 / 版块锚点 ID（见第三章）。</td><td class="cell">页面锚点表。</td></tr>
+          <tr><td class="item">入口来源<span class="code">entry_source</span></td><td class="cell">enum</td><td class="cell">tabbar / nav / card / promo / share / message / search / deep_link / kefu / agent。</td><td class="cell">按进入路径判定。</td></tr>
+          <tr><td class="item">演示场景<span class="code">scene</span></td><td class="cell">string | null</td><td class="cell">preview 演示场景键；无场景记 null。</td><td class="cell">DataBus demo 场景记忆。</td></tr>
+          <tr><td class="item">端 / 版本<span class="code">platform · app_version</span></td><td class="cell">string</td><td class="cell">端标识（demo=web）与 demo 构建标记。</td><td class="cell">预留。</td></tr>
+          <tr><td class="item">对象类型<span class="code">object_type</span></td><td class="cell">enum</td><td class="cell">供需 / 岗位 / 企业 / 人才 / 委托 / 消息 / 海报 / 渠道码等；对象类事件必填。</td><td class="cell">按业务域取值。</td></tr>
+          <tr><td class="item">对象标识<span class="code">object_id</span></td><td class="cell">string | null</td><td class="cell">对象标识的单向哈希；不存明文名称。</td><td class="cell">哈希规则预留。</td></tr>
+          <tr><td class="item">结果态<span class="code">result</span></td><td class="cell">enum</td><td class="cell">success / fail / skip / cancel；结果类事件必填。</td><td class="cell">业务状态落库后上报。</td></tr>
+          <tr><td class="item">失败码<span class="code">error_code</span></td><td class="cell">string | null</td><td class="cell">资格不符 / 余额不足 / 取消 / 校验失败 / 静默失效等；成功记 null。</td><td class="cell">失败分支赋值。</td></tr>
+          <tr><td class="item">扩展属性<span class="code">extra</span></td><td class="cell">object</td><td class="cell">事件专属属性，遵循最小化原则，见各事件行。</td><td class="cell">不新增未定义字段进流水。</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>0.4 命名与装配规则</h3>
+    <ul>
+      <li>事件名 <code>domain_action</code>：结果类用结果态（<code>*_success</code> / <code>*_fail</code>），动作类用动作（<code>*_click</code> / <code>*_submit</code>），曝光类用 <code>*_view</code> / <code>*_impress</code>。</li>
+      <li><b>装配时机</b>：曝光在组件渲染完成、元素进入视口后；点击在事件回调内、业务跳转前；结果在业务状态落库 / 落本地后；失败在拿到失败码后。</li>
+      <li>对象类事件必须带 <code>object_type / object_id</code>；结果类必须带 <code>result / error_code</code>；缺通用属性的事件不计入正式口径，只进错误排查日志。</li>
+    </ul>
+
+    <h3>0.5 去重 · 计数 · 心跳</h3>
+    <ul>
+      <li><b>曝光类</b>：同一 <code>object_id</code> 同一会话只计一次；版块曝光按页面加载计一次。</li>
+      <li><b>点击类</b>：每次点击计数；300ms 内重复触发防抖合并为一次。</li>
+      <li><b>结果类</b>：按 <code>object_id + result</code> 幂等，重复上报覆盖不重复计数。</li>
+      <li><b>停留类</b>：离开页面或每 30 秒心跳上报一次 <code>dwell_sec</code> 与滚动深度；页面进入隐藏态（hidden）前先 flush 未上报停留。</li>
+    </ul>
+
+    <h3>0.6 容错与降级</h3>
+    <ul>
+      <li><code>Track.event</code> 全程 <code>try/catch</code>；<code>localStorage</code> / <code>console</code> 不可用时静默跳过，<b>不阻断任何业务</b>；内存队列尽量落盘。</li>
+      <li>采集脚本加载失败、组件回退原交互时，不得抛错、不得改变页面行为；静默失效计入数据质量监控（见第四章护栏指标）。</li>
+    </ul>
+
+    <h3>0.7 隐私与数据最小化</h3>
+    <ul>
+      <li>手机号、身份证、证书原文、报价明细、资质扫描件<b>不入事件流水</b>；必要时以掩码进入；<code>object_id</code> 单向哈希。</li>
+      <li>内部推荐依据、匹配度、内部来源标签仅进后台归因与存档，<b>不在客户可见页面展示</b>，也不下发前端展示层。</li>
+      <li>demo 数据仅存本机 localStorage；正式环境的受控存储、脱敏展示与留存周期，按合规口径另行确认。</li>
+    </ul>
+  </div>
+
+  <!-- ==================== 一、事件字典全量表 ==================== -->
+  <div class="table-scroll">
+    <table class="main-table">
+      <thead>
+        <tr>
+          <th style="min-width:180px;">事件名（代码 / 触发点）</th>
+          <th style="min-width:96px;">组别</th>
+          <th style="min-width:160px;">触发时机</th>
+          <th style="min-width:250px;">关键属性（对象 / 前后状态 / 结果 / 错误码）</th>
+          <th style="min-width:150px;">身份 · 来源维度</th>
+          <th style="min-width:190px;">计数 / 去重 / 容错规则</th>
+          <th style="min-width:230px;">支撑的分析逻辑 · 现状落点</th>
+        </tr>
+      </thead>
+      <tbody>
+
+        <!-- A 访问与导航 -->
+        <tr class="band"><td colspan="7">A、访问与导航<span class="bn">页面浏览、主导航、业务入口、搜索、筛选、版块曝光</span></td></tr>
+
+        <tr>
+          <td class="item">page_view<span class="code">页面浏览</span><span class="en">页面加载完成后上报</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">PV / UV 基础事件</span></td>
+          <td class="cell">页面 DOM 渲染稳定后触发；深链直达、tabbar 进入、卡片跳转、返回前进均计一次页面浏览。</td>
+          <td class="cell">
+            <ul>
+              <li><code>page_key</code> 页面标识、<code>page_title</code>；<code>entry_source</code> 入口来源；<code>from_anchor</code>；<code>deep_link</code> 是否深链。</li>
+              <li>通用属性全带；对象类不适用时 <code>object_type=null</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · entry_source · scene · platform</td>
+          <td class="cell">每次加载计一次 PV；同会话同页刷新计一次 PV（预留口径，可调）；后退/前进重复进入按加载计；采集失败静默不报错。</td>
+          <td class="cell">支撑 PV / UV、人均浏览页数、各页到达率、入口来源分布、首屏触达分析。<span class="small">现状：规则预留，track.js 无 page_view。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">tabbar_switch<span class="code">主导航切换</span><span class="en">底部首页 / 供需 / 消息 / 我的</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">底部 tabbar</span></td>
+          <td class="cell">点击底部主导航 tab 时触发，业务跳转前上报。</td>
+          <td class="cell">
+            <ul>
+              <li><code>tab_key</code>：home / discover / message / me；<code>from_tab</code> 来源 tab；<code>from_page</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source=tabbar · from_page</td>
+          <td class="cell">每次点击计数；300ms 内重复点击防抖合并一次；tabbar 渲染失败不影响页面。</td>
+          <td class="cell">支撑底部栏使用率、导航路径流转、各 tab 回流偏好分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">entry_click<span class="code">业务入口点击</span><span class="en">功能入口卡 / 工作台入口 / 版块按钮</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">入口位</span></td>
+          <td class="cell">点击非卡片内容、非 tabbar 的功能入口（个人中心功能卡、工作台入口、版块按钮、快捷口播位）时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>entry_id</code> / <code>entry_name</code> / <code>entry_group</code>；<code>from_page</code>；<code>from_anchor</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source=nav/card · from_page · scene</td>
+          <td class="cell">每次点击计数；防抖同点击类；入口按钮缺失时不产生事件。</td>
+          <td class="cell">支撑入口点击率、入口偏好排序、路径起点分布分析，指导入口改版与优先级。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">search_submit<span class="code">搜索提交</span><span class="en">搜索框提交动作</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">检索</span></td>
+          <td class="cell">用户在搜索框提交关键词（含品类 / 地区限定）时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>keyword_hash</code> 关键词单向哈希（不存明文长词）；<code>category</code>；<code>region</code>；<code>result_count</code> 命中条数。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source=search · from_page</td>
+          <td class="cell">每次提交计数；空关键词提交记 <code>keyword_hash=null</code>；防抖合并连续回车。</td>
+          <td class="cell">支撑搜索量、无结果率、搜索后点击率（接 <code>card_click</code>）与检索需求聚类分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">filter_apply<span class="code">筛选应用</span><span class="en">筛选 sheet / 条件条确认</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">筛选</span></td>
+          <td class="cell">用户在筛选面板选择条件并确认应用到列表时触发；仅打开未应用不计。</td>
+          <td class="cell">
+            <ul>
+              <li><code>filters</code> 维度组合（品类 / 地区 / 侧别 / 排序 / 资质等）；<code>list_type</code>；<code>sort_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source=nav · from_page · list_type</td>
+          <td class="cell">每次应用计数；同一条件组合重复应用仍计行为次数；取消重置不计。</td>
+          <td class="cell">支撑筛选使用度、常用条件组合、排序偏好分析，反哺列表默认条件与筛选项设计。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">section_view<span class="code">版块锚点曝光</span><span class="en">首页 / 详情各版块进入视口</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">版块曝光</span></td>
+          <td class="cell">页面版块（认证入口条、运营轮播、动态播报、供需分类、详情卡区等）进入可视区时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>anchor_id</code> 版块锚点 ID；<code>section_name</code>；<code>position</code> 版块位置序号。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source · from_page · scene</td>
+          <td class="cell">同一 <code>anchor_id</code> 同一会话只计一次；滚动来回进出不重复计；版块未渲染不产生事件。</td>
+          <td class="cell">支撑版块曝光率、首屏触达、版面热点与上下版块注意力分配分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">share_click<span class="code">分享 / 复制点击</span><span class="en">分享按钮 / 复制链接 / 海报入口</span></td>
+          <td class="cell"><span class="badge cat-nav">访问导航</span><span class="small">分享动作</span></td>
+          <td class="cell">点击分享按钮、复制链接、生成海报入口时触发；实际分享成功另由分销域事件承接。</td>
+          <td class="cell">
+            <ul>
+              <li><code>channel</code>：wechat / moments / poster / copy_link；<code>object_type</code>；<code>object_id</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_source=share · from_page · object_type</td>
+          <td class="cell">每次点击计数；防抖；渠道未选择前记 <code>channel=null</code>。</td>
+          <td class="cell">支撑分享意愿、渠道分布与裂变起点分析（接 <code>invite_copy</code> / <code>poster_generate</code>）。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <!-- B 浏览与意图 -->
+        <tr class="band"><td colspan="7">B、浏览与意图<span class="bn">列表、卡片、详情、停留深度、收藏、咨询联系</span></td></tr>
+
+        <tr>
+          <td class="item">list_view<span class="code">列表曝光</span><span class="en">供需 / 需求 / 人员 / 企业等列表渲染完成</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">列表到达</span></td>
+          <td class="cell">列表数据渲染完成、首屏条目可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>list_type</code>：supply / demand / personnel / personal / company / agency / trade / franchise / activity / match 等；<code>item_count</code> 渲染条数；<code>sort_type</code>；<code>sponsored_count</code> 付费置顶穿插数；<code>filters</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · list_type · entry_source · scene</td>
+          <td class="cell">每次列表加载计一次；下拉刷新按一次刷新计；空列表仍计到达（<code>item_count=0</code>）。</td>
+          <td class="cell">支撑列表到达率、供给丰富度感知、排序结构与置顶穿插密度分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">card_click<span class="code">卡片点击</span><span class="en">列表卡片进入详情</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">卡片点击</span></td>
+          <td class="cell">点击列表卡片跳转详情页时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>position</code> 卡片位置；<code>list_type</code>；<code>sort_type</code>；<code>is_sponsored</code> 是否付费置顶。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · list_type · entry_source · position · scene</td>
+          <td class="cell">每次点击计数；防抖；同一卡片同会话重复点击按点击次数计，详情转化按会话去重。</td>
+          <td class="cell">支撑详情点击率（<code>card_click / list_view</code>）、位置效率、置顶位点击效率分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">detail_view<span class="code">详情浏览</span><span class="en">供需 / 企业 / 人才详情页加载完成</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">详情到达</span></td>
+          <td class="cell">详情页加载完成、主体内容可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>source</code>：list / search / share / message / deep_link；<code>unlock_state</code>：locked / visible；<code>identity</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · object_type · source · scene</td>
+          <td class="cell">每次进入详情计一次；同会话同对象重复进入按进入次数计；受控内容未解锁记 <code>locked</code>。</td>
+          <td class="cell">支撑详情到达量、受控内容触达、各来源详情质量分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">detail_stay<span class="code">详情停留</span><span class="en">停留秒数 / 滚动深度 / 是否到底</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">停留心跳</span></td>
+          <td class="cell">离开详情页，或每 30 秒心跳上报一次；页面隐藏前 flush。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>dwell_sec</code> 停留秒数；<code>scroll_depth</code> 滚动深度 0–1；<code>is_bottom</code> 是否滚到底。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · object_type · source</td>
+          <td class="cell">心跳累计停留；离开时结算一次；异常退出时以上一次心跳为准；停留不足 1 秒记 <code>dwell_sec&lt;1</code>。</td>
+          <td class="cell">支撑停留中位数、阅读深度、兴趣强度分层与内容质量诊断。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">feed_item_view<span class="code">动态播报曝光</span><span class="en">首页实时入驻成交动态条目</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">社会证明流</span></td>
+          <td class="cell">首页动态播报条目进入可视区时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>feed_type</code>：注册 / 认证 / 入驻 / 解锁 / 收益 / 签约；<code>position</code> 条目位置。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · scene · entry_source</td>
+          <td class="cell">同一 <code>feed_type</code> 同会话重复轮播不重复计；条目脱敏后展示。</td>
+          <td class="cell">支撑社会证明流触达、各类型动态曝光均衡度分析。<span class="small">现状：规则预留；组件 <code>js/home-feed.js</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">favorite_toggle<span class="code">收藏切换</span><span class="en">收藏 / 取消收藏</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">收藏</span></td>
+          <td class="cell">点击收藏或取消收藏按钮、状态落本地后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>action</code>：add / remove。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · object_type · from_page</td>
+          <td class="cell">每次切换计数；同一对象连续切换按动作计；收藏失败记 <code>result=fail</code> 与错误码。</td>
+          <td class="cell">支撑收藏率、收藏回流与高意向对象识别。<span class="small">现状：规则预留；页面 <code>pages/favorite/index.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">consult_click<span class="code">咨询 / 联系点击</span><span class="en">联系 / 咨询 / 顾问按钮（含轻接触咨询）</span></td>
+          <td class="cell"><span class="badge cat-browse">浏览意图</span><span class="small">联系动作</span></td>
+          <td class="cell">点击联系、咨询、顾问按钮时触发；含 B13 类不强拦的轻接触咨询入口。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>track</code>：kefu / user / biz；<code>gated</code> 是否被门控拦截。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · object_type · track · from_page · entry_source</td>
+          <td class="cell">每次点击计数；防抖；被门控拦截记 <code>gated=true</code>，进引导漏斗。</td>
+          <td class="cell">支撑咨询意愿、门控前后咨询转化、顾问轨（客服 / 商务）分流分析。<span class="small">现状：规则预留；客服轨判定 <code>js/common.js</code> <code>__kefuEntryTrack</code>。</span></td>
+        </tr>
+
+        <!-- C 门控与身份递进 -->
+        <tr class="band"><td colspan="7">C、门控与身份递进<span class="bn">引导曝光 / 点击、登录注册成功、回流、关闭跳过、身份递进</span></td></tr>
+
+        <tr>
+          <td class="item">gate_impress<span class="code">引导位曝光</span><span class="en">GuestGate 弹窗 / 底部引导条浮出</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">已接入</span></td>
+          <td class="cell"><code>GuestGate.open()</code> 弹窗渲染后上报；底部引导条在实际浮出瞬间（L0 立即显示 / L1 软触发先到先浮出）才上报。</td>
+          <td class="cell">
+            <ul>
+              <li><code>mode</code>：replace / overlay；<code>source</code>：gate / bottom_bar；<code>title</code>；<code>from</code> 来源页；<code>tier</code>：guest / realname / enterprise / done。</li>
+            </ul>
+          </td>
+          <td class="cell">identity(按 tier 回推) · source · from · scene</td>
+          <td class="cell">曝光按 <code>source + from + 会话</code> 去重；软触发未浮出不计；组件缺失静默不报错。</td>
+          <td class="cell">支撑引导曝光量、各场景 / 身份档触达、引导节奏诊断。<span class="small">现状：已接入 — <code>js/guest-gate.js:160</code>、<code>js/guest-bottom-bar.js:132</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">gate_click<span class="code">引导主按钮点击</span><span class="en">弹窗主按钮 / 底部条主按钮</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">已接入</span></td>
+          <td class="cell">点击引导弹窗主按钮（<code>.gg-btn</code>）或底部条主按钮（<code>.gbbar-btn</code>）时触发，跳转前上报。</td>
+          <td class="cell">
+            <ul>
+              <li><code>mode</code>；<code>source</code>；<code>tier</code>；<code>from</code>；<code>href</code> 落点链接。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · source · tier · from · href</td>
+          <td class="cell">每次点击计数；防抖；href 含 redirect 来源一并记录。</td>
+          <td class="cell">支撑引导点击率、引导→登录衔接效率、各引导位转化对比。<span class="small">现状：已接入 — <code>js/guest-gate.js:130</code>、<code>js/guest-bottom-bar.js:129</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">login_success<span class="code">登录成功</span><span class="en">老号命中 / 演示回退 / 一键登录</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">已接入</span></td>
+          <td class="cell"><code>login.html</code> <code>goAfterLogin('login')</code> 各登录分支成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>via</code>：login / one_key / fallback；<code>identity_before</code> 登录前身份；<code>from</code> 来源页。</li>
+            </ul>
+          </td>
+          <td class="cell">identity(after) · via · from · entry_source</td>
+          <td class="cell">按账号 + 会话幂等；同账号重复登录按成功次数计，登录转化按会话去重。</td>
+          <td class="cell">支撑登录成功量、登录方式分布、引导→登录转化分析。<span class="small">现状：已接入 — <code>pages/auth/login.html:127</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">register_success<span class="code">注册成功</span><span class="en">验证码新号落表注册</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">已接入</span></td>
+          <td class="cell"><code>goAfterLogin('register')</code> 验证码新号落表成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>via</code>；<code>from</code> 来源页；<code>identity_before</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity(after=registered) · via · from</td>
+          <td class="cell">按新账号幂等；注册失败不计本事件，走失败分支预留。</td>
+          <td class="cell">支撑注册成功量、注册漏斗末端转化、各来源注册贡献。<span class="small">现状：已接入 — <code>pages/auth/login.html:127</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">back_retry<span class="code">登录后回流</span><span class="en">按 redirect 安全校验回来源页</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">已接入</span></td>
+          <td class="cell"><code>goAfterLogin</code> 读取 <code>?redirect=</code>，安全校验通过后回流来源页时触发；校验失败回首页不计回流成功。</td>
+          <td class="cell">
+            <ul>
+              <li><code>redirect</code> 目标页；<code>from</code> 登录前来源。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · redirect · from</td>
+          <td class="cell">按会话 + 回流目标幂等；恶意外链被安全正则拒绝时不计。</td>
+          <td class="cell">支撑回流成功率、来源页回收效率、被拦动作续做分析。<span class="small">现状：已接入 — <code>pages/auth/login.html:134 / 139</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">gate_dismiss<span class="code">引导关闭 / 跳过</span><span class="en">× / 遮罩 / 次链 / 稍后再说</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">规则预留</span></td>
+          <td class="cell">通过关闭钮、遮罩、次链、稍后再说等方式关闭引导位时触发；与 <code>gate_click</code> 互斥。</td>
+          <td class="cell">
+            <ul>
+              <li><code>source</code>；<code>tier</code>；<code>close_type</code>：btn / overlay / alt / later；<code>from</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · source · tier · close_type</td>
+          <td class="cell">每次关闭计数；同一会话同一引导位重复关闭按次数计；关闭后冷却 / 会话记忆按现有规则。</td>
+          <td class="cell">支撑引导流失路径、打扰度与门槛清晰度诊断（护栏指标）。<span class="small">现状：规则预留；关闭路径见 <code>guest-gate.js</code> 次链、<code>guest-bottom-bar.js</code> 关闭钮。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">identity_stepup<span class="code">身份递进引导</span><span class="en">实名 / 企业认证 / 入驻递进触发</span></td>
+          <td class="cell"><span class="badge cat-gate">门控身份</span><span class="small">规则预留</span></td>
+          <td class="cell">受控动作未达身份门槛，弹出实名 / 企业认证 / 入驻递进引导时触发；<code>checkIdentity</code> 未通过分支接线。</td>
+          <td class="cell">
+            <ul>
+              <li><code>target_level</code>：realname / enterprise / resident；<code>trigger_action</code> 触发动作；<code>from</code>；<code>identity_before</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity_before · target_level · trigger_action · from</td>
+          <td class="cell">每次递进触发计数；防抖；已达目标身份不触发。</td>
+          <td class="cell">支撑身份阶梯卡点分布、递进引导转化、各身份档流失位置分析。<span class="small">现状：规则预留；判定 <code>js/guest-gate.js</code> <code>checkIdentity</code>。</span></td>
+        </tr>
+
+        <!-- D 发布供给 -->
+        <tr class="band"><td colspan="7">D、发布供给<span class="bn">发布入口、草稿、提交、提交结果、发布记录、简报</span></td></tr>
+
+        <tr>
+          <td class="item">pub_entry<span class="code">发布入口进入</span><span class="en">编辑器 / 简报编辑器打开</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">入口</span></td>
+          <td class="cell">进入发布编辑器或需求 / 委托简报编辑器时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>editor_type</code>：supply / demand / brief；<code>source</code>；<code>from_page</code>；门控拦截态 <code>gated</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · editor_type · source · from_page</td>
+          <td class="cell">每次进入计数；被整屏门控拦下仍记入口到达（<code>gated=true</code>）。</td>
+          <td class="cell">支撑发布意向入口量、各入口发布意愿对比。<span class="small">现状：规则预留；页面 <code>pages/publish/editor.html</code>、<code>brief-editor.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pub_draft_save<span class="code">草稿保存</span><span class="en">表单草稿自动 / 手动保存</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">草稿</span></td>
+          <td class="cell">草稿保存成功（含自动暂存）后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>draft_id_hash</code>；<code>completion</code> 字段完成度 0–1；<code>editor_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · editor_type · completion</td>
+          <td class="cell">每次保存计数；自动暂存防抖合并；保存失败记 <code>result=fail</code>。</td>
+          <td class="cell">支撑草稿流失、表单完成度卡点、编辑中途放弃诊断。<span class="small">现状：规则预留；页面 <code>pages/publish/drafts.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pub_submit<span class="code">发布提交</span><span class="en">表单提交动作</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">提交</span></td>
+          <td class="cell">用户在编辑器点击提交、表单校验通过后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>category</code> 品类；<code>side</code>：supply / demand / both；<code>tier</code>：简要 / 详细；<code>has_image</code>；<code>completion</code>；<code>editor_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · category · side · tier</td>
+          <td class="cell">每次提交计数；表单校验未过不计提交，记失败分支；重复提交防抖。</td>
+          <td class="cell">支撑提交量、发布门槛卡点、品类 / 档位结构分析。<span class="small">现状：规则预留；提交入口 <code>editor.html</code> <code>editorFormSubmit</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pub_submit_result<span class="code">提交结果</span><span class="en">通过 / 待审核 / 驳回</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">结果</span></td>
+          <td class="cell">发布进入终态（通过 / 待审核 / 驳回）后触发；状态回写本地或后台后上报。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_id</code>；<code>result</code>：approved / pending / rejected；<code>reason_code</code> 驳回原因码；<code>category</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · category · result · reason_code</td>
+          <td class="cell">按 <code>object_id + result</code> 幂等；状态流转重复回写覆盖不重复计数。</td>
+          <td class="cell">支撑发布成功率、驳回原因分布、审核效率诊断。<span class="small">现状：规则预留；状态机见 <code>js/databus.js</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pub_records_view<span class="code">发布记录查看</span><span class="en">我的发布 / 记录列表回访</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">记录回访</span></td>
+          <td class="cell">打开发布记录 / 我的发布列表时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>status_filter</code> 状态筛选；<code>list_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · status_filter · list_type</td>
+          <td class="cell">每次打开计数；切换筛选按一次查看计。</td>
+          <td class="cell">支撑发布后回访、履约跟进与发布人活跃分析。<span class="small">现状：规则预留；页面 <code>pages/publish/records.html</code>、<code>unlocked.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">brief_submit<span class="code">需求 / 委托简报提交</span><span class="en">采购需求 / 服务委托简报</span></td>
+          <td class="cell"><span class="badge cat-pub">发布供给</span><span class="small">简报</span></td>
+          <td class="cell">需求简报 / 委托表单提交成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>brief_type</code>；<code>region</code>；<code>category</code>；<code>amount_tier</code> 金额档位。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · brief_type · region · category</td>
+          <td class="cell">每次提交计数；幂等按简报对象；失败记错误码。</td>
+          <td class="cell">支撑简报提交量、对接意向品类 / 地区分布分析。<span class="small">现状：规则预留；页面 <code>brief-editor.html</code>；委托模块 <code>js/delegates.js</code>。</span></td>
+        </tr>
+
+        <!-- E 解锁与对接 -->
+        <tr class="band"><td colspan="7">E、解锁与对接<span class="bn">解锁位、解锁面板、解锁成败、委托、投递、联系方式查看</span></td></tr>
+
+        <tr>
+          <td class="item">unlock_entry<span class="code">解锁位点击</span><span class="en">联系方式 / 报价 / 资质解锁位</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">解锁入口</span></td>
+          <td class="cell">点击解锁联系方式、报价、资质等受控位时触发；游客点击先走门控引导。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_type</code> / <code>object_id</code>；<code>unlock_type</code>：credit / balance / free；<code>identity_before</code>；<code>gated</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity_before · unlock_type · object_type · from_page</td>
+          <td class="cell">每次点击计数；防抖；被门控拦下记 <code>gated=true</code>，进引导漏斗。</td>
+          <td class="cell">支撑解锁意愿、受控位触达、各受控位点击效率分析。<span class="small">现状：规则预留；解锁判定 <code>js/unlock-core.js</code> <code>gate()</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">unlock_panel_view<span class="code">解锁面板曝光</span><span class="en">定价 / 会员价 / 支付方式面板</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">面板到达</span></td>
+          <td class="cell">解锁支付面板打开、定价信息可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_id</code>；<code>price</code>；<code>member_price</code>；<code>methods</code>：积分 / 余额 / 微信 / 支付宝；<code>is_member</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · object_type · methods</td>
+          <td class="cell">每次打开计一次；同会话同对象重复打开按次数计；定价读取失败仍记到达并记错误码。</td>
+          <td class="cell">支撑面板到达、价格展示触达、会员价触达分析。<span class="small">现状：规则预留；定价 <code>js/unlock-pricing.js</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">unlock_success<span class="code">解锁成功</span><span class="en">积分 / 余额 / 第三方支付解锁完成</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">结果</span></td>
+          <td class="cell">解锁订单完成、受控内容转为可见后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_id</code>；<code>method</code>；<code>cost</code> 积分或余额；<code>member_discount</code> 会员折扣；<code>object_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · method · object_type</td>
+          <td class="cell">按 <code>object_id</code> 幂等；重复回写覆盖；解锁入账失败不计成功。</td>
+          <td class="cell">支撑解锁成功率、支付方式分布、会员折扣使用分析。<span class="small">现状：规则预留；入账引擎 <code>js/unlock-core.js</code>、<code>js/stores.js</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">unlock_fail<span class="code">解锁失败</span><span class="en">余额不足 / 资格不符 / 取消 / 校验失败</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">结果</span></td>
+          <td class="cell">解锁流程拿到失败码后触发；含用户主动取消。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_id</code>；<code>method</code>；<code>error_code</code>：insufficient_balance / not_eligible / cancelled / verify_failed / silent_fail。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · method · error_code · object_type</td>
+          <td class="cell">按 <code>object_id + error_code</code> 幂等；取消与失败分列，不合并口径。</td>
+          <td class="cell">支撑失败归因、转化堵点定位、支付与资格流程优化优先级。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">delegate_submit<span class="code">委托提交</span><span class="en">资质招商 / 建企买卖 / 人才 / 通用委托</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">委托</span></td>
+          <td class="cell">委托表单提交成功、委托单落本地后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>biz</code>：franchise / trade / talent / general；<code>amount_tier</code>；<code>source_page</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · biz · amount_tier · source_page</td>
+          <td class="cell">每次提交计数；幂等按委托单对象；提交失败记错误码。</td>
+          <td class="cell">支撑委托量、委托业务分布、委托金额档位结构分析。<span class="small">现状：规则预留；统一委托模块 <code>js/delegates.js</code>（键 <code>engchain_delegates</code>）。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">deliver_resume<span class="code">简历投递</span><span class="en">岗位简历投递动作</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">投递</span></td>
+          <td class="cell">投递简历提交成功后触发；简历完整度随事件记录。</td>
+          <td class="cell">
+            <ul>
+              <li><code>job_id_hash</code>；<code>resume_complete</code> 简历是否完整；<code>source</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · resume_complete · source · object_type</td>
+          <td class="cell">每次投递计数；同一岗位重复投递按次数计；未完善简历先走入驻 / 完善引导。</td>
+          <td class="cell">支撑投递量、投递完整度、岗位意向匹配分析。<span class="small">现状：规则预留；投递逻辑 <code>js/apply-resume.js</code>；页面 <code>pages/profile/my-jobs.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">contact_view<span class="code">联系方式查看</span><span class="en">解锁后查看电话 / 微信</span></td>
+          <td class="cell"><span class="badge cat-unlock">解锁对接</span><span class="small">触达确认</span></td>
+          <td class="cell">解锁后用户查看联系方式（电话 / 微信）时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>object_id</code>；<code>contact_channel</code>：phone / wechat。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · contact_channel · object_type</td>
+          <td class="cell">同一对象同一会话查看多次按次数计；未解锁不产生本事件。</td>
+          <td class="cell">支撑解锁后有效触达、联系方式渠道偏好分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <!-- F 权益与交易 -->
+        <tr class="band"><td colspan="7">F、权益与交易<span class="bn">支付面板、支付成败、充值、提现、会员订阅、积分领取、促销凭证</span></td></tr>
+
+        <tr>
+          <td class="item">pay_panel_view<span class="code">支付面板曝光</span><span class="en">收银台 / 支付方式选择面板</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">支付到达</span></td>
+          <td class="cell">支付面板打开、支付方式与金额可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>scene</code>：unlock / delegate / order / renewal / membership / sku；<code>amount_tier</code>；<code>methods</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · scene · methods</td>
+          <td class="cell">每次打开计一次；同一会话重复打开按次数计；金额读取失败记错误码。</td>
+          <td class="cell">支撑支付到达、交易场景分布、支付方式供给分析。<span class="small">现状：规则预留；支付面板 <code>js/pay-panel.js</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pay_success<span class="code">支付成功</span><span class="en">余额 / 微信 / 支付宝扣款完成</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">结果</span></td>
+          <td class="cell">支付扣款完成、权益 / 订单状态生效后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>scene</code>；<code>method</code>；<code>amount</code>；<code>rights_object</code> 权益对象；<code>member_tier_after</code> 支付后订阅态。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · scene · method · amount_tier · member_tier_after</td>
+          <td class="cell">按支付单幂等；重复回调覆盖不重复计数；入账未完成不计成功。</td>
+          <td class="cell">支撑支付成功率、收入场景结构、支付方式偏好分析。<span class="small">现状：规则预留；余额入账 <code>js/stores.js</code> <code>BalanceStore</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pay_fail<span class="code">支付失败</span><span class="en">余额不足 / 渠道失败 / 取消 / 校验失败</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">结果</span></td>
+          <td class="cell">支付流程拿到失败码后触发；含用户取消支付。</td>
+          <td class="cell">
+            <ul>
+              <li><code>scene</code>；<code>method</code>；<code>error_code</code>：insufficient_balance / channel_fail / cancelled / verify_failed。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · scene · method · error_code</td>
+          <td class="cell">按支付单 + 错误码幂等；取消与失败分列。</td>
+          <td class="cell">支撑失败率与失败归因、支付堵点监控（护栏指标）。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">recharge_submit<span class="code">充值提交</span><span class="en">余额充值金额 / 方式提交</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">充值</span></td>
+          <td class="cell">充值单提交、进入支付后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>amount</code>；<code>method</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · amount_tier · method</td>
+          <td class="cell">每次提交计数；幂等按充值单；失败记错误码。</td>
+          <td class="cell">支撑充值意愿、充值档位与方式分布分析。<span class="small">现状：规则预留；页面 <code>pages/wallet/recharge.html</code>；<code>BalanceStore.recharge</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">withdraw_submit<span class="code">提现提交</span><span class="en">余额 / 佣金 / 合伙人提现申请</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">提现</span></td>
+          <td class="cell">提现申请提交成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>amount</code>；<code>method</code>；<code>account_type</code>：bank / corp / partner。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · account_type · amount_tier · method</td>
+          <td class="cell">每次申请计数；幂等按提现单；冻结 / 驳回结果另走状态事件。</td>
+          <td class="cell">支撑提现申请量、提现结构与账户类型分布分析。<span class="small">现状：规则预留；页面 <code>pages/wallet/withdraw.html</code>、<code>distribution/withdraw.html</code>；<code>BalanceStore.withdraw</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">membership_subscribe<span class="code">会员订阅</span><span class="en">VIP / SVIP 开通订阅</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">订阅</span></td>
+          <td class="cell">会员订阅支付成功、订阅态生效后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>tier</code>：VIP / SVIP；<code>cycle</code>：month / year；<code>price_tier</code>；<code>source</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · tier · cycle · price_tier · source</td>
+          <td class="cell">按订阅单幂等；续费与新开分列记录。</td>
+          <td class="cell">支撑会员开通率、档位 / 周期分布、订阅来源分析。<span class="small">现状：规则预留；页面 <code>pages/wallet/membership.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">credits_claim<span class="code">积分 / 奖励领取</span><span class="en">任务激励 / 首礼 / 阶梯奖励</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">领取</span></td>
+          <td class="cell">奖励领取成功、积分 / 现金入账后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>reward_key</code> 奖励键；<code>tier</code> 阶梯档位；<code>reward_type</code>：credit / cash。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · reward_key · tier · reward_type</td>
+          <td class="cell">按奖励键幂等；每档只领一次，重复点击不重复计数；入账失败记错误码。</td>
+          <td class="cell">支撑激励领取率、任务参与度、阶梯奖励达成分析。<span class="small">现状：规则预留；积分入账 <code>js/stores.js</code> <code>CreditStore.claim</code>；页面 <code>wallet/credits-earn-v2.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">promo_view<span class="code">促销凭证曝光</span><span class="en">首单折扣 / 限时 / 激励凭证</span></td>
+          <td class="cell"><span class="badge cat-pay">权益交易</span><span class="small">凭证</span></td>
+          <td class="cell">首单折扣、限时价、行为激励等凭证卡可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>promo_type</code>：first_order / limited / incentive；<code>eligible</code> 是否符合资格；<code>scene</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · promo_type · eligible</td>
+          <td class="cell">同一凭证同一会话只计一次；资格不符仍记曝光并标 <code>eligible=false</code>。</td>
+          <td class="cell">支撑凭证触达、资格匹配度、促销覆盖分析。<span class="small">现状：规则预留；凭证逻辑 <code>js/pay-promo.js</code>。</span></td>
+        </tr>
+
+        <!-- G 分销与省代 -->
+        <tr class="band"><td colspan="7">G、分销与省代经营<span class="bn">邀请入口、复制链接、海报、获客记录、团队、账目、定向推送、渠道码</span></td></tr>
+
+        <tr>
+          <td class="item">invite_entry<span class="code">邀请入口进入</span><span class="en">分销 / 分享 / 海报 / 团队入口</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">入口</span></td>
+          <td class="cell">进入分销中心、分享页、海报页、团队页等邀请相关入口时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>entry</code>：share / poster / invite-code / team；<code>from_page</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry · from_page · workbench_role</td>
+          <td class="cell">每次进入计数；被门控拦截记到达并标 <code>gated=true</code>。</td>
+          <td class="cell">支撑分销入口到达、各入口使用偏好分析。<span class="small">现状：规则预留；页面 <code>pages/distribution/index.html</code>、<code>pages/profile/share.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">invite_copy<span class="code">邀请码 / 链接复制</span><span class="en">专属邀请码 / 推广链接复制</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">复制动作</span></td>
+          <td class="cell">复制邀请码或推广链接成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>channel</code>：link / code / poster；<code>source_page</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · channel · source_page</td>
+          <td class="cell">每次复制计数；复制失败记错误码；同一渠道连续复制按次数计。</td>
+          <td class="cell">支撑复制行为、裂变动作意愿与渠道偏好分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">poster_generate<span class="code">海报生成</span><span class="en">专属推广海报生成</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">海报</span></td>
+          <td class="cell">推广海报生成完成、可保存 / 分享时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>poster_type</code>；<code>channel</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · poster_type · channel</td>
+          <td class="cell">每次生成计数；生成失败记错误码；同一海报重复生成按次数计。</td>
+          <td class="cell">支撑海报生成量、素材类型使用分析。<span class="small">现状：规则预留；页面 <code>pages/distribution/poster.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">invite_record_view<span class="code">获客记录查看</span><span class="en">线索 / 获客记录列表回访</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">记录回访</span></td>
+          <td class="cell">打开发客记录、跟进线索列表时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>stage_filter</code> 阶段筛选；<code>list_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · stage_filter · workbench_role</td>
+          <td class="cell">每次打开计数；切换阶段筛选按一次查看计。</td>
+          <td class="cell">支撑跟进回访、线索阶段分布与跟进频次分析。<span class="small">现状：规则预留；省代页面 <code>pages/province-agent/uni/pages/invite-records.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">team_view<span class="code">团队查看</span><span class="en">团队成员 / 成员权限管理</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">团队</span></td>
+          <td class="cell">打开团队管理 / 成员列表时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>workbench_role</code>；<code>member_count_range</code> 成员数量区间。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · workbench_role · member_count_range</td>
+          <td class="cell">每次打开计数；按角色分列，员工 / 成员所见受限占位同样记录。</td>
+          <td class="cell">支撑团队管理触达、角色使用分布、团队规模分层分析。<span class="small">现状：规则预留；页面 <code>pages/province-agent/uni/pages/team.html</code>、<code>distribution/team.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">reconcile_view<span class="code">账目中心查看</span><span class="en">单盘台账 / 流水凭证统计</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">账目</span></td>
+          <td class="cell">打开账目中心 / 账目历史时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>domain</code>：本部 / 团队；<code>period</code> 账期。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · workbench_role · domain · period</td>
+          <td class="cell">每次打开计数；无权限占位同样记录并标受限。</td>
+          <td class="cell">支撑账目查看频次、财务跟进节奏、角色权限触达分析。<span class="small">现状：规则预留；页面 <code>province-agent/uni/pages/reconcile.html</code>、<code>reconcile-history.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">push_task_launch<span class="code">定向推送发起</span><span class="en">画像圈人 / 定时通知卡片下发</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">推送</span></td>
+          <td class="cell">会员 / 权益侧发起定向推送任务、额度扣减后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>profile_groups</code> 画像五组勾选；<code>slot</code>：立即 / 上午 / 下午 / 晚间；<code>quota_deducted</code> 扣减额度；<code>member_tier</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · member_tier · slot · profile_groups</td>
+          <td class="cell">每次发起计数；额度不足不可发起，不产生本事件；任务记录本地，命中人群匹配属后端预留。</td>
+          <td class="cell">支撑推送发起量、画像使用结构、槽位时段偏好分析。<span class="small">现状：规则预留；发起逻辑 <code>pages/wallet/membership.html</code> <code>openPushLaunch</code>；额度 <code>js/stores.js</code> PushOnceStore。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">invite_code_status<span class="code">渠道码状态变更</span><span class="en">作废 / 恢复渠道码</span></td>
+          <td class="cell"><span class="badge cat-dist">分销经营</span><span class="small">渠道治理</span></td>
+          <td class="cell">渠道码作废或恢复操作完成后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>code_id_hash</code>；<code>action</code>：void / restore。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · workbench_role · action</td>
+          <td class="cell">每次变更计数；幂等按渠道码 + 动作；权限不足操作不产生事件。</td>
+          <td class="cell">支撑渠道码治理动作、渠道健康度与角色操作分布分析。<span class="small">现状：规则预留；页面 <code>province-agent/uni/pages/invite-code.html</code>。</span></td>
+        </tr>
+
+        <!-- H 消息与关系 -->
+        <tr class="band"><td colspan="7">H、消息与关系<span class="bn">消息浏览、已读、卡片动作、角标、订阅偏好、投诉举报</span></td></tr>
+
+        <tr>
+          <td class="item">msg_view<span class="code">消息中心浏览</span><span class="en">通知聚合列表打开</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">消息到达</span></td>
+          <td class="cell">消息中心列表加载完成时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>category</code> 分类标签；<code>unread_count_range</code> 未读数量区间。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · category · unread_count_range</td>
+          <td class="cell">每次打开计数；游客可见条目按门控规则过滤后记录。</td>
+          <td class="cell">支撑消息到达、消息回访与未读提醒触达分析。<span class="small">现状：规则预留；页面 <code>pages/message/index.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">msg_read<span class="code">消息已读</span><span class="en">单条 / 批量标记已读</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">已读</span></td>
+          <td class="cell">消息标记已读（点开或批量已读）后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>msg_type</code>；<code>source</code>；<code>priority</code>：P0 / P1 / P2 / P3。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · msg_type · priority · source</td>
+          <td class="cell">按消息对象幂等；批量已读逐条计数；结束态消息不重复记已读。</td>
+          <td class="cell">支撑已读率、优先级触达、各类型消息阅读分析。<span class="small">现状：规则预留；已读键 <code>engchain-msg-read</code> 及分源键。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">msg_action<span class="code">消息卡片动作</span><span class="en">卡片按钮跳转 / 办理</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">动作跳转</span></td>
+          <td class="cell">点击消息卡片内操作按钮（去处理 / 查看 / 联系等）时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>action_type</code>；<code>target_page</code> 落点；<code>msg_type</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · msg_type · action_type · target_page</td>
+          <td class="cell">每次点击计数；防抖；跳转被门控拦截记 <code>gated=true</code>。</td>
+          <td class="cell">支撑消息引导跳转转化、消息到业务页的回流贡献分析。<span class="small">现状：规则预留。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">badge_view<span class="code">角标曝光</span><span class="en">未读角标可见时刻</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">角标</span></td>
+          <td class="cell">带未读角标的入口（tabbar / 菜单）可见时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>badge_range</code>：0 / 1–9 / 10–99 / 99+；<code>entry</code>：tabbar / menu。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · badge_range · entry</td>
+          <td class="cell">同一入口同会话只计一次角标曝光；角标清零不重复计。</td>
+          <td class="cell">支撑未读提醒触达、角标规模分布分析。<span class="small">现状：规则预留；角标口径 <code>badgeCountOf</code>、键 <code>engchain-msg-badge</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">pref_toggle<span class="code">偏好 / 订阅开关</span><span class="en">推荐 / 站内 / 短信 / 推送开关</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">偏好</span></td>
+          <td class="cell">切换订阅 / 偏好开关（智能推荐、站内、短信、系统推送）后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>pref_item</code>：recommend / in_app / sms / push；<code>state</code>：on / off。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · pref_item · state</td>
+          <td class="cell">每次切换计数；重复拨动按次数计；开关状态本地 Mock，订阅退订后端预留。</td>
+          <td class="cell">支撑订阅偏好分布、退订护栏与渠道打扰度分析。<span class="small">现状：规则预留；页面 <code>pages/profile/notify.html</code>、<code>pages/match/preferences.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">complaint_submit<span class="code">投诉 / 举报提交</span><span class="en">违规举报 / 投诉表单</span></td>
+          <td class="cell"><span class="badge cat-msg">消息关系</span><span class="small">合规</span></td>
+          <td class="cell">投诉 / 举报表单提交成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>complaint_type</code>；<code>object_id</code>；<code>channel</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · complaint_type · channel</td>
+          <td class="cell">每次提交计数；幂等按投诉单；投诉内容原文不入事件流水。</td>
+          <td class="cell">支撑投诉量、问题类别分布与合规监测。<span class="small">现状：规则预留；页面 <code>pages/message/complaint.html</code>。</span></td>
+        </tr>
+
+        <!-- I 账户与设置 -->
+        <tr class="band"><td colspan="7">I、账户与设置<span class="bn">个人中心、认证提交、入驻申请、设置切换、注销发起、意见反馈</span></td></tr>
+
+        <tr>
+          <td class="item">profile_view<span class="code">个人中心浏览</span><span class="en">「我的」页到达</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">个人中心</span></td>
+          <td class="cell">个人中心页加载完成时触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>from</code>；<code>identity</code>。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · from · entry_source</td>
+          <td class="cell">每次进入计数；游客空态引导同样记录到达。</td>
+          <td class="cell">支撑个人中心到达、身份分布与入口来源分析。<span class="small">现状：规则预留；页面 <code>pages/profile/index.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">auth_submit<span class="code">认证提交</span><span class="en">个人 / 企业 / 合伙人认证</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">认证</span></td>
+          <td class="cell">认证表单提交、进入审核或结果态后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>auth_type</code>：personal / enterprise / partner；<code>result</code>：pending / approved / rejected；<code>dimension</code> 认证维度。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · auth_type · result · dimension</td>
+          <td class="cell">按认证单幂等；状态流转重复回写覆盖；驳回带原因码。</td>
+          <td class="cell">支撑认证提交量、认证结果分布与认证卡点分析。<span class="small">现状：规则预留；页面 <code>pages/profile/auth-personal.html</code>、<code>auth-enterprise.html</code>、<code>auth-partner.html</code>；<code>AuthStore</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">entry_submit<span class="code">入驻申请提交</span><span class="en">建企 / 服务商 / 个人入驻</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">入驻</span></td>
+          <td class="cell">入驻申请提交、进入审核流程后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>entry_type</code>：resident_b / resident_v / personal；<code>result</code>：pending / approved / rejected。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · entry_type · result</td>
+          <td class="cell">按入驻单幂等；重复提交防抖；驳回带原因码。</td>
+          <td class="cell">支撑入驻申请量、入驻结果与转化周期分析。<span class="small">现状：规则预留；页面 <code>pages/profile/entry.html</code>、<code>entry-form.html</code>；<code>EntryStore</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">setting_toggle<span class="code">设置项切换</span><span class="en">通用设置 / 安全 / 偏好项</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">设置</span></td>
+          <td class="cell">切换设置项开关或选项后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>setting_item</code>；<code>state</code>：on / off 或选项值。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · setting_item · state</td>
+          <td class="cell">每次切换计数；重复拨动按次数计；隐私 / 安全类设置单独标注。</td>
+          <td class="cell">支撑设置使用度、用户偏好与隐私选项分布分析。<span class="small">现状：规则预留；页面 <code>pages/profile/settings.html</code>、<code>general-setting.html</code>、<code>security.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">close_account_request<span class="code">注销发起</span><span class="en">账号注销流程发起</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">高风险动作</span></td>
+          <td class="cell">进入注销流程 / 提交注销申请时触发；注销生效属后端高风险流程，保留人工复核。</td>
+          <td class="cell">
+            <ul>
+              <li><code>from</code>；<code>reason_code</code> 可选原因码。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · from · reason_code</td>
+          <td class="cell">每次发起计数；注销原因原文不入流水；生效结果不以前端事件为准。</td>
+          <td class="cell">支撑注销意向监控（护栏）、流失原因归类；高风险动作不自动化替代责任主体。<span class="small">现状：规则预留；页面 <code>pages/profile/close-account.html</code>。</span></td>
+        </tr>
+
+        <tr>
+          <td class="item">feedback_submit<span class="code">意见反馈提交</span><span class="en">反馈表单 / 问题类别</span></td>
+          <td class="cell"><span class="badge cat-acct">账户设置</span><span class="small">反馈</span></td>
+          <td class="cell">意见反馈表单提交成功后触发。</td>
+          <td class="cell">
+            <ul>
+              <li><code>category</code>；<code>has_attachment</code> 是否带附件。</li>
+            </ul>
+          </td>
+          <td class="cell">identity · category · has_attachment</td>
+          <td class="cell">每次提交计数；反馈正文原文不入事件流水。</td>
+          <td class="cell">支撑反馈量、问题类别分布与产品改进优先级输入。<span class="small">现状：规则预留；页面 <code>pages/help/feedback.html</code>。</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 二、旅程锚点规则表 ==================== -->
+  <div class="rules">
+    <h2>二、旅程锚点规则表（J0–J8）</h2>
+    <p>旅程锚点是用户主旅程上的<b>阶段边界</b>：每个锚点定义「何时计入、从哪些事件进入、向哪些下一锚点流出、面向什么身份、归属哪条漏斗、支撑哪些指标」。锚点不等同于页面，同一页面可跨多个锚点；未产生对应事件的路径不计入该锚点。匿名行为在登录前以 <code>anon_id / session_id</code> 归锚，登录后再按 <code>uid</code> 关联。</p>
+  </div>
+
+  <div class="table-scroll">
+    <table class="anchor-table">
+      <thead>
+        <tr>
+          <th style="min-width:150px;">锚点 · 名称</th>
+          <th style="min-width:230px;">定义与边界（何时计入 / 何时不计）</th>
+          <th style="min-width:160px;">入口事件</th>
+          <th style="min-width:160px;">出口 / 下一锚点事件</th>
+          <th style="min-width:120px;">身份门槛</th>
+          <th style="min-width:130px;">归属漏斗</th>
+          <th style="min-width:230px;">支撑指标与分析逻辑</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="item">J0 落地访问<span class="code">Landing</span></td>
+          <td class="cell">用户首次进入 App 任一公开页即计入；包含深链、tabbar、外部链接进入。仅打开页面未产生任何浏览事件不计入后续锚点，但计 J0 到达。</td>
+          <td class="cell"><code>page_view</code>（home / list / help / guide / 各公开页）</td>
+          <td class="cell">→ J1：<code>list_view / card_click / entry_click / search_submit</code>；→ J2：直接触发受控动作。</td>
+          <td class="cell">全员（含游客）</td>
+          <td class="cell">访问漏斗起点</td>
+          <td class="cell">PV / UV、来源分布、首屏触达；登录前用 <code>anon_id</code> 归锚，用于回访匹配。</td>
+        </tr>
+        <tr>
+          <td class="item">J1 兴趣浏览<span class="code">Browse Interest</span></td>
+          <td class="cell">进入列表或点开详情、产生浏览意图即计入；仅停留在入口页未浏览列表 / 详情不计。停留深度与收藏 / 分享作为兴趣强度分层依据。</td>
+          <td class="cell"><code>list_view</code>、<code>card_click</code>、<code>detail_view</code>、<code>detail_stay</code></td>
+          <td class="cell">→ J2：<code>consult_click / unlock_entry / deliver_resume</code>；→ J6：<code>favorite_toggle / share_click</code>；离开则记浏览流失。</td>
+          <td class="cell">全员（受控内容按业务门槛）</td>
+          <td class="cell">浏览漏斗</td>
+          <td class="cell">详情点击率、停留中位数、阅读深度、收藏率 / 分享率；按列表类型、位置、身份分层定位兴趣集中区。</td>
+        </tr>
+        <tr>
+          <td class="item">J2 受控动作触发<span class="code">Gated Action</span></td>
+          <td class="cell">点击需身份 / 权限 / 解锁才能继续的动作位即计入；纯浏览、纯滚动不计。被门控拦截的动作同样计入 J2，并带 <code>gated=true</code> 进入身份漏斗。</td>
+          <td class="cell"><code>consult_click</code>、<code>unlock_entry</code>、<code>deliver_resume</code>、<code>delegate_submit</code>、<code>pub_entry</code>、<code>membership_subscribe</code></td>
+          <td class="cell">→ J3：<code>gate_impress → gate_click</code>；→ J4：<code>unlock_panel_view</code> 后达成意图；→ J5：<code>pay_panel_view</code>。</td>
+          <td class="cell">按动作门槛（游客 / 实名 / 认证 / 入驻）</td>
+          <td class="cell">门控漏斗</td>
+          <td class="cell">受控位触达、门控曝光→点击→登录衔接；误拦与静默失效由护栏指标监控。</td>
+        </tr>
+        <tr>
+          <td class="item">J3 身份门槛跨越<span class="code">Identity Crossing</span></td>
+          <td class="cell">完成登录 / 注册，或递进至更高身份档即计入；仅看到递进引导未完成跨越不计。跨越后按目标身份归锚，回流来源页续做动作。</td>
+          <td class="cell"><code>login_success</code>、<code>register_success</code>、<code>identity_stepup</code>（后续 <code>auth_submit / entry_submit</code> 成功回写）</td>
+          <td class="cell">→ J2 / J4：<code>back_retry</code> 回来源页续做；未跨越：<code>gate_dismiss</code> 记身份流失。</td>
+          <td class="cell">guest → registered → verified → enterprise → resident</td>
+          <td class="cell">身份进阶漏斗</td>
+          <td class="cell">逐级转化率、卡点身份分布、回流成功率；定位哪一档身份流失最集中。</td>
+        </tr>
+        <tr>
+          <td class="item">J4 意图达成<span class="code">Intent Achieved</span></td>
+          <td class="cell">完成解锁 / 对接 / 投递 / 委托 / 发布通过等核心意图动作即计入；仅进入面板、未完成动作不计。达成后按对象进入履约或复访路径。</td>
+          <td class="cell"><code>unlock_success</code>、<code>delegate_submit</code>、<code>deliver_resume</code>、<code>contact_view</code>、<code>pub_submit_result(approved)</code></td>
+          <td class="cell">→ J5：<code>pay_success</code>；→ J7：<code>msg_action</code> 回访；→ J6：分享 / 邀请裂变。</td>
+          <td class="cell">按业务门槛</td>
+          <td class="cell">对接转化漏斗</td>
+          <td class="cell">解锁成功率、对接提交率、投递成功率、意图达成周期；按品类 / 身份 / 来源对比达成效率。</td>
+        </tr>
+        <tr>
+          <td class="item">J5 权益与交易<span class="code">Rights &amp; Transaction</span></td>
+          <td class="cell">完成付费 / 订阅 / 充值 / 提现 / 奖励领取等资金相关动作即计入；进入支付面板未支付不计交易达成。资金类动作保留人工复核与回滚口径。</td>
+          <td class="cell"><code>pay_success</code>、<code>membership_subscribe</code>、<code>recharge_submit</code>、<code>withdraw_submit</code>、<code>credits_claim</code></td>
+          <td class="cell">→ J4：权益生效后复访履约；失败：<code>pay_fail / unlock_fail</code> 进堵点分析。</td>
+          <td class="cell">登录及以上</td>
+          <td class="cell">权益交易漏斗</td>
+          <td class="cell">支付成功率、会员开通率、充值 / 提现结构；资金类失败率与异常波动为护栏监控对象。</td>
+        </tr>
+        <tr>
+          <td class="item">J6 关系沉淀<span class="code">Relation Buildup</span></td>
+          <td class="cell">产生可复用关系资产（收藏、分享、邀请、团队成员）即计入；一次性浏览不计。关系资产用于后续召回与裂变归因。</td>
+          <td class="cell"><code>favorite_toggle(add)</code>、<code>share_click</code>、<code>invite_copy</code>、<code>poster_generate</code>、<code>team_view</code>、<code>invite_record_view</code></td>
+          <td class="cell">→ J3：被邀人注册绑定；→ J8：团队成员经营跟进。</td>
+          <td class="cell">登录及以上（收藏按业务门槛）</td>
+          <td class="cell">裂变沉淀漏斗</td>
+          <td class="cell">分享 / 邀请转化、收藏回流、团队规模分布；邀请关系按直推 / 间推分层归因。</td>
+        </tr>
+        <tr>
+          <td class="item">J7 复访留存<span class="code">Return &amp; Retention</span></td>
+          <td class="cell">离开后再次进入 App 即计入；以 <code>anon_id / uid</code> 匹配历史会话判定回访。单次会话内来回切换不计复访。</td>
+          <td class="cell">新会话 <code>page_view</code>、<code>msg_view</code>、<code>msg_action</code>、<code>pub_records_view</code></td>
+          <td class="cell">→ J1 / J2 / J4：重回浏览、受控动作或意图达成。</td>
+          <td class="cell">全员</td>
+          <td class="cell">留存漏斗</td>
+          <td class="cell">次留 / 7 留 / 30 留（队列口径，基线未知）、复访率、消息回流贡献；观察窗与基线上线后回填。</td>
+        </tr>
+        <tr>
+          <td class="item">J8 分销 / 省代经营<span class="code">Agent Operations</span></td>
+          <td class="cell">省代 / 合伙人在工作台开展团队、渠道、账目、推送经营即计入；前台浏览不计。按工作台身份分列，受限占位行为同样记录。</td>
+          <td class="cell"><code>team_view</code>、<code>reconcile_view</code>、<code>invite_record_view</code>、<code>invite_code_status</code>、<code>push_task_launch</code></td>
+          <td class="cell">→ J4：获客转化对接；→ J5：账目复核与结算。</td>
+          <td class="cell">partner / agent；<code>workbench_role</code> 分列</td>
+          <td class="cell">经营漏斗</td>
+          <td class="cell">团队 / 渠道 / 账目查看频次、推送发起量、渠道治理动作；按角色权限分列分析使用与覆盖。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 三、页面与导航锚点规则表 ==================== -->
+  <div class="rules">
+    <h2>三、页面与导航锚点规则表（P-*）</h2>
+    <p>页面锚点是埋点挂载的固定位置：每个锚点对应真实页面 / 版块，明确挂载哪些事件、面向什么身份可见。锚点 ID 与事件 <code>from_anchor</code> 对齐，便于按页面归集曝光、点击与转化；新增页面须先登记锚点再接线事件。</p>
+  </div>
+
+  <div class="table-scroll">
+    <table class="anchor-table">
+      <thead>
+        <tr>
+          <th style="min-width:190px;">锚点 ID · 位置</th>
+          <th style="min-width:200px;">入口 / 挂载组件</th>
+          <th style="min-width:170px;">挂载事件</th>
+          <th style="min-width:140px;">可见身份</th>
+          <th style="min-width:220px;">备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="item">P-NAV-01<span class="code">底部主导航 tabbar</span></td>
+          <td class="cell">首页 / 供需 / 消息 / 我的四 tab；<code>common.js</code> <code>tabbar()</code>。</td>
+          <td class="cell"><code>tabbar_switch</code>、<code>page_view</code>、<code>badge_view</code></td>
+          <td class="cell">全员</td>
+          <td class="cell">active key：home / discover / message / me；角标口径见消息中心。</td>
+        </tr>
+        <tr>
+          <td class="item">P-HOME-01<span class="code">首页认证 / 登录入口条</span></td>
+          <td class="cell"><code>#home-auth-entry</code>；首页顶部身份入口区。</td>
+          <td class="cell"><code>entry_click</code>、<code>gate_impress</code>、<code>gate_click</code></td>
+          <td class="cell">按身份差异化渲染</td>
+          <td class="cell">游客 / 未实名 / 已认证各版本分别归锚。</td>
+        </tr>
+        <tr>
+          <td class="item">P-HOME-02<span class="code">首页运营轮播</span></td>
+          <td class="cell"><code>#home-promo-carousel</code>；首页运营图多图轮播。</td>
+          <td class="cell"><code>section_view</code>、<code>card_click</code></td>
+          <td class="cell">按身份定向投放</td>
+          <td class="cell">与 HomePromoModal 互斥；身份不匹配的内容不曝光。</td>
+        </tr>
+        <tr>
+          <td class="item">P-HOME-03<span class="code">首页实时动态播报</span></td>
+          <td class="cell"><code>#home-feed</code>；社会证明流。</td>
+          <td class="cell"><code>feed_item_view</code></td>
+          <td class="cell">游客可见（脱敏打码）</td>
+          <td class="cell">六类动态按类型归锚；昵称 / 企业名脱敏。</td>
+        </tr>
+        <tr>
+          <td class="item">P-HOME-04<span class="code">首页供需分类 Tabs</span></td>
+          <td class="cell"><code>#home-tabs</code>；供需分类切换区。</td>
+          <td class="cell"><code>section_view</code>、<code>entry_click</code>、<code>list_view</code></td>
+          <td class="cell">全员</td>
+          <td class="cell">分类切换与列表刷新分别归锚。</td>
+        </tr>
+        <tr>
+          <td class="item">P-LIST-01<span class="code">供需 / 需求 / 人员 / 企业列表</span></td>
+          <td class="cell">supply/list、demand-pool、agency、trade、franchise、personnel、personal、company 等列表页。</td>
+          <td class="cell"><code>list_view</code>、<code>card_click</code>、<code>filter_apply</code>、<code>search_submit</code>、<code>section_view</code></td>
+          <td class="cell">公开浏览，受控内容按门槛</td>
+          <td class="cell">列表类型、排序方式、置顶穿插数随 <code>list_view</code> 记录。</td>
+        </tr>
+        <tr>
+          <td class="item">P-DETAIL-01<span class="code">供需 / 企业 / 人才详情</span></td>
+          <td class="cell">supply/detail、company/index、personal/index 等详情页。</td>
+          <td class="cell"><code>detail_view</code>、<code>detail_stay</code>、<code>unlock_entry</code>、<code>consult_click</code>、<code>favorite_toggle</code>、<code>share_click</code></td>
+          <td class="cell">摘要公开，敏感信息解锁可见</td>
+          <td class="cell">解锁态 <code>unlock_state</code> 随详情事件记录；未解锁内容不入 DOM。</td>
+        </tr>
+        <tr>
+          <td class="item">P-PUB-01<span class="code">发布编辑器 / 简报</span></td>
+          <td class="cell">publish/editor、brief-editor、drafts、records、unlocked。</td>
+          <td class="cell"><code>pub_entry</code>、<code>pub_draft_save</code>、<code>pub_submit</code>、<code>pub_submit_result</code>、<code>pub_records_view</code></td>
+          <td class="cell">按身份 × 会员 × 分销矩阵</td>
+          <td class="cell">未命中矩阵规则的提交被门控拦截，仍记入口到达。</td>
+        </tr>
+        <tr>
+          <td class="item">P-WALLET-01<span class="code">钱包 / 权益 / 支付</span></td>
+          <td class="cell">wallet/index、recharge、withdraw、credits、membership、my-benefits、invoice*。</td>
+          <td class="cell"><code>pay_panel_view</code>、<code>pay_success</code>、<code>recharge_submit</code>、<code>withdraw_submit</code>、<code>membership_subscribe</code>、<code>credits_claim</code></td>
+          <td class="cell">登录及以上</td>
+          <td class="cell">交易场景 <code>scene</code> 区分解锁 / 委托 / 订单 / 续费 / 会员 / SKU。</td>
+        </tr>
+        <tr>
+          <td class="item">P-DIST-01<span class="code">分销 / 邀请</span></td>
+          <td class="cell">distribution/index、earnings、team、poster、withdraw、rules；profile/share。</td>
+          <td class="cell"><code>invite_entry</code>、<code>invite_copy</code>、<code>poster_generate</code>、<code>invite_record_view</code>、<code>team_view</code></td>
+          <td class="cell">登录及以上；合伙人 / 省代按资格</td>
+          <td class="cell">邀请奖励 L1 / L2 结算关系不在前端事件内展开。</td>
+        </tr>
+        <tr>
+          <td class="item">P-AGENT-01<span class="code">省代合作工作台</span></td>
+          <td class="cell">province-agent/uni/pages：home、invite-code、invite-records、invite-stats、reconcile、reconcile-history、settings、team。</td>
+          <td class="cell"><code>team_view</code>、<code>reconcile_view</code>、<code>invite_record_view</code>、<code>invite_code_status</code>、<code>push_task_launch</code></td>
+          <td class="cell">agent；<code>workbench_role</code> 分列</td>
+          <td class="cell">员工 / 成员受限占位同样记录；无权限占位不产生经营动作事件。</td>
+        </tr>
+        <tr>
+          <td class="item">P-MSG-01<span class="code">消息中心</span></td>
+          <td class="cell">message/index、complaint。</td>
+          <td class="cell"><code>msg_view</code>、<code>msg_read</code>、<code>msg_action</code>、<code>badge_view</code>、<code>complaint_submit</code></td>
+          <td class="cell">登录用户按归属校验；游客仅见全员广播</td>
+          <td class="cell">消息分类、优先级、未读角标按消息中心现有口径。</td>
+        </tr>
+        <tr>
+          <td class="item">P-PROFILE-01<span class="code">个人中心 / 认证 / 入驻 / 设置</span></td>
+          <td class="cell">profile/*：index、auth*、entry*、settings、notify、security、close-account、feedback、edit、resume。</td>
+          <td class="cell"><code>profile_view</code>、<code>auth_submit</code>、<code>entry_submit</code>、<code>setting_toggle</code>、<code>close_account_request</code>、<code>feedback_submit</code>、<code>pref_toggle</code></td>
+          <td class="cell">登录及以上；认证 / 入驻按流程门槛</td>
+          <td class="cell">隐私 / 安全 / 注销类动作单独标注，保留人工复核。</td>
+        </tr>
+        <tr>
+          <td class="item">P-AUTH-01<span class="code">登录 / 注册 / 封禁</span></td>
+          <td class="cell">auth/login、banned、session-expired。</td>
+          <td class="cell"><code>gate_impress</code>、<code>gate_click</code>、<code>login_success</code>、<code>register_success</code>、<code>back_retry</code></td>
+          <td class="cell">游客 / 未登录</td>
+          <td class="cell">回流按 <code>redirect</code> 安全校验；封禁分支跳 banned，不计回流成功。</td>
+        </tr>
+        <tr>
+          <td class="item">P-MP-01<span class="code">小程序 / 卡片落地</span></td>
+          <td class="cell">mp/*：card-landing、lead-form、register、poster-preview、account、bind-review、guide、app-download。</td>
+          <td class="cell"><code>page_view</code>、<code>card_landing_view</code>、<code>lead_submit</code>、<code>mp_register</code></td>
+          <td class="cell">按落地页门控</td>
+          <td class="cell">卡片落地 / 留资 / 注册事件与 D6 B 侧事件字典对齐，不在本表另造事件名。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 四、数据分析口径表 ==================== -->
+  <div class="rules">
+    <h2>四、数据分析口径表</h2>
+    <p>指标按访问活跃、浏览意图、门控转化、身份进阶、发布供给、解锁对接、权益交易、分销经营、留存复访、合规护栏十组定义。<b>本期不设基线值、目标值、转化率承诺与统计周期</b>；基线与观察窗待埋点回写后回填。分子 / 分母均按会话或账号去重，代录与自助、新开与续费、取消与失败分列，不合并口径。</p>
+  </div>
+
+  <div class="table-scroll">
+    <table class="metric-table">
+      <thead>
+        <tr>
+          <th style="min-width:150px;">指标</th>
+          <th style="min-width:190px;">决策用途</th>
+          <th style="min-width:240px;">口径与公式</th>
+          <th style="min-width:170px;">分子 / 分母</th>
+          <th style="min-width:160px;">拆分维度</th>
+          <th style="min-width:170px;">关联事件</th>
+          <th style="min-width:130px;">基线 / 目标状态</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="7">访问活跃</td></tr>
+        <tr>
+          <td class="item">PV / UV</td>
+          <td class="cell">衡量 App 到达规模与活跃广度。</td>
+          <td class="cell">PV = <code>page_view</code> 计数；UV = 按 <code>anon_id / uid</code> 去重人数。</td>
+          <td class="cell">分子：浏览次数 / 去重人数；分母：无（规模量）。</td>
+          <td class="cell">identity · entry_source · scene · platform · 页面</td>
+          <td class="cell"><code>page_view</code></td>
+          <td class="cell">基线未知，上线后回写</td>
+        </tr>
+        <tr>
+          <td class="item">人均浏览页数</td>
+          <td class="cell">衡量单次会话浏览深度。</td>
+          <td class="cell">会话内 <code>page_view</code> 计数均值 = PV / 会话数。</td>
+          <td class="cell">分子：会话浏览页数；分母：会话数。</td>
+          <td class="cell">identity · entry_source · 会话类型</td>
+          <td class="cell"><code>page_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">列表到达率</td>
+          <td class="cell">衡量落地后进入供需浏览的比例。</td>
+          <td class="cell">到达列表的会话 / 产生页面浏览的会话。</td>
+          <td class="cell">分子：<code>list_view</code> 去重会话；分母：<code>page_view</code> 去重会话。</td>
+          <td class="cell">identity · list_type · entry_source</td>
+          <td class="cell"><code>page_view</code>、<code>list_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">浏览意图</td></tr>
+        <tr>
+          <td class="item">详情点击率</td>
+          <td class="cell">衡量列表内容吸引力与卡片效率。</td>
+          <td class="cell">点击卡片进详情的去重会话 / 列表曝光去重会话。</td>
+          <td class="cell">分子：<code>card_click</code> 去重会话；分母：<code>list_view</code> 去重会话。</td>
+          <td class="cell">list_type · position · sort_type · identity</td>
+          <td class="cell"><code>list_view</code>、<code>card_click</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">详情停留中位数</td>
+          <td class="cell">衡量详情内容阅读强度。</td>
+          <td class="cell"><code>detail_stay.dwell_sec</code> 中位数；辅以滚动深度分布。</td>
+          <td class="cell">样本：详情停留事件；不设分母。</td>
+          <td class="cell">object_type · identity · source</td>
+          <td class="cell"><code>detail_view</code>、<code>detail_stay</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">收藏率 / 分享率</td>
+          <td class="cell">识别高意向对象与传播意愿。</td>
+          <td class="cell">收藏（分享）去重会话 / 详情浏览去重会话。</td>
+          <td class="cell">分子：<code>favorite_toggle(add)</code> / <code>share_click</code> 去重会话；分母：<code>detail_view</code> 去重会话。</td>
+          <td class="cell">object_type · identity · source</td>
+          <td class="cell"><code>detail_view</code>、<code>favorite_toggle</code>、<code>share_click</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">门控转化</td></tr>
+        <tr>
+          <td class="item">引导点击率</td>
+          <td class="cell">衡量引导位文案 / 按钮吸引力。</td>
+          <td class="cell">点击引导主按钮的去重会话 / 引导曝光去重会话。</td>
+          <td class="cell">分子：<code>gate_click</code> 去重会话；分母：<code>gate_impress</code> 去重会话。</td>
+          <td class="cell">source · tier · from · 引导位</td>
+          <td class="cell"><code>gate_impress</code>、<code>gate_click</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">拦截后登录率</td>
+          <td class="cell">衡量门控拦截后承接登录的效率。</td>
+          <td class="cell">登录成功账号 / 引导主按钮点击去重会话。</td>
+          <td class="cell">分子：<code>login_success</code>；分母：<code>gate_click</code> 去重会话。</td>
+          <td class="cell">via · tier · from</td>
+          <td class="cell"><code>gate_click</code>、<code>login_success</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">注册转化率</td>
+          <td class="cell">衡量引导到新号注册的末端转化。</td>
+          <td class="cell">注册成功新号 / 含注册意图的引导点击去重会话。</td>
+          <td class="cell">分子：<code>register_success</code>；分母：注册意图 <code>gate_click</code> 去重会话。</td>
+          <td class="cell">via · from · identity_before</td>
+          <td class="cell"><code>gate_click</code>、<code>register_success</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">回流成功率</td>
+          <td class="cell">衡量登录后来源页回收与续做能力。</td>
+          <td class="cell">按 redirect 回流成功 / 登录成功账号。</td>
+          <td class="cell">分子：<code>back_retry</code>；分母：<code>login_success</code>。</td>
+          <td class="cell">redirect 目标 · from</td>
+          <td class="cell"><code>login_success</code>、<code>back_retry</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">引导流失率（护栏）</td>
+          <td class="cell">监控引导打扰与门槛清晰度。</td>
+          <td class="cell">关闭 / 跳过引导的去重会话 / 引导曝光去重会话。</td>
+          <td class="cell">分子：<code>gate_dismiss</code> 去重会话；分母：<code>gate_impress</code> 去重会话。</td>
+          <td class="cell">close_type · source · tier</td>
+          <td class="cell"><code>gate_impress</code>、<code>gate_dismiss</code></td>
+          <td class="cell">基线未知；过高需复查门槛与打扰度</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">身份进阶</td></tr>
+        <tr>
+          <td class="item">逐级身份转化率</td>
+          <td class="cell">定位身份阶梯哪一档流失最集中。</td>
+          <td class="cell">同期队列中进入下一身份档人数 / 上一身份档人数；guest→registered→verified→enterprise→resident 逐级计算。</td>
+          <td class="cell">分子：下一身份档人数；分母：上一身份档人数（同期队列）。</td>
+          <td class="cell">身份档 · entry_source · scene</td>
+          <td class="cell"><code>login_success</code>、<code>register_success</code>、<code>identity_stepup</code>、<code>auth_submit</code>、<code>entry_submit</code></td>
+          <td class="cell">基线未知；队列口径上线后校准</td>
+        </tr>
+        <tr>
+          <td class="item">递进卡点分布</td>
+          <td class="cell">识别哪类动作触发的身份递进最多。</td>
+          <td class="cell">按 <code>target_level × trigger_action</code> 统计递进触发次数分布。</td>
+          <td class="cell">量类指标，不设分母。</td>
+          <td class="cell">target_level · trigger_action · from</td>
+          <td class="cell"><code>identity_stepup</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">发布供给</td></tr>
+        <tr>
+          <td class="item">发布入口转化</td>
+          <td class="cell">衡量发布意向到实际提交的转化。</td>
+          <td class="cell">提交发布去重会话 / 进入发布编辑器去重会话。</td>
+          <td class="cell">分子：<code>pub_submit</code> 去重会话；分母：<code>pub_entry</code> 去重会话。</td>
+          <td class="cell">editor_type · category · side · identity</td>
+          <td class="cell"><code>pub_entry</code>、<code>pub_submit</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">发布成功率 / 驳回率</td>
+          <td class="cell">衡量发布审核通过情况与驳回原因。</td>
+          <td class="cell">成功率 = 通过 / 提交；驳回率 = 驳回 / 提交；驳回按原因码分布。</td>
+          <td class="cell">分子：<code>approved / rejected</code>；分母：<code>pub_submit</code>。</td>
+          <td class="cell">category · tier · identity · reason_code</td>
+          <td class="cell"><code>pub_submit</code>、<code>pub_submit_result</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">解锁对接</td></tr>
+        <tr>
+          <td class="item">解锁成功率</td>
+          <td class="cell">衡量解锁意愿到成功查看的转化。</td>
+          <td class="cell">解锁成功对象 / 解锁位点击去重会话。</td>
+          <td class="cell">分子：<code>unlock_success</code>；分母：<code>unlock_entry</code> 去重会话。</td>
+          <td class="cell">object_type · method · identity · member_tier</td>
+          <td class="cell"><code>unlock_entry</code>、<code>unlock_panel_view</code>、<code>unlock_success</code>、<code>unlock_fail</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">对接提交率</td>
+          <td class="cell">衡量咨询 / 联系到委托对接的转化。</td>
+          <td class="cell">委托提交对象 / 同对象同会话咨询点击。</td>
+          <td class="cell">分子：<code>delegate_submit</code>；分母：<code>consult_click</code>（同对象同会话）。</td>
+          <td class="cell">biz · track · object_type · identity</td>
+          <td class="cell"><code>consult_click</code>、<code>delegate_submit</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">投递成功率 / 解锁后查看率</td>
+          <td class="cell">衡量投递与解锁后的有效触达。</td>
+          <td class="cell">投递成功 / 投递入口；联系方式查看 / 解锁成功。</td>
+          <td class="cell">分子：<code>deliver_resume</code> 成功 / <code>contact_view</code>；分母：投递入口 / <code>unlock_success</code>。</td>
+          <td class="cell">resume_complete · contact_channel · identity</td>
+          <td class="cell"><code>deliver_resume</code>、<code>unlock_success</code>、<code>contact_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">权益交易</td></tr>
+        <tr>
+          <td class="item">支付成功率</td>
+          <td class="cell">衡量收银台支付承接效率。</td>
+          <td class="cell">支付成功单 / 支付面板曝光去重会话。</td>
+          <td class="cell">分子：<code>pay_success</code>；分母：<code>pay_panel_view</code> 去重会话。</td>
+          <td class="cell">scene · method · amount_tier · identity</td>
+          <td class="cell"><code>pay_panel_view</code>、<code>pay_success</code>、<code>pay_fail</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">会员开通率</td>
+          <td class="cell">衡量会员页曝光到订阅开通的转化。</td>
+          <td class="cell">订阅成功单 / 会员页曝光去重会话。</td>
+          <td class="cell">分子：<code>membership_subscribe</code>；分母：会员页 <code>page_view</code> 去重会话。</td>
+          <td class="cell">tier · cycle · price_tier · source</td>
+          <td class="cell"><code>page_view</code>、<code>membership_subscribe</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">充值 / 提现结构</td>
+          <td class="cell">刻画资金动作档位与方式分布。</td>
+          <td class="cell">按金额档位、支付方式、账户类型统计次数与金额区间分布。</td>
+          <td class="cell">量类 / 结构指标，不设转化率分母。</td>
+          <td class="cell">amount_tier · method · account_type · identity</td>
+          <td class="cell"><code>recharge_submit</code>、<code>withdraw_submit</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">支付失败率（护栏）</td>
+          <td class="cell">监控支付堵点与渠道异常。</td>
+          <td class="cell">支付失败单 / 支付面板曝光去重会话；失败按错误码归因。</td>
+          <td class="cell">分子：<code>pay_fail</code>；分母：<code>pay_panel_view</code> 去重会话。</td>
+          <td class="cell">scene · method · error_code</td>
+          <td class="cell"><code>pay_panel_view</code>、<code>pay_fail</code></td>
+          <td class="cell">基线未知；异常波动触发复查</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">分销经营</td></tr>
+        <tr>
+          <td class="item">邀请复制率 / 海报生成率</td>
+          <td class="cell">衡量分销入口到裂变动作的转化。</td>
+          <td class="cell">复制（生成海报）去重会话 / 邀请入口进入去重会话。</td>
+          <td class="cell">分子：<code>invite_copy</code> / <code>poster_generate</code>；分母：<code>invite_entry</code> 去重会话。</td>
+          <td class="cell">channel · entry · identity · workbench_role</td>
+          <td class="cell"><code>invite_entry</code>、<code>invite_copy</code>、<code>poster_generate</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">邀请绑定转化</td>
+          <td class="cell">衡量邀请发起到被邀注册绑定的转化。</td>
+          <td class="cell">被邀注册绑定数 / 邀请发起数；按直推 / 间推分层。</td>
+          <td class="cell">分子：绑定新号；分母：邀请发起数。</td>
+          <td class="cell">渠道 · 关系层级 · identity</td>
+          <td class="cell"><code>invite_copy</code>、<code>poster_generate</code>、<code>register_success</code>（对接 referral 关系）</td>
+          <td class="cell">基线未知；关系归属以后端 /  referral 引擎为准</td>
+        </tr>
+        <tr>
+          <td class="item">工作台查看频次</td>
+          <td class="cell">衡量省代 / 合伙人经营活跃。</td>
+          <td class="cell">团队 / 账目 / 记录页人均查看次数。</td>
+          <td class="cell">分子：经营页查看次数；分母：经营身份人数。</td>
+          <td class="cell">workbench_role · domain · 页面</td>
+          <td class="cell"><code>team_view</code>、<code>reconcile_view</code>、<code>invite_record_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">留存复访</td></tr>
+        <tr>
+          <td class="item">次留 / 7 留 / 30 留</td>
+          <td class="cell">衡量不同周期的回访留存。</td>
+          <td class="cell">期内首次访问后第 N 日回访用户 / 首次访问用户；队列口径，按首次访问日分组。</td>
+          <td class="cell">分子：第 N 日回访用户；分母：首次访问用户。</td>
+          <td class="cell">identity · entry_source · scene</td>
+          <td class="cell"><code>page_view</code>（会话与 <code>anon_id / uid</code> 匹配）</td>
+          <td class="cell">基线未知；观察窗上线后回填，不预埋天数承诺</td>
+        </tr>
+        <tr>
+          <td class="item">复访率</td>
+          <td class="cell">衡量期内重复访问占比。</td>
+          <td class="cell">期内 ≥2 次会话用户 / 活跃用户。</td>
+          <td class="cell">分子：多次会话用户；分母：活跃用户。</td>
+          <td class="cell">identity · entry_source</td>
+          <td class="cell"><code>page_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+        <tr>
+          <td class="item">消息回流贡献</td>
+          <td class="cell">衡量消息引导回到业务页的贡献。</td>
+          <td class="cell">消息动作后重回业务页的占比；按消息类型 / 落点拆分。</td>
+          <td class="cell">分子：回流业务页会话；分母：<code>msg_action</code> 会话。</td>
+          <td class="cell">msg_type · target_page · priority</td>
+          <td class="cell"><code>msg_view</code>、<code>msg_action</code>、<code>page_view</code></td>
+          <td class="cell">基线未知</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">合规护栏</td></tr>
+        <tr>
+          <td class="item">事件完备率 / 属性缺失率</td>
+          <td class="cell">监控采集质量，保证口径可信。</td>
+          <td class="cell">必填属性齐全事件 / 总事件；身份 / 来源缺失事件占比单列。</td>
+          <td class="cell">分子：齐全事件 / 缺失事件；分母：总事件。</td>
+          <td class="cell">事件名 · 页面 · 缺失字段</td>
+          <td class="cell">全事件通用属性校验</td>
+          <td class="cell">基线未知；缺失率过高需复查接线</td>
+        </tr>
+        <tr>
+          <td class="item">误拦 / 失败监控</td>
+          <td class="cell">保护核心任务不被误阻断。</td>
+          <td class="cell">解锁失败、支付失败、门控静默失效计数；按错误码与页面定位。</td>
+          <td class="cell">量类监控指标；转化率另见交易 / 解锁组。</td>
+          <td class="cell">error_code · 页面 · identity · method</td>
+          <td class="cell"><code>unlock_fail</code>、<code>pay_fail</code>、<code>gate_impress/click</code>（静默失效）</td>
+          <td class="cell">基线未知；高风险动作保留人工复核</td>
+        </tr>
+        <tr>
+          <td class="item">打扰度监控</td>
+          <td class="cell">防止引导 / 推送过度打扰用户。</td>
+          <td class="cell">人均引导曝光次数、<code>gate_dismiss</code> 占比、订阅退订占比。</td>
+          <td class="cell">量类 + 占比；按引导位 / 渠道拆分。</td>
+          <td class="cell">source · tier · pref_item · identity</td>
+          <td class="cell"><code>gate_impress</code>、<code>gate_dismiss</code>、<code>pref_toggle</code></td>
+          <td class="cell">基线未知；超阈值回调节奏配置</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ==================== 五、排除清单与预留项 ==================== -->
+  <div class="rules">
+    <h2>五、排除清单与预留项</h2>
+    <h3>5.1 不纳入采集范围</h3>
+    <ul>
+      <li>管理后台 <code>admin-vue/</code> 的操作行为（后台权限、审核、配置动作不在本表口径内）。</li>
+      <li>系统反馈位：弱网 / 断网提示条、回顶部按钮、业务表单 / 选择器面板（非营销、非业务意图动作）。</li>
+      <li>内部审核依据、推荐依据、匹配度、内部来源标签：仅进后台归因存档，不下发前端展示层，不进客户可见事件。</li>
+      <li>明文个人信息：手机号、身份证、证书原文、报价明细、资质扫描件；必要时掩码进入，<code>object_id</code> 单向哈希。</li>
+    </ul>
+    <h3>5.2 本期预留（demo 不启用）</h3>
+    <ul>
+      <li>后端上报 / 补发队列、跨端身份合并、A/B 分流实验、后端看板与基线回填。</li>
+      <li>画像批量匹配、定时调度、后台素材下发、待付款订单拉取等后端能力，demo 仅落本地记录或 Mock 种子。</li>
+      <li>收藏 / 分享 / 群内行为等补充事件名，待与 D6 B 侧事件字典对齐后补入本表，不新增未定义事件名。</li>
+    </ul>
+    <h3>5.3 待回填 / 待校准</h3>
+    <ul>
+      <li>各指标基线值、目标值、统计周期与观察窗：上线后按埋点回写，本期不预埋。</li>
+      <li>好友通过率分母口径、群活跃计数细则、沉睡天数区间、意向强度阈值：详设 + 上线样本复核后校准。</li>
+      <li>匿名标识生成规则、会话超时时长（预留 30 分钟）、心跳间隔（预留 30 秒）：接线前按性能与口径复核确认。</li>
+    </ul>
+  </div>
+
+  <div class="src">
+    <h3>核实依据（项目内单一数据源，逐项对应）</h3>
+    <ol>
+      <li>采集基座：<code>js/track.js</code>（<code>Track.event / Track.stats</code>，键 <code>engchain-track</code>，count 累计 / last 时间戳 / log 环形上限 200，localStorage / console 容错静默）。</li>
+      <li>门控引导：<code>js/guest-gate.js</code>（<code>open</code>、<code>withRedirect</code>、<code>checkIdentity</code>、<code>emptyList</code>；<code>gate_impress</code> 落点 160 行、<code>gate_click</code> 落点 130 行）。</li>
+      <li>递进引导条：<code>js/guest-bottom-bar.js</code>（<code>tier</code> 四档分层、L0 进入即显 / L1 停留 8s 或下滑一屏、30 分钟冷却、分键记忆；<code>gate_impress</code> 132 行、<code>gate_click</code> 129 行）。</li>
+      <li>登录注册：<code>pages/auth/login.html</code>（<code>goAfterLogin</code> 五分支；<code>login_success / register_success</code> 127 行、<code>back_retry</code> 134 / 139 行；redirect 安全正则校验）。</li>
+      <li>状态与导航：<code>js/common.js</code>（<code>UI.state</code> / <code>stateStore</code> 键 <code>engchain-state</code>、<code>tabbar()</code> 四 tab、<code>__kefuEntryTrack</code> 客服 / 商务轨判定）。</li>
+      <li>解锁链路：<code>js/unlock-core.js</code>（<code>gate()</code> 判定、定价解析、解锁订单、余额 / 第三方入账）；定价 <code>js/unlock-pricing.js</code>。</li>
+      <li>委托模块：<code>js/delegates.js</code>（统一委托 <code>engchain_delegates</code>，业务类型、状态与提交分支）。</li>
+      <li>业务 Store：<code>js/stores.js</code>（<code>AuthStore / EntryStore / CreditStore / BalanceStore</code>，身份档 level 映射 registered→verified→professional→partner→enterprise→resident→agent）。</li>
+      <li>数据总线：<code>js/databus.js</code>（当前用户、游客口径 <code>loggedIn===false / status==='guest'</code>、demo 场景键 <code>engchain-demo-scenario</code>）。</li>
+      <li>页面映射：<code>pages/</code> 下 118 个页面，按业务域分组见第三章 P-* 锚点表；发布 <code>pages/publish/</code>、钱包 <code>pages/wallet/</code>、分销 <code>pages/distribution/</code>、省代 <code>pages/province-agent/uni/pages/</code>、消息 <code>pages/message/</code>、个人中心 <code>pages/profile/</code>。</li>
+      <li>B 侧口径对齐：<code>docs/D6指标与埋点口径评审稿.md</code>（事件字典、分子分母、拆分维度、代录自助分列、隐私最小化）；本表为 App 前端侧口径，跨端事件名以 D6 字典为准。</li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <span class="tag-warn">口径说明：</span>本表为纯前端静态 Mock 原型的埋点与锚点规则对照。除 5 个已接入注册漏斗事件外，其余事件均为<b>规则预留</b>：事件名、触发点、属性与分析口径已定，demo 尚未接线，不得表述为已采集。表内身份档、入口来源、会话 / 心跳阈值、门槛参数均为演示口径且可由后台调整，<b>不代表正式商业报价、转化率承诺或对外服务承诺</b>。内部归因字段不外露；手机号等个人信息掩码进入事件；资金、账户、隐私、注销等高风险动作保留有资格的人类判断、接管与复核，不以自动化采集替代责任主体。后台 admin-vue 展示参数与前端单一数据源不一致时，以前端 <code>js/data.js</code> / <code>js/stores.js</code> / 对应组件实现为准。
+  </div>
+
+</div>
+</body>
+</html>

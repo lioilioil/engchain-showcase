@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engchain3.0 · 消息通知体系全量对比表（管理可读版）</title>
+<style>
+  :root{
+    --bg:#f4f2ec; --card:#ffffff; --line:#e6e1d5; --line-soft:#efeae0;
+    --ink:#2b2b28; --sub:#6f6c63; --faint:#9a958a;
+    --gold:#b8894a; --gold-bg:#f3e8d6; --gold-ink:#8a6331; --gold-line:#e4d3b4;
+    --green:#3f7d5b; --green-bg:#e6f0e9; --green-ink:#2f6347; --green-line:#cfe0d6;
+    --blue:#4a6b8a; --blue-bg:#e8eef4; --blue-ink:#3a5a78; --blue-line:#cfdbe6;
+    --purple:#6b5586; --purple-bg:#efe9f3; --purple-ink:#584474; --purple-line:#ddd0e6;
+    --gray:#8a877e; --gray-bg:#eeeeea; --gray-line:#ddd9cf;
+    --red:#a8574b; --red-bg:#f6e7e4; --red-line:#e6cfc9;
+    --amber:#9a7b2e; --amber-bg:#f6efdc; --amber-line:#e6d6a8;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    line-height:1.65; -webkit-font-smoothing:antialiased; width:100%; max-width:100%;}
+  .wrap{max-width:1560px; margin:0 auto; padding:28px 20px 64px;}
+
+  /* 头部 */
+  header{margin-bottom:18px;}
+  header h1{font-size:22px; font-weight:700; margin:0 0 8px; letter-spacing:.5px;}
+  header .sub{font-size:13.3px; color:var(--sub); margin:0 0 12px; max-width:1180px;}
+  header .meta{display:flex; flex-wrap:wrap; gap:10px 18px; font-size:12.2px; color:var(--faint);}
+  header .meta b{color:var(--sub); font-weight:600;}
+
+  /* 导读 */
+  .intro{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin-bottom:16px;}
+  .intro h2{font-size:15px; margin:0 0 12px; color:#5d4d2c;}
+  .flow{display:flex; flex-wrap:wrap; gap:10px; align-items:stretch;}
+  .flow .step{flex:1 1 150px; background:var(--bg); border:1px solid var(--line-soft); border-radius:12px; padding:12px 13px;}
+  .flow .step .n{display:inline-flex; width:22px; height:22px; border-radius:50%; background:var(--gold-bg); color:var(--gold-ink); font-weight:700; font-size:12.5px; align-items:center; justify-content:center; margin-bottom:6px;}
+  .flow .step .t{font-weight:700; font-size:13.1px; margin-bottom:3px;}
+  .flow .step .d{font-size:12.2px; color:var(--sub);}
+  .flow .arrow{align-self:center; color:var(--faint); font-size:18px; flex:0 0 18px; text-align:center;}
+  .dict{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px 18px; margin-top:14px;}
+  .dict .d{background:var(--bg); border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; font-size:12.4px; color:var(--sub);}
+  .dict .d b{color:var(--ink);}
+
+  /* 徽章 */
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:7px;
+    font-size:12px; font-weight:600; white-space:nowrap; min-width:0; flex:none; line-height:1.35;}
+  .badge::before{content:""; width:7px; height:7px; border-radius:50%; flex:none; background:currentColor; opacity:.9;}
+  .k-msg{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .k-inv{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .k-match{background:var(--purple-bg); color:var(--purple-ink); border:1px solid var(--purple-line);}
+  .k-agent{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .k-pa{background:var(--amber-bg); color:var(--amber); border:1px solid var(--amber-line);}
+  .k-biz{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .k-guest{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+  .p-p0{background:var(--red-bg); color:var(--red); border:1px solid var(--red-line);}
+  .p-p1{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .p-p2{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+  .p-p3{background:var(--gray-bg); color:var(--faint); border:1px solid var(--gray-line);}
+  .t-action{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .t-notice{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+
+  /* 详细类型 */
+  .tp{display:inline-flex; align-items:center; gap:5px; padding:3px 8px; border-radius:7px;
+    font-size:11.8px; font-weight:600; white-space:nowrap; background:#f2efe8; color:#4a473f;
+    border:1px solid var(--line-soft); line-height:1.35;}
+  .tp::before{content:""; width:7px; height:7px; border-radius:50%; background:var(--c,var(--gray)); flex:none;}
+  .tp.guide{--c:var(--blue);} .tp.todo{--c:var(--gold);} .tp.progress{--c:var(--gray);}
+  .tp.result{--c:var(--green);} .tp.risk{--c:var(--red);} .tp.collab{--c:var(--purple);}
+  .tp.fund{--c:var(--amber);} .tp.promo{--c:var(--blue);} .tp.match{--c:var(--purple);}
+  .tp.channel{--c:var(--gold);}
+  .tp-scene{display:block; font-size:11.5px; color:var(--faint); margin-top:3px; line-height:1.5;}
+  .type-legend{display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:8px 16px; margin-top:8px;}
+  .type-legend .p{background:var(--bg); border:1px solid var(--line-soft); border-radius:10px; padding:9px 11px; font-size:12.3px; color:var(--sub);}
+  .type-legend .p b{color:var(--ink);}
+
+  /* 章节标题 */
+  .sec-head{margin:26px 0 10px; font-size:15.5px; font-weight:700; color:#5d4d2c; letter-spacing:.3px;
+    padding-left:11px; border-left:3px solid var(--gold-line);}
+  .sec-head .en{font-size:11.5px; color:var(--faint); font-weight:500; margin-left:8px;}
+  .sec-desc{font-size:12.5px; color:var(--sub); margin:0 0 12px; max-width:1180px;}
+  .sub-h{font-size:13.3px; font-weight:700; color:#5d4d2c; margin:16px 0 8px;}
+
+  /* 表格 */
+  .table-scroll{border-radius:16px; border:1px solid var(--line); box-shadow:0 1px 3px rgba(80,66,40,.05);
+    max-width:100%; overflow-x:auto; overflow-y:visible; -webkit-overflow-scrolling:touch;}
+  table{width:100%; max-width:100%; border-collapse:separate; border-spacing:0; background:var(--card);
+    font-size:12.9px; table-layout:fixed;}
+  .main-table{min-width:1320px;}
+  .event-table{min-width:1500px;}
+  thead th{position:sticky; top:0; z-index:10; background:#faf7f1; color:var(--sub); font-weight:600;
+    text-align:left; padding:11px 9px; border-bottom:1px solid var(--line); font-size:12.2px; letter-spacing:.2px;
+    word-break:break-word; overflow-wrap:anywhere;}
+  tbody td{padding:10px 9px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:#fbf9f4;}
+  td.item{font-weight:600; color:var(--ink); word-break:break-word;}
+  td.item .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--faint); font-weight:400;}
+  .cell{font-size:12.5px; color:var(--sub); word-break:break-word; overflow-wrap:anywhere;}
+  .cell b{color:var(--ink); font-weight:600;}
+  .cell .badge{margin:0 6px 4px 0;}
+  .cell .small{display:block; font-size:11.7px; color:var(--faint); margin-top:3px; line-height:1.55;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px; color:var(--gold-ink);
+    background:var(--gold-bg); padding:1px 4px; border-radius:4px;}
+
+  tr.band td{background:#f1ece1; padding:9px 15px; font-weight:700; font-size:13.1px; color:#7d6a48;
+    border-bottom:1px solid var(--line); letter-spacing:.5px;}
+  tr.band td .bn{font-size:11.5px; color:var(--faint); font-weight:500; margin-left:8px;}
+
+  /* 规则卡片 */
+  .pill-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px 18px; margin-top:8px;}
+  .pill-grid .p{background:var(--bg); border:1px solid var(--line-soft); border-radius:10px; padding:10px 12px; font-size:12.4px; color:var(--sub);}
+  .pill-grid .p b{color:var(--ink);}
+
+  /* 模板图解 */
+  .tpl{background:var(--bg); border:1px solid var(--line-soft); border-radius:14px; padding:16px; margin:10px 0 14px;}
+  .tpl-card{max-width:520px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 15px; box-shadow:0 1px 3px rgba(80,66,40,.06);}
+  .tpl-row{display:flex; align-items:center; gap:9px; margin-bottom:7px;}
+  .tpl-row .t-time{margin-left:auto; font-size:11.5px; color:var(--faint);}
+  .tpl-cat{font-size:11.5px; font-weight:600; padding:2px 8px; border-radius:7px; background:var(--gold-bg); color:var(--gold-ink);}
+  .tpl-title{font-weight:700; font-size:13.5px;}
+  .tpl-body{font-size:12.5px; color:var(--sub); margin:2px 0 10px;}
+  .tpl-acts{display:flex; align-items:center; gap:10px;}
+  .tpl-btn{font-size:12.5px; font-weight:600; padding:6px 13px; border-radius:9px; background:var(--gold); color:#fff;}
+  .tpl-link{font-size:12.5px; color:var(--gold-ink);}
+  .tpl-chip{font-size:12px; font-weight:600; padding:4px 10px; border-radius:8px; background:var(--gray-bg); color:var(--gray);}
+  .tpl-dot{width:8px; height:8px; border-radius:50%; background:var(--red); margin-left:auto;}
+  .tpl-legend{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:8px 16px; margin-top:12px; font-size:12.3px; color:var(--sub);}
+  .tpl-legend b{color:var(--ink);}
+
+  /* 附录与备注 */
+  .src{margin-top:24px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px;}
+  .src h3{margin:0 0 10px; font-size:13.8px;}
+  .src ol{margin:0; padding-left:20px; font-size:12.5px; color:var(--sub);}
+  .src li{margin:6px 0;}
+  .foot{margin-top:16px; padding:14px 18px; background:#fbf8f2; border:1px solid var(--line-soft); border-radius:14px;
+    font-size:12.3px; color:var(--sub); line-height:1.7;}
+  .foot .tag-warn{color:var(--gold-ink); font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Engchain3.0 · 消息通知体系全量对比表</h1>
+    <p class="sub">面向产品、运营与管理层，用业务语言梳理消息中心每一类通知：<b>从哪来、写给谁、何时出现、能做什么、在哪些位置同步提醒、读完如何标记</b>。技术存档键名与代码出处收在条目备注与附录，供开发核对。</p>
+    <div class="meta">
+      <span><b>核对基准：</b>2026-12-18，以前端源码为准</span>
+      <span><b>消息中心：</b><code>pages/message/index.html</code></span>
+      <span><b>规则参照：</b>docs/身份自动消息体系-规则矩阵.md</span>
+    </div>
+  </header>
+
+  <!-- 一分钟导读 -->
+  <section class="intro">
+    <h2>一分钟看懂：一条通知是怎么出现在列表里的</h2>
+    <div class="flow">
+      <div class="step"><span class="n">1</span><div class="t">收集各路消息</div><div class="d">后台运营公告、企业邀请、智能推荐、代理状态、工作台待办、业务单据、游客引导共七路汇入。</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="n">2</span><div class="t">识别当前身份</div><div class="d">判断游客、注册会员、已实名、专业会员、合伙人、企业入驻、建企/服务商入驻、省代，企业内角色（企业主/管理员/成员），以及封禁状态。</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="n">3</span><div class="t">判断该不该给看</div><div class="d">按归属过滤：本人事项不给他人；团队事项限对应角色；代理事项限代理；封禁账号除申诉外不看营销内容。</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="n">4</span><div class="t">去重合并</div><div class="d">同一事件只留一条；「处理中」被「已办完/已驳回」的最新状态覆盖。</div></div>
+      <div class="arrow">→</div>
+      <div class="step"><span class="n">5</span><div class="t">分层排序展示</div><div class="d">按 P0→P3 排；同档内待办按临近度、金额、新旧、未读依次排序。</div></div>
+    </div>
+    <div class="dict">
+      <div class="d"><b>优先级 P0：</b>紧急风控，需马上处理，红色强提醒。</div>
+      <div class="d"><b>优先级 P1：</b>需处理待办（待确认/待审核/待加入/待验证），计入导航未读角标。</div>
+      <div class="d"><b>优先级 P2：</b>普通告知（进度、到账、通过、说明），仅供知晓，不计角标。</div>
+      <div class="d"><b>优先级 P3：</b>已办结或过往事项，归档展示，不提醒、不挂按钮。</div>
+      <div class="d"><b>终态：</b>已完成 / 已驳回 / 已关闭；按钮收起只留状态标签，驳回保留一条重新提交入口。</div>
+      <div class="d"><b>未读角标：</b>只统计「未读 + P0/P1 + 未办结」；告知与办结事项不计。广播发全体或某类人群，定向只发本人。</div>
+    </div>
+  </section>
+
+  <!-- 一、七路来源总览 -->
+  <div class="sec-head">一、七路消息来源总览<span class="en">来源 · 内容 · 可见范围 · 产生时机 · 操作落点 · 优先级与已读</span></div>
+  <p class="sec-desc">按消息来源分组：「可见范围」回答谁能看到，「产生时机」回答什么情况下产生；存档键名供开发定位。</p>
+  <div class="table-scroll">
+    <table class="main-table">
+      <thead>
+        <tr>
+          <th style="min-width:140px;">消息来源</th>
+          <th style="min-width:210px;">主要内容</th>
+          <th style="min-width:170px;">可见范围</th>
+          <th style="min-width:190px;">产生时机</th>
+          <th style="min-width:160px;">操作与落点</th>
+          <th style="min-width:160px;">优先级 · 已读记录</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="item"><span class="badge k-msg">msg 运营消息</span><span class="code">后台发布 / 定向本人</span></td>
+          <td class="cell">后台运营消息：公告、系统通知、风控科普、活动招募；可全员广播、分组推送，或带目标账号定向写入本人。<span class="small">存档键 <code>engchain-messages</code></span></td>
+          <td class="cell">广播：全体或某类人群；定向：仅指定本人。游客可见广播文案，需登录的操作替换为「登录后查看」。</td>
+          <td class="cell">运营在后台发布；定向消息按目标账号写入。业务单据派生的通知（审核结果、邀请、移交、对公入账等）归 biz / inv 路，不在此路生成。</td>
+          <td class="cell">按自带入口跳钱包、认证、邀请等页面；自带动作缺失时按关键词猜测落点；无落点打开通知详情。</td>
+          <td class="cell">普通 <span class="badge p-p2">P2</span> 活动 <span class="badge p-p3">P3</span><span class="small">不计角标；已读 <code>engchain-msg-read</code></span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-inv">inv 企业邀请</span><span class="code">团队加入邀请</span></td>
+          <td class="cell">某企业邀请加入团队，担任企业主 / 管理员 / 成员，附带邀请人信息。<span class="small">存档键 <code>engchain-orgs</code></span></td>
+          <td class="cell">仅被邀请人本人；其他企业成员不可见。</td>
+          <td class="cell">企业主或管理员发出邀请；本人接受或拒绝后转为回执状态。</td>
+          <td class="cell">待处理时条目内「确认加入 / 拒绝」；终态显示「已加入 / 已拒绝」。</td>
+          <td class="cell">待处理 <span class="badge p-p1">P1</span> 终态 <span class="badge p-p3">P3</span><span class="small">无独立已读键：邀请结束即视为已读</span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-match">match 智能推荐</span><span class="code">供需荐达</span></td>
+          <td class="cell">按品类、细分、方向、地区、认证、热门、新发布七维评分，推荐匹配的供应 / 需求条目。<span class="small">存档键 <code>engchain-matches</code></span></td>
+          <td class="cell">实名及以上身份可见（实名、专业会员、合伙人、企业入驻、建企/服务商入驻任一为真）；游客与未实名会员不展示。</td>
+          <td class="cell">进入消息中心生成/更新推荐流；偏好未关闭提醒时才计未读。</td>
+          <td class="cell">点开弹推荐面板（最多 5 条），可进详情、去偏好设置、回供需列表。</td>
+          <td class="cell"><span class="badge p-p3">P3</span> 不计角标<span class="small">已读内嵌在推荐流条目上</span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-agent">agent 代理事件</span><span class="code">省代状态变更</span></td>
+          <td class="cell">本人省代申请状态记录：已开通、待审核、已通过、已暂停、已驳回、已终止等，附驳回原因或状态变更轨迹。<span class="small">代理 Store 状态日志</span></td>
+          <td class="cell">仅申请人本人；无代理记录或层级不明时不猜测、不下发。</td>
+          <td class="cell">省代通过、驳回、暂停、终止等状态变更后，从状态日志逐条生成。</td>
+          <td class="cell">已是省代 → 进入工作台；否则回「我的」页查看详情。</td>
+          <td class="cell"><span class="badge p-p2">P2</span><span class="small">已读 <code>engchain-agent-notice-read</code></span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-pa">pa 工作台待办</span><span class="code">省代工作台同步</span></td>
+          <td class="cell">四类并入：① 按身份分组的工作台待办；② 账号暂停封条；③ 业务通知（付款、账目、合伙人、公告等）；④ 平台公告。<span class="small">存档键 <code>engchain-v3-demo-state-v1</code>，与工作台同数据源</span></td>
+          <td class="cell">省代本人；员工 / 合伙人看不到付款、账目类企业级金额通知；普通入驻或会员账号整组隐藏。</td>
+          <td class="cell">工作台有待办记录即并入；账号状态仅在「正常 / 已暂停」白名单内放行。</td>
+          <td class="cell">按待办类型跳工作台对应查看页；暂停封条只读告知。</td>
+          <td class="cell">预警 / 危险 <span class="badge p-p1">P1</span> 其余 <span class="badge p-p2">P2</span><span class="small">已读 <code>engchain-pa-todo-read</code></span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-biz">biz 业务单据</span><span class="code">订单/资金/认证/风控/组织</span></td>
+          <td class="cell">从真实业务单据派生：实名引导、认证进度与结果、订单履约与成交、提现进度与结果、余额入账/退款/返佣、发票、违规记录、成员加入申请、企业主移交/认领、对公入账。<span class="small">各业务本地键</span></td>
+          <td class="cell">游客与无账号不出；订单双方、提现/发票/违规归本人；组织申请限企业主/管理员；移交按接收人或当前企业主拆分；对公仅企业主可见。</td>
+          <td class="cell">单据状态变化后读取派生，不写死演示数据；「处理中」版本被「办结/驳回」版本覆盖。</td>
+          <td class="cell">待办类跳订单、钱包、认证、成员管理、封禁说明等页面；知晓类查看单据或明细。</td>
+          <td class="cell">风控 <span class="badge p-p0">P0</span> 待办 <span class="badge p-p1">P1</span> 知晓 <span class="badge p-p2">P2</span> 终态 <span class="badge p-p3">P3</span><span class="small">已读 <code>engchain-biz-read</code></span></td>
+        </tr>
+        <tr>
+          <td class="item"><span class="badge k-guest">guest 游客引导</span><span class="code">消息页兜底条目</span></td>
+          <td class="cell">提示当前为游客，本人订单、资金、企业邀请、代理待办需登录后可见，登录后可接收定向通知。</td>
+          <td class="cell">仅游客；登录成功后条目消失。</td>
+          <td class="cell">进入消息中心且当前为游客时追加一条。</td>
+          <td class="cell">「登录 / 注册」跳登录页。</td>
+          <td class="cell"><span class="badge p-p2">P2</span> 不计角标<span class="small">不落已读记录，登录后不迁移已读</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 二、卡片构成与通用规则 -->
+  <div class="sec-head">二、卡片构成与通用规则<span class="en">结构图解 · 要素契约 · 展示规则 · 状态速查</span></div>
+  <p class="sec-desc">一条通知在界面上由哪些部分组成、各部分从哪来、按什么规则拼出。<code>{占位符}</code> 按具体单据动态替换；所有标题与正文均为固定文案 + 字段拼接，不存在 AI 生成内容。</p>
+
+  <div class="tpl">
+    <div class="tpl-card">
+      <div class="tpl-row"><span class="tpl-cat">分类标签</span><span class="tpl-title">消息标题（一句话概括事项）</span><span class="tpl-dot"></span><span class="tpl-row" style="margin:0"><span class="tpl-time">M月D日</span></span></div>
+      <div class="tpl-body">正文：补充金额、对方、原因、说明等明细；较长正文或富文本内容在详情弹窗展开。</div>
+      <div class="tpl-acts"><span class="tpl-btn">主按钮（需处理）</span><span class="tpl-link">次级链接（仅知晓）</span><span class="tpl-chip">状态标签（已完成/已驳回/已关闭）</span></div>
+    </div>
+    <div class="tpl-legend">
+      <div><b>分类标签：</b>按业务域归类（公告/订单/资金/认证/系统/风控/活动/邀请/代理/推荐），配对应配色。</div>
+      <div><b>标题：</b>直接取记录标题，或按固定模板拼接（逐条见第三节）。</div>
+      <div><b>时间：</b>展示 M月D日；无有效时间留空。</div>
+      <div><b>正文：</b>来自记录正文；定向/分组末尾追加归属说明。</div>
+      <div><b>操作区：</b>需处理=实心主按钮；仅知晓=文字链接；事项结束=状态标签；邀请=条目内双按钮。</div>
+      <div><b>未读圆点：</b>P0 红色强点、P1 红点、P2 浅灰点；终态或已读不显示。</div>
+    </div>
+  </div>
+
+  <div class="sub-h">2.1 卡片要素契约</div>
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:130px;">要素</th>
+          <th style="min-width:250px;">大白话含义</th>
+          <th style="min-width:290px;">取值与来源</th>
+          <th style="min-width:180px;">备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="item">标题 title</td><td class="cell">卡片标题，一句话概括事项</td><td class="cell">直接取记录标题，或按固定模板拼接。</td><td class="cell">—</td></tr>
+        <tr><td class="item">正文 body</td><td class="cell">卡片正文明细</td><td class="cell">补充金额、对方、原因、说明；定向/分组追加归属后缀。</td><td class="cell">—</td></tr>
+        <tr><td class="item">时间 time</td><td class="cell">页面展示时间</td><td class="cell">时间戳格式化为 M月D日；邀请取更新/创建时间。</td><td class="cell">无时间留空</td></tr>
+        <tr><td class="item">未读 unread</td><td class="cell">是否未读</td><td class="cell">决定列表圆点与导航角标；已读记录命中即为已读。</td><td class="cell">终态不计角标</td></tr>
+        <tr><td class="item">动作 actions</td><td class="cell">操作入口列表</td><td class="cell">每项含文案 label + 落点 href；可为空。</td><td class="cell">无落点改开详情</td></tr>
+        <tr><td class="item">详情 detail</td><td class="cell">详情弹窗正文</td><td class="cell">点开通知详情时展开的完整正文；取记录详情字段。</td><td class="cell">缺省回退卡片正文</td></tr>
+        <tr><td class="item">事项状态 eventStatus</td><td class="cell">事项当前阶段</td><td class="cell">open 进行中 / done 已完成 / rejected 已驳回 / closed 已关闭。</td><td class="cell">终态收起按钮</td></tr>
+        <tr><td class="item">可见范围 audience</td><td class="cell">给谁看</td><td class="cell">public 全员 / self 本人 / group 分组 / org 组织角色 / personal 个性化 / agent 代理身份。</td><td class="cell">配合归属校验过滤</td></tr>
+        <tr><td class="item">动作类型 actionType</td><td class="cell">条目操作形态</td><td class="cell">action 需处理（实心主按钮）/ notice 仅知晓（文字链接）；工厂默认 cta 有动作、view 无动作。</td><td class="cell">与按钮判定规则联动</td></tr>
+        <tr><td class="item">优先级 priority</td><td class="cell">紧急程度</td><td class="cell">P0 紧急风控 / P1 待办 / P2 告知 / P3 归档。</td><td class="cell">决定排序与角标</td></tr>
+        <tr><td class="item">专用记录 invite / match</td><td class="cell">邀请与推荐原始记录</td><td class="cell">invite 支撑邀请内接受/拒绝与回执；match 承载匹配度、品类、地区、命中维度。</td><td class="cell">仅对应来源使用</td></tr>
+        <tr><td class="item">技术存档要素</td><td class="cell">开发定位用，管理层无需关注</td><td class="cell">id（来源:单号，去重/记已读/定位）、ts（同档排序时间戳）、source（七路来源标记，隔离已读）、gating（归属/角色/层级/封禁校验条件：<code>{uid}</code> 本人归属、<code>{orgId, roles[]}</code> 组织角色、<code>{level}</code> 代理层级、<code>{allowBanned}</code> 封禁豁免）。</td><td class="cell">不满足 gating 则不展示</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sub-h">2.2 通用展示规则</div>
+  <div class="pill-grid">
+    <div class="p"><b>按钮样式判定：</b>标题/正文命中「待处理/待确认/尽快/逾期/待办/待审核/待初审」→ 首个入口实心主按钮；否则文字链接；第二个及之后为浅色次级链接。</div>
+    <div class="p"><b>驳回与终态收口：</b>已完成/已关闭收起按钮，只留状态标签；已驳回收起主按钮，保留一条浅色「重新提交 / 重新申请」次级入口。</div>
+    <div class="p"><b>邀请双按钮：</b>企业邀请待处理时，条目内并排「确认加入 / 拒绝」双按钮；接受/拒绝后转为「已加入 / 已拒绝」回执标签，不再挂操作入口。</div>
+    <div class="p"><b>无落点兜底：</b>入口 href 为空或「#」时，改为打开通知详情弹窗，不留死按钮。</div>
+    <div class="p"><b>关键词猜测动作：</b>自带动作缺失时——成员/加入/企业主/移交→查看成员；认证/资质→查看我的认证；提现/到账/转账/佣金/入账/余额/钱包→查看资金明细；仍无落点则开详情。</div>
+    <div class="p"><b>游客替换：</b>游客态所有需登录的链接替换为「登录后查看」，统一跳登录页；定向本人条目与个性化推荐整条否决，登录后再呈现。</div>
+    <div class="p"><b>去重合并：</b>按 <code>dedupKey = 来源:单号</code> 同事件只留一条；终态版本覆盖挂起操作版；同键保留时间最新者；未读状态按「或」合并（任一未读即未读）。</div>
+    <div class="p"><b>排序完整链：</b>① 优先级 P0＞P1＞P2＞P3；② 同为进行中且时间不同 → 时间升序（临近的靠前）；③ 标题+正文提取 ¥ 金额，金额大的靠前；④ 再按时间倒序；⑤ 未读优先。</div>
+    <div class="p"><b>搜索口径：</b>顶部关键词在标题、正文中做大小写不敏感的包含匹配；搜索态隐藏主列表，结果卡片复用同一渲染；无结果给出空态提示。分类子栏仅保留点击高亮，不参与筛选。</div>
+    <div class="p"><b>刷新与同步：</b>业务本地键、已读键、工作台状态发生变化，或收到 <code>engchain:messages / auth / entry / org</code> 事件后重渲染；进入消息中心时先生成匹配推荐；角标随列表就地同步。</div>
+  </div>
+
+  <div class="sub-h">2.3 身份模型与可见性门控</div>
+  <p class="sec-desc">每条通知先按当前身份做归属校验，不满足则整条否决；下表为身份位判定来源与门控顺序，供开发对齐实现。</p>
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">身份位</th>
+          <th style="min-width:330px;">判定来源（源码口径）</th>
+          <th style="min-width:260px;">说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="item">游客 guest</td><td class="cell">DataBus.isGuest() 为真，或账号 status=guest</td><td class="cell">不进入任何本人分支；仅可见广播/分组文案。</td></tr>
+        <tr><td class="item">注册会员 registered</td><td class="cell">存在当前账号且非游客</td><td class="cell">基础身份位，未满足后续认证条件时落此位。</td></tr>
+        <tr><td class="item">已实名 realname</td><td class="cell">identity.personal=verified，或 auth.realname.ok</td><td class="cell">解锁联系洽谈与发布能力。</td></tr>
+        <tr><td class="item">专业会员 pro</td><td class="cell">identity.personal=professional，或 auth.personalEntry.ok</td><td class="cell">专业身份档位。</td></tr>
+        <tr><td class="item">合伙人 partner</td><td class="cell">auth.partner.ok，或 identity.personal=partner</td><td class="cell">分销返佣仅对合伙人下发。</td></tr>
+        <tr><td class="item">企业入驻 enterprise</td><td class="cell">identity.enterprise=verified</td><td class="cell">企业主体已认证。</td></tr>
+        <tr><td class="item">建企 / 服务商入驻</td><td class="cell">identity.enterprise=resident，且 entryTypes 含 construction / agency</td><td class="cell">两类入驻身份分别标记。</td></tr>
+        <tr><td class="item">组织角色 org</td><td class="cell">OrgsStore.orgsOf 取所属企业；role=owner 企业主 / admin 管理员 / member 成员</td><td class="cell">团队事项按企业 + 角色双重校验。</td></tr>
+        <tr><td class="item">省代 province</td><td class="cell">代理证据 fail-closed 判定通过（见下）</td><td class="cell">代理层级事项仅对省代本人放行。</td></tr>
+        <tr><td class="item">封禁态 banned</td><td class="cell">DataBus.isBanned(uid)</td><td class="cell">除申诉 / 封禁说明外，否决其余营销与告知条目。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pill-grid" style="margin-top:10px;">
+    <div class="p"><b>门控判定顺序：</b>① 游客否决 → ② 定向归属校验 → ③ 组织角色校验 → ④ 代理层级校验 → ⑤ 封禁状态校验。前一步否决即终止，不再进入后续判断。</div>
+    <div class="p"><b>否决原因枚举 denyReason：</b><code>guest</code> 游客否决 · <code>not_self</code> 归属不匹配（含本人条目缺归属字段）· <code>org_role</code> 非本企业或角色不符 · <code>agent_level</code> 无省代资格 · <code>banned</code> 封禁态否决。</div>
+    <div class="p"><b>代理证据 fail-closed 三级：</b>① AgentStore 本人省代记录（uid 严格匹配）；② 工作台持久化档案（mode=province 且企业名严格等于本人企业名）；③ 无任何可确认证据 → 层级留空，不进代理分支，宁可不发也不猜层级。</div>
+    <div class="p"><b>归属校验细则：</b>audience=self 但无 gating 归属字段时，不视为本人条目，否决避免跨账号可见；gating.uid 与当前账号不一致否决；组织事项校验 orgId 与 roles；gating.level=province 且无省代身份否决；封禁账号仅 allowBanned 豁免条目可见。</div>
+  </div>
+
+  <div class="sub-h">2.4 状态文案与分类配色速查</div>
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:120px;">业务域</th>
+          <th style="min-width:470px;">状态值 → 界面文案</th>
+          <th style="min-width:200px;">分类配色</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="item">订单</td><td class="cell">settled 已成交 · completed 已完成 · cancelled 已取消 · refunded 已退款 · serving 履约中 · pending 待确认 · await_accept 待接受 · active 服务中 · expired 已过期 · terminated 已终止</td><td class="cell">订单=蓝灰；终态 closed/done</td></tr>
+        <tr><td class="item">提现</td><td class="cell">pending 待初审 · first_ok 初审通过·待终审 · paid 已到账 · rejected 未通过 · cancelled 已撤销</td><td class="cell">资金=绿</td></tr>
+        <tr><td class="item">邀请</td><td class="cell">pending 待处理 · accepted 已加入 · rejected 已拒绝</td><td class="cell">邀请=金</td></tr>
+        <tr><td class="item">代理</td><td class="cell">active 已开通 · pending 待审核 · approved 已通过 · suspended 已暂停 · rejected 已驳回 · terminated 已终止 · revoked 资质已撤销 · removed 已解除</td><td class="cell">代理=金</td></tr>
+        <tr><td class="item">通用终态</td><td class="cell">done 已完成 · rejected 已驳回 · closed 已关闭</td><td class="cell">—</td></tr>
+        <tr><td class="item">其余分类</td><td class="cell">公告=金 · 系统=蓝灰 · 风控=红 · 活动=琥珀 · 认证=紫 · 推荐=紫</td><td class="cell">标签配色随分类切换</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 三、逐条场景清单 -->
+  <div class="sec-head">三、逐条场景清单<span class="en">49 类通知的触发条件 · 完整标题/正文模板 · 动作 · 落点 · 优先级 · 可见范围</span></div>
+  <p class="sec-desc">「详细类型」列分两个维度：上排是<b>目的分类</b>（这条消息要起什么作用），下排是<b>业务场景</b>（落在哪个业务域，与页面分类标签口径一致）。<code>{占位符}</code> 按具体单据动态替换；空值对应片段自动省略，不出现空白分隔符。</p>
+  <div class="type-legend">
+    <div class="p"><span class="tp guide">引导提示</span> <b>目的：</b>引导完成实名、登录、认证等前置动作。</div>
+    <div class="p"><span class="tp todo">待办处理</span> <b>目的：</b>需要本人尽快确认、审批、处理的事项。</div>
+    <div class="p"><span class="tp progress">进度同步</span> <b>目的：</b>流程进行中的状态告知，本人可查看进度，暂不需操作。</div>
+    <div class="p"><span class="tp result">结果回执</span> <b>目的：</b>事项已办结、驳回、关闭后的结果告知。</div>
+    <div class="p"><span class="tp risk">风险预警</span> <b>目的：</b>合规、违规、账号受限等需重点关注的提醒。</div>
+    <div class="p"><span class="tp collab">协作通知</span> <b>目的：</b>企业/团队内人与人之间的邀请、申请、移交、认领事项。</div>
+    <div class="p"><span class="tp fund">资金告知</span> <b>目的：</b>余额、提现、返佣、发票、对公等资金往来变动告知。</div>
+    <div class="p"><span class="tp promo">运营广播</span> <b>目的：</b>平台发布的公告、活动、规则科普、系统通知。</div>
+    <div class="p"><span class="tp match">撮合推荐</span> <b>目的：</b>系统按匹配度推荐的供应 / 需求商机。</div>
+    <div class="p"><span class="tp channel">渠道事务</span> <b>目的：</b>省代 / 合伙人等渠道身份相关的资格与工作台事项。</div>
+  </div>
+
+  <!-- B 认证与实名 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">B · 认证与实名<span class="bn">归本人；引导类 P1，通过知晓类 P2，驳回归 P1</span></td></tr>
+
+        <tr>
+          <td class="item">注册会员且尚未实名<span class="small">身份=registered，实名未通过</span></td>
+          <td class="cell"><span class="tp guide">引导提示</span><span class="tp-scene">认证 · 实名</span></td>
+          <td class="cell">完成实名认证，解锁联系洽谈与发布能力<span class="small">固定文案，无字段拼接；时间留空</span></td>
+          <td class="cell">实名后可发布供需、查看联系方式并获得实名标识；二要素 + 活体核验即时通过。<span class="small">固定文案，无字段拼接；无独立详情弹窗</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">去实名认证 → 实名认证页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实名通过后条目消失。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">企业认证审核中<span class="small">企业认证状态=pending 且未通过</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">认证 · 企业资质</span></td>
+          <td class="cell">企业认证申请审核中<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">{企业名，兜底「企业」} 的企业认证材料已提交，平台将在 1-3 个工作日内完成审核，结果将通过本通知告知。<span class="small">时间：提交时间 submittedAt；无独立详情</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看认证进度 → 企业认证页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；通过 / 驳回后由对应条目替代。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">企业认证未通过<span class="small">企业认证状态=rejected</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">认证 · 企业资质</span></td>
+          <td class="cell">企业认证未通过<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">驳回原因：{驳回原因 note，兜底「资质材料不齐全」}；已缴认证费按规则退回钱包余额，补齐材料后可重新提交。<span class="small">时间：最近审核时间 lastReviewAt，否则提交时间 submittedAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">修改并重新提交 → 企业认证页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">已驳回；主按钮收起，保留一条浅色「重新提交」次级入口。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">持证个人入驻未通过<span class="small">个人资质状态=rejected</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">认证 · 个人资质</span></td>
+          <td class="cell">持证个人入驻申请未通过<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">驳回原因：{驳回原因 note，兜底「资质材料不完整，补齐后可重新提交」}；补齐材料后可再次提交审核。<span class="small">时间：提交时间 submittedAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">修改并重新提交 → 个人资质认证页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">已驳回；保留一条次级重新提交入口。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">个人资质已通过<span class="small">资质 ok 且状态=approved</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">认证 · 个人资质</span></td>
+          <td class="cell">您的资质已通过人工审核<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">资质已通过审核，可在发布或接单时对外展示。<span class="small">固定文案，无字段拼接；时间：通过时间 approvedAt，否则提交时间 submittedAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看我的认证 → 认证页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；收起按钮，只留状态。</td>
+          <td class="cell">本人</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- C 订单履约 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">C · 订单履约<span class="bn">归属：发布方 owner 或成交对方 counterpartyId 命中本人；正文三段拼接，空字段对应片段省略；解锁单状态取 unlockOrderState 接口</span></td></tr>
+
+        <tr>
+          <td class="item">进行中 · 待确认<span class="small">状态 pending</span></td>
+          <td class="cell"><span class="tp todo">待办处理</span><span class="tp-scene">订单 · 履约</span></td>
+          <td class="cell">订单进行中：{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单进行中：」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略「对方：… ·」} · {¥金额 amount，无金额则省略} · {状态文案：待确认}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看并处理 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">进行中 · 待接受<span class="small">状态 await_accept</span></td>
+          <td class="cell"><span class="tp todo">待办处理</span><span class="tp-scene">订单 · 履约</span></td>
+          <td class="cell">订单进行中：{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单进行中：」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：待接受}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看并处理 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">进行中 · 履约中<span class="small">状态 serving</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">订单 · 履约</span></td>
+          <td class="cell">订单进行中：{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单进行中：」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：履约中}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看并处理 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">进行中 · 服务中<span class="small">状态 active</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">订单 · 履约</span></td>
+          <td class="cell">订单进行中：{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单进行中：」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：服务中}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看并处理 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已成交<span class="small">状态 settled</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 成交</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已成交}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已完成；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已完成<span class="small">状态 completed</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 成交</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已完成}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已完成；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已取消<span class="small">状态 cancelled</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 关闭</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已取消}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已关闭；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已退款<span class="small">状态 refunded</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 退款</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已退款}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已关闭；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已过期<span class="small">状态 expired</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 关闭</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已过期}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已完成；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+        <tr>
+          <td class="item">终态 · 已终止<span class="small">状态 terminated</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">订单 · 关闭</span></td>
+          <td class="cell">订单{订单标题 o.title}<span class="small">标题为空则省略标题部分；前缀「订单」固定</span></td>
+          <td class="cell">{对方：成交对方 counterparty，无则省略} · {¥金额 amount，无金额则省略} · {状态文案：已终止}<span class="small">时间：单据时间 ts；详情：订单备注 note，否则订单标题</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看订单 → 订单列表页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已关闭；收起按钮，只留状态标签。</td>
+          <td class="cell">订单双方本人</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- D 提现与资金流水 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">D · 提现与资金流水<span class="bn">提现归本人；余额流水最近 6 条，返佣仅合伙人可见；银行 / 备注为空时对应片段省略</span></td></tr>
+
+        <tr>
+          <td class="item">提现 · 待初审<span class="small">状态 pending，归属本人</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">资金 · 提现</span></td>
+          <td class="cell">提现申请审核中：¥{金额 amount，千分位}<span class="small">进行中状态（pending / first_ok）统一用此前缀</span></td>
+          <td class="cell">{收款银行 bank，空则省略} · {状态文案：待初审}{备注：· note，空则省略「· 备注」片段}<span class="small">时间：申请时间 appliedAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看提现记录 → 提现页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">提现 · 初审通过待终审<span class="small">状态 first_ok，归属本人</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">资金 · 提现</span></td>
+          <td class="cell">提现申请审核中：¥{金额 amount，千分位}<span class="small">进行中状态（pending / first_ok）统一用此前缀</span></td>
+          <td class="cell">{收款银行 bank，空则省略} · {状态文案：初审通过·待终审}{备注：· note，空则省略}<span class="small">时间：申请时间 appliedAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看提现记录 → 提现页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">提现 · 已到账<span class="small">状态 paid，归属本人</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">资金 · 提现</span></td>
+          <td class="cell">提现{状态文案：已到账}：¥{金额 amount，千分位}<span class="small">非进行中状态：提现 + 状态文案 + 金额</span></td>
+          <td class="cell">{收款银行 bank，空则省略} · {状态文案：已到账}{备注：· note，空则省略}<span class="small">时间：申请时间 appliedAt；正文无额外「请注意查收」句式</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看提现记录 → 提现页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；文字链接。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">提现 · 未通过<span class="small">状态 rejected，归属本人</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">资金 · 提现</span></td>
+          <td class="cell">提现{状态文案：未通过}：¥{金额 amount，千分位}<span class="small">非进行中状态：提现 + 状态文案 + 金额</span></td>
+          <td class="cell">{收款银行 bank，空则省略} · {状态文案：未通过}{备注：· note，空则省略}<span class="small">备注通常为到账信息不完整等未通过说明；时间：申请时间 appliedAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">重新提现 → 提现页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">已驳回；主按钮收起，保留浅色「重新提现」次级入口。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">提现 · 已撤销<span class="small">状态 cancelled，归属本人</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">资金 · 提现</span></td>
+          <td class="cell">提现{状态文案：已撤销}：¥{金额 amount，千分位}<span class="small">非进行中状态：提现 + 状态文案 + 金额</span></td>
+          <td class="cell">{收款银行 bank，空则省略} · {状态文案：已撤销}{备注：· note，空则省略}<span class="small">时间：申请时间 appliedAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看提现记录 → 提现页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已关闭；文字链接。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">余额 · 充值 / 入账<span class="small">流水类型 recharge / in，最近 6 条</span></td>
+          <td class="cell"><span class="tp fund">资金告知</span><span class="tp-scene">资金 · 余额流水</span></td>
+          <td class="cell">{事由 reason，兜底「余额变动」}<span class="small">非返佣流水标题直接取事由字段</span></td>
+          <td class="cell">入账 +¥{金额绝对值，千分位}{备注：· note，空则省略}<span class="small">金额 ≥ 0 时前缀「入账 +¥」；时间：流水时间 ts；默认已读</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看明细 → 钱包首页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；默认已读，不重复提醒。</td>
+          <td class="cell">本人<span class="small">现状缺归属校验，被门控拦截，见第七节</span></td>
+        </tr>
+        <tr>
+          <td class="item">余额 · 退款<span class="small">流水类型 refund，最近 6 条</span></td>
+          <td class="cell"><span class="tp fund">资金告知</span><span class="tp-scene">资金 · 余额流水</span></td>
+          <td class="cell">{事由 reason}<span class="small">非返佣流水标题直接取事由字段，无事由兜底「余额变动」</span></td>
+          <td class="cell">¥{金额绝对值，千分位}{备注：· note，空则省略}<span class="small">负向流水不加「入账 +」前缀；时间：流水时间 ts；默认已读</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看明细 → 钱包首页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；默认已读。</td>
+          <td class="cell">本人<span class="small">现状缺归属校验，被门控拦截，见第七节</span></td>
+        </tr>
+        <tr>
+          <td class="item">余额 · 分销返佣<span class="small">流水类型 rebate；非合伙人不下发</span></td>
+          <td class="cell"><span class="tp fund">资金告知</span><span class="tp-scene">资金 · 分销返佣</span></td>
+          <td class="cell">分销返佣 ¥{金额绝对值，千分位} 已计入余额<span class="small">返佣标题固定句式 + 金额，不取事由字段</span></td>
+          <td class="cell">入账 +¥{金额绝对值，千分位}{备注：· note，空则省略}<span class="small">一级成交返佣计入钱包余额，可参与提现；时间：流水时间 ts；默认已读</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看收益 → 分销收益页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；默认已读。</td>
+          <td class="cell">本人合伙人 / 具备分销档位身份</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- E 发票 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">E · 发票<span class="bn">必须带归属账号，无归属不下发；发票号码 / 驳回说明按状态可选拼接</span></td></tr>
+
+        <tr>
+          <td class="item">发票 · 待审核<span class="small">状态 pending，抬头归属本人</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">资金 · 发票</span></td>
+          <td class="cell">发票申请待审核：{发票抬头 / 标题 iv.title}<span class="small">待审核状态固定前缀</span></td>
+          <td class="cell">¥{金额 amount，千分位}<span class="small">待审核状态无发票号码、无驳回说明；时间：单据时间 ts</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看发票 → 发票页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">抬头所属本人</td>
+        </tr>
+        <tr>
+          <td class="item">发票 · 已开具<span class="small">状态 issued，抬头归属本人</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">资金 · 发票</span></td>
+          <td class="cell">发票已开具：{发票抬头 / 标题 iv.title}<span class="small">已开具状态固定前缀</span></td>
+          <td class="cell">¥{金额 amount，千分位}{发票号码：· 发票号码 invoiceNo，仅已开具且有号码时拼接}<span class="small">时间：单据时间 ts</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看发票 → 发票页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；文字链接。</td>
+          <td class="cell">抬头所属本人</td>
+        </tr>
+        <tr>
+          <td class="item">发票 · 已驳回<span class="small">状态 rejected，抬头归属本人</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">资金 · 发票</span></td>
+          <td class="cell">发票已驳回：{发票抬头 / 标题 iv.title}<span class="small">已驳回状态固定前缀</span></td>
+          <td class="cell">¥{金额 amount，千分位}{驳回说明：· rejectNote，仅已驳回且有说明时拼接}<span class="small">说明通常为抬头与税号不一致等；时间：单据时间 ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">重新申请 → 发票页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">已驳回；主按钮收起，保留浅色「重新申请」次级入口。</td>
+          <td class="cell">抬头所属本人</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- F 违规风控 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">F · 违规风控<span class="bn">归本人；处理中 P0 强提醒，已处理降 P3 归档；正文仅说明 + 可选备注</span></td></tr>
+
+        <tr>
+          <td class="item">处理中 · 普通提醒<span class="small">违规记录状态=处理中，等级非严重</span></td>
+          <td class="cell"><span class="tp risk">风险预警</span><span class="tp-scene">风控 · 合规</span></td>
+          <td class="cell">风控提醒：撮合后疑似绕开平台线下交易<span class="small">非严重、未处理固定文案</span></td>
+          <td class="cell">{违规说明 desc}{备注：· note，空则省略「· 备注」片段}<span class="small">无独立详情弹窗；时间：记录时间 ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看合规记录；无落点 → 打开合规记录详情弹窗</td>
+          <td class="cell"><span class="badge p-p0">P0</span></td>
+          <td class="cell">进行中；红色强提醒。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">处理中 · 严重违规<span class="small">等级 serious，状态=处理中</span></td>
+          <td class="cell"><span class="tp risk">风险预警</span><span class="tp-scene">风控 · 合规</span></td>
+          <td class="cell">严重违规提醒<span class="small">等级 serious 固定文案</span></td>
+          <td class="cell">{违规说明 desc}{备注：· note，空则省略}<span class="small">正文不含额外处罚后果句式；无独立详情；时间：记录时间 ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看合规记录；无落点 → 详情弹窗</td>
+          <td class="cell"><span class="badge p-p0">P0</span></td>
+          <td class="cell">进行中；红色强提醒。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">已处理<span class="small">违规记录状态=done</span></td>
+          <td class="cell"><span class="tp result">结果回执</span><span class="tp-scene">风控 · 归档</span></td>
+          <td class="cell">违规记录已处理<span class="small">已处理固定文案</span></td>
+          <td class="cell">{违规说明 desc}{备注：· note，空则省略}<span class="small">时间：记录时间 ts</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看合规记录</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已完成；收起按钮，只留状态。</td>
+          <td class="cell">本人</td>
+        </tr>
+        <tr>
+          <td class="item">账号封禁态<span class="small">当前账号被封禁</span></td>
+          <td class="cell"><span class="tp risk">风险预警</span><span class="tp-scene">风控 · 账号受限</span></td>
+          <td class="cell">按上述对应状态标题<span class="small">随违规记录状态：已处理 / 严重 / 普通提醒</span></td>
+          <td class="cell">{违规说明 desc}{备注：· note，空则省略}<span class="small">时间：记录时间 ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看封禁说明 → 封禁说明页</td>
+          <td class="cell">处理中 <span class="badge p-p0">P0</span> 已处理 <span class="badge p-p3">P3</span></td>
+          <td class="cell">封禁态动作指向封禁说明页；其余按处理中 / 已处理表现。</td>
+          <td class="cell">本人</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- G 企业组织事务 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">G · 企业组织事务<span class="bn">按组织角色与接收人投影；移交来源 ownerChanges(pending) / transfers(owner-confirm、verify-pending)；对公仅企业主可见；企业名取简称兜底全称</span></td></tr>
+
+        <tr>
+          <td class="item">邀请 · 待处理<span class="small">本人收到邀请，状态=pending</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 邀请</span></td>
+          <td class="cell">{企业名，简称 shortName 兜底全称 co} 邀请您加入企业团队担任{角色：企业主 / 管理员 / 成员}<span class="small">角色按邀请记录 role 映射</span></td>
+          <td class="cell">（{邀请人姓名 name}）<span class="small">无邀请人姓名时正文为空；时间：邀请更新时间 updatedAt，否则创建时间 createdAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">条目内「确认加入 / 拒绝」；成员管理入口 → 成员管理页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；条目内双按钮。</td>
+          <td class="cell">被邀请人本人</td>
+        </tr>
+        <tr>
+          <td class="item">邀请 · 已接受<span class="small">邀请状态=accepted</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 邀请</span></td>
+          <td class="cell">{企业名，简称 shortName 兜底全称 co} 邀请您加入企业团队担任{角色}<span class="small">标题模板与待处理一致</span></td>
+          <td class="cell">（{邀请人姓名 name}）<span class="small">无姓名时正文为空；时间：updatedAt 否则 createdAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">回执「已加入」→ 成员管理页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已完成；回执标签，无操作按钮。</td>
+          <td class="cell">被邀请人本人</td>
+        </tr>
+        <tr>
+          <td class="item">邀请 · 已拒绝<span class="small">邀请状态=rejected</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 邀请</span></td>
+          <td class="cell">{企业名，简称 shortName 兜底全称 co} 邀请您加入企业团队担任{角色}<span class="small">标题模板与待处理一致</span></td>
+          <td class="cell">（{邀请人姓名 name}）<span class="small">无姓名时正文为空；时间：updatedAt 否则 createdAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">回执「已拒绝」→ 成员管理页</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已驳回；回执标签，无操作按钮。</td>
+          <td class="cell">被邀请人本人</td>
+        </tr>
+        <tr>
+          <td class="item">成员加入申请 · 待审批<span class="small">申请状态=pending；当前角色 owner / admin</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 成员审批</span></td>
+          <td class="cell">成员加入申请：{申请人姓名 j.name}<span class="small">标题固定前缀 + 申请人姓名</span></td>
+          <td class="cell">{企业名，简称 shortName 兜底全称 co}{备注：· j.note，空则省略}<span class="small">时间：申请创建时间 createdAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">去成员管理 → 成员管理页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">该企业企业主 / 管理员</td>
+        </tr>
+        <tr>
+          <td class="item">移交 · 接收人视角<span class="small">接收人=本人；状态 pending / owner-confirm / verify-pending</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 企业主移交</span></td>
+          <td class="cell">{企业名，简称 shortName 兜底全称 co} 申请将企业主身份移交给您<span class="small">标题固定句式 + 企业名</span></td>
+          <td class="cell">{移交原因 reason，兜底「请完成企业主身份验证，后台审核通过后正式生效。」}<span class="small">时间：创建时间 createdAt，否则更新时间 updatedAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">去完成验证 → 成员管理页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">接收人本人</td>
+        </tr>
+        <tr>
+          <td class="item">移交 · 当前企业主视角<span class="small">同批移交申请；当前角色=owner</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 企业主移交</span></td>
+          <td class="cell">管理员申请将企业主身份移交给新成员<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">请在企业成员管理中确认移交申请；确认后需接收人完成身份验证。<span class="small">固定文案，无字段拼接；时间：createdAt 否则 updatedAt</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看成员管理 → 成员管理页</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">该企业当前企业主</td>
+        </tr>
+        <tr>
+          <td class="item">企业主认领 · 审核中<span class="small">认领记录归属本人；状态=pending</span></td>
+          <td class="cell"><span class="tp collab">协作通知</span><span class="tp-scene">组织 · 企业主认领</span></td>
+          <td class="cell">企业主认领审核中：{企业名，简称 shortName 兜底全称 co}<span class="small">标题固定前缀 + 企业名</span></td>
+          <td class="cell">您提交的实际控制人声明正在等待后台审核，结果将通过本通知告知。<span class="small">固定文案，无字段拼接；时间：认领创建时间 createdAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看成员管理 → 成员管理页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">认领人本人</td>
+        </tr>
+        <tr>
+          <td class="item">对公转账 · 待确认<span class="small">对公记录非已驳回；状态非已入账</span></td>
+          <td class="cell"><span class="tp progress">进度同步</span><span class="tp-scene">资金 · 对公入账</span></td>
+          <td class="cell">对公转账待确认：¥{金额 amount，千分位}<span class="small">非已入账状态固定前缀</span></td>
+          <td class="cell">{付款编号：付款编号 payNo，空则省略「付款编号 … ·」} {备注 remark，兜底「对公账户到账，回单已归档」}；本通知仅企业主可见。<span class="small">时间：记录创建时间 createdAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看对公明细 → 钱包首页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">仅该企业企业主</td>
+        </tr>
+        <tr>
+          <td class="item">对公转账 · 已入账<span class="small">状态=approved</span></td>
+          <td class="cell"><span class="tp fund">资金告知</span><span class="tp-scene">资金 · 对公入账</span></td>
+          <td class="cell">企业对公入账 ¥{金额 amount，千分位}<span class="small">已入账状态固定句式 + 金额</span></td>
+          <td class="cell">{付款编号：payNo，空则省略} {备注 remark，兜底「对公账户到账，回单已归档」}；本通知仅企业主可见。<span class="small">时间：记录创建时间 createdAt</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看对公明细 → 钱包首页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">已完成；文字链接。</td>
+          <td class="cell">仅该企业企业主</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- H 代理与省代工作台 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">H · 代理资格与省代工作台<span class="bn">本人本层级；员工 / 合伙人剔除付款、账目通知</span></td></tr>
+
+        <tr>
+          <td class="item">省代状态变更<span class="small">本人省代记录状态日志逐条生成</span></td>
+          <td class="cell"><span class="tp channel">渠道事务</span><span class="tp-scene">代理 · 资格状态</span></td>
+          <td class="cell">省代申请状态：{状态文案，按 toStatus 映射}<span class="small">状态文案：已开通 / 待审核 / 已通过 / 已暂停 / 已驳回 / 已终止 / 资质已撤销 / 已解除</span></td>
+          <td class="cell">{驳回原因 reason}；无原因时拼「由 {原状态文案 fromStatus} 变更为 {新状态文案 toStatus}」<span class="small">时间：日志时间 at</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">已是省代 → 进入工作台；否则 →「我的」页查看详情</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">按日志状态；无权限账号不送进工作台。</td>
+          <td class="cell">申请人本人</td>
+        </tr>
+        <tr>
+          <td class="item">工作台待办<span class="small">待办按当前身份分组</span></td>
+          <td class="cell"><span class="tp channel">渠道事务</span><span class="tp-scene">代理 · 工作台</span></td>
+          <td class="cell">{待办标题 t.t}<span class="small">直接取待办标题字段</span></td>
+          <td class="cell">{待办说明 t.s}<span class="small">直接取待办说明字段；无独立详情；时间取当前时间</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看 → 工作台对应查看页</td>
+          <td class="cell">预警 <span class="badge p-p1">P1</span> 其余 <span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；实心主按钮。</td>
+          <td class="cell">省代本人</td>
+        </tr>
+        <tr>
+          <td class="item">账号暂停封条<span class="small">工作台账号状态=suspended</span></td>
+          <td class="cell"><span class="tp risk">风险预警</span><span class="tp-scene">代理 · 账号受限</span></td>
+          <td class="cell">账号已暂停（仅可查看）<span class="small">固定文案，无字段拼接</span></td>
+          <td class="cell">全部经营动作锁定，请联系平台或上级处理。<span class="small">固定文案，无字段拼接；无落点、无独立详情</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">无落点，只读告知</td>
+          <td class="cell"><span class="badge p-p1">P1</span></td>
+          <td class="cell">进行中；无操作按钮。</td>
+          <td class="cell">暂停状态省代本人</td>
+        </tr>
+        <tr>
+          <td class="item">工作台业务通知<span class="small">msgLog；员工 / 合伙人剔除付款、账目</span></td>
+          <td class="cell"><span class="tp channel">渠道事务</span><span class="tp-scene">代理 · 工作台</span></td>
+          <td class="cell">{通知标题 m.title}<span class="small">直接取通知标题字段</span></td>
+          <td class="cell">{通知说明 m.desc}<span class="small">详情弹窗：取 m.body；时间：m.time；分类按 tag 映射（付款/账目→资金，合伙人→代理，公告→公告，其余→系统）</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">查看 → 工作台对应查看页</td>
+          <td class="cell">预警 / 危险 <span class="badge p-p1">P1</span> 其余 <span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；分类按 tag 映射。</td>
+          <td class="cell">省代本人</td>
+        </tr>
+        <tr>
+          <td class="item">工作台平台公告<span class="small">sysMsgs；同上剔除规则</span></td>
+          <td class="cell"><span class="tp promo">运营广播</span><span class="tp-scene">公告 · 系统通知</span></td>
+          <td class="cell">{公告标题 m.title}<span class="small">直接取公告标题字段</span></td>
+          <td class="cell">{公告说明 m.desc}<span class="small">详情弹窗：取 m.body；时间：m.at；分类按 tag 映射</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">查看 → 工作台对应查看页</td>
+          <td class="cell">危险 <span class="badge p-p1">P1</span> 其余 <span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；文字链接。</td>
+          <td class="cell">省代本人</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- I 平台广播 / 推荐 / 游客引导 -->
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">触发场景 / 条件</th>
+          <th style="min-width:150px;">详细类型</th>
+          <th style="min-width:180px;">标题模板（完整拼接）</th>
+          <th style="min-width:230px;">正文模板（完整拼接）</th>
+          <th style="min-width:80px;">动作类型</th>
+          <th style="min-width:150px;">落点</th>
+          <th style="min-width:80px;">优先级</th>
+          <th style="min-width:160px;">事项状态 / 界面表现</th>
+          <th style="min-width:140px;">谁可见</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="9">I · 平台广播 / 智能推荐 / 游客引导<span class="bn">全员或分组可见；定向仅本人；推荐限实名及以上；广播分类按 type 映射，未匹配兜底「系统」</span></td></tr>
+
+        <tr>
+          <td class="item">广播 · 全员<span class="small">无定向标识，目标=全部用户或空</span></td>
+          <td class="cell"><span class="tp promo">运营广播</span><span class="tp-scene">公告 · 全员</span></td>
+          <td class="cell">{后台写入标题 m.title}<span class="small">直接取后台标题字段，无拼接</span></td>
+          <td class="cell">{后台写入正文 m.body}<span class="small">全员广播无目标人群后缀；详情弹窗：m.detail，否则正文；时间：m.ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span> / <span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">自带动作；缺失时按关键词猜测（见 2.2）</td>
+          <td class="cell">普通 <span class="badge p-p2">P2</span> 活动 <span class="badge p-p3">P3</span></td>
+          <td class="cell">进行中；分类按 type 映射。</td>
+          <td class="cell">全员</td>
+        </tr>
+        <tr>
+          <td class="item">广播 · 分组<span class="small">无定向标识，目标=某类人群（如入驻企业）</span></td>
+          <td class="cell"><span class="tp promo">运营广播</span><span class="tp-scene">公告 · 分人群</span></td>
+          <td class="cell">{后台写入标题 m.title}<span class="small">直接取后台标题字段，无拼接</span></td>
+          <td class="cell">{后台写入正文 m.body} · {目标人群 m.target}<span class="small">末尾追加目标人群；详情：m.detail 否则正文；时间：m.ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span> / <span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">自带动作或关键词猜测</td>
+          <td class="cell">普通 <span class="badge p-p2">P2</span> 活动 <span class="badge p-p3">P3</span></td>
+          <td class="cell">进行中。</td>
+          <td class="cell">该分组人群</td>
+        </tr>
+        <tr>
+          <td class="item">定向 · 本人<span class="small">带本人账号标识</span></td>
+          <td class="cell"><span class="tp promo">运营广播</span><span class="tp-scene">系统 · 定向通知</span></td>
+          <td class="cell">{后台写入标题 m.title}<span class="small">直接取后台标题字段，无拼接</span></td>
+          <td class="cell">{后台写入正文 m.body} · 仅本人<span class="small">定向后缀固定「仅本人」；详情：m.detail 否则正文；时间：m.ts</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span> / <span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">自带动作或关键词猜测</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；仅本人可见。</td>
+          <td class="cell">仅本人</td>
+        </tr>
+        <tr>
+          <td class="item">智能推荐<span class="small">实名及以上；推荐流条目；偏好未关闭提醒</span></td>
+          <td class="cell"><span class="tp match">撮合推荐</span><span class="tp-scene">推荐 · 供需匹配</span></td>
+          <td class="cell">{推荐标题 x.title}<span class="small">直接取推荐条目标题字段</span></td>
+          <td class="cell">{供应 / 需求：type=supply 取「供应」否则「需求」} · {品类 x.cat}{地区：· x.location，空则省略}<span class="small">无时间（ts=0）；未读受偏好开关控制；详情承载匹配度评分与命中维度</span></td>
+          <td class="cell"><span class="badge t-notice">仅知晓</span></td>
+          <td class="cell">详情→供需详情；偏好→偏好设置；全部→供需列表；点开弹推荐面板并批量已读</td>
+          <td class="cell"><span class="badge p-p3">P3</span></td>
+          <td class="cell">已归档；未读受偏好开关控制。</td>
+          <td class="cell">实名及以上；游客 / 注册会员不展示</td>
+        </tr>
+        <tr>
+          <td class="item">游客登录引导<span class="small">当前为游客</span></td>
+          <td class="cell"><span class="tp guide">引导提示</span><span class="tp-scene">登录引导</span></td>
+          <td class="cell">登录后查看您的消息与待办<span class="small">固定文案，无字段拼接；无时间</span></td>
+          <td class="cell">当前为游客浏览状态，您的订单、资金、企业邀请与代理待办需登录后可见；登录后可接收定向通知。<span class="small">固定文案，无字段拼接；无独立详情；不落已读记录，登录后条目消失</span></td>
+          <td class="cell"><span class="badge t-action">需处理</span></td>
+          <td class="cell">登录 / 注册 → 登录页</td>
+          <td class="cell"><span class="badge p-p2">P2</span></td>
+          <td class="cell">进行中；不落已读记录，登录后条目消失。</td>
+          <td class="cell">游客</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 四、同步展示位 -->
+  <div class="sec-head">四、消息在哪些地方同步出现<span class="en">导航角标 · 列表圆点 · 个人中心通知卡 · 工作台待办 · 回流入口</span></div>
+  <p class="sec-desc">通知在消息中心聚合之外，会同步到导航提醒、个人中心通知卡、省代工作台待办区等位置；各位置与消息中心同源读取。</p>
+
+  <div class="table-scroll">
+    <table class="main-table">
+      <thead>
+        <tr>
+          <th style="min-width:170px;">展示位</th>
+          <th style="min-width:190px;">位置 / 入口</th>
+          <th style="min-width:220px;">承载内容</th>
+          <th style="min-width:230px;">计数 / 提醒口径（大白话）</th>
+          <th style="min-width:200px;">同步刷新机制</th>
+          <th style="min-width:170px;">出处</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="item">底部主导航 · 消息角标<span class="code">app-tabbar</span></td>
+          <td class="cell">全局底部导航第 3 项「消息」</td>
+          <td class="cell">跳转消息中心；角标数字=未读待办计数。</td>
+          <td class="cell">角标计数=未读待办（仅 P0/P1 未读且未办完）；超过 99 显示 99+。</td>
+          <td class="cell">消息页渲染时写入本地键 <code>engchain-msg-badge</code> 并就地更新角标；本地键（消息、组织、工作台状态、订单、提现、余额、发票、风控、省代等）变化，或收到 <code>engchain:messages / auth / entry / org</code> 事件后重新渲染。</td>
+          <td class="cell">common.js 底部导航第 3 项；消息页 syncMessageBadge</td>
+        </tr>
+        <tr>
+          <td class="item">侧边导航 · 消息角标<span class="code">pura-sidebar</span></td>
+          <td class="cell">桌面/侧边栏「消息」项</td>
+          <td class="cell">跳转消息中心；角标口径与底部导航一致。</td>
+          <td class="cell">同上：按未读待办口径计数；99+ 截断。</td>
+          <td class="cell">侧边栏构建时读取同一角标键；随存储变化重建。</td>
+          <td class="cell">common.js 侧边栏第 3 项</td>
+        </tr>
+        <tr>
+          <td class="item">消息列表内圆点<span class="code">n-dot</span></td>
+          <td class="cell">每条通知条目左侧圆点</td>
+          <td class="cell">未读状态视觉提示，不计入导航角标。</td>
+          <td class="cell">P0 红色强圆点（带光晕）；P1 红色圆点；P2 浅灰小圆点；P3 / 终态无圆点；已读或终态不显示。</td>
+          <td class="cell">随列表渲染；点开条目记已读后重算圆点。</td>
+          <td class="cell">消息页 dotOf</td>
+        </tr>
+        <tr>
+          <td class="item">个人中心 · 业务通知卡<span class="code">wb-task-card</span></td>
+          <td class="cell">「我的」页业务通知白卡，计数胶囊</td>
+          <td class="cell">入驻审核中 / 封禁 / 注销状态 / 登录引导 / 诚信分引导等独立池条目；整卡无通知时隐藏。</td>
+          <td class="cell">计数=通知池剔除「已读不再显示」后的条目数；与消息中心角标互不累计。</td>
+          <td class="cell">身份、入驻、组织、状态、申请、审核、注销等事件及对应本地键变化后重渲染。</td>
+          <td class="cell">profile/index.html 业务通知卡渲染</td>
+        </tr>
+        <tr>
+          <td class="item">省代工作台 · 待办事项区<span class="code">uh-todo</span></td>
+          <td class="cell">工作台首页「待办事项」区块；顶栏消息图标入口</td>
+          <td class="cell">工作台待办条目（最多 5 条）+ 总数计数角标；超出 5 条「查看全部」跳消息中心。</td>
+          <td class="cell">计数角标=待办总数；条目按类型配分类点；与消息中心 pa 桥同源。</td>
+          <td class="cell">工作台读取同一持久化状态；消息中心 pa 桥同键并入；跨页存储事件同步。</td>
+          <td class="cell">工作台首页待办区；home.html 消息入口</td>
+        </tr>
+        <tr>
+          <td class="item">匹配偏好页 · 回流入口<span class="code">preferences.html</span></td>
+          <td class="cell">偏好设置底部行动条</td>
+          <td class="cell">「去消息中心查看全部」链接，回流消息中心查看推荐通知。</td>
+          <td class="cell">不独立计数；推荐未读由推荐流未读数与偏好开关控制。</td>
+          <td class="cell">推荐面板内批量标记已读后刷新未读；推荐流更新事件同步。</td>
+          <td class="cell">match/preferences.html；消息页 showMatchFeed</td>
+        </tr>
+        <tr>
+          <td class="item">全站「我的消息」入口<span class="code">quick-config / all-functions</span></td>
+          <td class="cell">快捷配置 / 全部功能页「我的消息」项（登录门控）</td>
+          <td class="cell">统一跳转消息中心，作为消息中心的旁路入口。</td>
+          <td class="cell">不独立计数；继承消息中心角标口径。</td>
+          <td class="cell">静态链接；进入消息页后由列表与角标逻辑接管。</td>
+          <td class="cell">quick-config.js；profile/all-functions.html</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 五、已读与持久化 -->
+  <div class="sec-head">五、已读记录与持久化清单<span class="en">哪类消息记已读 · 存在哪 · 游客是否记录</span></div>
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:150px;">消息来源</th>
+          <th style="min-width:210px;">本地存档键（开发定位用）</th>
+          <th style="min-width:170px;">已读如何判定</th>
+          <th style="min-width:250px;">写入与隔离规则（大白话）</th>
+          <th style="min-width:180px;">出处</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="item">运营消息 msg</td><td class="cell"><code>engchain-msg-read</code></td><td class="cell">已读消息 ID 列表；按 ID 查是否已读</td><td class="cell">只追加标记，不清空、不改名；刷新后保持；游客不写。</td><td class="cell">消息页 readMsgIds / markMsgRead</td></tr>
+        <tr><td class="item">业务单据 biz</td><td class="cell"><code>engchain-biz-read</code></td><td class="cell">已读条目 ID 列表；按 ID 查是否已读</td><td class="cell">认证/订单/提现/余额/发票/风控/组织/对公共用本键；只追加。</td><td class="cell">消息页 readBizIds / markBizRead</td></tr>
+        <tr><td class="item">代理事件 agent</td><td class="cell"><code>engchain-agent-notice-read</code></td><td class="cell">事件 ID 列表；按 ID 查是否已读</td><td class="cell">省代状态日志派生条目独立记账。</td><td class="cell">消息页 agentReadIds / agentMarkRead</td></tr>
+        <tr><td class="item">工作台待办 pa</td><td class="cell"><code>engchain-pa-todo-read</code></td><td class="cell">待办 ID 列表；按 ID 查是否已读</td><td class="cell">与工作台待办同口径；只追加。</td><td class="cell">消息页 paTodoReadIds / paMarkRead</td></tr>
+        <tr><td class="item">智能推荐 match</td><td class="cell"><code>engchain-matches</code>（推荐流条目内嵌 read）</td><td class="cell">推荐条目上的已读标记</td><td class="cell">已读随推荐流持久化；偏好关闭提醒仅停角标，列表仍可见。</td><td class="cell">stores.js MatchStore.markRead / listUnread</td></tr>
+        <tr><td class="item">企业邀请 inv</td><td class="cell">无独立键</td><td class="cell">状态派生：邀请结束（已接受/已拒绝/已撤销）即已读</td><td class="cell">终态不出未读角标。</td><td class="cell">orgs.js inviteNoticesFor；消息页 inv 路</td></tr>
+        <tr><td class="item">游客 guest</td><td class="cell">不落键</td><td class="cell">会话内兜底条目</td><td class="cell">游客态不写任何已读键；登录后条目消失，不迁移已读。</td><td class="cell">消息页 guest 兜底</td></tr>
+        <tr><td class="item">个人中心通知卡（旁路）</td><td class="cell"><code>engchain-pf-nt-dismissed</code></td><td class="cell">通知 ID 列表；标记「已读，不再显示」</td><td class="cell">标记后从通知池剔除；独立于消息中心各键。</td><td class="cell">profile/index.html ntDismiss</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 六、可见边界 -->
+  <div class="sec-head">六、给谁看的过滤规则与排除边界<span class="en">归属 · 角色 · 层级 · 封禁 · 隐私 · 会话禁用</span></div>
+  <div class="pill-grid">
+    <div class="p"><b>游客否决：</b>发给本人 / 个性化推荐类条目整条不展示；广播与分组文案可见，需要登录的操作替换为「登录后查看」。</div>
+    <div class="p"><b>定向归属：</b>带本人账号标识的条目先校验归属；不匹配则否决，不进入身份层级判断。</div>
+    <div class="p"><b>组织角色：</b>团队事项校验所属企业与角色；非企业主/管理员否决组织类条目。</div>
+    <div class="p"><b>代理层级：</b>标注省代层级但无省代资格否决；无记录/层级不明不猜层级。</div>
+    <div class="p"><b>封禁状态：</b>被封禁账号除申诉/封禁说明外，否决其余营销与告知条目。</div>
+    <div class="p"><b>隐私脱敏：</b>通知正文不展示明文手机号、身份证等敏感个人信息；财务金额仅对应归属角色可见。</div>
+    <div class="p"><b>会话禁用：</b>全链路不引入会话 / 聊天；指向聊天页的动作链接统一过滤，永久不恢复。</div>
+    <div class="p"><b>无归属不下发：</b>发票等记录无归属账号时无法证明归本人，整条否决，避免跨账号可见。</div>
+    <div class="p"><b>判定顺序与否决原因：</b>门控按「游客 → 定向归属 → 组织角色 → 代理层级 → 封禁」依次判定，前一步否决即终止；否决原因枚举 guest / not_self / org_role / agent_level / banned（身份位与证据口径详见 2.3）。</div>
+  </div>
+
+  <!-- 七、现状偏差 -->
+  <div class="sec-head">七、本次排查结论与现状偏差<span class="en">需产品 / 开发后续确认或修复的项</span></div>
+  <p class="sec-desc">以下为对照源码逐条核对后发现的现状与理想口径差异，按影响程度标注；供排期与决策参考，不代表已实现。</p>
+  <div class="table-scroll">
+    <table class="event-table">
+      <thead>
+        <tr>
+          <th style="min-width:200px;">事项</th>
+          <th style="min-width:320px;">现状（源码核对结果）</th>
+          <th style="min-width:260px;">影响 / 建议方向</th>
+          <th style="min-width:160px;">出处</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="item">余额变动通知被门控拦截<span class="code">biz:balance</span></td>
+          <td class="cell">余额入账 / 退款 / 返佣条目标记为「本人」，但未带归属校验字段；按过滤规则，无归属校验的本人条目会被整条否决，<b>当前实际不出现在消息中心</b>。</td>
+          <td class="cell">属待修复项：补齐归属校验（或改为按当前钱包归属本人放行）后，充值/退款/返佣才能在消息中心展示。需产品确认这类流水是否要进通知中心，还是只留在钱包明细。</td>
+          <td class="cell">消息页 biz 路余额段；gateVisible 归属校验</td>
+        </tr>
+        <tr>
+          <td class="item">发票标签归类口径</td>
+          <td class="cell">当前代码把发票待审核/已开具/已驳回归入「认证」标签；规则矩阵原口径为「资金」。</td>
+          <td class="cell">建议统一口径：若发票属于资金往来，标签应归资金；避免运营与用户认知分裂。</td>
+          <td class="cell">消息页 biz 路发票段</td>
+        </tr>
+        <tr>
+          <td class="item">分类子栏不做筛选</td>
+          <td class="cell">顶部 11 个分类（全部/公告/订单/资金/认证/系统/风控/活动/邀请/代理/推荐）仅保留点击高亮态，列表恒展示全部通知；唯一过滤入口是顶部关键词搜索（标题/正文匹配）。</td>
+          <td class="cell">属现状设计：若产品需要按分类快速过滤，需补筛选逻辑；当前不要误以为点分类能过滤。</td>
+          <td class="cell">消息页 notice-subbar / 搜索</td>
+        </tr>
+        <tr>
+          <td class="item">后台群发未接入 App 消息流</td>
+          <td class="cell">后台营销群发为本地 mock 原型，与 App 运营消息本地键暂无数据桥接；定向推送排期任务也只回写「已排期」告知，原型阶段不真实圈人下发。</td>
+          <td class="cell">后续接入后端画像匹配、定时调度与人群圈选后，需打通后台发布端与 App 消息流。</td>
+          <td class="cell">admin-vue Broadcast；databus 推送任务</td>
+        </tr>
+        <tr>
+          <td class="item">会话/私信已下线</td>
+          <td class="cell">站内私信会话已从本页移除；通知条目内指向聊天页的动作链接统一过滤，避免死链。</td>
+          <td class="cell">后续若恢复私信，需重新评估通知卡片内的会话入口与未读口径。</td>
+          <td class="cell">消息页动作链接过滤段</td>
+        </tr>
+        <tr>
+          <td class="item">工作台桥门控含演示态兜底<span class="code">pa / agent</span></td>
+          <td class="cell">省代工作台桥当前除 AgentStore 登记身份外，还允许演示态兜底放行：演示账号 u11、企业名与本人企业名严格匹配，或空账号/游客上下文下的 v3 白名单档案。该兜底仅用于原型演示。</td>
+          <td class="cell">接入正式后端身份体系后，应改为按正式省代资格校验，移除演示态兜底，避免无资格账号看到工作台待办与企业级金额通知。</td>
+          <td class="cell">消息页 paTodoNoticeItems gateOk 判定</td>
+        </tr>
+        <tr>
+          <td class="item">前端种子演示数据（原型占位，非正式通知）</td>
+          <td class="cell"><code>js/data.js</code> 的 systemMessages（s1–s8）为前端写死的演示文案，仅用于原型阶段排版演示；围绕它的关键词判本人、分类映射、动作截取、专用已读键等均为原型展示逻辑，不属于正式通知规则。</td>
+          <td class="cell">正式通知体系不引用这批种子：运营 / 系统公告以后台消息为准，开发实现不应把种子条目作为需求样例；种子数据不参与正式未读角标与已读持久化。</td>
+          <td class="cell">js/data.js systemMessages；消息页 sys 段（原型占位）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 附录 -->
+  <div class="src">
+    <h3>排查取证 · 关键代码位置（供开发核对）</h3>
+    <ol>
+      <li>消息中心主逻辑：<code>pages/message/index.html</code> — 身份识别 → 可见性过滤 → 条目工厂 → 去重 → P0–P3 排序 → 列表渲染 / 详情弹窗 / 搜索 / 角标同步。</li>
+      <li>运营消息 Store：<code>js/databus.js</code> — 消息本地键、广播发布、定向本人写入、画像排期任务。</li>
+      <li>企业组织 Store：<code>js/orgs.js</code> — 邀请 / 加入申请 / 企业主变更 / 移交 / 认领记录与接受/拒绝动作。</li>
+      <li>匹配推荐 Store：<code>js/stores.js</code> — MatchStore（推荐流、评分、标记已读、未读统计）；BalanceStore（余额流水类型）。</li>
+      <li>代理 Store：<code>js/agent-store.js</code> — 省代记录、身份判定、状态日志；工作台准入白名单 正常·已暂停。</li>
+      <li>业务单据 Store：<code>js/databus.js</code> — 订单 / 提现 / 发票 / 风控；<code>js/common.js</code> — CorpPay（对公记录）。</li>
+      <li>角标同步：<code>js/common.js</code> — 底部导航、侧边栏消息入口读取角标键，按未读待办口径计数。</li>
+      <li>旁路：<code>pages/profile/index.html</code> 业务通知卡；<code>pages/message/complaint.html</code> 投诉工单；<code>admin-vue/src/views/marketing/Broadcast.vue</code> 后台群发原型。</li>
+    </ol>
+  </div>
+
+  <div class="foot">
+    <span class="tag-warn">口径备注：</span>本表现状以当前前端代码为准；规则矩阵（docs/身份自动消息体系-规则矩阵.md）中的部分行号与契约口径若与源码存在偏差，以源码实现为准。前端 <code>data.js</code> 中的 systemMessages 为原型演示占位，未纳入本表正式通知规则，开发实现不以此为需求样例。营销弹窗、悬浮推广位、首页动态播报等触达位见同目录《广告推送与消息触达全量对比表.html》，本表不重复展开。
+  </div>
+
+</div>
+</body>
+</html>

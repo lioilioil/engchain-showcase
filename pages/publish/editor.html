@@ -438,13 +438,16 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
                 <div class="expire-opt active" data-val="365">长期</div>
               </div>
             </div>
-            <div class="switch-row">
-              <div class="switch-label">联系方式需解锁查看<span class="switch-sub">关闭后所有用户可直接查看联系方式</span></div>
-              <label class="switch"><input type="checkbox" id="f-privacy-contact" checked><span class="slider"></span></label>
-            </div>
-            <div class="switch-row">
-              <div class="switch-label">接受议价<span class="switch-sub">供应模式下，允许买家提出议价</span></div>
-              <label class="switch"><input type="checkbox" id="f-negotiable"><span class="slider"></span></label>
+            <div class="form-field">
+              <label id="label-unlock-limit">限制解锁数量<span class="switch-sub" style="margin-left:4px;">与信息有效期并行生效；达到人次上限后整条下架</span></label>
+              <div class="expire-options" id="unlock-limit-options" role="group" aria-labelledby="label-unlock-limit">
+                <div class="expire-opt active" data-val="-1">不限制</div>
+                <div class="expire-opt" data-val="custom">自定义</div>
+              </div>
+              <div class="unlock-limit-row" id="unlock-limit-row" hidden>
+                <input class="input" id="f-unlock-limit" type="number" min="1" step="1" inputmode="numeric" placeholder="可被解锁查看的人次上限">
+                <span class="unlock-limit-hint">已解锁账号在有效期内保留查看权，过期后隐藏联系方式</span>
+              </div>
             </div>
           </div>
           </div><!-- /opt-group-3 -->
@@ -772,6 +775,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   var coverUrl1 = ''; /* 1:1 矩形封面（中心裁切，无取景位） */
   var files = [];
   var expireDays = 365;
+  var unlockLimit = -1; /* -1 = 不限制；正整数 = 可被解锁查看的人次上限 */
   var citySelection = { province: '', city: '', district: '' };
   var cityLevel = 'province';
   var autoSaveTimer = null;
@@ -1222,6 +1226,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     if (L.static) {
       var smap = PUBLISH_TYPE_LAYOUTS.STATIC_FIELD_MAP;
       Object.keys(L.static.labels || {}).forEach(function (k) {
+        /* 四类供应（材料/劳务/设备/运输）三字段标签以 FIELD_TEXT 分类型文案为准，
+           布局层旧文案不再覆盖可见标签；招聘/服务商/招商/建企买卖仍走布局层 */
+        if (['qty', 'spec', 'delivery'].indexOf(k) >= 0 && FIELD_TEXT[fields.category.value]) return;
         var el = $(smap[k]); if (!el) return;
         var ff = el.closest('.form-field'); if (!ff) return;
         var lab = ff.querySelector('label'); if (lab) { for (var ni=0; ni<lab.childNodes.length; ni++){ var cn=lab.childNodes[ni]; if (cn.nodeType===3 && cn.textContent.trim()){ cn.nodeValue=L.static.labels[k]+' '; break; } } }
@@ -2197,9 +2204,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 各信息类型常见单位推荐：key=品类 → { supply:[供应侧], demand:[需求侧] } */
     var UNIT_SUGGEST = {
       '材料':   { supply: ['方','吨','米','件','套','批','车','千克'], demand: ['方','吨','米','车','批','件','套'] },
-      '设备':   { supply: ['台','套','辆','批','次','月','天'],        demand: ['台','套','辆','批','月','天'] },
-      '劳务':   { supply: ['人','天','月','班','组','批'],             demand: ['人','月','天','工','批'] },
-      '运输':   { supply: ['车','趟','吨','方','公里','小时','天','月'], demand: ['车','趟','吨','方','公里','天'] },
+      '设备':   { supply: ['台','套','吨','辆','批','次','月','天'],        demand: ['台','套','辆','批','月','天'] },
+      '劳务':   { supply: ['人','班组','班','组','批','天','月'],           demand: ['人','月','天','工','批'] },
+      '运输':   { supply: ['台','车次','车','趟','吨','方','公里','小时'], demand: ['车','趟','吨','方','公里','天'] },
       '服务商': { supply: ['次','单','项','个','月','年'],            demand: ['次','单','项','个','月'] },
       '资质招商': { supply: ['家','个','区域','名额'],                  demand: ['家','个','区域','名额'] },
       '招聘':   { supply: [], demand: ['人','名','位'] },
@@ -2477,30 +2484,30 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       qtyDemand: '如 日需500方'
     },
     '设备': {
-      sub: '例如：盘扣脚手架 / 塔吊QTZ80 / 挖掘机PC200', spec: '例如：盘扣Q355 镀锌 整套含配件', qual: '例如：资质齐全，提供检测报告与合格证', tags: ['租赁','现货','含运输','含安装'],
+      sub: '例如：盘扣脚手架 / 塔吊QTZ80 / 挖掘机PC200', spec: '型号 XXX · 2021 出厂 · 九成新 · 自营仓库', qual: '例如：资质齐全，提供检测报告与合格证', tags: ['租赁','现货','含运输','含安装'],
       descSupply: '补充设备型号、新旧程度 / 出厂年份、是否带司机与配件、租售方式、运输安装条件等，支持简单Markdown格式',
       descDemand: '补充所需设备型号、数量、租期或购置、进场时间、对司机与配件的要求等，支持简单Markdown格式',
-      deliverySupply: '如 3天内进场安装',
+      deliverySupply: '3 日内进场安装，当前档期充足',
       deliveryDemand: '如 期望3天内进场使用',
-      qtySupply: '如 可租3台',
+      qtySupply: '盘扣脚手架 500 吨、模板 20 套',
       qtyDemand: '如 需租2台'
     },
     '劳务': {
-      sub: '例如：混凝土班组 / 钢筋工 / 架子工', spec: '例如：班组人数30人，持证上岗', qual: '例如：需劳务资质，安全生产许可证', tags: ['持证上岗','经验丰富','可进场','包工包料'],
+      sub: '例如：混凝土班组 / 钢筋工 / 架子工', spec: '钢筋工/木工/混凝土工；技工·普工配比、持证情况', qual: '例如：需劳务资质，安全生产许可证', tags: ['持证上岗','经验丰富','可进场','包工包料'],
       descSupply: '补充班组工种构成、人数、技能等级、常驻地区、可承接的工程类型（房建 / 市政等）等，支持简单Markdown格式',
       descDemand: '补充用工需求（工种、人数、进场时间、工期）、工程类型与实名制要求等，支持简单Markdown格式',
-      deliverySupply: '如 随时进场',
+      deliverySupply: '7 日内进场，可承接 3–12 个月工期',
       deliveryDemand: '如 开工后3天内进场',
-      qtySupply: '如 可出30人',
+      qtySupply: '钢筋工 25 人、木工班组 3 个',
       qtyDemand: '如 需20人'
     },
     '运输': {
-      sub: '例如：砂石运输 / 混凝土罐车运输 / 渣土运输', spec: '例如：混凝土罐车12-15方、自卸车30-40吨', qual: '例如：道路运输经营许可证、车辆营运证、A2/B2驾照', tags: ['自有车队','24小时调度','可开票','成都周边'],
+      sub: '例如：砂石运输 / 混凝土罐车运输 / 渣土运输', spec: '自卸车 8×4 · 载重 35t · 砂石/土方/建材', qual: '例如：道路运输经营许可证、车辆营运证、A2/B2驾照', tags: ['自有车队','24小时调度','可开票','成都周边'],
       descSupply: '补充车队规模、车型、常跑线路、货物类型（砂石 / 商混 / 渣土等）、保险与开票情况等，支持简单Markdown格式',
       descDemand: '补充运输需求（货物类型、吨位 / 方量、起讫地、时效要求）与装卸条件等，支持简单Markdown格式',
-      deliverySupply: '如 24小时调度，2小时内派车',
+      deliverySupply: '24h 调度，2h 内派车，可包线',
       deliveryDemand: '如 次日8点前到场装车',
-      qtySupply: '如 罐车8台+自卸车12台',
+      qtySupply: '自卸车 12 台，单车载重 35 吨',
       qtyDemand: '如 每日需20车次'
     },
     '服务商': {
@@ -2543,6 +2550,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       deliveryDemand: '', qtySupply: '如 个人求职',
       qtyDemand: ''
     }
+  };
+  /* 分类型「数量 / 规格 / 交付」三字段标签（字段键 qty/spec/delivery 不变，仅按业务场景改写文案）。
+     仅材料/劳务/设备/运输四类保留并采；招聘(需求)、服务商(供应)整卡隐藏，标签不适用。 */
+  var FIELD_TEXT = {
+    '材料':  { qty: '数量 / 规模',         spec: '规格 / 参数',             delivery: '交付 / 工期' },
+    '劳务':  { qty: '人数 / 班组规模',    spec: '工种与技能构成',         delivery: '进场时间 / 可承接工期' },
+    '设备':  { qty: '设备台数 / 周转规模', spec: '型号 / 成色 / 来源',    delivery: '进场时间 / 档期' },
+    '运输':  { qty: '运力 / 车辆规模',    spec: '车型 / 载重 / 适配货种', delivery: '调度时效 / 服务范围' }
   };
   /* ===== 待审核词库申请池（MVP 落 localStorage；后台审核通过后并入永久词表，随 App 更新生效） =====
      口径：用户提交的新增子类/品名均为「待定」状态，审核前不可作为受控值选择，仅展示审核中；
@@ -2929,7 +2944,12 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
        收购侧已有「标的四要素」卡，转让侧由 U1 闸门强制资质证照包/交易条款/付款/承诺；
        通用货物交易卡（数量/规格/交付）语义不符且重复，两侧一律隐藏。Step2 仅保留价格（转让价/意向预算）。 */
     var qtyCard0 = $('qty-delivery-card');
-    if (qtyCard0) qtyCard0.style.display = (isTradeDemand || isTradeSupply) ? 'none' : '';
+    /* 通用货物交易卡（数量/规格/交付）在以下类型整卡隐藏：
+       · 建企买卖（收购/转让）：标的要素走专业信息页强类型字段；
+       · 招聘(需求)：人数/证书/到岗时间已由专业页 jobMeta/certMain/arrivalTime 采集，通用三字段重复；
+       · 服务商(供应)：团队人数/服务类型/办理周期已由专业页 serveMeta/personnelReq 采集，通用三字段重复。 */
+    var hideGenericQty = isTradeDemand || isTradeSupply || cat === '服务商' || cat === '招聘';
+    if (qtyCard0) qtyCard0.style.display = hideGenericQty ? 'none' : '';
     /* 通用「资质要求」卡是采购/发包方视角（要求“对方”持证），与 8 个详细类发布者身份均不符：
        供应方（材料/设备/劳务/运输/招商/建企转让/服务商）本身就是资质持有方，自身资质统一在
        专业页强类型字段或企业认证库采集；招聘方对候选人的证书要求也已由专业页 certMain 等采集。
@@ -2961,7 +2981,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var spLabel = spField && spField.querySelector('label');
     var dlLabel = dlField && dlField.querySelector('label');
     var qtyLbl = $('qty-lbl-main');
-    function setLabelText(lb, txt) { if (lb && lb.lastChild && lb.lastChild.nodeType === 3) lb.lastChild.nodeValue = txt; }
+    function setLabelText(lb, txt) {
+      if (!lb) return;
+      /* 优先命中数量字段专用文本 span；否则替换首个裸文本节点，
+         保留前置 svg 图标与后置 .field-help 帮助图标，绝不把文案写进帮助问号 */
+      var main = lb.querySelector('#qty-lbl-main');
+      if (main) { main.textContent = txt; return; }
+      for (var i = 0; i < lb.childNodes.length; i++) {
+        var n = lb.childNodes[i];
+        if (n.nodeType === 3 && n.textContent.trim()) { n.nodeValue = txt + ' '; return; }
+      }
+      lb.textContent = txt;
+    }
     var fqCard = $('franchise-qual-card');
     if (isFranchiseSupply) {
       /* 方案A：总部资质不再借用“规格/参数”输入框，改为交易页独立只读卡片（认证带出·对外展示） */
@@ -2975,16 +3006,26 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       franchiseAuthPrefill();
       try { syncFranchiseQualCard(); } catch (e) {}
       if (typeof syncRegionChips === 'function') syncRegionChips();
+    } else if (hideGenericQty) {
+      /* 招聘/服务商/建企买卖：通用三字段整卡隐藏，清空残留值，避免脏值进入提交载荷 */
+      if (spField) spField.style.display = 'none';
+      if (qtyField) qtyField.style.display = 'none';
+      if (dlField) dlField.style.display = 'none';
+      if (fqCard) fqCard.style.display = 'none';
+      fields.qty.value = '';
+      fields.spec.value = '';
+      fields.delivery.value = '';
     } else {
       if (spField) spField.style.display = '';
       if (fqCard) fqCard.style.display = 'none';
-      setLabelText(spLabel, '规格 / 参数');
-      setLabelText(dlLabel, '交付 / 工期');
+      var ft = FIELD_TEXT[cat] || FIELD_TEXT['材料'];
+      setLabelText(spLabel, ft.spec);
+      setLabelText(dlLabel, ft.delivery);
       fields.spec.removeAttribute('readonly');
       fields.spec.classList.remove('loc-locked');
       if (qtyField) qtyField.style.display = '';
       if (dlField) dlField.style.display = '';
-      if (qtyLbl) qtyLbl.textContent = '数量 / 规模';
+      if (qtyLbl) qtyLbl.textContent = ft.qty;
       fields.qty.removeAttribute('readonly');
       fields.qty.setAttribute('inputmode', 'decimal');
       if (PV._openRegions && PV._openRegions.length) { PV._openRegions = []; PV._regionMeta = {}; }
@@ -4041,6 +4082,37 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     });
   });
 
+  /* ===== 限制解锁数量（不限制 / 自定义人次上限，与信息有效期并行生效） ===== */
+  (function () {
+    var opts = $('unlock-limit-options');
+    var row = $('unlock-limit-row');
+    var num = $('f-unlock-limit');
+    if (!opts || !row || !num) return;
+    function applyMode(val) {
+      opts.querySelectorAll('.expire-opt').forEach(function (o) {
+        o.classList.toggle('active', o.dataset.val === val);
+      });
+      var custom = val === 'custom';
+      row.hidden = !custom;
+      if (!custom) unlockLimit = -1;
+      else {
+        var n = parseInt(num.value, 10);
+        unlockLimit = (isNaN(n) || n < 1) ? -1 : n;
+      }
+      scheduleAutoSave();
+    }
+    opts.addEventListener('click', function (e) {
+      var o = e.target.closest('.expire-opt'); if (!o) return;
+      applyMode(o.dataset.val);
+    });
+    num.addEventListener('input', function () {
+      var n = parseInt(num.value, 10);
+      unlockLimit = (isNaN(n) || n < 1) ? -1 : n;
+      scheduleAutoSave();
+    });
+    window.__setUnlockLimit = applyMode;
+  })();
+
   /* ===== 城市选择器（全国省市数据：f-location 三级单选 + 开放区域多选共用） ===== */
   var cityData = {
     '北京市': { '北京市': ['东城区','西城区','朝阳区','海淀区','丰台区','石景山区','通州区','顺义区','大兴区','昌平区','房山区'] },
@@ -4669,8 +4741,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       coverUrl1: coverUrl1 || '',
       files: files.slice(),
       expireDays: expireDays,
-      privacyContact: $('f-privacy-contact').checked,
-      negotiable: $('f-negotiable').checked,
+      unlockLimit: unlockLimit,
       tradeInfo: trade,
       dynFields: Object.assign({}, dynamicData)
     };
@@ -4680,8 +4751,9 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 图文内容：只要填写了正文或图片，即视为「内容」已完善（不再要求旧详细描述） */
     if (!d.description && d.contentBlocks && d.contentBlocks.length) d.description = '__blocks__';
     var core = ['title','category','location','price','description','subType','qty','spec','delivery','qualification'];
-    /* 建企买卖已隐藏通用数量/规格/交付卡（标的要素走专业信息页），不计入完整度，避免进度虚低 */
-    if (d.category === '建企买卖') core = core.filter(function (k) { return k !== 'qty' && k !== 'spec' && k !== 'delivery'; });
+    /* 已隐藏通用数量/规格/交付卡的类型（建企买卖、资质招商、招聘、服务商）：三字段不计入完整度，避免进度虚低 */
+    var _hideGenericCats = ['建企买卖','资质招商','招聘','服务商'];
+    if (_hideGenericCats.indexOf(d.category) > -1) core = core.filter(function (k) { return k !== 'qty' && k !== 'spec' && k !== 'delivery'; });
     var filled = 0;
     core.forEach(function (k) { if (d[k]) filled++; });
     if (d.contact.name) filled++;
@@ -4704,10 +4776,19 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     /* 城市·区域恒为企业注册区域，草稿/记录回填不得覆盖（权威值已在初始化时写入） */
     if (!PV._locationLocked) fields.location.value = d.location || '';
     fields.unit.value = d.unit || '';
-    /* 建企转让标的为股权文本（如 100%股权），回填时不做数字剥离；其余品类仅保留数字 */
-    fields.qty.value = (d.category === '建企买卖' && (role === 'supply' || d.role === 'supply'))
-      ? String(d.qty || '')
-      : String(d.qty || '').replace(/[^\d.]/g, '');
+    /* 资质招商/招聘/服务商：通用三字段整卡隐藏，回填不写入、不携带旧值；
+       建企买卖转让侧仍以 qty/spec/delivery 作为标的兜底文本，保留回填 */
+    var _skipGeneric = ['资质招商','招聘','服务商'].indexOf(d.category) > -1;
+    if (_skipGeneric) {
+      fields.qty.value = '';
+      fields.spec.value = '';
+      fields.delivery.value = '';
+    } else {
+      /* 建企转让标的为股权文本（如 100%股权），回填时不做数字剥离；其余品类仅保留数字 */
+      fields.qty.value = (d.category === '建企买卖' && (role === 'supply' || d.role === 'supply'))
+        ? String(d.qty || '')
+        : String(d.qty || '').replace(/[^\d.]/g, '');
+    }
     var priceStr = String(d.price || '').trim();
     var pmaxEl = document.getElementById('f-price-max');
     if (priceStr.indexOf('～') > -1) {
@@ -4720,8 +4801,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       if (pmaxEl) pmaxEl.value = '';
       if (window.__setRangeMode) window.__setRangeMode(false);
     }
-    fields.spec.value = d.spec || '';
-    fields.delivery.value = d.delivery || '';
+    if (!_skipGeneric) {
+      fields.spec.value = d.spec || '';
+      fields.delivery.value = d.delivery || '';
+    }
     if (fields.priceUnit) fields.priceUnit.value = d.priceUnit || '';
     fields.qual.value = d.qualification || '';
     /* 简介回填：仅取新键 intro；旧 description/desc 由下方图文内容迁移，不重复塞入简介框 */
@@ -4749,8 +4832,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         o.classList.toggle('active', parseInt(o.dataset.val) === expireDays);
       });
     }
-    $('f-privacy-contact').checked = d.privacyContact !== false;
-    $('f-negotiable').checked = !!d.negotiable;
+    if (d.unlockLimit != null) {
+      unlockLimit = d.unlockLimit;
+      var ulCustom = unlockLimit !== -1;
+      $('unlock-limit-options').querySelectorAll('.expire-opt').forEach(function (o) {
+        o.classList.toggle('active', o.dataset.val === (ulCustom ? 'custom' : '-1'));
+      });
+      $('unlock-limit-row').hidden = !ulCustom;
+      $('f-unlock-limit').value = ulCustom ? unlockLimit : '';
+    }
     var ti = d.tradeInfo || {};
     if (fields.tradeQualCat) fields.tradeQualCat.value = ti.qualCat || '';
     if (fields.tradeLevel) fields.tradeLevel.value = ti.level || '';
@@ -5001,7 +5091,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       contentBlocks: (data.contentBlocks || []).slice(),
       coverUrl: data.coverUrl || '', coverPos: data.coverPos,
       coverUrl1: data.coverUrl1 || '',
-      privacyContact: data.privacyContact, negotiable: data.negotiable,
+      unlockLimit: data.unlockLimit,
       tradeInfo: data.tradeInfo,
       cats: (data.category === '服务商' && data.dynamic && Array.isArray(data.dynamic.serviceCats)) ? data.dynamic.serviceCats : [],
       verified: false, status: 'pending_review'
@@ -5015,7 +5105,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     payload.dynamic = data.dynamic || bizNested.dynamic || {};
     (function(){
       function richNonEmpty(o){ if(!o||typeof o!=="object")return false; return Object.keys(o).some(function(kk){ var vv=o[kk]; if(Array.isArray(vv))return vv.length>0; if(vv&&typeof vv==="object")return richNonEmpty(vv); return !!vv; }); }
-      ["mat","equip","labor","fc","transport","tradeDetail","agencyDetail","personnelDetail","talentDetail"].forEach(function(k){ var v=data[k]||bizNested[k]; if(richNonEmpty(v)) payload[k]=v; });
+      ["mat","equip","labor","fc","transport","tradeDetail","buyDetail","agencyDetail","personnelDetail","talentDetail"].forEach(function(k){ var v=data[k]||bizNested[k]; if(richNonEmpty(v)) payload[k]=v; });
     })();
     var saved;
     if (recordId && window.SupplyStore && SupplyStore.byId(recordId)) {
@@ -5120,7 +5210,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       company: d.company || '',
       intro: d.intro || '', desc: d.intro || d.description || '', description: d.description || '', detail: d.intro || d.description || '',
       verified: true, hot: false, ts: Date.now(), status: 'active',
-      negotiable: !!d.negotiable, privacyContact: !!d.privacyContact,
+      unlockLimit: (typeof d.unlockLimit === 'number' ? d.unlockLimit : -1),
       expireDays: d.expireDays || 30,
       contact: c.name || '发布方', phone: c.phone || '13800005678', wechat: c.wechat || 'EngChain_1888',
       address: d.address || '成都市天府新区·科学城北路 1888 号',
@@ -5413,9 +5503,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   });
   $('ld-cancel').addEventListener('click', closeLeaveDialog);
 
-  /* ===== 开关变化保存 ===== */
-  $('f-privacy-contact').addEventListener('change', scheduleAutoSave);
-  $('f-negotiable').addEventListener('change', scheduleAutoSave);
+  /* 限制解锁数量的自动保存已在上方「限制解锁数量」IIFE 内绑定到选项切换与数量输入 */
 
 /* ================================================================
    动态业务字段引擎：按品类渲染专属字段组 + 数组编辑器 + 演示数据
@@ -5455,8 +5543,9 @@ var FIELD_CONFIG = {
     groups: [
       { title: '班组速览', fields: [
         {type:'obj', key:'laborOverview', label:'班组规模速览', fields:[
-          {key:'total', label:'班组总人数', kind:'num', ph:'如 30'},
-          {key:'available', label:'当前可派人数', kind:'num', ph:'如 20'},
+          {key:'total', label:'班组总人数', ph:'如 150 人'},
+          {key:'available', label:'进场时效', ph:'如 接计划 3 日内集结进场'},
+          {key:'age', label:'人员年龄结构', ph:'如 26-52 岁 · 平均 39 岁'},
           {key:'area', label:'常驻/可服务地区', ph:'如 成都及周边'}
         ]}
       ] },
@@ -5484,7 +5573,9 @@ var FIELD_CONFIG = {
           {key:'label', label:'合规项', kind:'select', options:['实名制管理','三级安全教育','工伤意外险','工资专户代发','持证上岗（特种作业）']},
           {key:'ok', label:'是否具备', kind:'select', options:['具备','不具备']},
           {key:'desc', label:'说明', ph:'如 全员覆盖 / 有效期内'}
-        ], hint:'详情页据此显示绿色「具备」或灰色待核实徽章'}
+        ], hint:'详情页据此显示绿色「具备」或灰色待核实徽章'},
+        {type:'taglist', key:'quals', label:'资质标签', hint:'回车添加，如 施工劳务资质（不分等级）、安全生产许可证、营业执照；此处仅声明“具备哪些”，证件原件请在本类目「附件资料」分页上传'},
+        {type:'kvlist', key:'docs', label:'可提供资质证照', hint:'如 资质证书:编号可打码 / 安许证:有效期；此处只填“证明名:编号或状态”，扫描件原件请在本类目「附件资料」分页上传'}
       ] },
       { title: '班组长 / 对接人', fields: [
         {type:'obj', key:'foremanBase', label:'班组长信息', fields:[
@@ -6227,7 +6318,7 @@ var DEMO_DATA = {
   },
   labor: {
     static: { title:'钢筋工/混凝土工班组劳务供应 · 30人', category:'劳务', subType:'钢筋工班组', location:'成都市·龙泉驿区', price:'350', unit:'元/吨（钢筋）', qty:'30人', spec:'钢筋工20人+混凝土工10人', delivery:'随时进场', qualification:'实名制核验、三级安全教育、工伤意外险', description:'专业建筑劳务班组，班组长从事行业15年。班组人员均经过实名制核验和三级安全教育，全员购买工伤意外险。可承接钢筋绑扎、混凝土浇筑、模板支设等工序。人员稳定，技术熟练，服从管理。', tags:['实名制','带班组长','急单'], contactName:'张建国', contactPhone:'13700137003', contactWechat:'zhang_crew', company:'四川建诚劳务有限公司', address:'成都市龙泉驿区大面街道' },
-    dynamic: { laborOverview:{total:30, available:20, area:'成都龙泉驿及周边'}, workforce:[{work:'钢筋工',count:20,senior:15,mid:0,junior:5},{work:'混凝土工',count:10,senior:3,mid:4,junior:3}], wageTypes:['计件','计时','月结'], wageRows:[{k:'钢筋绑扎',v:'350元/吨（含绑扎、卸料）'},{k:'混凝土浇筑',v:'28元/方（含振捣、养护）'},{k:'计时工',v:'280元/工日'}], wageSettle:'月结，每月25日核对工程量', wageAccount:'工资专户代发，次月10日前支付80%', trade:[{k:'考勤方式',v:'人脸识别+班组长签字确认'},{k:'质保金',v:'5%，竣工验收后30天内付清'}], compliance:[{label:'实名制管理',ok:'具备',desc:'全员实名核验'},{label:'三级安全教育',ok:'具备',desc:'进场前完成'},{label:'工伤意外险',ok:'具备',desc:'全员覆盖'},{label:'工资专户代发',ok:'具备',desc:'专户发放'},{label:'持证上岗（特种作业）',ok:'具备',desc:'特种作业证有效'}], foremanBase:{freeName:'张建国',title:'班组长 / 高级技工',years:15,stability:'核心成员均合作5年以上'}, foremanGoodAt:['钢筋绑扎','混凝土浇筑','模板支设'], foremanExp:'从事建筑劳务15年，参与过成都XX大厦、XX地铁等重点项目，管理班组50余人', foremanProjects:[{time:'2021-2023',title:'成都XX大厦',state:'15万㎡ · 带班30人'},{time:'2019-2020',title:'XX地铁标段',state:'带班20人'}], promise:[{k:'质量标准',v:'达到国家验收规范合格标准'},{k:'工期保障',v:'按项目部节点要求完工，延误按合同扣款'},{k:'安全管理',v:'零安全事故，服从项目部安全管理'}], flow:['需求对接','人员核验','安全教育','进场施工','月度结算','竣工验收','质保尾款'] }
+    dynamic: { laborOverview:{total:'30 人', available:'接计划 2 日内集结进场', age:'28-45 岁 · 平均 36 岁', area:'成都龙泉驿及周边'}, workforce:[{work:'钢筋工',count:20,senior:15,mid:0,junior:5},{work:'混凝土工',count:10,senior:3,mid:4,junior:3}], wageTypes:['计件','计时','月结'], wageRows:[{k:'钢筋绑扎',v:'350元/吨（含绑扎、卸料）'},{k:'混凝土浇筑',v:'28元/方（含振捣、养护）'},{k:'计时工',v:'280元/工日'}], wageSettle:'月结，每月25日核对工程量', wageAccount:'工资专户代发，次月10日前支付80%', trade:[{k:'考勤方式',v:'人脸识别+班组长签字确认'},{k:'质保金',v:'5%，竣工验收后30天内付清'}], compliance:[{label:'实名制管理',ok:'具备',desc:'全员实名核验'},{label:'三级安全教育',ok:'具备',desc:'进场前完成'},{label:'工伤意外险',ok:'具备',desc:'全员覆盖'},{label:'工资专户代发',ok:'具备',desc:'专户发放'},{label:'持证上岗（特种作业）',ok:'具备',desc:'特种作业证有效'}], quals:['施工劳务资质（不分等级）','安全生产许可证','营业执照'], docs:[{k:'劳务公司资质证书',v:'施工劳务资质不分等级 · 编号待解锁',lock:true},{k:'安全生产许可证',v:'许可证编号与有效期待解锁',lock:true}], foremanBase:{freeName:'张建国',title:'班组长 / 高级技工',years:15,stability:'核心成员均合作5年以上'}, foremanGoodAt:['钢筋绑扎','混凝土浇筑','模板支设'], foremanExp:'从事建筑劳务15年，参与过成都XX大厦、XX地铁等重点项目，管理班组50余人', foremanProjects:[{time:'2021-2023',title:'成都XX大厦',state:'15万㎡ · 带班30人'},{time:'2019-2020',title:'XX地铁标段',state:'带班20人'}], promise:[{k:'质量标准',v:'达到国家验收规范合格标准'},{k:'工期保障',v:'按项目部节点要求完工，延误按合同扣款'},{k:'安全管理',v:'零安全事故，服从项目部安全管理'}], flow:['需求对接','人员核验','安全教育','进场施工','月度结算','竣工验收','质保尾款'] }
   },
 
   franchise: {
@@ -11219,9 +11310,10 @@ function fillStaticRef(kind) {
     case 'title': fields.title.value = stripDemo(s.title); if (fields.title.dispatchEvent) fields.title.dispatchEvent(new Event('input', { bubbles: true })); break;
     /* refpop-name-remove：'sub' case 随品名示例行下线移除 */
     case 'price': if (s.price) fields.price.value = s.price; if (s.unit) { var pu = $('f-price-unit'); if (pu) pu.value = s.unit; } break;
-    case 'qty': if (s.qty) fields.qty.value = stripDemo(s.qty); if (s.unit) fields.unit.value = s.unit; break;
-    case 'spec': fields.spec.value = stripDemo(s.spec); break;
-    case 'delivery': fields.delivery.value = stripDemo(s.delivery); break;
+    /* 资质招商/招聘/服务商通用三字段隐藏：示例填充不写入 */
+    case 'qty': if (['资质招商','招聘','服务商'].indexOf(fields.category.value) === -1) { if (s.qty) fields.qty.value = stripDemo(s.qty); if (s.unit) fields.unit.value = s.unit; } break;
+    case 'spec': if (['资质招商','招聘','服务商'].indexOf(fields.category.value) === -1) fields.spec.value = stripDemo(s.spec); break;
+    case 'delivery': if (['资质招商','招聘','服务商'].indexOf(fields.category.value) === -1) fields.delivery.value = stripDemo(s.delivery); break;
     case 'qual': { var q = $('f-qual'); if (q) q.value = stripDemo(s.qualification); break; }
     case 'desc': fields.desc.value = stripDemo(s.description); break;
     case 'tags': (s.tags || []).forEach(function (t) { addTag(t); }); break;
@@ -11833,8 +11925,8 @@ function collectDynamicData() {
       stability: String(fb.stability || '')
     } : null;
     result.labor = {
-      overview: (d.laborOverview && (d.laborOverview.total || d.laborOverview.available || d.laborOverview.area))
-        ? { total: Number(d.laborOverview.total) || 0, available: Number(d.laborOverview.available) || 0, area: String(d.laborOverview.area || '') } : null,
+      overview: (d.laborOverview && (d.laborOverview.total || d.laborOverview.available || d.laborOverview.area || d.laborOverview.age))
+        ? { total: String(d.laborOverview.total || ''), available: String(d.laborOverview.available || ''), age: String(d.laborOverview.age || ''), area: String(d.laborOverview.area || '') } : null,
       workforce: lfWf,
       wage: {
         types: d.wageTypes || [],
@@ -11846,6 +11938,8 @@ function collectDynamicData() {
       },
       trade: d.trade || [],
       compliance: lfComp,
+      quals: d.quals || [],
+      docs: (d.docs || []).map(function (x) { return { n: x.k != null ? x.k : x.n, v: x.v != null ? x.v : '', lock: x.lock, file: x.file }; }).filter(function (x) { return x.n; }),
       foreman: lfForeman,
       promise: d.promise || [],
       flow: toSteps(d.flow)
@@ -11957,18 +12051,31 @@ function collectDynamicData() {
       qualExpiry: d.qualExpiry || '', businessAbnormal: d.businessAbnormal || '',
       transferMethod: db.transferMethod || '', changeCycle: db.changeCycle || '',
       urgentReason: db.urgentReason || '', priceDrop: db.priceDrop || '',
+      fundCustody: db.fundCustody || '',
       paymentTerms: d.paymentTerms || [], deposit: d.deposit || '',
       taxStatus: fb.taxStatus || '', socialSecurity: fb.socialSecurity || '',
       bankAccount: (fb.bankAccountStatus || fb.bankAccountDetail) ? { status: fb.bankAccountStatus || '', detail: fb.bankAccountDetail || '' } : null,
       externalGuarantee: (fb.guaranteeDetail || fb.guaranteeAmount) ? { detail: fb.guaranteeDetail || '', amount: fb.guaranteeAmount || '' } : null,
       ongoingProjects: d.ongoingProjects || [],
+      ongoingHandover: d.ongoingHandover || '',
       radar: { level: (d.radarMeta && d.radarMeta.level) || '低', scores: radarScores, counts: radarCounts },
       litigation: { list: litList, count: litList.length, asDefendant: Number(lsum.asDefendant) || 0, asPlaintiff: Number(lsum.asPlaintiff) || 0 },
       pdfFiles: d.pdfFiles || [],
+      siteVisit: d.siteVisit || '',
       commitment: d.commitment || '',
       revenue: (d.revenue || []).filter(function (x) { return x.year; }).map(function (x) { return { year: String(x.year), v: Number(x.v) || 0 }; }),
       transferProcess: toSteps(d.transferProcess)
     };
+    /* 建企收购需求（demand）：付款交割 / 风险容忍 / 尽调资料 / 尽调要求 / 经营底线 */
+    if (role === 'demand') {
+      result.buyDetail = {
+        payment: d.buyPayment || {},
+        risk: d.buyRisk || {},
+        docs: d.buyDocs || [],
+        siteVisitReq: d.siteVisitReq || '',
+        biz: d.buyBiz || {}
+      };
+    }
   } else if (biz === 'agency') {
     /* 强类型对齐 agencyBody / agencyQuoteCard / agencyMaterials / agencyCaseCard */
     var sm = d.serveMeta || {};
@@ -11976,6 +12083,7 @@ function collectDynamicData() {
     /* 服务费唯一采集点＝Step2「交易要求」页的服务费；报价单只拆分明细与口径，总价/区间以静态值兜底，避免两处重复填写 */
     var hasQuote = qh.govFee || (d.quoteItems || []).length || (d.payStages || []).length || (d.quoteInclude || []).length || collectPrice();
     result.agencyDetail = {
+      serviceCats: d.serviceCats || [],
       serveType: sm.serveType || '',
       targetQualLevel: sm.targetQualLevel || '',
       targetQualMajor: sm.targetQualMajor || '',
@@ -12192,10 +12300,14 @@ function quickFill(demoKey) {
   if (s.location && !PV._locationLocked) fields.location.value = s.location;
   if (s.price) fields.price.value = s.price;
   if (s.unit) fields.unit.value = s.unit;
-  /* 建企转让标的为股权文本，演示填充不做数字剥离；其余品类仅保留数字 */
-  if (s.qty) fields.qty.value = (s.category === '建企买卖' && role === 'supply') ? String(s.qty) : String(s.qty).replace(/[^\d.]/g, '');
-  if (s.spec) fields.spec.value = s.spec;
-  if (s.delivery) fields.delivery.value = s.delivery;
+  /* 资质招商/招聘/服务商通用三字段整卡隐藏：演示数据不写入；建企转让标的为股权文本，保留兜底 */
+  var _demoSkipGeneric = ['资质招商','招聘','服务商'].indexOf(s.category) > -1;
+  if (!_demoSkipGeneric) {
+    /* 建企转让标的为股权文本，演示填充不做数字剥离；其余品类仅保留数字 */
+    if (s.qty) fields.qty.value = (s.category === '建企买卖' && role === 'supply') ? String(s.qty) : String(s.qty).replace(/[^\d.]/g, '');
+    if (s.spec) fields.spec.value = s.spec;
+    if (s.delivery) fields.delivery.value = s.delivery;
+  }
   if (s.qualification) fields.qual.value = s.qualification;
   if (s.description) fields.desc.value = s.description;
   if (s.intro && fields.intro) fields.intro.value = s.intro;
@@ -12523,8 +12635,7 @@ fillData = function(d) {
     { anchor: 'f-address', mount: 'label', text: '联系地址：选填，用于线下面谈、自提或配送对接，可写到区/街道级别。' },
     { anchor: 'file-list', mount: 'card', text: '附件资料：上传资质文件、产品手册、宣传册、尽调报告等 PDF/Word/图片原件，最多5个，便于对方核验。' },
     { anchor: 'expire-options', mount: 'label', text: '信息有效期：发布后信息在站内展示的时长，到期自动下架；「长期」为365天。' },
-    { anchor: 'f-privacy-contact', mount: 'switch', text: '联系方式解锁：开启后对方需按平台解锁流程才能看到你的联系方式；关闭则所有浏览者可直接查看。' },
-    { anchor: 'f-negotiable', mount: 'switch', text: '接受议价：开启后允许买家发起议价，供应模式适用；需求/收购模式一般保持关闭。' },
+    { anchor: 'unlock-limit-options', mount: 'label', text: '限制解锁数量：与信息有效期并行生效。选「不限制」则不设人次上限；选「自定义」后填写可被解锁查看的人次上限，达到上限后整条下架，已解锁账号在有效期内保留查看权。是否需要解锁由平台规则统一控制，发布方不单独选择。' },
     /* FORM-FIX 问题4：13 条缺失帮助文案（动态字段/总部资质/目标资质/快捷 chips） */
     { anchor: 'labor-workforce', mount: 'card', text: '工种与人数：逐行填写工种（如钢筋工）与计划进场人数，并可细分技能等级；这是劳务需求方判断你班组规模是否匹配的核心依据。' },
     { anchor: 'agency-serve-type', mount: 'card', text: '服务类型：选择本次服务的具体办理事项（新办/升级/增项/延期等），决定对接方按哪种业务流程与你沟通。' },

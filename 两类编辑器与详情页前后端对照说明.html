@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Engchain3.0 · 两类编辑器与详情页前后端全量对照</title>
+<style>
+  :root{
+    --bg:#f4f2ec; --card:#ffffff; --line:#e6e1d5; --line-soft:#efeae0;
+    --ink:#2b2b28; --sub:#6f6c63; --faint:#9a958a;
+    --gold:#b8894a; --gold-bg:#f3e8d6; --gold-ink:#8a6331; --gold-line:#e4d3b4;
+    --green:#3f7d5b; --green-bg:#e6f0e9; --green-ink:#2f6347; --green-line:#cfe0d6;
+    --blue:#4a6b8a; --blue-bg:#e8eef4; --blue-ink:#3a5a78; --blue-line:#cfdbe6;
+    --purple:#6b5586; --purple-bg:#efe9f3; --purple-ink:#584474; --purple-line:#ddd0e6;
+    --teal:#3f7d7d; --teal-bg:#e5f0f0; --teal-ink:#2f6363; --teal-line:#cfe0e0;
+    --rose:#9a5a6b; --rose-bg:#f5e9ec; --rose-ink:#7d4556; --rose-line:#e6cfd6;
+    --bronze:#8a5a3a; --bronze-bg:#f3e9e1; --bronze-ink:#6f472c; --bronze-line:#e6d3c4;
+    --indigo:#555a8a; --indigo-bg:#e9eaf3; --indigo-ink:#44496f; --indigo-line:#d3d5e6;
+    --olive:#6f7a4a; --olive-bg:#eef0e4; --olive-ink:#58623a; --olive-line:#dfe2cf;
+    --gray:#8a877e; --gray-bg:#eeeeea; --gray-line:#ddd9cf;
+    --red:#a8574b; --red-bg:#f6e7e4; --red-line:#e6cfc9;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth; overflow-x:hidden;}
+  body{margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;
+    line-height:1.65; -webkit-font-smoothing:antialiased; width:100%; max-width:100%;}
+  .wrap{max-width:1500px; margin:0 auto; padding:28px 22px 90px;}
+
+  /* 顶部导航 */
+  .topnav{position:sticky; top:0; z-index:40; background:rgba(244,242,236,.94); backdrop-filter:blur(8px); border-bottom:1px solid var(--line);}
+  .topnav-inner{max-width:1500px; margin:0 auto; padding:10px 22px; display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px;}
+  .topnav .brand{font-weight:700; font-size:13.5px; letter-spacing:.3px; margin-right:8px;}
+  .topnav a{font-size:12.5px; color:var(--sub); text-decoration:none; padding:4px 2px; border-bottom:1.5px solid transparent;}
+  .topnav a:hover{color:var(--ink); border-bottom-color:var(--gold);}
+
+  header{margin:18px 0 18px;}
+  header h1{font-size:24px; font-weight:700; margin:0 0 10px; letter-spacing:.4px;}
+  header .sub{font-size:13.5px; color:var(--sub); margin:0 0 14px; max-width:1180px;}
+  .aud-badges{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px;}
+  .aud{display:inline-flex; align-items:center; gap:6px; padding:5px 12px; border-radius:999px; background:var(--card); border:1px solid var(--line); font-size:12px; color:var(--sub);}
+  .aud b{color:var(--ink); font-weight:600;}
+
+  section{margin:34px 0 0;}
+  .sec-head{display:flex; align-items:baseline; gap:12px; margin:0 0 16px; flex-wrap:wrap;}
+  .sec-head .no{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:9px; background:var(--ink); color:#fff; font-size:13px; font-weight:700; flex:none;}
+  .sec-head h2{font-size:18px; font-weight:700; margin:0;}
+  .sec-head .desc{font-size:12.5px; color:var(--faint);}
+
+  /* 图例 */
+  .legend{display:flex; flex-wrap:wrap; gap:12px 18px; padding:13px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; font-size:12.6px; color:var(--sub); margin:0 0 18px;}
+  .legend .lg{display:flex; align-items:center; gap:7px;}
+  .badge{display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:7px; font-size:12px; font-weight:600; white-space:nowrap; min-width:0; flex-shrink:0; line-height:1.35;}
+  .badge::before{content:""; width:7px; height:7px; border-radius:50%; flex:none; background:currentColor; opacity:.9;}
+  .src-s1{background:var(--blue-bg); color:var(--blue-ink); border:1px solid var(--blue-line);}
+  .src-s2{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .src-s3{background:var(--gold-bg); color:var(--gold-ink); border:1px solid var(--gold-line);}
+  .lv-detail{background:var(--indigo-bg); color:var(--indigo-ink); border:1px solid var(--indigo-line);}
+  .lv-brief{background:var(--olive-bg); color:var(--olive-ink); border:1px solid var(--olive-line);}
+  .dir-sup{background:var(--green-bg); color:var(--green-ink); border:1px solid var(--green-line);}
+  .dir-dem{background:var(--rose-bg); color:var(--rose-ink); border:1px solid var(--rose-line);}
+  .st-req{background:var(--red-bg); color:var(--red); border:1px solid var(--red-line);}
+  .st-opt{background:var(--gray-bg); color:var(--gray); border:1px solid var(--gray-line);}
+
+  .cat{display:inline-flex; align-items:center; gap:6px; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:7px;}
+  .cat-material{background:var(--blue-bg); color:var(--blue-ink);}
+  .cat-labor{background:var(--green-bg); color:var(--green-ink);}
+  .cat-equipment{background:var(--purple-bg); color:var(--purple-ink);}
+  .cat-transport{background:var(--teal-bg); color:var(--teal-ink);}
+  .cat-franchise{background:var(--gold-bg); color:var(--gold-ink);}
+  .cat-trade{background:var(--bronze-bg); color:var(--bronze-ink);}
+  .cat-personnel{background:var(--rose-bg); color:var(--rose-ink);}
+  .cat-agency{background:var(--indigo-bg); color:var(--indigo-ink);}
+  .cat-investment{background:var(--olive-bg); color:var(--olive-ink);}
+
+  .grid{display:grid; gap:16px;}
+  .g2{grid-template-columns:repeat(2,1fr);}
+  .g3{grid-template-columns:repeat(3,1fr);}
+  .g4{grid-template-columns:repeat(4,1fr);}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px;}
+  .card h3{margin:0 0 10px; font-size:14.5px;}
+  .note{font-size:12.3px; color:var(--sub);}
+
+  /* 分类树 */
+  .tree{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px;}
+  .tree-root{display:flex; flex-wrap:wrap; gap:14px;}
+  .tree-branch{flex:1; min-width:300px; border:1px solid var(--line-soft); border-radius:14px; padding:14px 16px; background:#fcfbf8;}
+  .tree-branch h4{margin:0 0 10px; font-size:13.5px;}
+  .tree-leaves{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
+  .leaf{display:flex; flex-direction:column; gap:3px; padding:9px 11px; border:1px solid var(--line-soft); border-radius:10px; background:#fff;}
+  .leaf .lf-t{font-size:12.3px; font-weight:600;}
+  .leaf .lf-s{font-size:11px; color:var(--faint);}
+
+  /* 表格 */
+  .table-scroll{border-radius:16px; border:1px solid var(--line); background:var(--card); overflow:auto;}
+  table{width:100%; max-width:100%; border-collapse:separate; border-spacing:0; font-size:12.8px; table-layout:fixed;}
+  thead th{position:sticky; top:0; z-index:20; background:#faf7f1; color:var(--sub); font-weight:600; text-align:left; padding:11px 10px; border-bottom:1px solid var(--line); font-size:12.3px; word-break:break-word;}
+  tbody td{padding:10px 10px; border-bottom:1px solid var(--line-soft); vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:#fbf9f4;}
+  td.item{font-weight:600; word-break:break-word;}
+  td.item .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--faint); font-weight:400;}
+  .cell{font-size:12.5px; color:var(--sub); word-break:break-word; overflow-wrap:anywhere;}
+  .cell b{color:var(--ink); font-weight:600;}
+  .cell ul{margin:2px 0 0; padding-left:15px;}
+  .cell li{margin:2px 0;}
+  .cell .badge{margin:0 6px 4px 0;}
+  .band td{background:#f1ece1; padding:9px 14px; font-weight:700; font-size:13px; color:#7d6a48; border-bottom:1px solid var(--line); letter-spacing:.4px;}
+  .band td .bn{font-size:11.5px; color:var(--faint); font-weight:500; margin-left:8px;}
+
+  .dot{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:6px; font-size:11px; font-weight:700;}
+  .dot.s1{background:var(--blue-bg); color:var(--blue-ink);}
+  .dot.s2{background:var(--green-bg); color:var(--green-ink);}
+  .dot.s3{background:var(--gold-bg); color:var(--gold-ink);}
+  .dot.no{background:transparent; color:var(--faint); opacity:.55; font-weight:400;}
+
+  /* 双列对照 */
+  .vs{display:grid; grid-template-columns:1fr 1fr; gap:18px; align-items:stretch;}
+  .vs-col{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px;}
+  .vs-col h3{font-size:14px; margin:0 0 4px;}
+  .vs-col .sub{font-size:12px; color:var(--faint); margin-bottom:12px;}
+  .node{border:1px solid var(--line); border-radius:12px; padding:11px 13px; background:#fcfbf8; margin:10px 0;}
+  .node .n-t{font-weight:600; font-size:13px; margin-bottom:3px;}
+  .node .n-d{font-size:12px; color:var(--sub);}
+  .node.s1{border-left:3px solid var(--blue);}
+  .node.s2{border-left:3px solid var(--green);}
+  .node.s3{border-left:3px solid var(--gold);}
+  .arrow{text-align:center; color:var(--faint); font-size:18px; margin:2px 0; line-height:1;}
+  .merge{border:1.5px dashed var(--gold-line); background:var(--gold-bg); border-radius:14px; padding:14px 16px; margin:14px 0; text-align:center;}
+  .merge .m-t{font-weight:700; font-size:13.5px; color:var(--gold-ink);}
+  .merge .m-d{font-size:12px; color:var(--sub); margin-top:3px;}
+
+  /* 品类分支面板 */
+  .branch{background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden;}
+  .branch-head{display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:15px 18px; border-bottom:1px solid var(--line-soft); background:#fcfbf8;}
+  .branch-head .bh-t{font-weight:700; font-size:14.5px;}
+  .branch-head .bh-s{font-size:12px; color:var(--faint);}
+  .branch-body{padding:14px 18px;}
+  .bgroup{margin:12px 0;}
+  .bgroup:first-child{margin-top:0;}
+  .bgroup .bg-t{font-size:12.5px; font-weight:700; color:var(--sub); margin-bottom:7px; display:flex; align-items:center; gap:8px;}
+  .bgroup .bg-t::after{content:""; flex:1; height:1px; background:var(--line-soft);}
+  .fchips{display:flex; flex-wrap:wrap; gap:7px;}
+  .fchip{display:inline-flex; flex-direction:column; gap:1px; padding:7px 11px; border:1px solid var(--line-soft); border-radius:10px; background:#fff; min-width:150px; flex:1;}
+  .fchip .fc-k{font-size:12.3px; font-weight:600;}
+  .fchip .fc-m{font-size:10.8px; color:var(--faint);}
+  .fchip .fc-t{font-family:ui-monospace,Menlo,Consolas,monospace; font-size:10.5px; color:var(--blue-ink);}
+
+  /* 手机 mockup */
+  .phones{display:grid; grid-template-columns:repeat(2,1fr); gap:20px;}
+  .phone{background:#1f1d1a; border-radius:26px; padding:12px; box-shadow:0 6px 22px rgba(60,50,30,.16);}
+  .phone-screen{background:#f6f4ee; border-radius:18px; overflow:hidden; min-height:560px;}
+  .phone-label{display:flex; align-items:center; justify-content:space-between; margin:0 0 10px; gap:10px; flex-wrap:wrap;}
+  .phone-label .pl-t{font-weight:700; font-size:13.5px;}
+  .ph-nav{height:42px; display:flex; align-items:center; padding:0 14px; font-size:13px; font-weight:600; border-bottom:1px solid var(--line-soft); background:#fff;}
+  .ph-hero{padding:16px 16px 14px;}
+  .ph-tag{display:inline-flex; font-size:10.5px; padding:2px 9px; border-radius:6px; background:var(--blue-bg); color:var(--blue-ink); margin-bottom:8px;}
+  .ph-title{font-size:15px; font-weight:700; line-height:1.45; margin-bottom:8px;}
+  .ph-price{font-size:15px; font-weight:700; color:var(--gold-ink);}
+  .ph-meta{font-size:11.5px; color:var(--sub); margin-top:6px;}
+  .ph-card{margin:10px 12px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:13px 14px;}
+  .ph-card .pc-t{font-size:12.5px; font-weight:700; margin-bottom:7px;}
+  .ph-row{display:flex; justify-content:space-between; font-size:11.8px; color:var(--sub); padding:4px 0; gap:10px;}
+  .ph-row b{color:var(--ink);}
+  .ph-lock{margin:12px; background:#fff; border:1px dashed var(--gold-line); border-radius:14px; padding:14px; text-align:center;}
+  .ph-lock .pl-t{font-size:12.5px; font-weight:700;}
+  .ph-lock .pl-d{font-size:11px; color:var(--faint); margin-top:3px;}
+  .ph-sec-title{font-size:11px; color:var(--faint); margin:12px 14px 4px; letter-spacing:.3px;}
+  .ph-badge{display:inline-flex; font-size:10px; padding:2px 8px; border-radius:6px; margin:2px 4px 2px 0;}
+  .ph-callout{position:relative;}
+  .ph-src{font-size:10px; font-weight:700; padding:1px 7px; border-radius:6px; margin-left:6px;}
+
+  /* 映射箭头行 */
+  .maprow{display:grid; grid-template-columns:1fr 44px 1fr; align-items:center; gap:0; padding:11px 0; border-bottom:1px solid var(--line-soft);}
+  .maprow:last-child{border-bottom:none;}
+  .map-from,.map-to{font-size:12.6px;}
+  .map-from .mf-t{font-weight:600;}
+  .map-from .mf-d{font-size:11.5px; color:var(--faint);}
+  .map-arrow{text-align:center; color:var(--gold); font-size:17px;}
+  .map-to .mt-t{font-weight:600;}
+  .map-to .mt-d{font-size:11.5px; color:var(--faint);}
+
+  .foot{margin-top:20px; padding:15px 18px; background:#fbf8f2; border:1px solid var(--line-soft); border-radius:14px; font-size:12.4px; color:var(--sub); line-height:1.75;}
+  .foot b{color:var(--ink);}
+  .foot .tag-warn{color:var(--gold-ink); font-weight:700;}
+  .src{margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px;}
+  .src h3{margin:0 0 10px; font-size:14px;}
+  .src ol{margin:0; padding-left:20px; font-size:12.6px; color:var(--sub);}
+  .src li{margin:6px 0;}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px;}
+
+  .glossary{display:grid; grid-template-columns:repeat(2,1fr); gap:12px 24px;}
+  .glossary dt{font-weight:700; font-size:12.8px; margin-top:8px;}
+  .glossary dd{margin:2px 0 0; font-size:12.3px; color:var(--sub);}
+
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px;}
+  .kpi .k-t{font-size:12px; color:var(--faint); margin-bottom:6px;}
+  .kpi .k-v{font-size:15px; font-weight:700;}
+  .kpi .k-s{font-size:12px; color:var(--sub); margin-top:4px;}
+
+  @media (max-width:1100px){
+    .g2,.g3,.g4,.phones,.vs,.glossary,.tree-root{grid-template-columns:1fr;}
+    .kpis{grid-template-columns:repeat(2,1fr);}
+    .tree-leaves{grid-template-columns:1fr;}
+  }
+  @media print{
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact;}
+    .topnav{position:static;}
+    .table-scroll{overflow:visible; border:none;}
+    thead th{position:static;}
+    section{page-break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="topnav-inner">
+    <span class="brand">Engchain3.0 · 全量对照</span>
+    <a href="#overview">速览</a>
+    <a href="#taxonomy">分类体系</a>
+    <a href="#registry">18 类注册表</a>
+    <a href="#editor-cmp">编辑器对照</a>
+    <a href="#detail-branch">详细类分支</a>
+    <a href="#brief-branch">简要类分支</a>
+    <a href="#detail-anatomy">详情解剖</a>
+    <a href="#source-map">来源映射</a>
+    <a href="#backend">后端逻辑</a>
+    <a href="#conclusion">结论索引</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+<header>
+  <h1>两类编辑器与详情页 · 前端表现 × 后端逻辑全量对照</h1>
+  <p class="sub">
+    本文同时面向<b>前后端开发工程师</b>（字段级取值、落库键名、分支与兜底规则）与<b>非技术管理岗位</b>（分类口径、两类编辑器分别是什么、详情页内容从哪里来、彼此如何对应）。
+    全文以<b>前端 UI 表现</b>为主线、后端逻辑为辅；覆盖 <b>18 类信息</b>（详细 8 类 + 简要 10 类）、各品类专属采集分支、详情页分区与字段—位置—来源映射。
+  </p>
+  <div class="aud-badges">
+    <span class="aud">读者：<b>前端 / 后端 / 产品 / 设计 / 管理</b></span>
+    <span class="aud">范围：<b>18 类信息 · 统一详情页</b></span>
+    <span class="aud">口径：<b>纯前端静态 Demo · localStorage 数据层</b></span>
+    <span class="aud">版本：<b>v2.0 · 2026-12-18</b></span>
+  </div>
+</header>
+
+<!-- ============ 速览 ============ -->
+<section id="overview">
+  <div class="sec-head"><span class="no">1</span><h2>一页速览</h2><span class="desc">先看结论：两类编辑器 → 一条记录 → 一个详情页，三类来源合并呈现</span></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k-t">编辑器 A · 详细类</div><div class="k-v">结构化长表单 · 三步</div><div class="k-s">机构主体 · 企业认证矩阵放行 · 8 类 · 可预览 / 存草稿</div></div>
+    <div class="kpi"><div class="k-t">编辑器 B · 简要类</div><div class="k-v">一句话轻表单 · 单页</div><div class="k-s">个人认证 · 10 类 · AI 自动结构化，附件 / 封面可选</div></div>
+    <div class="kpi"><div class="k-t">详情页</div><div class="k-v">统一外壳 · 两种版式</div><div class="k-s">同一套页面骨架，按详细 / 简要与品类分发渲染器</div></div>
+    <div class="kpi"><div class="k-t">内容来源</div><div class="k-v">三类来源合并</div><div class="k-s">① 本条录入　② 主体档案带出　③ 系统派生 / 默认</div></div>
+  </div>
+
+  <div class="legend" style="margin-top:16px;">
+    <span class="lg"><span class="badge src-s1">① 本条录入</span>发布者在编辑器本次填写 / 上传，只属于这条信息</span>
+    <span class="lg"><span class="badge src-s2">② 主体档案</span>注册·实名·认证·入驻档案，账号级只读带出，本条不可改</span>
+    <span class="lg"><span class="badge src-s3">③ 系统派生</span>平台规则 / 审核状态 / 默认值 / 算法生成，非用户填写</span>
+    <span class="lg"><span class="badge lv-detail">详细类</span>结构化长表单</span>
+    <span class="lg"><span class="badge lv-brief">简要类</span>一句话轻表单</span>
+  </div>
+
+  <div class="card" style="margin-top:16px;">
+    <h3>一句话关系图</h3>
+    <div class="vs">
+      <div class="vs-col">
+        <h3>发布侧：两个入口，两类表单</h3>
+        <div class="sub">长期存在方 / 先发生方发详细类；一次性意向方发简要类</div>
+        <div class="node s1"><div class="n-t">A · 详细编辑器 <span class="badge src-s1">① 录入为主</span></div><div class="n-d">品类 / 标题 / 简介 / 图文 / 价格 / 数量 / 规格 / 交付 / 资质 / 标签 / 附件 / 封面 / 联系信息 / 有效期 / 解锁数量，外加各品类专属专业字段</div></div>
+        <div class="node s1"><div class="n-t">B · 简要编辑器 <span class="badge src-s1">① 录入为主</span></div><div class="n-d">类型 / 子类 / 信息标题 / 一句话描述（语音）/ 求职意向（人才分支）/ 附件 / 封面；价格、地区、要点由 ③ AI 从一句话解析</div></div>
+      </div>
+      <div class="vs-col">
+        <h3>展示侧：一个详情页，分块呈现</h3>
+        <div class="sub">本条内容进业务正文，主体信息进认证卡，规则结果进角标 / 状态 / 保障 / 推荐</div>
+        <div class="node s2"><div class="n-t">认证 / 账号卡 <span class="badge src-s2">② 档案为主</span></div><div class="n-d">企业名 / 头像 / 行业 / 资质证照 / 注册资本 / 法人；人才：姓名脱敏 / 证书 / 注册社保 / 从业年限</div></div>
+        <div class="node s3"><div class="n-t">系统区块 <span class="badge src-s3">③ 派生为主</span></div><div class="n-d">认证角标 / 审核状态 / 有效期倒计时 / 口碑评价 / 平台保障 / 同类推荐 / 付费解锁墙 / 兜底占位</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <b>关键理解：</b>详情页上看到的每一块内容，都能回溯到三类来源之一。<span class="tag-warn">主体身份与资质证照不来自编辑器</span>——编辑器只填这条信息本身；企业叫什么、有哪些资质、注册资本多少，都来自认证档案。标题、图文、价格、规格这条信息的“业务内容”，才是发布者本次录入的部分。
+  </div>
+</section>
+
+<!-- ============ 分类体系 ============ -->
+<section id="taxonomy">
+  <div class="sec-head"><span class="no">2</span><h2>分类体系（三维分类，先看清楚怎么分）</h2><span class="desc">详略层级 × 供需方向 × 大类分组，18 个叶子类型各归其位</span></div>
+
+  <div class="tree">
+    <div class="tree-root">
+      <div class="tree-branch">
+        <h4><span class="badge lv-detail">详细类 · detail</span>　三步结构化长表单，机构主体，企业认证矩阵放行</h4>
+        <div class="tree-leaves">
+          <div class="leaf"><span class="lf-t">材料-供应</span><span class="lf-s">卖建材 · 材料生产 / 经销</span></div>
+          <div class="leaf"><span class="lf-t">劳务-供应</span><span class="lf-s">班组供应 / 分包承接</span></div>
+          <div class="leaf"><span class="lf-t">设备-供应</span><span class="lf-s">塔吊 / 挖机 / 脚手架等租售</span></div>
+          <div class="leaf"><span class="lf-t">运输-供应</span><span class="lf-s">砂石 / 混凝土 / 设备运输</span></div>
+          <div class="leaf"><span class="lf-t">建筑企业-招商</span><span class="lf-s">加盟招商 / 单项目合作</span></div>
+          <div class="leaf"><span class="lf-t">建企转让-需求</span><span class="lf-s">转让公司股权与资质</span></div>
+          <div class="leaf"><span class="lf-t">人才-招聘</span><span class="lf-s">企业招人，发详细岗位</span></div>
+          <div class="leaf"><span class="lf-t">提供服务-服务商</span><span class="lf-s">资质 / 担保 / 造价 / 检测…12 类</span></div>
+        </div>
+      </div>
+      <div class="tree-branch">
+        <h4><span class="badge lv-brief">简要类 · brief</span>　单页一句话轻表单，个人认证即可发布</h4>
+        <div class="tree-leaves">
+          <div class="leaf"><span class="lf-t">材料-需求</span><span class="lf-s">一句话采购询价</span></div>
+          <div class="leaf"><span class="lf-t">劳务-需求</span><span class="lf-s">一句话用工 / 找班组</span></div>
+          <div class="leaf"><span class="lf-t">设备-需求</span><span class="lf-s">买卖 / 租赁一句话</span></div>
+          <div class="leaf"><span class="lf-t">运输-需求</span><span class="lf-s">用车运输一句话</span></div>
+          <div class="leaf"><span class="lf-t">项目合作-需求</span><span class="lf-s">想加盟 / 项目合作</span></div>
+          <div class="leaf"><span class="lf-t">收购控股企业-需求</span><span class="lf-s">收购带资质公司</span></div>
+          <div class="leaf"><span class="lf-t">人才应聘-需求</span><span class="lf-s">一句话求职 + 简历</span></div>
+          <div class="leaf"><span class="lf-t">我要找服务-需求</span><span class="lf-s">选 12 类服务直达</span></div>
+          <div class="leaf"><span class="lf-t">资金投资-挂牌</span><span class="lf-s">出资找项目 / 股权合作</span></div>
+          <div class="leaf"><span class="lf-t">资金需求-融资意向</span><span class="lf-s">项目找资金 / 融资</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-top:16px;">
+    <div class="card"><h3>维度一 · 详略层级</h3><div class="note"><b>详细类 detail</b>：字段完整、专业分页、可预览存草稿；<b>简要类 brief</b>：一句话 + AI 结构化，轻量快速。</div></div>
+    <div class="card"><h3>维度二 · 供需方向</h3><div class="note"><span class="badge dir-sup">supply 供应</span>我有资源 / 服务 / 岗位；<span class="badge dir-dem">demand 需求</span>我要采购 / 用工 / 找服务 / 求职 / 融资。</div></div>
+    <div class="card"><h3>维度三 · 大类分组</h3><div class="note">材料 · 劳务 · 设备 · 运输 · 资质招商 · 建企买卖 · 招聘 / 求职 · 服务商 · 资金投资，共 9 个大类。</div></div>
+  </div>
+
+  <div class="foot" style="margin-top:16px;">
+    <b>判定口径：</b>长期存在方 / 先发生方发布详细类；一次性意向方发布简要类。招标不单独成类，发布详细类的需求即承载招标语义。
+  </div>
+</section>
+
+<!-- ============ 18 类注册表 ============ -->
+<section id="registry">
+  <div class="sec-head"><span class="no">3</span><h2>18 类信息注册表（全量清单）</h2><span class="desc">每一类的类型键、大类、方向、层级、准入门槛、发布场景与详情版式</span></div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:5%;">序</th>
+          <th style="width:17%;">类型标签 / 类型键</th>
+          <th style="width:11%;">大类</th>
+          <th style="width:10%;">方向</th>
+          <th style="width:9%;">层级</th>
+          <th style="width:18%;">准入门槛</th>
+          <th style="width:30%;">发布场景一句话</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="7">详细类 · 8 类（editor.html · 三步结构化长表单）</td></tr>
+        <tr>
+          <td>1</td>
+          <td class="item">材料-供应 <div class="code">material-supply</div></td>
+          <td><span class="cat cat-material">材料</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">企业入驻·建筑 / 企业认证 / 实名 VIP·SVIP / 省代，矩阵放行</td>
+          <td class="cell">材料生产企业、经销商发布建材供应，附核心参数、计价口径、配送能力与资质售后。</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td class="item">劳务-供应 <div class="code">labor-supply</div></td>
+          <td><span class="cat cat-labor">劳务</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">同上矩阵；班组 / 劳务公司承接分包用工</td>
+          <td class="cell">劳务公司、班组长发布班组供应，含工种人数结构、工资计价、合规保障与班组长履历。</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td class="item">设备-供应 <div class="code">equipment-supply</div></td>
+          <td><span class="cat cat-equipment">设备</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">同上矩阵；租赁公司 / 机主</td>
+          <td class="cell">租赁公司、机主发布设备出租或出售，含技术参数、费用明细、租期条款、设备履历与服务承诺。</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td class="item">运输-供应 <div class="code">transport-supply</div></td>
+          <td><span class="cat cat-transport">运输</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">同上矩阵；物流 / 运输公司</td>
+          <td class="cell">物流运输公司发布车队运力，含运力速览、车辆配置、计价方式、结算开票与营运资质。</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td class="item">建筑企业-招商 <div class="code">franchise-supply</div></td>
+          <td><span class="cat cat-franchise">资质招商</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">同上矩阵；总公司招商</td>
+          <td class="cell">总公司招加盟、开分公司或单项目合作，含合作条件、费用结构、人员配置、扶持权益与案例。</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td class="item">建企转让-需求 <div class="code">trade-supply</div></td>
+          <td><span class="cat cat-trade">建企买卖</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">同上矩阵；转让方</td>
+          <td class="cell">转让公司股权与资质，含工商概况、人员名册、资质证照、交易条款、财税账户、风险自评、涉诉与尽调承诺。</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td class="item">人才-招聘 <div class="code">personnel-demand</div></td>
+          <td><span class="cat cat-personnel">招聘</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">企业入驻·建筑 / 服务商 / 企业认证 / 实名 VIP·SVIP / 省代</td>
+          <td class="cell">企业发详细招聘岗位，含岗位说明、证书要求、薪资结构、任职要求、项目信息、福利与招聘流程。</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td class="item">提供服务-服务商 <div class="code">agency-supply</div></td>
+          <td><span class="cat cat-agency">服务商</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-detail">详细</span></td>
+          <td class="cell">企业入驻·服务商 / 企业认证 / 实名 VIP·SVIP / 省代</td>
+          <td class="cell">服务商挂服务菜单，含服务类目、办理目标、报价单、材料清单、成功案例、机构资质与退款 / 超期条款。</td>
+        </tr>
+
+        <tr class="band"><td colspan="7">简要类 · 10 类（brief-editor.html · 单页一句话轻表单）</td></tr>
+        <tr>
+          <td>9</td>
+          <td class="item">材料-需求 <div class="code">material-demand</div></td>
+          <td><span class="cat cat-material">材料</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可；需求侧不按企业类别限制</td>
+          <td class="cell">项目采购询价，一句话说明品类、地区、数量与预算，AI 解析结构化要点。</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td class="item">劳务-需求 <div class="code">labor-demand</div></td>
+          <td><span class="cat cat-labor">劳务</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">项目分包 / 找班组，一句话用工需求，AI 解析工种、人数与时效。</td>
+        </tr>
+        <tr>
+          <td>11</td>
+          <td class="item">设备-需求 <div class="code">equipment-demand</div></td>
+          <td><span class="cat cat-equipment">设备</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">项目急租 / 采购设备，一句话说明机型、数量与预算。</td>
+        </tr>
+        <tr>
+          <td>12</td>
+          <td class="item">运输-需求 <div class="code">transport-demand</div></td>
+          <td><span class="cat cat-transport">运输</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">项目运输 / 租赁承包，一句话说明货物、线路与时效要求。</td>
+        </tr>
+        <tr>
+          <td>13</td>
+          <td class="item">项目合作-需求 <div class="code">franchise-demand</div></td>
+          <td><span class="cat cat-franchise">资质招商</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">想加盟总公司或单项目合作，一句话说明合作意向与自身条件。</td>
+        </tr>
+        <tr>
+          <td>14</td>
+          <td class="item">收购控股企业-需求 <div class="code">trade-demand</div></td>
+          <td><span class="cat cat-trade">建企买卖</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">收购 / 控股带资质建筑企业，一句话提收购标的、风险底线与付款交割要求。</td>
+        </tr>
+        <tr>
+          <td>15</td>
+          <td class="item">人才应聘-需求 <div class="code">talent-supply</div></td>
+          <td><span class="cat cat-personnel">求职</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证；持证个人入驻简历闸口</td>
+          <td class="cell">个人发求职意向，档案简历只读带出，补充期望岗位 / 薪资 / 城市 / 到岗 / 性质。</td>
+        </tr>
+        <tr>
+          <td>16</td>
+          <td class="item">我要找服务-需求 <div class="code">agency-demand</div></td>
+          <td><span class="cat cat-agency">服务商</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">选 12 类业务分类直达：资质代办 / 担保 / 造价 / 检测 / 保险 / 监理…，一句话说清办事需求。</td>
+        </tr>
+        <tr>
+          <td>17</td>
+          <td class="item">资金投资-挂牌 <div class="code">investment-supply</div></td>
+          <td><span class="cat cat-investment">资金投资</span></td>
+          <td><span class="badge dir-sup">供应</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">出资方挂牌投资意向，对接工程与股权标的；可带投资方式、意向区域、出资额度与收益安排。</td>
+        </tr>
+        <tr>
+          <td>18</td>
+          <td class="item">资金需求-融资意向 <div class="code">investment-demand</div></td>
+          <td><span class="cat cat-investment">资金投资</span></td>
+          <td><span class="badge dir-dem">需求</span></td>
+          <td><span class="badge lv-brief">简要</span></td>
+          <td class="cell">个人认证即可</td>
+          <td class="cell">项目方发布融资、借款或联合出资意向，一句话说明项目、资金缺口与用途还款。</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="foot" style="margin-top:14px;">
+    <b>服务业务 12 类（agency-supply / agency-demand 共用）：</b>资质代办 · 工程担保 · 造价咨询 · 劳务派遣 · 企业服务 · 招投标 · 人才证照 · 工程检测 · 工程保险 · 监理咨询 · 评估审计 · 认证信用。
+  </div>
+</section>
+
+<!-- ============ 编辑器对照 ============ -->
+<section id="editor-cmp">
+  <div class="sec-head"><span class="no">4</span><h2>两类编辑器 · 前端 UI 对照（重点）</h2><span class="desc">准入门槛、表单结构、公共字段、视觉与交互差异</span></div>
+
+  <div class="vs">
+    <div class="vs-col">
+      <h3>A · 详细类编辑器 <span class="badge src-s1">editor.html</span></h3>
+      <div class="sub">机构主体 · 企业认证矩阵放行 · 三步分步表单</div>
+      <div class="cell"><ul>
+        <li><b>准入：</b>建筑企业 / 服务商等机构主体，由三维身份矩阵放行（详见 §7）。</li>
+        <li><b>形态：</b>三步分步表单，结构化字段完整，支持发布前预览、存草稿、自动保存。</li>
+        <li><b>主线：</b>① 基础信息 → ② 交易要求 → ③ 联系发布；品类专属专业字段内嵌为独立分页。</li>
+      </ul></div>
+    </div>
+    <div class="vs-col">
+      <h3>B · 简要类编辑器 <span class="badge src-s1">brief-editor.html</span></h3>
+      <div class="sub">个人主体 · 个人认证 · 单页轻表单</div>
+      <div class="cell"><ul>
+        <li><b>准入：</b>个人认证即可发布；人才应聘走持证个人入驻简历闸口。</li>
+        <li><b>形态：</b>单页轻表单，信息标题 + 一句话描述 + 类型子类，附件 / 封面可选；AI 自动结构化。</li>
+        <li><b>主线：</b>类型子类 → 信息标题 → 一句话（语音）→ 求职意向（人才分支）→ 附件 → 封面。</li>
+      </ul></div>
+    </div>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">4.1 详细编辑器 · 三步结构与字段归属</h3>
+  <div class="grid g3">
+    <div class="card">
+      <h3>第 1 步 · 基础信息</h3>
+      <div class="cell"><ul>
+        <li>品类 / 类型选择（大类卡片 + 下拉）</li>
+        <li>城市 · 区域（企业供应类只读同步注册地址）</li>
+        <li>信息标题（必填，30 字）</li>
+        <li>水平封面图 5:1（选填）</li>
+        <li>矩形封面图 1:1（选填）</li>
+        <li>简介（200 字纯文本）</li>
+        <li>图文内容组（≤5 组：标题 + 正文 + 图片）</li>
+      </ul></div>
+      <div class="srv" style="margin-top:8px;"><span class="badge src-s1">① 录入</span>标题 / 简介 / 图文 / 封面　<span class="badge src-s2">② 档案</span>城市区域带出</div>
+    </div>
+    <div class="card">
+      <h3>第 2 步 · 交易要求</h3>
+      <div class="cell"><ul>
+        <li>价格 / 预算空间（必填；自定义 / 面议；区间 + 计价单位）</li>
+        <li>数量 / 规模 + 单位</li>
+        <li>规格 / 参数、交付 / 工期</li>
+        <li>开放城市（招商类多选）</li>
+        <li>资质要求（chips + 自定义）、标签</li>
+        <li>品类专属专业动态字段（内嵌分页，见 §5）</li>
+        <li>建企买卖四要素：标的 / 负债 / 人员 / 税务</li>
+      </ul></div>
+      <div class="srv" style="margin-top:8px;"><span class="badge src-s1">① 录入</span>价格 / 数量 / 规格 / 交付 / 资质 / 标签</div>
+    </div>
+    <div class="card">
+      <h3>第 3 步 · 联系发布</h3>
+      <div class="cell"><ul>
+        <li>联系人（实名 / 账号自动带入，可改）</li>
+        <li>手机号（自动带入；非本人号码短信核验）</li>
+        <li>微信号（选填）、联系地址（选填）</li>
+        <li>信息有效期：7 / 30 / 90 / 长期</li>
+        <li>限制解锁数量：不限制 / 自定义人次上限（与有效期并行；是否解锁由平台规则统一控制，发布方不单独选择）</li>
+        <li>发布费用说明 + 协议勾选（末步必勾）</li>
+      </ul></div>
+      <div class="srv" style="margin-top:8px;"><span class="badge src-s2">② 档案</span>联系人 / 号码预填　<span class="badge src-s3">③ 默认</span>有效期 / 解锁数量</div>
+    </div>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">4.2 简要编辑器 · 单页分区与条件分支</h3>
+  <div class="grid g3">
+    <div class="card"><h3>① 类型 / 子类</h3><div class="note">受控词表选择类型；选好类型后给出子类建议；人才分支隐藏子类品名，改填求职方向。</div></div>
+    <div class="card"><h3>② 信息标题（必填 · 30 字）</h3><div class="note">独立标题输入，实时字数计数；作为详情 Hero 标题与列表卡标题的直接来源。人才应聘分支标题由「期望岗位」承载，不另设此栏。</div></div>
+    <div class="card"><h3>③ 一句话描述（必填）</h3><div class="note">一句话讲清品类 / 地区 / 数量 / 预算 / 时间；支持语音输入；AI 自动解析地区、预算、要点。</div></div>
+    <div class="card"><h3>④ 求职意向（人才分支）</h3><div class="note">期望岗位 / 薪资 / 意向城市 / 到岗时间 / 工作性质；可选择同步为简历默认意向；档案证书履历只读展示。</div></div>
+    <div class="card"><h3>⑤ 提交文件（可选）</h3><div class="note">最多 5 个附件；可填文件摘要（公开可见，完整文件解锁后查看）。</div></div>
+    <div class="card"><h3>⑥ 首页封面图（可选）</h3><div class="note">5:1 横图，带上下取景滑块；不上传则首页显示纯文卡。</div></div>
+    <div class="card"><h3>⑦ 联系信息</h3><div class="note">取实名 / 账号档案；人才取档案联系人；缺省时对应联系行隐藏，不留空白假号。</div></div>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">4.3 公共字段级对照（开发核对用）</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:15%;">字段 / 分区</th>
+          <th style="width:24%;">A · 详细编辑器</th>
+          <th style="width:24%;">B · 简要编辑器</th>
+          <th style="width:15%;">控件 / 校验</th>
+          <th style="width:11%;">必填 / 默认</th>
+          <th style="width:11%;">主要来源</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="6">基础信息 <span class="bn">本条业务内容的定位与包装</span></td></tr>
+        <tr><td class="item">发布品类（大类）<div class="code">cat / category</div></td><td class="cell">大类卡片 + 下拉选择，决定后续专业分页</td><td class="cell">类型下拉（受控词表），按品类分组</td><td class="cell">选择器</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 映射</span></td></tr>
+        <tr><td class="item">子类 / 品名<div class="code">subCate / subType</div></td><td class="cell">受控子类 + 品名输入，标注标准 / 自定义来源</td><td class="cell">子类（选类型后给建议）；人才分支隐藏</td><td class="cell">输入 + 建议</td><td class="cell"><span class="badge st-req">必填</span>非人才</td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">信息标题<div class="code">title</div></td><td class="cell">独立标题输入，30 字上限，实时字数统计</td><td class="cell">独立标题输入，30 字上限，实时字数统计；人才分支由期望岗位承载</td><td class="cell">输入 / 自动生成</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">简介 / 一句话描述<div class="code">intro / description</div></td><td class="cell">简介 200 字纯文本；详情顶部优先展示</td><td class="cell">一句话描述，支持语音输入与语音状态提示</td><td class="cell">文本域 / 语音</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">图文内容组<div class="code">contentBlocks</div></td><td class="cell">≤5 组，每组：内容标题 + 正文 + 图片素材，按序分区展示</td><td class="cell">无独立图文组</td><td class="cell">富文本分组</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">城市 · 区域<div class="code">location / city</div></td><td class="cell">城市区域选择；企业供应类只读同步企业注册地址</td><td class="cell">AI 从一句话解析地区；人才取意向城市</td><td class="cell">选择 / 只读 / 解析</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s3">③ 解析</span></td></tr>
+        <tr class="band"><td colspan="6">交易要求 <span class="bn">这条信息的业务参数与条件</span></td></tr>
+        <tr><td class="item">价格 / 预算<div class="code">price / priceNum / priceUnit</div></td><td class="cell">必填；自定义 / 面议；可单值或区间；计价单位可选可输</td><td class="cell">AI 从一句话解析预算；面议单独标记</td><td class="cell">数值 + 单位</td><td class="cell"><span class="badge st-req">必填</span>详细</td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 解析</span></td></tr>
+        <tr><td class="item">数量 / 规模<div class="code">qty / unit</div></td><td class="cell">数量 + 单位选择（方 / 吨 / 米 / 台…）</td><td class="cell">AI 解析要点，无独立数量控件</td><td class="cell">数值 + 单位</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 解析</span></td></tr>
+        <tr><td class="item">规格 / 参数<div class="code">spec</div></td><td class="cell">规格参数输入，60 字；可带品类业务 chips</td><td class="cell">无独立项，并入一句话要点</td><td class="cell">输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">交付 / 工期<div class="code">delivery</div></td><td class="cell">交付 / 工期输入，40 字</td><td class="cell">AI 解析要点，无独立项</td><td class="cell">输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">资质要求 / 自身资质<div class="code">qualification / dynFields</div></td><td class="cell">资质 chips + 自定义；供应方自身资质走专业页强类型字段，认证档案带出</td><td class="cell">无独立资质录入</td><td class="cell">标签选择</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s2">② 档案</span></td></tr>
+        <tr><td class="item">标签<div class="code">tags</div></td><td class="cell">回车 / 逗号添加标签，提升搜索曝光</td><td class="cell">无手工标签位</td><td class="cell">标签输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">专业动态字段<div class="code">dynFields / dynamic 嵌套</div></td><td class="cell">按品类生成内嵌分页（材料 / 设备 / 劳务 / 运输 / 招商 / 买卖 / 服务商 / 招聘各自字段）</td><td class="cell">无</td><td class="cell">动态表单</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">建企买卖四要素<div class="code">tradeInfo</div></td><td class="cell">标的（资质类别 / 等级 / 安许 / 区域）、负债、人员、税务</td><td class="cell">收购意向说明（系统固定话术）+ 对接出口</td><td class="cell">分组输入</td><td class="cell"><span class="badge st-req">条件必填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr class="band"><td colspan="6">素材 · 联系 · 发布选项 <span class="bn">附件、封面、联系信息与发布规则</span></td></tr>
+        <tr><td class="item">附件资料<div class="code">files</div></td><td class="cell">最多 5 个；资质文件 / 手册 / 报告等原件统一上传</td><td class="cell">最多 5 个；可填文件摘要（公开，完整文件解锁后看）</td><td class="cell">文件上传</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">封面图<div class="code">coverUrl / coverPos / coverUrl1</div></td><td class="cell">水平 5:1 横图 + 矩形 1:1 方图，两张分别用于首页卡与列表卡</td><td class="cell">水平 5:1 一张，带上下取景滑块</td><td class="cell">图片上传 + 裁切</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">联系人<div class="code">contact.name</div></td><td class="cell">实名 / 账号自动带入，可直接修改</td><td class="cell">取实名 / 账号档案；人才取档案联系人</td><td class="cell">输入（预填）</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s2">② 预填</span><span class="badge src-s1">① 可改</span></td></tr>
+        <tr><td class="item">手机号<div class="code">contact.phone</div></td><td class="cell">自动带入；非本人 / 非本企业关联号码需短信验证码验证归属</td><td class="cell">取档案明文手机号；缺省隐藏对应行</td><td class="cell">输入 + 验证码</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s1">① 可改</span></td></tr>
+        <tr><td class="item">微信号<div class="code">contact.wechat</div></td><td class="cell">选填，6–20 位字母开头规则校验</td><td class="cell">取档案；缺省隐藏</td><td class="cell">输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s2">② 档案</span></td></tr>
+        <tr><td class="item">联系地址<div class="code">address</div></td><td class="cell">选填，用于线下面谈 / 配送</td><td class="cell">无独立地址项</td><td class="cell">输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span></td></tr>
+        <tr><td class="item">求职意向（人才分支）<div class="code">talentDetail / jobIntent</div></td><td class="cell">招聘侧：岗位字段（岗位 / 薪资 / 地点 / 到岗 / 性质）</td><td class="cell">期望岗位必填；薪资 / 城市 / 到岗 / 工作性质；可同步为简历默认意向</td><td class="cell">多控件组合</td><td class="cell"><span class="badge st-req">岗位必填</span></td><td class="cell"><span class="badge src-s2">② 预填</span><span class="badge src-s1">① 微调</span></td></tr>
+        <tr><td class="item">信息有效期<div class="code">expireDays</div></td><td class="cell">7 / 30 / 90 / 长期，发布时选择</td><td class="cell">系统默认：人才 7 天 / 其他 30 天</td><td class="cell">选项 / 默认</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s3">③ 默认</span></td></tr>
+        <tr><td class="item">限制解锁数量<div class="code">unlockLimit</div></td><td class="cell">不限制（-1）或自定义可被解锁查看的人次上限，与信息有效期并行；达到上限整条下架，已解锁账号有效期内保留查看权</td><td class="cell">未设置时回落系统规则默认</td><td class="cell">选项 + 数量输入</td><td class="cell"><span class="badge st-opt">选填</span></td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 默认</span></td></tr>
+        <tr><td class="item">协议勾选<div class="code">agree</div></td><td class="cell">末步必勾：用户协议 / 隐私政策 / 信息发布规范，承诺信息真实</td><td class="cell">发布流程内完成协议确认</td><td class="cell">勾选</td><td class="cell"><span class="badge st-req">必填</span></td><td class="cell"><span class="badge src-s3">③ 规则</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">4.4 视觉与交互差异对照</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:18%;">对比维度</th><th style="width:41%;">A · 详细类编辑器</th><th style="width:41%;">B · 简要类编辑器</th></tr></thead>
+      <tbody>
+        <tr><td class="item">整体观感</td><td class="cell">分步长表单，卡片分组、字段图标化，信息密度高；面向机构用户的专业填写场景。</td><td class="cell">单页轻表单，分区少、留白多；一句话为主，降低个人发布门槛。</td></tr>
+        <tr><td class="item">封面位</td><td class="cell">两张封面：5:1 首页横图 + 1:1 列表方图；留空各列表卡显示纯文卡。</td><td class="cell">一张 5:1 横图，带取景滑块避免主体被裁；留空首页纯文卡。</td></tr>
+        <tr><td class="item">输入控件</td><td class="cell">下拉、chips 快选、单位选择器、标签回车、价格区间、城市选择器、图文分组等成套控件。</td><td class="cell">下拉、文本域、附件、封面；人才分支少量意向控件；其余由 AI 解析。</td></tr>
+        <tr><td class="item">语音输入</td><td class="cell">以结构化输入为主，不把语音作为主录入方式。</td><td class="cell">一句话描述支持麦克风语音输入，带聆听 / 计时 / 结束状态。</td></tr>
+        <tr><td class="item">预填与只读</td><td class="cell">联系人 / 号码由实名账号预填；城市区域按企业注册地址只读同步；认证资质档案带出。</td><td class="cell">人才档案只读卡展示证书 / 履历 / 所在地；意向值由档案预填，本条内可微调。</td></tr>
+        <tr><td class="item">校验与门槛</td><td class="cell">字段级错误提示；手机号格式校验；非本人号码短信核验；企业认证矩阵门槛。</td><td class="cell">类型 / 子类 / 一句话 / 期望岗位校验；个人认证门槛。</td></tr>
+        <tr><td class="item">预览 / 草稿</td><td class="cell">发布前进入详情页预览，可切换未解锁 / 已解锁对比；支持存草稿、自动保存。</td><td class="cell">发布预览以一句话 + 结构化速览为主；草稿能力随发布流程保留。</td></tr>
+        <tr><td class="item">脱敏表现</td><td class="cell">预览与详情按主体类型就近打码（企业名 / 姓名 / 手机号 / 微信 / 价格），解锁原地还原。</td><td class="cell">同套就近打码规则；简要类账号卡打码粒度更轻，聚焦联系方式。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 详细类各品类专属分支 ============ -->
+<section id="detail-branch">
+  <div class="sec-head"><span class="no">5</span><h2>详细类 · 8 大品类专属采集分支</h2><span class="desc">每类专业分页的分组与字段键、控件类型；字段均来自 ① 本条录入，主体资质来自 ② 档案</span></div>
+
+  <div class="grid g2">
+
+    <!-- 材料 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-material">材料</span><span class="bh-t">材料-供应</span><span class="bh-s">material-supply · materialBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">核心参数</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">spec 核心参数键值表</span><span class="fc-m">牌号 / 规格 / 等级 / 检测指标，自检填写</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">计价口径</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">priceBasis 计价口径</span><span class="fc-m">含泵送 / 含运费 / 含税；总价在交易要求页</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">交易 · 结算 · 交付</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">trade 交易结算条款</span><span class="fc-m">付款方式 / 结算周期</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">交付与配送能力</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">deliveryRadius 覆盖半径</span><span class="fc-m">如 50 公里</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">deliveryCapacity 供应能力</span><span class="fc-m">日供应量 / 需求量</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">deliveryEta 交货时效</span><span class="fc-m">下单后时效</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">deliveryCost 配送费用</span><span class="fc-m">含运费 / 另计</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">资质与售后</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">quals 资质标签</span><span class="fc-m">ISO9001 / 质检报告 / 合格证</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">docs 可提供质量证明</span><span class="fc-m">证明名 : 编号 / 状态</span><span class="fc-t">kvlist</span></div>
+          <div class="fchip"><span class="fc-k">warranty 售后承诺</span><span class="fc-m">退换 / 质保期</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">交易流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">flow 交易流程步骤</span><span class="fc-m">下单→备货→配送→验收结算</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 设备 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-equipment">设备</span><span class="bh-t">设备-供应</span><span class="bh-s">equipment-supply · equipmentBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">核心技术参数</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">specs 技术参数键值表</span><span class="fc-m">型号 / 额定载荷 / 功率 / 出厂年份</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">费用与计价</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">feeRows 费用明细</span><span class="fc-m">租金 / 押金等拆分明细</span><span class="fc-t">kvlist</span></div>
+          <div class="fchip"><span class="fc-k">feeTotal 合计参考</span><span class="fc-m">如 约 216000 元 / 年</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">交易 · 结算 · 租期</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">trade 交易租期条款</span><span class="fc-m">最短租期 / 付款方式</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">资质与合规</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">quals 资质标签</span><span class="fc-m">合格证 / 年检合格 / 特种设备证</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">docs 质量证明</span><span class="fc-m">合格证 : 编号 / 年检报告 : 有效期</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">风险与服务承诺</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">promise 服务承诺</span><span class="fc-m">故障响应 / 误工减免</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">设备履历 · 流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">history 设备使用履历</span><span class="fc-m">年份 : 项目使用</span><span class="fc-t">steplist</span></div>
+          <div class="fchip"><span class="fc-k">flow 租赁流程步骤</span><span class="fc-m">确认→签约→进场→维护→退租</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 劳务 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-labor">劳务</span><span class="bh-t">劳务-供应</span><span class="bh-s">labor-supply · laborBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">班组速览</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">laborOverview 班组规模</span><span class="fc-m">total 总人数 / available 可派 / area 地区</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">工种与人数结构</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">workforce 工种人数</span><span class="fc-m">work 工种 / count 人数 / senior 高级 / mid 中级 / junior 初级</span><span class="fc-t">gridlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">工资与计价</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">wageTypes 计酬方式</span><span class="fc-m">计件 / 计时 / 月结 / 包工</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">wageRows 工资明细</span><span class="fc-m">项目 : 计价</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">wageSettle 结算周期</span><span class="fc-m">月结 / 核对节点</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">wageAccount 发放方式</span><span class="fc-m">专户代发 / 支付比例</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">合同 · 结算 · 考勤</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">trade 合同结算条款</span><span class="fc-m">考勤方式 / 质保金</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">合规与资质保障</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">compliance 合规保障项</span><span class="fc-m">label 合规项 / ok 是否具备 / desc 说明</span><span class="fc-t">gridlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">班组长 · 对接人</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">foremanBase 班组长信息</span><span class="fc-m">freeName 姓名 / title 职务 / years 年限 / stability 稳定性</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">foremanGoodAt 擅长工种</span><span class="fc-m">工种 / 工序标签</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">foremanExp 从业简介</span><span class="fc-m">年限与代表项目</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">foremanProjects 代表项目</span><span class="fc-m">时间 / 项目名 / 规模职务</span><span class="fc-t">gridlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">承诺 · 流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">promise 承诺条款</span><span class="fc-m">质量标准 / 工期保障</span><span class="fc-t">kvlist</span></div>
+          <div class="fchip"><span class="fc-k">flow 用工流程步骤</span><span class="fc-m">对接→进场→教育→管理→结算离场</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 运输 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-transport">运输</span><span class="bh-t">运输-供应</span><span class="bh-s">transport-supply · transportBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">运力速览</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">fleet 车队规模</span><span class="fc-m">车型与数量</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">capacity 运力说明</span><span class="fc-m">日运力 / 覆盖半径</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">dispatch 调度响应</span><span class="fc-m">调度时长 / 派车时效</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">车辆配置</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">vehicles 车型配置</span><span class="fc-m">车型 : 数量 / 规格 / 吨位</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">计价方式</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">pricing 计价明细</span><span class="fc-m">吨公里 / 整车包干 / 台班</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">结算与开票</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">settle 结算方式</span><span class="fc-m">月结 / 按实结算 / 开票</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">服务保障 · 营运资质</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">guarantee 服务保障</span><span class="fc-m">准点率 / 货损保险 / 超时赔付</span><span class="fc-t">kvlist</span></div>
+          <div class="fchip"><span class="fc-k">qualTags 营运资质</span><span class="fc-m">道路运输许可 / 营运证 / 货运保险 / 从业资格</span><span class="fc-t">taglist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">合作流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">flow 运输合作流程</span><span class="fc-m">对接→报价→派车→送达→签收结算</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 招商 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-franchise">资质招商</span><span class="bh-t">建筑企业-招商</span><span class="bh-s">franchise-supply · qualFranchiseBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">企业基本信息</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">companyInfo 企业信息</span><span class="fc-m">成立时间 / 注册资本 / 员工人数</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">合作模式与核心条件</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">coopTerms 合作条件</span><span class="fc-m">合作模式 / 首批进货</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">费用结构（透明公开）</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">feeStructure 费用明细</span><span class="fc-m">加盟费 / 管理费，平台不代收</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">注册人员配置</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">staffConfig 人员配置</span><span class="fc-m">一级建造师 / 高工 / 技术工人</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">扶持权益 · 案例</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">benefits 扶持权益</span><span class="fc-m">品牌授权 / 培训 / 区域保护 / 物料</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">cases 分公司案例</span><span class="fc-m">城市分公司 : 成立年份</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">宣传资料 · 加盟流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">pdfFiles 宣传资料</span><span class="fc-m">宣传册 / 资质画册 / 招商手册</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">joinProcess 加盟流程</span><span class="fc-m">咨询→审核→签约→培训→开业</span><span class="fc-t">steplist</span></div>
+        </div></div>
+        <div class="foot" style="margin-top:10px; padding:10px 12px;"><b>边界：</b>资质证照不在此重复采集，以企业认证库为唯一权威源，只读带出并在详情「资质与证照」展示。</div>
+      </div>
+    </div>
+
+    <!-- 建企买卖 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-trade">建企买卖</span><span class="bh-t">建企转让-需求</span><span class="bh-s">trade-supply · tradeBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">企业概况</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">companyBase 工商信息</span><span class="fc-m">注册资本 / 成立日期 / 股权结构 / 质押冻结</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">companyExtra 其他工商</span><span class="fc-m">注册地 / 经营范围</span><span class="fc-t">kvlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">注册人员配置</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">staffRows 人员名册</span><span class="fc-m">人员类别 / 人数构成</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">staffNote 配置说明</span><span class="fc-m">人员随公司过户 / 社保状态</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">资质与证照</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">qualPack 资质证照包</span><span class="fc-m">名称 / 等级 / 有效期至 / 证书编号尾号</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">safetyLicense 安许证</span><span class="fc-m">许可证编号 / 有效期至</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">qualExpiry 主资质有效期</span><span class="fc-m">有效期截止</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">businessAbnormal 合规情况</span><span class="fc-m">经营异常 / 行政处罚</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">交易 · 结算 · 交付</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">dealBase 交易条款</span><span class="fc-m">转让方式 / 变更周期 / 转让原因 / 议价空间 / 资金监管</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">paymentTerms 付款分期</span><span class="fc-m">比例 / 阶段 / 金额 / 说明</span><span class="fc-t">gridlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">股权 · 税务 · 社保 · 账户</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">finBase 财税账户</span><span class="fc-m">税务清缴 / 社保 / 银行账户 / 担保说明 / 担保金额</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">ongoingProjects 在建工程</span><span class="fc-m">项目名 / 合同额 / 进度 / 回款</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">ongoingHandover 处置安排</span><span class="fc-m">在建项目移交安排</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">风险自评 · 司法涉诉</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">radarScores 六维风险自评</span><span class="fc-m">涉诉 / 担保 / 质押 / 税务 / 社保 / 在建工程（0-100）</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">radarMeta 风险等级</span><span class="fc-m">低 / 中 / 高</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">litigationRows 涉诉案件</span><span class="fc-m">日期 / 类型 / 状态 / 案由 / 标的额 / 结果</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">litSummary 案件统计</span><span class="fc-m">被告被执行 / 原告胜诉 / 失信限高</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">尽调承诺 · 营收流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">pdfFiles 尽调资料</span><span class="fc-m">名称 / 类型 / 大小 / 可见性</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">siteVisit 现场尽调 / commitment 隐性债务承诺</span><span class="fc-m">走访预约 / 债务担保承诺</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">revenue 近三年经营数据</span><span class="fc-m">年份 / 营收 / 净利润 / 纳税额</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">transferProcess 转让流程</span><span class="fc-m">签约→共管→尽调→变更→交接→尾款</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 服务商 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-agency">服务商</span><span class="bh-t">提供服务-服务商</span><span class="bh-s">agency-supply · agencyBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">服务类目（可多选）</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">serviceCats 服务类目</span><span class="fc-m">12 类可多选，归入对应类目曝光</span><span class="fc-t">chips</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">服务类型与办理目标</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">serveMeta 服务基本信息</span><span class="fc-m">服务类型 / 目标等级 / 目标专业 / 办理周期</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">报价单（透明公开）</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">quoteHead 报价概要</span><span class="fc-m">费用口径说明（规费凭票另计）</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">quoteItems 报价明细</span><span class="fc-m">项目 / 金额 / 备注</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">payStages 付款节点</span><span class="fc-m">比例 / 节点 / 支付条件</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">quoteInclude / quoteExclude</span><span class="fc-m">费用包含 / 费用不含</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">invoiceType / paymentTerms</span><span class="fc-m">发票类型 / 付款方式</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">办理流程 · 材料清单</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">serveProcess 办理流程</span><span class="fc-m">评估→材料→申报→公示→领证</span><span class="fc-t">steplist</span></div>
+          <div class="fchip"><span class="fc-k">requiredMaterials 材料清单</span><span class="fc-m">材料名 / 是否必须 / 提供方 / 备注</span><span class="fc-t">gridlist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">人员 · 政策 · 案例 · 保障</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">personnelReq / policyBasis</span><span class="fc-m">人员配置要求 / 政策依据</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">cases 成功案例</span><span class="fc-m">企业脱敏 / 等级 / 事项 / 周期 / 时间 / 结果 / 核验链接</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">orgQuals 机构资质</span><span class="fc-m">营业执照 / 协会会员 / AAA / ISO</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">refundPolicy / overdueClause</span><span class="fc-m">退款政策 / 超期赔付条款</span><span class="fc-t">textarea</span></div>
+        </div></div>
+      </div>
+    </div>
+
+    <!-- 招聘 -->
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-personnel">招聘</span><span class="bh-t">人才-招聘</span><span class="bh-s">personnel-demand · byType.personnel</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">岗位说明</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">jobDesc 岗位说明</span><span class="fc-m">职责与现场管理要求</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">证书要求</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">certMain 主要证书</span><span class="fc-m">名称 / 专业 / 必须·优先·加分</span><span class="fc-t">gridlist</span></div>
+          <div class="fchip"><span class="fc-k">certExtra 职称与其他</span><span class="fc-m">职称 / 安全 B 证</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">certOthers 其他证书能力</span><span class="fc-m">C 证 / 高工 / 装配式经验</span><span class="fc-t">taglist</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">薪资结构（透明拆解）</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">salaryStructure 薪资明细</span><span class="fc-m">基本工资 / 证书补贴 / 项目奖金 / 年终绩效 / 说明</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">岗位与任职要求</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">jobMeta 任职要求</span><span class="fc-m">岗位类型 / 人数 / 到岗 / 学历 / 经验 / 注册状态 / 社保要求</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">入职项目信息 · 注册继续教育</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">projectInfo 项目信息</span><span class="fc-m">项目名 / 类型 / 角色 / 规模 / 地点 / 周期 / 阶段</span><span class="fc-t">obj</span></div>
+          <div class="fchip"><span class="fc-k">regContinuing 注册培训</span><span class="fc-m">注册协办 / 注册周期 / 继续教育</span><span class="fc-t">obj</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">企业实力 · 福利 · 流程</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">companyQual / companyScale</span><span class="fc-m">企业资质 / 企业规模</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">benefits 企业福利</span><span class="fc-m">五险一金 / 食宿 / 餐补 / 年假 / 体检</span><span class="fc-t">taglist</span></div>
+          <div class="fchip"><span class="fc-k">applyHtml 投递说明</span><span class="fc-m">简历投递邮箱与主题要求</span><span class="fc-t">textarea</span></div>
+          <div class="fchip"><span class="fc-k">hireProcess 招聘流程</span><span class="fc-m">投递→初筛→电话→现场→offer→入职</span><span class="fc-t">steplist</span></div>
+        </div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============ 简要类分支 ============ -->
+<section id="brief-branch">
+  <div class="sec-head"><span class="no">6</span><h2>简要类 · 条件分支与 AI 解析口径</h2><span class="desc">人才应聘、找服务、投资挂牌 / 融资意向，以及四类一句话需求的结构化要点</span></div>
+
+  <div class="grid g2">
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-personnel">求职</span><span class="bh-t">人才应聘-需求</span><span class="bh-s">talent-supply · talentBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">档案简历（自动带入 · 只读）</div><div class="cell">证书等级 / 专业 / 证书包 / 注册状态 / 社保状态 / 从业年限 / 证书编号 / 工作履历 / 项目经验 / 教育背景 / 联系方式，均取自持证个人入驻简历，本条不重复填写。</div></div>
+        <div class="bgroup"><div class="bg-t">本次发布补充信息</div><div class="fchips">
+          <div class="fchip"><span class="fc-k">languageSkill 语言能力</span><span class="fc-m">普通话 / 外语，简历未含项</span><span class="fc-t">text</span></div>
+          <div class="fchip"><span class="fc-k">addressDetail 对接详细地址</span><span class="fc-m">选填，解锁后可见；缺省沿用简历区域</span><span class="fc-t">text</span></div>
+        </div></div>
+        <div class="bgroup"><div class="bg-t">求职意向（可由档案预填，本条微调）</div><div class="cell">期望岗位（必填）· 期望薪资 · 意向城市 · 到岗时间 · 工作性质；可选择同步为简历默认意向。</div></div>
+        <div class="foot" style="margin-top:10px; padding:10px 12px;">有效期默认 <b>7 天</b>；联系方式取档案，未解锁姓名 / 注册单位 / 缴纳单位就近脱敏。</div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-agency">服务商</span><span class="bh-t">我要找服务-需求</span><span class="bh-s">agency-demand · briefTemplate</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">服务类目选择（12 类直达）</div><div class="cell">资质代办 · 工程担保 · 造价咨询 · 劳务派遣 · 企业服务 · 招投标 · 人才证照 · 工程检测 · 工程保险 · 监理咨询 · 评估审计 · 认证信用。</div></div>
+        <div class="bgroup"><div class="bg-t">一句话办事需求</div><div class="cell">说明要办的事项、目标资质 / 结果、时间要求与预算；AI 解析类目、地区、预算、时效要点。</div></div>
+        <div class="bgroup"><div class="bg-t">附件（可选）</div><div class="cell">可上传现有证照 / 合同 / 需求说明，最多 5 个，文件摘要公开可见。</div></div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-investment">资金投资</span><span class="bh-t">资金投资-挂牌</span><span class="bh-s">investment-supply · investBody</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">投资方式与条件</div><div class="cell">投资方式（股权 / 债权 / 联合出资）· 意向区域 · 合作期限 · 资金共管方式。</div></div>
+        <div class="bgroup"><div class="bg-t">出资与收益安排</div><div class="cell">出资比例 / 额度 · 收益分配方式 · 回款周期 · 预计回报测算（稳健 / 进取区间）。</div></div>
+        <div class="bgroup"><div class="bg-t">标的偏好 · 权益</div><div class="cell">偏好行业 / 项目阶段 / 规模；出资条件与权益标签；对接流程时间线。</div></div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-investment">资金投资</span><span class="bh-t">资金需求-融资意向</span><span class="bh-s">investment-demand · briefTemplate</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">一句话融资意向</div><div class="cell">项目概况、资金缺口、资金用途、还款 / 分红预期；AI 解析项目、缺口、用途、还款要点。</div></div>
+        <div class="bgroup"><div class="bg-t">补充信息 / 附件</div><div class="cell">可补充融资阶段、估值、担保方式；附件可上传商业计划 / 财务资料。</div></div>
+        <div class="foot" style="margin-top:10px; padding:10px 12px;">走简要模板：结构化速览 + 信息要点 + 信息说明 + 附件摘要 + 简版账号卡。</div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-material">材料 / 劳务 / 设备 / 运输</span><span class="bh-t">四类一句话需求</span><span class="bh-s">material / labor / equipment / transport-demand</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">一句话 + AI 解析要点</div><div class="cell">AI 从一句话解析：品类 / 地区 / 数量 / 预算 / 时效；分别落到信息要点的城市、预算、数量、单位、工期。</div></div>
+        <div class="bgroup"><div class="bg-t">附件与摘要</div><div class="cell">招标文件 / 需求清单 / 图纸等附件可选；文件摘要公开，完整文件解锁后查看。</div></div>
+      </div>
+    </div>
+
+    <div class="branch">
+      <div class="branch-head"><span class="cat cat-trade">建企买卖 / 招商</span><span class="bh-t">收购控股 · 项目合作需求</span><span class="bh-s">trade-demand / franchise-demand</span></div>
+      <div class="branch-body">
+        <div class="bgroup"><div class="bg-t">收购方补充要求（trade-demand）</div><div class="cell">付款与交割要求（付款方式 / 共管要求 / 交割周期）· 风险与尽调底线（风险等级 / 涉诉接受度 / 失信要求 / 债务容忍度）· 经营规模底线（最低营收 / 盈利要求 / 纳税信用）。</div></div>
+        <div class="bgroup"><div class="bg-t">项目合作意向（franchise-demand）</div><div class="cell">一句话说明想加盟 / 合作的方向、自身条件与可投入资源；AI 解析合作模式、地区、预算。</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 详情页解剖 ============ -->
+<section id="detail-anatomy">
+  <div class="sec-head"><span class="no">7</span><h2>详情页 · 前端表现解剖（重点）</h2><span class="desc">统一外壳分区、详细 / 简要两种版式、各品类小节、字段落位与来源</span></div>
+
+  <h3 style="margin:6px 0 12px; font-size:15px;">7.1 统一外壳分区结构（自上而下）</h3>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr><th style="width:15%;">分区</th><th style="width:33%;">展示要素</th><th style="width:16%;">主要来源</th><th style="width:36%;">说明与规则</th></tr>
+      </thead>
+      <tbody>
+        <tr class="band"><td colspan="4">顶部 · Hero 信息条</td></tr>
+        <tr><td class="item">品类标签 / 子类</td><td class="cell">大类标签 + 子类类目名，部分带认证角标</td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 映射</span></td><td class="cell">来自编辑器类型 / 子类选择；业务键由系统按品类映射分发。</td></tr>
+        <tr><td class="item">已认证角标</td><td class="cell">已认证 / 企业已认证 / 机构已认证 / 品牌已认证</td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s3">③ 渲染</span></td><td class="cell">按账号认证等级由系统渲染文案；未认证不展示认证角标。</td></tr>
+        <tr><td class="item">标题</td><td class="cell">信息主标题</td><td class="cell"><span class="badge src-s1">① 录入</span></td><td class="cell">详细类手工填写；简要类独立标题栏录入（人才分支由期望岗位承载）。</td></tr>
+        <tr><td class="item">价格 / 计价单位</td><td class="cell">价格行 + 单位；面议单独标记；未解锁价格占位 + 锁标</td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 解析</span></td><td class="cell">简要类由 AI 解析预算；未解锁按价格脱敏规则处理，解锁原地展开。</td></tr>
+        <tr><td class="item">地点 meta</td><td class="cell">城市 / 区域地点标签</td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s3">③ 解析</span></td><td class="cell">详细类企业供应取注册地址；简要类取 AI 解析地区 / 意向城市。</td></tr>
+        <tr><td class="item">Hero 角标</td><td class="cell">子类目、有效期剩余天数</td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 倒计时</span></td><td class="cell">有效期剩余天数按发布有效期由系统倒计时；是否需要解锁由平台规则统一控制。</td></tr>
+
+        <tr class="band"><td colspan="4">认证 / 账号卡片</td></tr>
+        <tr><td class="item">机构认证卡</td><td class="cell">企业名 / 简称、头像、行业、主营、注册地、信用代码、法人、注册资本、成立年份、认证标签、证书清单、认证编号、强调资质、档案联系人</td><td class="cell"><span class="badge src-s2">② 档案</span></td><td class="cell">主体身份与资质证照一律取认证档案；本条编辑器不可修改主体信息。招商 / 买卖记录允许用本条名称覆盖展示名。</td></tr>
+        <tr><td class="item">人才认证卡</td><td class="cell">姓名（脱敏）、证书等级 / 专业、证书包、注册状态、社保状态、从业年限、证书编号</td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s3">③ 脱敏</span></td><td class="cell">证书 / 注册 / 社保信息来自入驻简历；未解锁姓名、注册单位、缴纳单位就近脱敏。</td></tr>
+        <tr><td class="item">简要类简版账号卡</td><td class="cell">身份头：头像 + 发布账号名 + 认证徽章（未认证显示中性标签）；渠道行：电话 / 微信，渠道图标 + 标签 / 值 + 动作按钮</td><td class="cell"><span class="badge src-s2">② 档案</span><span class="badge src-s1">① 本条</span></td><td class="cell">不渲染企业完整认证卡；联系方式取本条 contact，缺省回退档案，再缺省隐藏对应行。</td></tr>
+
+        <tr class="band"><td colspan="4">业务正文</td></tr>
+        <tr><td class="item">图文内容组</td><td class="cell">按组顺序分区：内容标题 + 正文 + 图片素材</td><td class="cell"><span class="badge src-s1">① 录入</span></td><td class="cell">仅详细类提交页出现；详情页按组渲染，替代旧 Markdown 长文。</td></tr>
+        <tr><td class="item">简介 / 说明</td><td class="cell">顶部一段纯文本说明</td><td class="cell"><span class="badge src-s1">① 录入</span></td><td class="cell">详情顶部优先展示；缺省时由简介 / 图文正文汇总生成列表摘要。</td></tr>
+        <tr><td class="item">关键信息 / 规格 / 数量 / 交付</td><td class="cell">字段键值列表、规格参数、数量规模、交付工期、资质要求</td><td class="cell"><span class="badge src-s1">① 录入</span><span class="badge src-s3">③ 解析</span></td><td class="cell">详细类为结构化字段；简要类由 AI 解析为城市 / 预算 / 数量 / 工期等要点。</td></tr>
+        <tr><td class="item">品类专业字段</td><td class="cell">各品类专属信息块（嵌套对象）</td><td class="cell"><span class="badge src-s1">① 录入</span></td><td class="cell">详细类按品类动态分页采集；简要类无独立专业字段。</td></tr>
+        <tr><td class="item">需求 / 合作说明</td><td class="cell">收购意向说明、合作模式说明等固定话术段</td><td class="cell"><span class="badge src-s3">③ 模板</span></td><td class="cell">按类型由系统输出固定说明与对接出口，非发布者填写。</td></tr>
+
+        <tr class="band"><td colspan="4">平台规则区块</td></tr>
+        <tr><td class="item">企业口碑 / 评价</td><td class="cell">评分概览、评价卡片、本人可见评价</td><td class="cell"><span class="badge src-s3">③ 聚合</span></td><td class="cell">由历史评价聚合生成，随档案主体关联展示；人才 / 求职类不展示口碑。</td></tr>
+        <tr><td class="item">平台保障</td><td class="cell">按品类差异化的保障条目列表</td><td class="cell"><span class="badge src-s3">③ 静态文案</span></td><td class="cell">材料 / 设备 / 劳务 / 运输 / 招商 / 买卖 / 服务商 / 招聘 / 人才各有固定保障口径。</td></tr>
+        <tr><td class="item">同类推荐</td><td class="cell">同类目推荐信息卡片列表</td><td class="cell"><span class="badge src-s3">③ 推荐</span></td><td class="cell">按同子类 / 同品类聚合；人才求职类不展示同类推荐。</td></tr>
+        <tr><td class="item">免责声明</td><td class="cell">信息撮合与免责说明段</td><td class="cell"><span class="badge src-s3">③ 固定</span></td><td class="cell">固定合规文案，随详情页统一展示。</td></tr>
+
+        <tr class="band"><td colspan="4">联系方式 · 解锁区 · 底部操作</td></tr>
+        <tr><td class="item">联系信息</td><td class="cell">联系人 / 职务 / 电话 / 微信 / 地址，就近打码</td><td class="cell"><span class="badge src-s1">① 本条</span><span class="badge src-s2">② 兜底</span><span class="badge src-s3">③ 脱敏</span></td><td class="cell">本条 contact 优先；缺省回退档案 contact；再缺省隐藏对应行。未解锁按规则打码。</td></tr>
+        <tr><td class="item">付费解锁墙</td><td class="cell">解锁权限说明、价格 / 积分、解锁按钮；达上限提示下线</td><td class="cell"><span class="badge src-s3">③ 规则</span></td><td class="cell">解锁定价、次数上限、持久化解锁态由系统规则控制；达上限整条线索下线。</td></tr>
+        <tr><td class="item">投递区（招聘 / 人才）</td><td class="cell">投递 / 应聘操作区，权限引导弹窗</td><td class="cell"><span class="badge src-s3">③ 规则</span><span class="badge src-s1">① 岗位</span></td><td class="cell">仅招聘 / 人才类渲染；其余品类不渲染投递区，避免遮挡解锁 CTA。</td></tr>
+        <tr><td class="item">底部 CTA 操作栏</td><td class="cell">主按钮（咨询 / 投递 / 解锁）与辅助操作</td><td class="cell"><span class="badge src-s3">③ 规则</span></td><td class="cell">按钮文案随解锁态、身份门槛、品类类型切换；游客 / 未实名先做登录实名引导。</td></tr>
+        <tr><td class="item">状态块（优先于正文）</td><td class="cell">审核中 / 未通过 / 已下架 只读状态块</td><td class="cell"><span class="badge src-s3">③ 状态机</span></td><td class="cell">待审核 / 驳回 / 下架记录优先渲染状态块，不进入正文分发；审核中仅本人可见预览。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">7.2 详细类详情 vs 简要类详情 · 版式对照</h3>
+  <div class="phones">
+    <div>
+      <div class="phone-label"><span class="pl-t">详细类详情（信息完整、分区多）</span><span class="badge src-s1">editor.html 发布</span></div>
+      <div class="phone"><div class="phone-screen">
+        <div class="ph-nav">详情</div>
+        <div class="ph-hero">
+          <span class="ph-tag">材料 · 商品混凝土</span>
+          <div class="ph-title">C30 商品混凝土 · 成都天府新区供应</div>
+          <div class="ph-price">¥320 / 方</div>
+          <div class="ph-meta">成都市 · 天府新区　·　有效期剩余 214 天</div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">企业认证 · 四川中建建设有限公司 <span class="ph-src src-s2">② 档案</span></div>
+          <div class="ph-row"><span>行业</span><b>建筑施工总承包</b></div>
+          <div class="ph-row"><span>注册资本</span><b>8,800 万元</b></div>
+          <div class="ph-row"><span>强调资质</span><b>总包一级 · 安许</b></div>
+          <div class="ph-row"><span>认证标签</span><b>营业执照 · 资质备案 · 法人认证</b></div>
+        </div>
+        <div class="ph-sec-title">关键信息 <span class="ph-src src-s1">① 录入</span></div>
+        <div class="ph-card">
+          <div class="ph-row"><span>规格参数</span><b>C30 泵送 坍落度 180±30</b></div>
+          <div class="ph-row"><span>数量规模</span><b>常备 20,000 方</b></div>
+          <div class="ph-row"><span>交付工期</span><b>30 天内分批交付</b></div>
+        </div>
+        <div class="ph-sec-title">图文内容 <span class="ph-src src-s1">① 录入</span></div>
+        <div class="ph-card">
+          <div class="pc-t">产能与案例</div>
+          <div class="ph-row" style="color:var(--sub);">分段正文 + 多张配图，按内容组顺序展示…</div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">平台保障 <span class="ph-src src-s3">③ 派生</span></div>
+          <span class="ph-badge" style="background:var(--green-bg); color:var(--green-ink);">质检先行样</span>
+          <span class="ph-badge" style="background:var(--green-bg); color:var(--green-ink);">不合格退换</span>
+          <span class="ph-badge" style="background:var(--green-bg); color:var(--green-ink);">违约先行赔付</span>
+        </div>
+        <div class="ph-lock"><div class="pl-t">解锁查看联系方式</div><div class="pl-d">电话 · 微信 · 完整文件　解锁后对接</div></div>
+      </div></div>
+    </div>
+    <div>
+      <div class="phone-label"><span class="pl-t">简要类详情（轻量、AI 结构化速览）</span><span class="badge src-s1">brief-editor.html 发布</span></div>
+      <div class="phone"><div class="phone-screen">
+        <div class="ph-nav">详情</div>
+        <div class="ph-hero">
+          <span class="ph-tag">材料 · 采购需求</span>
+          <div class="ph-title">成都天府新区项目 急需 C30 商品混凝土 3000 方</div>
+          <div class="ph-price">预算 ¥135 万</div>
+          <div class="ph-meta">成都　·　急需采购</div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">结构化速览 <span class="ph-src src-s3">③ AI 解析</span></div>
+          <div class="ph-row"><span>品类</span><b>材料</b></div>
+          <div class="ph-row"><span>地区</span><b>成都</b></div>
+          <div class="ph-row"><span>产品</span><b>商品混凝土 C30/C40</b></div>
+          <div class="ph-row"><span>采购额</span><b>约 ¥135 万</b></div>
+          <div class="ph-row"><span>时效</span><b>急需采购</b></div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">一句话描述 <span class="ph-src src-s1">① 录入</span></div>
+          <div class="ph-row" style="color:var(--sub);">项目主体阶段，急需商品混凝土供应，要求具备绿色环保认证及本地生产资质…</div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">相关附件</div>
+          <div class="ph-row"><span>招标文件.pdf</span><b>摘要公开 · 完整解锁</b></div>
+        </div>
+        <div class="ph-card">
+          <div class="pc-t">发布账号 · 企业认证 <span class="ph-src src-s2">② 档案</span></div>
+          <div class="ph-row"><span>联系电话</span><b>138****8888</b></div>
+          <div class="ph-row"><span>微信号</span><b>li****_2024</b></div>
+        </div>
+        <div class="ph-lock"><div class="pl-t">解锁与对方沟通权限</div><div class="pl-d">电话 · 微信 · 完整文件　解锁后对接</div></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="foot" style="margin-top:16px;">
+    <b>版式差异要点：</b>详细类详情保留<b>认证卡 + 图文组 + 关键信息 + 保障 + 推荐</b>的完整骨架；简要类详情收敛为<b>结构化速览 + 一句话 + 附件 + 简版账号卡</b>，不展开企业完整认证卡与多组图文。两类共用同一套付费解锁、脱敏、状态块与底部 CTA 规则。
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">7.3 各品类详情小节映射（渲染器 → 详情出现的小节）</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:16%;">品类 / 业务键</th><th style="width:54%;">详情页出现的小节（按顺序）</th><th style="width:30%;">渲染形态</th></tr></thead>
+      <tbody>
+        <tr><td class="item">材料 material</td><td class="cell">服务 / 采购说明 → 核心参数表 → 计价口径 → 交易结算条款 → 交付配送 → 资质售后 → 交易流程 → 联系方式 → 附件 → 平台保障 → 同类推荐 → 口碑</td><td class="cell">专项结构 + 就近打码，无底部集中锁定区</td></tr>
+        <tr><td class="item">设备 equipment</td><td class="cell">说明 → 技术参数 → 费用明细 → 租期条款 → 资质合规 → 服务承诺 → 设备履历 → 租赁流程 → 联系方式 → 附件 → 保障</td><td class="cell">专项结构 + 就近打码</td></tr>
+        <tr><td class="item">劳务 labor</td><td class="cell">说明 → 班组速览 → 工种人数结构 → 工资计价 → 合同结算考勤 → 合规保障 → 班组长信息 → 承诺 → 流程 → 联系 → 附件 → 保障</td><td class="cell">专项结构 + 就近打码</td></tr>
+        <tr><td class="item">运输 transport</td><td class="cell">用车 / 服务说明 → 运输信息 → 车辆运力 → 计价方式 → 结算开票 → 服务保障 → 营运资质 → 合作流程 → 联系 → 附件 → 保障</td><td class="cell">专项结构 + 就近打码</td></tr>
+        <tr><td class="item">资质招商 franchise</td><td class="cell">企业实力 → 资质证照（档案）→ 合作条件 → 费用结构 → 人员配置 → 扶持权益 → 分公司案例 → 宣传资料 → 加盟流程 → 联系 → 保障</td><td class="cell">资质类专用正文 + 招商锁</td></tr>
+        <tr><td class="item">建企买卖 trade</td><td class="cell">企业概况 → 人员名册 → 资质证照 → 交易条款 → 财税账户 → 风险自评 → 司法涉诉 → 尽调承诺 → 营收 → 转让流程 → 联系 → 保障</td><td class="cell">交易专用正文 + 交易锁定区</td></tr>
+        <tr><td class="item">服务商 agency</td><td class="cell">服务类目 → 服务类型目标 → 报价单 → 办理流程 → 材料清单 → 人员政策 → 成功案例 → 机构资质 → 退款 / 超期条款 → 联系 → 保障（服务承诺）</td><td class="cell">服务商专用正文</td></tr>
+        <tr><td class="item">招聘 personnel</td><td class="cell">岗位说明与证书要求 → 薪资结构 → 岗位与任职要求 → 入职项目信息 → 注册继续教育 → 企业实力与福利 → 招聘流程 → 该企业在招职位 → 投递说明 → 保障</td><td class="cell">招聘专用正文 + 投递区</td></tr>
+        <tr><td class="item">求职 talent</td><td class="cell">档案简历卡（证书 / 注册 / 社保 / 履历 / 教育）→ 补充信息 → 求职意向 → 联系（解锁）→ 保障</td><td class="cell">人才简历卡，不走口碑 / 推荐</td></tr>
+        <tr><td class="item">投资挂牌 investment-supply</td><td class="cell">项目介绍 → 投资方式与条件 → 出资与收益安排 → 预计回报测算 → 投资信息 → 出资条件权益 → 出资方资质 → 对接联系 → 对接流程</td><td class="cell">投资专用正文 + 就近打码</td></tr>
+        <tr><td class="item">简要需求（其余 brief）</td><td class="cell">结构化速览（Hero chips）→ 信息要点（城市 / 预算 / 数量 / 单位 / 工期 / 回报率 / AI 标签）→ 信息说明（一句话，不渲染顶层 fields 键值参数表）→ 附件 + 文件摘要 → 简版账号卡 → 解锁墙 → 同类推荐</td><td class="cell">简要模板 briefTemplate</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:26px 0 12px; font-size:15px;">7.4 编辑器字段 → 详情位置 映射对照</h3>
+  <div class="card">
+    <div class="maprow"><div class="map-from"><div class="mf-t">标题 / 简介 / 图文内容组</div><div class="mf-d">编辑器第 1 步 · ① 本条录入</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">Hero 标题 + 正文「简介 / 图文内容」分区</div><div class="mt-d">图文按组顺序渲染为标题 + 正文 + 图片</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">价格 / 数量 / 规格 / 交付</div><div class="mf-d">编辑器第 2 步 · ① 本条录入</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">Hero 价格行 + 正文「关键信息 / 品类专业字段」</div><div class="mt-d">简要类由 AI 解析进信息要点</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">品类 / 子类选择</div><div class="mf-d">编辑器第 1 步 · ① 录入 + ③ 映射</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">Hero 品类标签 + 分发到对应品类渲染器</div><div class="mt-d">业务键决定详情小节序列与保障口径</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">附件资料 / 封面图</div><div class="mf-d">编辑器素材区 · ① 本条录入</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">正文「相关附件」+ 首页 / 列表卡封面</div><div class="mt-d">无封面兜底纯文卡；完整文件解锁后查看</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">联系人 / 电话 / 微信 / 地址</div><div class="mf-d">编辑器第 3 步 · ① 本条，② 档案预填</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">解锁区联系信息（就近打码）</div><div class="mt-d">本条优先 → 档案兜底 → 缺省隐藏行</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">企业 / 人才档案信息</div><div class="mf-d">注册·实名·认证·入驻 · ② 主体档案</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">认证 / 账号卡片（主体身份 + 资质证照）</div><div class="mt-d">本条不可改；详情关联档案读取展示</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">有效期 / 解锁数量</div><div class="mf-d">编辑器发布选项 · ① 录入 + ③ 默认</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">Hero 剩余天数角标 + 解锁人次上限</div><div class="mt-d">剩余天数由系统倒计时；是否需要解锁由平台规则统一控制，人次上限达到后整条下架</div></div></div>
+    <div class="maprow"><div class="map-from"><div class="mf-t">审核状态 / 认证角标 / 口碑 / 保障 / 推荐</div><div class="mf-d">平台规则 · ③ 系统派生</div></div><div class="map-arrow">→</div><div class="map-to"><div class="mt-t">状态块 + 认证角标 + 口碑 + 保障 + 同类推荐</div><div class="mt-d">非用户填写，由审核 / 聚合 / 规则 / 算法生成</div></div></div>
+  </div>
+</section>
+
+<!-- ============ 来源映射 ============ -->
+<section id="source-map">
+  <div class="sec-head"><span class="no">8</span><h2>多数据源映射（核心逻辑）</h2><span class="desc">详情页每个字段从哪里来、缺省如何兜底、冲突以谁为准</span></div>
+
+  <div class="legend">
+    <span class="lg"><span class="badge src-s1">① 本条录入</span>编辑器本次填写 / 上传</span>
+    <span class="lg"><span class="badge src-s2">② 主体档案</span>注册·实名·认证·入驻档案只读带出</span>
+    <span class="lg"><span class="badge src-s3">③ 系统派生</span>规则 / 审核 / 默认 / 算法生成</span>
+  </div>
+
+  <h3 style="margin:6px 0 12px; font-size:15px;">8.1 字段 · 来源矩阵</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:24%;">详情页字段</th><th style="width:12%;">① 本条录入</th><th style="width:12%;">② 主体档案</th><th style="width:12%;">③ 系统派生</th><th style="width:40%;">取值 / 兜底口径</th></tr></thead>
+      <tbody>
+        <tr><td class="item">标题</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">详细类手工填写；简要类独立标题栏录入，人才分支由期望岗位承载；缺省回落一句话描述。</td></tr>
+        <tr><td class="item">简介 / 说明</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">本条简介优先；缺省时由图文正文汇总生成列表摘要。</td></tr>
+        <tr><td class="item">图文内容组</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">仅详细类；按组渲染标题 / 正文 / 图片。</td></tr>
+        <tr><td class="item">品类 / 子类类目</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">本条选择类型；业务键 / 渲染器由系统按品类映射。</td></tr>
+        <tr><td class="item">价格 / 预算 / 单位</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">详细类录入；简要类 AI 解析预算；面议单独标记；未解锁价格脱敏。</td></tr>
+        <tr><td class="item">数量 / 规格 / 交付</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">详细类结构化字段；简要类并入 AI 解析要点。</td></tr>
+        <tr><td class="item">城市 / 区域</td><td class="cell"><span class="dot s1">○</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">企业供应类只读同步注册地址；简要类取 AI 解析地区 / 意向城市。</td></tr>
+        <tr><td class="item">标签 / 关键词</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">详细类手工添加；简要类无手工标签位。</td></tr>
+        <tr><td class="item">附件 / 文件摘要</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">本条上传；文件名与摘要公开，完整文件解锁后查看。</td></tr>
+        <tr><td class="item">封面图</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">本条上传；未上传由系统兜底为纯文卡。</td></tr>
+        <tr><td class="item">企业名 / 简称 / 头像</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">取机构档案；招商 / 买卖记录允许本条名称覆盖展示名。</td></tr>
+        <tr><td class="item">行业 / 主营 / 注册地</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">取机构档案，本条不可改。</td></tr>
+        <tr><td class="item">信用代码 / 法人 / 注册资本 / 成立年份</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">取机构认证档案。</td></tr>
+        <tr><td class="item">认证标签 / 证书清单 / 认证编号</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">档案留存证照；展示样式与认证角标由系统渲染。</td></tr>
+        <tr><td class="item">人才姓名 / 头衔 / 从业年限</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">取入驻简历；未解锁姓名就近脱敏。</td></tr>
+        <tr><td class="item">证书包 / 等级 / 专业 / 编号</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">取人才档案证书材料。</td></tr>
+        <tr><td class="item">注册状态 / 社保状态</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">取档案；注册单位 / 缴纳单位未解锁脱敏。</td></tr>
+        <tr><td class="item">联系人 / 职务</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">本条 contact 优先；缺省回退档案联系人。</td></tr>
+        <tr><td class="item">手机号 / 微信号</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">○</span></td><td class="cell">本条优先 → 档案兜底 → 缺省隐藏；未解锁按规则打码。</td></tr>
+        <tr><td class="item">联系地址</td><td class="cell"><span class="dot s1">●</span></td><td class="cell"><span class="dot s2">○</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell">本条面谈 / 配送地址；缺省可回退档案注册地。</td></tr>
+        <tr><td class="item">认证角标 / 认证等级徽章</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">●</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">认证状态来自档案；文案与徽章样式由系统按等级渲染。</td></tr>
+        <tr><td class="item">审核状态（审核中 / 通过 / 下架 / 驳回）</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">系统状态机驱动；状态块优先于正文渲染。</td></tr>
+        <tr><td class="item">AI 结构化速览标签</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">由一句话 / 本条信息解析生成品类、地区、产品、预算、时效等标签。</td></tr>
+        <tr><td class="item">有效期剩余天数</td><td class="cell"><span class="dot s1">○</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">有效期由本条选择或系统默认；剩余天数由系统倒计时。</td></tr>
+        <tr><td class="item">口碑 / 评价聚合</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">○</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">历史评价按主体档案聚合。</td></tr>
+        <tr><td class="item">平台保障条目</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">按品类固定静态文案。</td></tr>
+        <tr><td class="item">同类推荐</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">同子类 / 同品类聚合推荐。</td></tr>
+        <tr><td class="item">解锁定价 / 次数上限</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">系统定价规则；达上限整条线索下线。</td></tr>
+        <tr><td class="item">脱敏占位 / 默认文案</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">未解锁打码占位、空值兜底文案由系统统一输出。</td></tr>
+        <tr><td class="item">求职状态推断</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s2">○</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">数据层未定义时，系统按索引 / 到岗时间推断在职 / 离职状态。</td></tr>
+        <tr><td class="item">发布时间 / 信息编号</td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot no">—</span></td><td class="cell"><span class="dot s3">●</span></td><td class="cell">发布时由系统写入时间戳与标识。</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note" style="font-size:11.8px; color:var(--faint); margin-top:8px;">图例：● 主要来源　○ 辅助 / 预填 / 兜底来源　— 不参与该字段取值。</div>
+
+  <h3 style="margin:24px 0 12px; font-size:15px;">8.2 兜底、冲突与脱敏规则（PM / 前端约定）</h3>
+  <div class="grid g2">
+    <div class="card">
+      <h3>取值优先级与兜底</h3>
+      <div class="cell">
+        <ul>
+          <li><b>联系方式：</b>本条 contact 存在 → 用本条；缺省 → 回退账号档案 contact；再缺省 → 隐藏对应联系行，<b>不留空白、不写假号码</b>。</li>
+          <li><b>主体身份 / 资质：</b>一律取认证档案；编辑器不提供修改企业主体、资质证照的入口。</li>
+          <li><b>地址：</b>详细类企业供应的城市区域只读同步注册地址；可补充线下面谈 / 配送地址作为本条地址。</li>
+          <li><b>标题 / 简介 / 图文：</b>以本条录入为准；缺省时由简介、图文正文汇总生成列表摘要。</li>
+          <li><b>价格：</b>本条录入优先；简要类由 AI 从一句话解析；面议单独标记，不参与数值排序。</li>
+          <li><b>人才意向：</b>档案值预填，本条内可微调；选择同步后才回写为简历默认意向。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>脱敏与状态优先</h3>
+      <div class="cell">
+        <ul>
+          <li><b>就近打码：</b>未解锁按主体类型分别处理——企业名掩码、姓名掩码、手机号前 3 后 4、微信 / 段落整段模糊、价格占位；解锁后明文同帧原地还原。</li>
+          <li><b>状态优先：</b>审核中 / 驳回 / 下架记录优先渲染状态块，不进入正文分发；审核中仅本人可见预览，非本人按下架处理。</li>
+          <li><b>平台控制解锁：</b>联系方式是否需要解锁由平台规则统一控制，发布方不单独选择；未解锁进付费 / 解锁墙，解锁后明文还原。</li>
+          <li><b>达上限下线：</b>解锁人次达到本条设定上限（未设置回落系统默认上限）后，整条线索以下线提示替代付费墙，不再提供解锁入口。</li>
+          <li><b>空值兜底：</b>无封面显示纯文卡；无对应联系信息隐藏该行；无口碑 / 保障按品类规则隐藏或输出默认文案。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 后端逻辑 ============ -->
+<section id="backend">
+  <div class="sec-head"><span class="no">9</span><h2>后端逻辑对照（辅助 · 开发用）</h2><span class="desc">记录对象分组、三维门槛、状态机、解锁规则与落库键名</span></div>
+
+  <div class="grid g3">
+    <div class="card">
+      <h3>记录对象分组 · ① 本条载荷</h3>
+      <div class="cell">
+        <ul>
+          <li>title / intro / description / contentBlocks</li>
+          <li>price / priceNum / priceUnit、unit、qty、spec、delivery</li>
+          <li>tags、contact{name,phone,wechat}、address</li>
+          <li>coverUrl / coverPos / coverUrl1、files</li>
+          <li>expireDays、unlockLimit</li>
+          <li>tradeInfo、dynFields / dynamic 嵌套、求职意向</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>档案引用键 · ② 主体档案引用</h3>
+      <div class="cell">
+        <ul>
+          <li>publisher / publisherName / company / companyId</li>
+          <li>详情关联档案读取：名称 / 简称 / 头像 / 行业 / 主营 / 注册地 / 证照 / 编号 / 档案联系人</li>
+          <li>人才：证书包 / 等级 / 专业 / 注册社保 / 从业年限等档案引用</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>系统派生字段 · ③ 系统写入</h3>
+      <div class="cell">
+        <ul>
+          <li>typeKey / detailLevel / cat / bizKey / role / dir</li>
+          <li>source = user_publish、verified、status、ts / createdAt</li>
+          <li>aiAnalysis.tags、剩余有效期、口碑聚合、保障文案、推荐集</li>
+          <li>脱敏占位、兜底封面、求职状态推断、默认有效期 / 隐私</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin:24px 0 12px; font-size:15px;">9.1 发布门槛与三维权限矩阵</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:22%;">环节</th><th style="width:40%;">规则口径</th><th style="width:38%;">说明</th></tr></thead>
+      <tbody>
+        <tr><td class="item">详细类门槛</td><td class="cell">由三维矩阵放行：身份维 × 会员维 × 分销维，规则间 OR、规则内 AND</td><td class="cell">身份：注册 / 实名个人 / 持证个人 / 企业认证 / 企业入驻·建筑 / 企业入驻·服务商；会员：无 / VIP / SVIP；分销：无 / 独立合伙人 / 省代。后台可自定义覆盖。</td></tr>
+        <tr><td class="item">简要类门槛</td><td class="cell">个人认证即可发布；人才应聘走持证个人入驻简历闸口</td><td class="cell">需求侧不按企业类别限制；供应侧按经营类别收紧。</td></tr>
+        <tr><td class="item">号码核验</td><td class="cell">非本人 / 非本企业关联账号手机号，需短信验证码验证归属后发布</td><td class="cell">验证码控件按号码归属判定显隐。</td></tr>
+        <tr><td class="item">状态机</td><td class="cell">草稿 draft → 待审核 pending_review → 通过 active / 驳回 rejected / 下架 off</td><td class="cell">驳回带驳回备注，可修改后重新提交；下架内容暂不可查看。</td></tr>
+        <tr><td class="item">审核中可见性</td><td class="cell">仅发布者本人可见只读预览；非本人按下架处理</td><td class="cell">审核通过后对公开展示。</td></tr>
+        <tr><td class="item">解锁与隐私</td><td class="cell">解锁态持久化；是否需要解锁由平台规则控制，发布方不单独选择；达解锁人次上限整条下线</td><td class="cell">就近打码由解锁态驱动，已解锁刷新后从持久化恢复明文。</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 style="margin:24px 0 12px; font-size:15px;">9.2 落库键名 · 来源 · 详情读取位置（开发速查）</h3>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th style="width:22%;">记录键名</th><th style="width:12%;">来源</th><th style="width:33%;">含义</th><th style="width:33%;">详情页读取 / 渲染位置</th></tr></thead>
+      <tbody>
+        <tr><td class="item"><code>title</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">信息标题</td><td class="cell">Hero 标题</td></tr>
+        <tr><td class="item"><code>intro / description</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">简介 / 列表摘要文本</td><td class="cell">正文「简介 / 说明」段；列表摘要兜底</td></tr>
+        <tr><td class="item"><code>contentBlocks</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">图文内容组（标题 + 正文 + 图片）</td><td class="cell">正文「图文内容」按组渲染</td></tr>
+        <tr><td class="item"><code>cat / subCate / subType</code></td><td class="cell"><span class="badge src-s1">①</span><span class="badge src-s3">③</span></td><td class="cell">大类 / 子类 / 品名</td><td class="cell">Hero 品类标签；推荐与分发依据</td></tr>
+        <tr><td class="item"><code>price / priceNum / priceUnit</code></td><td class="cell"><span class="badge src-s1">①</span><span class="badge src-s3">③</span></td><td class="cell">价格 / 数值口径 / 计价单位</td><td class="cell">Hero 价格行；排序筛选取 priceNum</td></tr>
+        <tr><td class="item"><code>qty / unit / spec / delivery</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">数量 / 单位 / 规格 / 交付工期</td><td class="cell">正文关键信息字段列表</td></tr>
+        <tr><td class="item"><code>tags</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">搜索标签</td><td class="cell">详情标签位 / 搜索曝光</td></tr>
+        <tr><td class="item"><code>contact{name,phone,wechat}</code></td><td class="cell"><span class="badge src-s1">①</span><span class="badge src-s2">②</span></td><td class="cell">本条联系人 / 电话 / 微信</td><td class="cell">解锁区联系信息；缺省回退档案</td></tr>
+        <tr><td class="item"><code>address / location / city</code></td><td class="cell"><span class="badge src-s1">①</span><span class="badge src-s2">②</span><span class="badge src-s3">③</span></td><td class="cell">联系地址 / 城市区域</td><td class="cell">Hero 地点 meta；联系地址行</td></tr>
+        <tr><td class="item"><code>coverUrl / coverPos / coverUrl1</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">横图 / 取景位 / 方图</td><td class="cell">首页卡与列表卡封面；缺省纯文卡</td></tr>
+        <tr><td class="item"><code>files</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">附件资料列表</td><td class="cell">正文「相关附件」；解锁后查看完整文件</td></tr>
+        <tr><td class="item"><code>expireDays / unlockLimit</code></td><td class="cell"><span class="badge src-s1">①</span><span class="badge src-s3">③</span></td><td class="cell">有效期 / 解锁人次上限</td><td class="cell">Hero 有效期倒计时；达到人次上限整条下架，已解锁账号有效期内保留查看权</td></tr>
+        <tr><td class="item"><code>tradeInfo / dynFields / dynamic</code></td><td class="cell"><span class="badge src-s1">①</span></td><td class="cell">买卖四要素 / 品类专业嵌套字段</td><td class="cell">对应品类专业信息块</td></tr>
+        <tr><td class="item"><code>publisher / publisherName / company / companyId</code></td><td class="cell"><span class="badge src-s2">②</span></td><td class="cell">发布方与企业档案引用键</td><td class="cell">关联档案渲染认证卡主体信息</td></tr>
+        <tr><td class="item"><code>typeKey / detailLevel / bizKey / role / dir</code></td><td class="cell"><span class="badge src-s3">③</span></td><td class="cell">类型定位键与详略层级</td><td class="cell">分发到对应详情渲染器；区分详细 / 简要版式</td></tr>
+        <tr><td class="item"><code>source / verified / status / ts</code></td><td class="cell"><span class="badge src-s3">③</span></td><td class="cell">来源标识 / 认证态 / 状态机 / 时间戳</td><td class="cell">认证角标；状态块；发布时间展示</td></tr>
+        <tr><td class="item"><code>aiAnalysis.tags</code></td><td class="cell"><span class="badge src-s3">③</span></td><td class="cell">AI 结构化速览标签</td><td class="cell">简要类 Hero「结构化速览」</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============ 结论与索引 ============ -->
+<section id="conclusion">
+  <div class="sec-head"><span class="no">10</span><h2>结论 · 给开发与管理的要点 · 索引</h2></div>
+
+  <div class="grid g2">
+    <div class="card">
+      <h3>给前后端开发</h3>
+      <div class="cell">
+        <ul>
+          <li>两类编辑器对应两套采集面：详细类字段完整、三步表单；简要类一句话为主、AI 解析补字段。</li>
+          <li>详情页主体信息（企业 / 人才档案）来自认证档案引用，不要在编辑器内采集主体资质；本条内容进业务正文。</li>
+          <li>联系方式取值遵循「本条 → 档案 → 隐藏」兜底链；脱敏与解锁态由同一套解锁核心驱动。</li>
+          <li>状态机优先于正文渲染：待审核 / 驳回 / 下架先走状态块，不进品类分发。</li>
+          <li>简要类缺省字段由 AI 解析与系统默认补齐；缺省值与兜底文案需在字段层明确口径。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>给非技术管理</h3>
+      <div class="cell">
+        <ul>
+          <li>平台有<b>两类发布入口</b>：机构发详细信息（企业认证矩阵放行），个人发简要意向（个人认证）。</li>
+          <li>详情页不是“填什么显示什么”：标题图文是本次填的，企业资质是档案带出的，角标 / 状态 / 保障 / 推荐是平台生成的。</li>
+          <li>主体身份与资质以认证档案为准，本条信息无法改主体；联系方式可在本条内补充，缺省回退档案。</li>
+          <li>所有对外展示信息都经过审核状态与解锁规则受控；未解锁内容就近打码，达标后解锁对接。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="src">
+    <h3>页面与文件索引（本次对照涉及）</h3>
+    <ol>
+      <li><b>详细类编辑器：</b><code>pages/publish/editor.html</code>　样式 <code>pages/publish/editor.css</code></li>
+      <li><b>简要类编辑器：</b><code>pages/publish/brief-editor.html</code></li>
+      <li><b>发布类型注册表：</b><code>js/publish-types.js</code>（18 类：详细 8 + 简要 10；服务业务 12 类；三维权限矩阵）</li>
+      <li><b>详情页外壳：</b><code>pages/supply/detail.html</code></li>
+      <li><b>详情渲染引擎：</b><code>js/detail.js</code>（按类型分发；详细 / 简要 / 人才卡片三种形态）</li>
+      <li><b>数据种子与档案：</b><code>js/data.js</code>（供需记录、企业 / 人才档案）</li>
+      <li><b>数据总线与存储：</b><code>js/databus.js</code>、<code>js/stores.js</code>、<code>js/unlock-core.js</code></li>
+    </ol>
+  </div>
+
+  <div class="src">
+    <h3>术语表</h3>
+    <dl class="glossary">
+      <div><dt>详细类 / 简要类</dt><dd>按采集完整度与发布门槛划分的两类信息：详细类面向机构长期供应，简要类面向个人一次性意向。</dd></div>
+      <div><dt>本条录入</dt><dd>发布者在编辑器本次填写或上传、仅属于这条信息的内容。</dd></div>
+      <div><dt>主体档案</dt><dd>账号在注册、实名、认证、入驻环节留档的身份与资质信息，详情页只读带出。</dd></div>
+      <div><dt>系统派生</dt><dd>由平台规则、审核状态、默认值或算法生成、非用户填写的内容与状态。</dd></div>
+      <div><dt>就近打码 / 原地解锁</dt><dd>未解锁时在字段旁直接脱敏；解锁后同一位置明文还原，不跳转新页面。</dd></div>
+      <div><dt>付费解锁墙</dt><dd>联系方式 / 完整文件等受控内容，需按定价解锁后查看的受控区块。</dd></div>
+      <div><dt>图文内容组</dt><dd>详细类详情的分区图文单元：每组一个标题、一段正文、若干图片，按序展示。</dd></div>
+      <div><dt>状态块</dt><dd>待审核 / 未通过 / 已下架等只读提示区块，优先于业务正文渲染。</dd></div>
+      <div><dt>三维权限矩阵</dt><dd>身份维 × 会员维 × 分销维，规则间 OR、规则内 AND，决定详细类各子类型可发布身份。</dd></div>
+      <div><dt>结构化速览</dt><dd>简要类详情由 AI 从一句话解析出的品类 / 地区 / 产品 / 预算 / 时效标签。</dd></div>
+    </dl>
+  </div>
+
+  <div class="foot">
+    <b>口径说明：</b>本文基于当前纯前端静态 Demo 与 localStorage 数据层核实；上线后真实接口字段名、审核状态枚举与解锁定价以后端详设为准。<span class="tag-warn">图中版式示意仅用于说明分区与来源对应关系，不替代高保真设计稿。</span>
+  </div>
+</section>
+
+</div>
+</body>
+</html>

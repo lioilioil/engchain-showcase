@@ -47,6 +47,10 @@ export function list(status) {
   if (!_supplyCache) {
     _supplyCache = JSON.parse(JSON.stringify(seedSupply))
   }
+  // 标题兜底：缺 title 时按简介 / 描述 / 正文回落，避免列表空标题
+  _supplyCache.forEach(it => {
+    if (!String(it.title || '').trim()) it.title = it.intro || it.description || it.desc || it.detail || '未命名信息'
+  })
   if (!status) return _supplyCache
   // 兼容旧版状态映射
   const statusMap = { on: 'on', pending: 'pending', active: 'on', pending_review: 'pending' }
@@ -82,6 +86,7 @@ export function audit(id, action, note) {
 export function create(data) {
   const items = list()
   const newItem = { id: 'SU' + String(Date.now()).slice(-4), status: 'pending', ts: new Date().toISOString().slice(0, 10), ...data }
+  if (!String(newItem.title || '').trim()) newItem.title = newItem.intro || newItem.description || newItem.desc || newItem.detail || '未命名信息'
   items.unshift(newItem)
   return newItem
 }

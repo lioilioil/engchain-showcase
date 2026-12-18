@@ -16,15 +16,7 @@ window.MOCK = (function () {
       time: ago(12),
       company: '四川中建建设有限公司', contact: '李工', phone: '138****8888', wechat: 'li****_2024',
       address: '成都市天府新区大道南段188号', file: '招标文件.pdf',
-      detail: '本项目为天府新区核心区商业综合体，总建筑面积约18万㎡，地上7层、地下3层。近期进入主体结构施工阶段，急需商品混凝土供应。要求混凝土公司具备绿色环保认证及成都市预拌混凝土生产企业资质。',
-      fields: [
-        { k: '需求方量', v: '单次约 3,000 方，总量约 1.2 万方' },
-        { k: '强度等级', v: 'C30 / C40，抗渗 P6' },
-        { k: '浇筑方式', v: '汽车泵泵送，夜间可施工' },
-        { k: '进场节奏', v: '按施工计划分批，提前 24 小时报量' },
-        { k: '结算方式', v: '月结 80%，主体封顶付清' },
-        { k: '发票要求', v: '13% 增值税专用发票' }
-      ],
+      detail: '本项目为天府新区核心区商业综合体，总建筑面积约18万㎡，地上7层、地下3层。近期进入主体结构施工阶段，急需商品混凝土供应：需求单次约3,000方、总量约1.2万方，强度等级C30/C40、抗渗P6，汽车泵泵送、夜间可施工；按施工计划分批进场，提前24小时报量，月结80%、主体封顶付清，提供13%增值税专用发票。要求混凝土公司具备绿色环保认证及成都市预拌混凝土生产企业资质。',
       qual: '供应商须具备预拌混凝土生产资质及绿色环保认证，年产能 50 万方以上，距项目 30km 内有搅拌站，随车提供配合比报告与出厂合格证。',
       verified: true, hot: true, pinned: true
     ,
@@ -37,15 +29,7 @@ window.MOCK = (function () {
       tags: ['波形护栏', '热镀锌', '国标'], time: ago(48),
       company: '重庆×建设集团有限公司', contact: '王经理', phone: '139****2365', wechat: 'w***_88',
       address: '重庆市江津区大道', file: '清单.xlsx',
-      detail: '市政道路工程配套波形梁钢护栏约3.6公里，要求热镀锌处理，满足GB标准。供应商需资质齐全并可开具增值税专用发票。',
-      fields: [
-        { k: '采购品类', v: '波形梁钢护栏（Gr-A-4E）' },
-        { k: '采购数量', v: '约 3.6 公里 / 120 吨' },
-        { k: '质量标准', v: '符合 JT/T 281 国标，热镀锌层 ≥85μm' },
-        { k: '交货周期', v: '合同签订后 15 日内分批到场' },
-        { k: '结算方式', v: '货到验收合格后月结' },
-        { k: '发票要求', v: '13% 增值税专用发票' }
-      ],
+      detail: '市政道路工程配套波形梁钢护栏（Gr-A-4E）约3.6公里/120吨，要求热镀锌处理、镀锌层≥85μm，满足JT/T 281国标；合同签订后15日内分批到场，货到验收合格后月结，可开具13%增值税专用发票。供应商需资质齐全并可开具增值税专用发票。',
       qual: '供应商须具备交通安全设施生产资质，提供第三方检测报告与出厂质保书，接受现场抽检，不合格批次无条件退换。', verified: false, hot: false
     ,
       detailLevel: 'brief',
@@ -208,15 +192,7 @@ window.MOCK = (function () {
       tags: ['QTZ63', '5台', '带司机', '半年'], time: ago(70),
       company: '陕西置业有限公司', contact: '孙工', phone: '136****9920', wechat: 'sun***_20',
       address: '西安市浐灞生态区路', file: '需求书.pdf',
-      detail: '项目需塔吊QTZ63共5台，带司机进场，租期半年起，要求设备完好、手续齐全。',
-      fields: [
-        { k: '需求设备', v: 'QTZ63 塔式起重机 5 台' },
-        { k: '租赁周期', v: '半年起租' },
-        { k: '操作人员', v: '随机司机，持证上岗' },
-        { k: '进场要求', v: '10 日内完成安装与检测验收' },
-        { k: '费用构成', v: '月租含维保，安拆费另计' },
-        { k: '结算方式', v: '按月预付，停用结算' }
-      ],
+      detail: '项目需塔吊QTZ63共5台，带随机司机持证上岗进场，租期半年起；10日内完成安装与检测验收，月租含维保、安拆费另计，按月预付、停用结算。要求设备完好、手续齐全。',
       qual: '出租方须具备起重设备安装工程专业承包资质与设备产权备案，设备年限 5 年内，提供检测合格证与年检报告。', verified: false, hot: false
     ,
       detailLevel: 'brief',
@@ -282,15 +258,7 @@ window.MOCK = (function () {
       tags: ['防水', '包工包料', '15栋'], time: ago(240),
       company: '贵阳城建集团', contact: '吴工', phone: '133****3125', wechat: 'wu***_25',
       address: '贵阳市乌当区路', file: '分包招标.pdf',
-      detail: '老旧小区改造防水工程分包，共15栋楼约6.5万㎡，包工包料，要求二级防水资质。',
-      fields: [
-        { k: '项目名称', v: '贵阳乌当区老旧小区改造工程' },
-        { k: '工程规模', v: '15 栋楼，约 6.5 万㎡' },
-        { k: '分包范围', v: '屋面及外墙防水，包工包料' },
-        { k: '合作方式', v: '专业分包，签订三方协议' },
-        { k: '付款节点', v: '进场 20% · 进度 60% · 验收 20%' },
-        { k: '履约担保', v: '可提供履约保函替代现金' }
-      ],
+      detail: '贵阳乌当区老旧小区改造工程防水工程分包，共15栋楼约6.5万㎡，屋面及外墙防水、包工包料，专业分包并签订三方协议；付款节点为进场20%、进度60%、验收20%，可提供履约保函替代现金。要求二级防水资质。',
       qual: '分包方须具备防水防腐保温工程专业承包二级及以上资质，有老旧小区改造业绩优先，防水材料品牌需报审封样。', verified: false, hot: false
     ,
       detailLevel: 'brief',
@@ -430,15 +398,7 @@ window.MOCK = (function () {
       tags: ['级配碎石', '砂石料', '国标', '月结'], time: ago(64),
       company: '重庆×建设集团有限公司', contact: '王经理', phone: '139****2365', wechat: 'w***_88',
       address: '重庆市江津区大道', file: '材料清单.xlsx',
-      detail: '河道治理配套级配碎石与砂石料约2.4万吨，要求符合国标级配，供应商需具备开采或经营许可并可按月结算。',
-      fields: [
-        { k: '采购品类', v: '级配碎石、机制砂、河砂' },
-        { k: '需求总量', v: '约 2.4 万吨' },
-        { k: '规格标准', v: '连续级配 5-31.5mm，含泥量 ≤3%' },
-        { k: '交付方式', v: '按周计划送货到场' },
-        { k: '结算方式', v: '月结 70%，供货结束付清' },
-        { k: '票据资料', v: '13% 专票 + 过磅单' }
-      ],
+      detail: '河道治理配套级配碎石、机制砂、河砂约2.4万吨，要求连续级配5-31.5mm、含泥量≤3%，符合国标级配；按周计划送货到场，月结70%、供货结束付清，提供13%专票与过磅单。供应商需具备开采或经营许可并可按月结算。',
       qual: '供应商须具备砂石开采或合法经营许可，料源稳定可持续供货，提供材质检测报告，接受驻场过磅与抽检。', verified: false, hot: false
     ,
       detailLevel: 'brief',
@@ -450,15 +410,7 @@ window.MOCK = (function () {
       tags: ['25T', '50T', '带司机', '3台'], time: ago(88),
       company: '陕西置业有限公司', contact: '孙工', phone: '136****9920', wechat: 'sun***_20',
       address: '西安市泾河新城路', file: '设备需求书.pdf',
-      detail: '主体吊装阶段急租汽车吊25T、50T共3台，带司机进场，租期3个月起，要求设备年限5年内、手续齐全。',
-      fields: [
-        { k: '需求设备', v: '25T、50T 汽车吊共 3 台' },
-        { k: '租赁周期', v: '3 个月起租' },
-        { k: '操作人员', v: '带司机，持 Q2 证' },
-        { k: '工况说明', v: '主体钢结构吊装' },
-        { k: '计价方式', v: '按月租赁，超台班另计' },
-        { k: '进场要求', v: '接通知 3 日内到场' }
-      ],
+      detail: '主体钢结构吊装阶段急租汽车吊25T、50T共3台，带司机持Q2证进场，租期3个月起；按月租赁、超台班另计，接通知3日内到场。要求设备年限5年内、手续齐全。',
       qual: '设备须在检验有效期内并购买保险，司机持特种设备作业证，出租方承担日常维保，提供年检报告与保单。', verified: false, hot: false
     ,
       detailLevel: 'brief',
@@ -660,13 +612,7 @@ window.MOCK = (function () {
       tags: ['罐车', '租赁', '承包'], time: ago(18),
       company: '重庆建工集团有限公司', contact: '陈工', phone: '136****9988', wechat: 'chen***',
       address: '成都市双流区项目部', file: '运输需求说明.docx',
-      detail: '双流区在建项目高峰期每日需混凝土罐车 8-10 台，租期 6 个月，租赁或承包均可，就近车队优先。',
-      fields: [
-        { k: '用车类型', v: '混凝土罐车（12方以上）' },
-        { k: '用车规模', v: '高峰期 8-10 台 / 日' },
-        { k: '租期', v: '6 个月，按月结算' },
-        { k: '获取方式', v: '租赁 / 承包均可，标签自由标注' }
-      ],
+      detail: '双流区在建项目高峰期每日需混凝土罐车（12方以上）8-10台，租期6个月、按月结算，租赁或承包均可，就近车队优先。',
       qual: '要求车队具备道路运输经营许可，车辆近 3 年无重大事故，可配合夜间浇筑。', verified: true, hot: false,
       detailLevel: 'brief',
       aiAnalysis: {
@@ -679,12 +625,7 @@ window.MOCK = (function () {
       tags: ['资质新办', '总承包三级'], time: ago(55),
       company: '四川建设咨询有限公司', contact: '周经理', phone: '139****6677', wechat: 'zhou***',
       address: '成都市武侯区大厦', file: '',
-      detail: '公司需要新办建筑工程施工总承包三级资质（含安许），要求正规服务机构代办，价格合理、流程透明。',
-      fields: [
-        { k: '服务类型', v: '资质新办（总承包三级 + 安许）' },
-        { k: '预算', v: '面议，按行情价' },
-        { k: '要求', v: '正规服务商、流程透明、可查进度' }
-      ],
+      detail: '公司需要新办建筑工程施工总承包三级资质（含安许），预算面议、按行情价，要求正规服务机构代办、流程透明、可查进度。',
       qual: '要求服务商企业具备企业入驻认证，服务流程可追踪，签订正式服务合同。', verified: false, hot: false,
       detailLevel: 'brief',
       aiAnalysis: {
@@ -698,11 +639,7 @@ window.MOCK = (function () {
       tags: ['盘扣脚手架', '48*3.0', '现货', '可租可售'], time: ago(11),
       company: '成都架业租赁有限公司', contact: '赵经理', phone: '139****5521', wechat: 'zhao_jy88',
       address: '成都市青白江区工业园北路 12 号', file: '脚手架报价单.xlsx', companyId: 'c-cdrj-1017',
-      detail: '自有盘扣脚手架立杆、横杆、斜杆及可调底座现货 12,000 吨，成都青白江仓配，支持租赁与出售，配运输与搭设指导，可开 13% 专票。',
-      fields: [
-        { k: '规格系列', v: '48 系列 · 48*3.0' }, { k: '现货量', v: '12,000 吨' },
-        { k: '材质', v: 'Q355B 镀锌' }, { k: '合作方式', v: '可租可售' }
-      ],
+      detail: '自有盘扣脚手架立杆、横杆、斜杆及可调底座现货12,000吨，48系列（48*3.0）、Q355B镀锌，成都青白江仓配，支持租赁与出售，配运输与搭设指导，可开13%专票。',
       qual: '企业持建筑施工相关资质，材料进场附质保书与检测报告。',
       detailLevel: 'brief',
       aiAnalysis: {
@@ -716,11 +653,7 @@ window.MOCK = (function () {
       tags: ['盘扣脚手架', '厂家直发', '48系列', '周转材料'], time: ago(18),
       company: '绵阳华建架料有限公司', contact: '刘主管', phone: '138****7742', wechat: 'huajian_jl',
       address: '绵阳市涪城区临港工业园 7 号', file: '盘扣架料规格表.pdf', companyId: 'c-cdrj-1018',
-      detail: '48 系列盘扣脚手架立杆、横杆、斜杆厂家直发，规格齐全，西南地区周转调配，长租短租均可。',
-      fields: [
-        { k: '规格系列', v: '48 系列' }, { k: '供应方式', v: '厂家直发' },
-        { k: '材质', v: 'Q355B 镀锌' }, { k: '调配范围', v: '西南地区' }
-      ],
+      detail: '48系列盘扣脚手架立杆、横杆、斜杆厂家直发，Q355B镀锌、规格齐全，西南地区周转调配，长租短租均可。',
       qual: '厂家直供，附出厂合格证与检测报告。',
       detailLevel: 'brief',
       aiAnalysis: {
@@ -734,11 +667,7 @@ window.MOCK = (function () {
       tags: ['盘扣脚手架', '租赁', '扣件配套', '全国调度'], time: ago(25),
       company: '西南架业租赁股份公司', contact: '陈经理', phone: '137****3309', wechat: 'xn_jieye',
       address: '贵阳市观山湖区金阳南路 210 号', file: '周转材料租赁清单.xlsx', companyId: 'c-cdrj-1019',
-      detail: '盘扣脚手架整租，配扣件、可调底座与型钢支撑，西南仓调度，可进场搭拆指导。',
-      fields: [
-        { k: '配套', v: '扣件 · 可调底座 · 型钢' }, { k: '服务', v: '进场搭拆指导' },
-        { k: '调度范围', v: '西南 · 全国可调度' }, { k: '合作方式', v: '整租' }
-      ],
+      detail: '盘扣脚手架整租，配扣件、可调底座与型钢支撑，提供进场搭拆指导，西南仓调度、全国可调配。',
       qual: '租赁企业持相关资质，材料定期检测维护。',
       detailLevel: 'brief',
       aiAnalysis: {
@@ -1449,14 +1378,6 @@ window.MOCK = (function () {
       tags: ['240人', '特种作业证', '包食宿', '月结', '三级教育'],
       time: ago(18), companyId: 'c-znzjs',
       desc: '成都天府新区产业园二期主体结构施工，总承包直招钢筋工、木工、混凝土工共 240 人。要求持特种作业操作证（住建厅核发），三级安全教育后进场，工具齐全优先，完工 7 日内结清。',
-      fields: [
-        { k: '工种需求', v: '钢筋工 120 · 木工 70 · 混凝土工 50' },
-        { k: '技能/持证', v: '特种作业操作证 · 入场体检' },
-        { k: '需求人数', v: '240 人（班组/个人）' },
-        { k: '工期', v: '约 4 个月' },
-        { k: '结算方式', v: '月结 + 节点奖' },
-        { k: '食宿', v: '包食宿 · 有保险' }
-      ],
       qual: '总包单位持「建筑工程施工总承包一级」，三级安全教育与实名制入场，安全兜底。',
       labor: {
         overview: { teamName: '中建建设 · 产业园二期项目部', total: '需求 240 人', age: '18-55 岁 · 持证优先', available: '即日进场', area: '成都天府新区项目现场' },
@@ -1524,14 +1445,6 @@ window.MOCK = (function () {
       budget: '¥380', unit: '㎡ · 包工', location: '重庆·江津', city: '重庆', distance: '12km',
       tags: ['防水工证', '包工', '15栋', '50人'], time: ago(96), companyId: 'c-gzlw',
       desc: '重庆市江津区外墙防水工程分包，需防水班组约 50 人，持防水工证书。项目体量约 6.5 万㎡，包工，进场即签协议。',
-      fields: [
-        { k: '工种需求', v: '防水工 50 人' },
-        { k: '技能/持证', v: '防水工证书' },
-        { k: '需求人数', v: '50 人' },
-        { k: '工期', v: '约 2 个月' },
-        { k: '结算方式', v: '按㎡包工结算' },
-        { k: '食宿', v: '自理 · 有补贴' }
-      ],
       qual: '用工方具备建筑防水工程专业承包二级资质。',
       labor: {
         overview: { teamName: '黔工劳务 · 江津外墙防水项目组', total: '需求 50 人', age: '20-55 岁 · 持防水工证', available: '进场即签协议', area: '重庆江津项目现场' },
@@ -1597,14 +1510,6 @@ window.MOCK = (function () {
       budget: '¥400', unit: '工日 · 月结', location: '泸州·江阳', city: '泸州', distance: '—',
       tags: ['木工', '架子工', '120人', '包食宿', '月结'], time: ago(55), companyId: 'c-znzjs',
       desc: '泸州酒谷产业园二期主体结构施工，总承包直招木工、架子工共120人。要求具备特种作业操作证优先，三级安全教育后进场，包食宿，月结按时发放。',
-      fields: [
-        { k: '工种需求', v: '木工 70 · 架子工 50' },
-        { k: '技能/持证', v: '特种作业操作证优先 · 入场体检' },
-        { k: '需求人数', v: '120 人（班组/个人）' },
-        { k: '工期', v: '约 3 个月' },
-        { k: '结算方式', v: '月结 · 完工结清' },
-        { k: '食宿', v: '包食宿 · 有保险' }
-      ],
       qual: '总包单位持「建筑工程施工总承包二级」，三级安全教育与实名制入场。',
       labor: {
         overview: { teamName: '中建建设 · 泸州酒谷产业园项目部', total: '需求 120 人', age: '18-55 岁 · 架子工持证', available: '三级教育后即进场', area: '泸州江阳项目现场' },
@@ -5141,7 +5046,7 @@ window.MOCK = (function () {
         description: '自有前四后八自卸车 12 台，承接成都及周边 150km 内砂石、土方、建渣、建材整车运输，支持单程零担与长期包线，24 小时调度，可开 9% 运输增值税发票。',
         tags: ['自有车队', '可开票', '包线', '24h调度'],
         contact: { name: '罗队长', phone: '138****2210', wechat: 'luodui88' },
-        address: '成都市新津区物流集散中心', privacyContact: true, negotiable: true,
+        address: '成都市新津区物流集散中心',
         verified: true, hot: false, status: 'active', ts: nowTs, updatedAt: nowTs, transport: {
           overview: { fleet: '自有自卸车 12 台', capacity: '单车 25–35 方，日运力 300 方', dispatch: '24 小时调度响应' },
           vehicles: [
@@ -5175,7 +5080,7 @@ window.MOCK = (function () {
         description: '提供 12 方/15 方混凝土搅拌车带司机长期租赁与项目承包，覆盖成都及川内工地，配合搅拌站调度，可单租可包项目。',
         tags: ['搅拌车', '带司机', '可承包', '川内覆盖'],
         contact: { name: '何师傅', phone: '139****5567', wechat: 'hesf_truck' },
-        address: '成都市双流区九江街道', privacyContact: true, negotiable: true,
+        address: '成都市双流区九江街道',
         verified: true, hot: true, status: 'active', ts: nowTs, updatedAt: nowTs, transport: {
           overview: { fleet: '搅拌车 9 台（12/15 方）', capacity: '日供 60 车次', dispatch: '随搅拌站班次调度' },
           vehicles: [
@@ -5210,7 +5115,7 @@ window.MOCK = (function () {
         detail: '东部新区市政道路项目高峰期需混凝土罐车 6 台，租期 6 个月，可月租可项目承包，就近车队优先，配合夜间浇筑。',
         tags: ['罐车', '6台', '6个月'],
         contact: { name: '杨工', phone: '136****7780', wechat: 'yanggong_sd' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '运输' }, { k: '地区', v: '成都' }, { k: '数量', v: '6台' }, { k: '获取方式', v: '租赁/承包' }, { k: '时效', v: '6个月' }],
           },
         files: [{ name: '用车说明.docx', size: '18KB', summary: '含车次、租期、结算方式说明，完整内容解锁后查看。' }]
@@ -5225,7 +5130,7 @@ window.MOCK = (function () {
         detail: '手上有房建标段意向，寻求施工总承包一级或市政一级总公司谈单项目合作，可接受合理管理费与履约担保，希望流程透明、对公走账。',
         tags: ['单项目合作', '找项目合作', '川内'],
         contact: { name: '蒋先生', phone: '135****3321', wechat: 'jiangxz99' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资质招商' }, { k: '地区', v: '四川' }, { k: '意向', v: '单项目合作' }, { k: '期望资质', v: '施工总承包一级' }],
           },
         files: [{ name: '项目意向说明.pdf', size: '42KB', summary: '项目概况与合作诉求说明，完整内容解锁后查看。' }]
@@ -5240,7 +5145,7 @@ window.MOCK = (function () {
         detail: '南充本地 8 人施工队，有本地人脉，希望加盟成熟消防工程或装饰公司拿区县授权，接受加盟费与统一管理，求长期稳定合作。',
         tags: ['找加盟', '区县授权', '施工队'],
         contact: { name: '蒲队长', phone: '137****9045', wechat: 'pudui0817' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资质招商' }, { k: '地区', v: '南充' }, { k: '意向', v: '区域加盟' }, { k: '方向', v: '消防/装修' }],
           },
         files: []
@@ -5255,7 +5160,7 @@ window.MOCK = (function () {
         detail: '投资方意向收购川内水利水电施工总承包三级（带安许、无重大诉讼、无大额负债）建企，可整体收购或控股，价格面议，资料齐全可尽调。',
         tags: ['收购', '水利水电三级', '干净壳'],
         contact: { name: '欧先生', phone: '138****6612', wechat: 'ouinvest' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '建企买卖' }, { k: '地区', v: '四川' }, { k: '意向', v: '收购/控股' }, { k: '目标', v: '水利水电三级带安许' }],
           },
         files: [{ name: '收购需求说明.pdf', size: '36KB', summary: '收购标的要求与付款诉求，完整内容解锁后查看。' }]
@@ -5270,7 +5175,7 @@ window.MOCK = (function () {
         detail: '求购成渝两地机电安装专业承包二级（带安许、股权清晰、无经营异常）建企，整体收购，接受分期付款，要求可配合财税尽调。',
         tags: ['求购', '机电安装二级', '成渝'],
         contact: { name: '秦女士', phone: '139****2874', wechat: 'qinma_buy' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '建企买卖' }, { k: '地区', v: '成渝' }, { k: '意向', v: '整体收购' }, { k: '目标', v: '机电安装二级带安许' }],
           },
         files: []
@@ -5285,7 +5190,7 @@ window.MOCK = (function () {
         detail: '成都本地建筑公司需办理施工总承包二级升一级资质升级，希望找正规代办服务商，要求先报价后签约、流程可查、不捆绑隐形消费。',
         tags: ['找服务商', '资质升级', '二级升一级'],
         contact: { name: '高经理', phone: '136****4490', wechat: 'gaojl_hr' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '需求', v: '资质升级代办' }, { k: '级别', v: '二级升一级' }],
           },
         files: []
@@ -5302,7 +5207,7 @@ window.MOCK = (function () {
         detail: '房建总包项目需开具履约保函，要求银行直开、免现金质押或低质押率，3 个工作日内出函，希望找担保机构按市场费率报价。',
         tags: ['工程担保', '履约保函', '免现金质押'],
         contact: { name: '刘经理', phone: '138****2187', wechat: 'liubh88' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '工程担保' }, { k: '需求', v: '履约保函' }],
           },
         files: []
@@ -5316,7 +5221,7 @@ window.MOCK = (function () {
         detail: '市政道路项目需全过程造价咨询，覆盖投资概算、预算编制、过程跟踪与结算审核，要求注册造价师驻场，按节点付费。',
         tags: ['造价咨询', '全过程造价', '结算审核'],
         contact: { name: '王工', phone: '139****5521', wechat: 'wangzj88' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '造价咨询' }, { k: '需求', v: '全过程造价' }],
           },
         files: []
@@ -5330,7 +5235,7 @@ window.MOCK = (function () {
         detail: '安装公司需长期劳务派遣，电工、焊工、架子工共约 50 人，要求持证上岗、工伤保险齐全，按项目进度结算，可长期合作。',
         tags: ['劳务派遣', '电工', '焊工', '架子工'],
         contact: { name: '赵经理', phone: '137****3316', wechat: 'zhaolaowu' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '劳务派遣' }, { k: '数量', v: '50人' }],
           },
         files: []
@@ -5344,7 +5249,7 @@ window.MOCK = (function () {
         detail: '新设建筑公司需要工商注册、银行开户协助、刻章备案与常年记账报税一条龙服务，要求财务合规、每月按时报税，报价透明。',
         tags: ['企业服务', '工商注册', '代账报税'],
         contact: { name: '陈会计', phone: '158****9043', wechat: 'chenacc' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '企业服务' }, { k: '需求', v: '注册代账' }],
           },
         files: []
@@ -5358,7 +5263,7 @@ window.MOCK = (function () {
         detail: '市政绿化项目投标需专业标书编制，含技术标与商务标两套，要求熟悉电子投标流程、提供开标答疑支持，按中标情况付费可谈。',
         tags: ['招投标', '标书编制', '电子投标'],
         contact: { name: '周工', phone: '135****7629', wechat: 'zhoubiao' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '招投标' }, { k: '需求', v: '标书编制' }],
           },
         files: []
@@ -5372,7 +5277,7 @@ window.MOCK = (function () {
         detail: '公司资质维护需补充一级注册建造师 2 名、中级职称 3 本，仅用于合法人员配置与资质申报，不接受挂靠或倒证，需正规猎聘/培训渠道。',
         tags: ['人才证照', '建造师配置', '职称', '不挂靠'],
         contact: { name: '何经理', phone: '133****8056', wechat: 'hezp88' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '人才证照' }, { k: '需求', v: '合法配置' }],
           },
         files: []
@@ -5386,7 +5291,7 @@ window.MOCK = (function () {
         detail: '住宅项目主体结构验收需第三方检测，含混凝土回弹、钢筋保护层扫描与见证取样，要求具备 CMA 资质、报告用于质检验收。',
         tags: ['工程检测', '主体结构', 'CMA报告'],
         contact: { name: '吴工', phone: '159****1173', wechat: 'wujc88' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '工程检测' }, { k: '需求', v: '主体结构检测' }],
           },
         files: []
@@ -5400,7 +5305,7 @@ window.MOCK = (function () {
         detail: '在建项目需为 200 名工人投保建工意外险与雇主责任险，要求保单当日生效、按人计费、理赔流程清晰，可由保险经纪比价出方案。',
         tags: ['工程保险', '建工意外险', '雇主责任险'],
         contact: { name: '郑经理', phone: '136****6684', wechat: 'zhengbx' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '工程保险' }, { k: '数量', v: '200人' }],
           },
         files: []
@@ -5414,7 +5319,7 @@ window.MOCK = (function () {
         detail: '工业厂房项目需委托监理单位，专业监理工程师驻场，负责进度、质量、安全三控与关键工序旁站，可一并提供全过程咨询。',
         tags: ['监理咨询', '工程监理', '全过程咨询'],
         contact: { name: '孙总', phone: '130****2275', wechat: 'sunjl88' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '监理咨询' }, { k: '需求', v: '工程监理' }],
           },
         files: []
@@ -5428,7 +5333,7 @@ window.MOCK = (function () {
         detail: '并购前尽职调查需资产评估机构出具资产与股权评估报告，会计师事务所做近三年财务审计，要求 30 天内完成、报告用于交易定价。',
         tags: ['评估审计', '资产评估', '财务审计'],
         contact: { name: '钱总', phone: '151****3948', wechat: 'qianpg' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '评估审计' }, { k: '需求', v: '资产评估' }],
           },
         files: []
@@ -5442,7 +5347,7 @@ window.MOCK = (function () {
         detail: '装饰公司需办理 ISO9001 质量管理体系认证与 AAA 信用等级认证，要求全程代办含内审员培训，3 个月内下证，价格含认证费。',
         tags: ['认证信用', 'ISO9001', 'AAA信用'],
         contact: { name: '杨经理', phone: '157****6619', wechat: 'yangiso' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '服务商' }, { k: '地区', v: '成都' }, { k: '业务分类', v: '认证信用' }, { k: '需求', v: 'ISO认证' }],
           },
         files: []
@@ -5577,7 +5482,7 @@ window.MOCK = (function () {
         detail: '成都房建综合体项目寻战略出资方股权合作，项目证照齐全、已开工，出让部分股权或项目份额，出资 200-500 万，欢迎工程背景出资方尽调对接。',
         tags: ['找资金', '项目股权合作', '成都'],
         contact: { name: '蒋工', phone: '136****3310', wechat: 'jiangxj_cap' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '成都' }, { k: '子场景', v: '项目股权合作' }, { k: '融资额', v: '200-500万' }]
         },
         files: [{ name: '项目融资说明.pdf', size: '38KB', summary: '项目概况、股权结构与资金用途，完整内容解锁后查看。' }],
@@ -5592,7 +5497,7 @@ window.MOCK = (function () {
         detail: '贵阳市政配套项目需短期周转资金 8-12 个月，债权借款 50-200 万，有在建项目与应收工程款作还款来源，接受合理资金成本，可办理抵质押。',
         tags: ['债权借贷', '短期周转', '贵阳'],
         contact: { name: '何总', phone: '139****8823', wechat: 'he_loan' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '贵阳' }, { k: '子场景', v: '债权借贷撮合' }, { k: '融资额', v: '50-200万' }]
         },
         files: [],
@@ -5607,7 +5512,7 @@ window.MOCK = (function () {
         detail: '新购盾构机与塔吊设备一批，寻求设备融资租赁资金 200-500 万，设备自用可回租，租期 24 个月，企业资质与订单齐全，欢迎资管方对接。',
         tags: ['设备资产融资', '融资租赁', '深圳'],
         contact: { name: '赖经理', phone: '137****2046', wechat: 'lai_equip' },
-        address: '', privacyContact: true, verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
+        address: '', verified: false, status: 'active', ts: nowTs, updatedAt: nowTs, aiAnalysis: {
           tags: [{ k: '品类', v: '资金投资' }, { k: '地区', v: '深圳' }, { k: '子场景', v: '设备资产融资' }, { k: '融资额', v: '200-500万' }]
         },
         files: [],

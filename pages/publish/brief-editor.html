@@ -248,6 +248,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
 .be-field:last-child{margin-bottom:0;}
 .be-field-label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--text-1);margin-bottom:7px;}
 .be-field-label .req{color:var(--error);font-size:11px;font-weight:700;}
+.be-field-label .be-count{margin-left:auto;font-size:10.5px;color:var(--text-3);font-family:var(--font-num,ui-monospace,Menlo,Consolas,monospace);}
 .be-field .field-error{font-size:11px;color:var(--error);margin-top:5px;display:none;}
 .be-field .field-error.show{display:block;}
 .be-field .input.error{border-color:var(--error);box-shadow:0 0 0 3px var(--error-soft);}
@@ -322,6 +323,11 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
 
       <!-- 类型 / 子类（与详细类提交页同一受控词表：类型=受控子类，子类=品名） -->
       <div class="be-card" style="padding:15px;margin-bottom:14px;">
+        <div class="be-field" id="title-field-wrap">
+          <label class="be-field-label" for="f-title">信息标题 <span class="req">*</span><span class="be-count" id="count-title">0/30</span></label>
+          <input class="input" id="f-title" maxlength="30" placeholder="例如：C30商品混凝土 · 成都天府新区" autocomplete="off">
+          <div class="field-error" id="err-title">请填写信息标题</div>
+        </div>
         <div class="be-field" id="subcat-field-wrap">
           <label class="be-field-label" for="f-subcat" id="subcat-label">类型 <span class="req">*</span></label>
           <select class="input" id="f-subcat"><option value="">请选择类型</option></select>
@@ -705,6 +711,9 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     /* 人才分支：岗位大类作为检索分类保留；子类品名与「期望岗位」重叠，隐藏且不参与必填校验 */
     var subnameWrap = $('subname-field-wrap');
     if (subnameWrap) subnameWrap.style.display = 'none';
+    /* 人才应聘标题由「期望岗位」承载，不另设信息标题栏 */
+    var titleWrap = $('title-field-wrap');
+    if (titleWrap) titleWrap.style.display = 'none';
     var subcatLabel = $('subcat-label');
     if (subcatLabel) subcatLabel.innerHTML = '求职方向 <span class="req">*</span>';
     var subcatSel = $('f-subcat');
@@ -772,6 +781,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   /* ===== 类型 / 子类（对齐详细类 editor：受控词表 + 品名联想 + 待审申请） ===== */
   function $(id){ return document.getElementById(id); }
   var fields = {
+    title: $('f-title'),
     subcat: $('f-subcat'),
     sub: $('f-subname')
   };
@@ -1142,6 +1152,8 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   }
   if (draftData) {
     txtEl.value = draftData.description || draftData.desc || draftData.title || '';
+    if (fields.title) fields.title.value = draftData.title || '';
+    syncTitleCount();
     if (draftData.subType || draftData.sub) {
       var _subName = draftData.subType || draftData.sub;
       if (fields.sub && !fields.sub.disabled) fields.sub.value = _subName;
@@ -1168,14 +1180,27 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
   }
   /* 页内“结构化预览”面板已下线（发布预览统一走右上角眼睛入口）；
      发布按钮依据一句话描述长度 + 类型/子类已选启停。analyze()/matches() 仍用于发布预览与提交 payload，保留。 */
+  function titleVal(){ return fields.title ? fields.title.value.trim() : ''; }
+  function clearTitleErr(){
+    if (!fields.title) return;
+    fields.title.classList.remove('error');
+    var e = $('err-title'); if (e) e.classList.remove('show');
+  }
+  function syncTitleCount(){
+    var c = $('count-title'); if (c && fields.title) c.textContent = fields.title.value.length + '/30';
+  }
   function renderAnalysis(){
     var txt = (txtEl.value || '').trim();
     var typeOk = isTalentSupply
       ? !!fields.subcat.value.trim()
       : (fields.subcat.value.trim() && fields.sub.value.trim());
+    var titleOk = isTalentSupply ? true : !!titleVal();
     var txtOk = isTalentSupply ? true : txt.length >= 6;
     var intentOk = !isTalentSupply || !!intentVal('f-intent-position');
-    submitBtn.disabled = !txtOk || !intentOk || !typeOk;
+    submitBtn.disabled = !titleOk || !txtOk || !intentOk || !typeOk;
+  }
+  if (fields.title) {
+    fields.title.addEventListener('input', function(){ syncTitleCount(); clearTitleErr(); renderAnalysis(); });
   }
   txtEl.addEventListener('input', renderAnalysis);
   if (isTalentSupply) {
@@ -1613,7 +1638,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       sub: subRaw, subType: subNorm, subOrigin: subOrigin, subRaw: subRaw, subNorm: subNorm,
       serviceCat: serviceIdByLabel(subcatV),
       subCate: subcatV,
-      title: txt.substring(0, 24),
+      title: titleVal() || txt.substring(0, 24),
       intro: txt, desc: txt, detail: txt,
       city: region, location: region,
       price: budget, budget: budget, unit: '', amount: budget || '',
@@ -1623,7 +1648,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       phone: '13800005678', wechat: 'EngChain_1888',
       source: 'user_publish',
       typeKey: typeKey, pubType: typeKey,
-      expireDays: isTalentSupply ? 7 : 30, privacyContact: true,
+      expireDays: isTalentSupply ? 7 : 30,
       aiAnalysis: { tags: a.tags },
       files: files.map(function (f){ return { name: f.name }; }),
       coverUrl: coverUrl || '', coverPos: coverPos,
@@ -1745,7 +1770,15 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var txt = txtEl.value.trim();
     if (isTalentSupply) {
       if (!intentVal('f-intent-position')) { if (window.UI && UI.toast) UI.toast('请填写期望岗位', 'warn'); var ip = $('f-intent-position'); if (ip) ip.focus(); return; }
-    } else if (txt.length < 6) { if (window.UI && UI.toast) UI.toast('请至少输入一句完整描述', 'warn'); return; }
+    } else {
+      if (!titleVal()) {
+        if (window.UI && UI.toast) UI.toast('请填写信息标题', 'warn');
+        clearTitleErr();
+        if (fields.title) { fields.title.classList.add('error'); var et=$('err-title'); if(et) et.classList.add('show'); fields.title.focus(); }
+        return;
+      }
+      if (txt.length < 6) { if (window.UI && UI.toast) UI.toast('请至少输入一句完整描述', 'warn'); return; }
+    }
     if (!validateTypeSub()) {
       if (!fields.subcat.value.trim()) { if (window.UI && UI.toast) UI.toast(isTalentSupply ? '请选择求职方向' : '请选择类型', 'warn'); if (window.__pickx && window.__pickx.subcat) window.__pickx.subcat.focus(); }
       else if (!isTalentSupply) { if (window.UI && UI.toast) UI.toast('请填写子类', 'warn'); if (window.__pickx && window.__pickx.subname) window.__pickx.subname.focus(); }
@@ -1771,7 +1804,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
     var subNorm = (window.EngchainCatalog && EngchainCatalog.normalizeName) ? EngchainCatalog.normalizeName(subRaw) : subRaw;
     var subOrigin = (!subRaw || !subcatV) ? '' : (window.EngchainCatalog && EngchainCatalog.isStandardName && EngchainCatalog.isStandardName(CAT, subcatV, subRaw) ? 'standard' : 'custom');
     var payload = {
-      title: txt.substring(0, 24),
+      title: titleVal() || txt.substring(0, 24),
       type: TYPE.role, cat: TYPE.cat,
       sub: subRaw,
       serviceCat: serviceIdByLabel(subcatV),
@@ -1793,7 +1826,7 @@ textarea.step-input{padding:14px 58px 14px 15px;border-radius:var(--r-l);line-he
       files: files.map(function (f){ var o = { name: f.name, size: f.size }; if (f.summary) o.summary = f.summary; return o; }),
       coverUrl: coverUrl || '', coverPos: coverPos,
       coverUrl1: coverUrl1 || '',
-      verified: false, status: 'active', tags: [], expireDays: isTalentSupply ? 7 : 30, privacyContact: true
+      verified: false, status: 'active', tags: [], expireDays: isTalentSupply ? 7 : 30
     };
     /* 人才应聘：复用权威适配器产出富记录（平铺顶层 + talentDetail 嵌套），命中人才专属详情模板 */
     var built = isTalentSupply ? buildTalentFromForm() : null;
