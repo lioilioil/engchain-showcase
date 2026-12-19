@@ -1136,16 +1136,6 @@ window.MOCK = (function () {
     industryReport: {
       label: '行业资讯',
       categories: ['建筑材料','工程机械','劳务用工','政策法规','市场分析','城市建设']
-    },
-    /* B端数据服务/API（骨架；现金充 API 余额能力已下线） */
-    dataApi: {
-      label: '数据服务API',
-      products: [
-        { id: 'enterprise_info', name: '企业信息查询', price: 0.1, unit: '次', desc: '查询企业工商注册信息、股东、年报等' },
-        { id: 'qualification_verify', name: '资质核验', price: 1, unit: '次', desc: '核验建筑企业资质等级、有效期、安全生产许可' },
-        { id: 'market_data', name: '市场数据批量导出', price: 99, unit: '次', desc: '按地区/品类批量导出供需行情数据(CSV)' },
-        { id: 'realtime_price', name: '建材实时价格', price: 299, unit: '月', desc: '建材品类实时价格订阅，按日更新' }
-      ]
     }
   };
 
@@ -6041,48 +6031,6 @@ window.MOCK.reports = [
     ]
   }
 ];
-
-/* [FEAT 9.2-6] Mock API 返回结果定义 */
-window.MOCK.apiResults = {
-  enterprise_info: function (params) {
-    return { code: 0, message: 'success', data: {
-      name: params.name || '四川省蜀建第九建筑工程有限公司', creditCode: '91510107MA6C9LKD1X',
-      legalRep: '陈建国', regCapital: '5000万元', established: '2008-03-18',
-      status: '存续', address: '四川省成都市武侯区天府大道北段1700号蜀建大厦15楼',
-      scope: '房屋建筑工程施工总承包；市政公用工程施工总承包；建筑装修装饰工程；地基基础工程',
-      shareholders: [{ name: '陈建国', ratio: '55%' }, { name: '成都蜀建投资控股有限公司', ratio: '45%' }],
-      annualReport: '2025年已公示', riskLevel: '低风险'
-    }};
-  },
-  qualification_verify: function (params) {
-    return { code: 0, message: 'success', data: {
-      company: params.company || '四川省蜀建第九建筑工程有限公司',
-      qualifications: [
-        { name: '建筑工程施工总承包', level: '二级', validUntil: '2027-12-31', status: '有效' },
-        { name: '市政公用工程施工总承包', level: '三级', validUntil: '2028-06-30', status: '有效' }
-      ],
-      safetyLicense: { valid: true, validUntil: '2027-03-15' },
-      verifiedAt: new Date().toISOString()
-    }};
-  },
-  market_data: function (params) {
-    var rows = [];
-    var cats = ['螺纹钢', '水泥', '混凝土', '砂石', '防水材料'];
-    for (var i = 0; i < cats.length; i++) {
-      rows.push({ category: cats[i], region: params.region || '成都', price: (3000 + i * 500) + '元/吨', change: (i % 2 ? '+' : '-') + (1.5 + i * 0.3) + '%', date: '2026-09-10' });
-    }
-    return { code: 0, message: 'success', format: 'csv', rows: rows, total: rows.length, downloadUrl: 'mock://market-data.csv' };
-  },
-  realtime_price: function (params) {
-    return { code: 0, message: 'success', updateTime: new Date().toISOString(), prices: [
-      { name: 'HRB400E螺纹钢12-25mm', price: 3850, unit: '元/吨', change: '+3.2%' },
-      { name: 'P.O42.5散装水泥', price: 385, unit: '元/吨', change: '+2.1%' },
-      { name: 'C30商品混凝土', price: 485, unit: '元/方', change: '+1.2%' },
-      { name: '机制砂', price: 115, unit: '元/吨', change: '-0.5%' },
-      { name: 'SBS防水卷材', price: 30, unit: '元/㎡', change: '0.0%' }
-    ]};
-  }
-};
 
 /* ===== 种子附件补全（2026-11-27）=====
    按业务线为尚未带 files 的供需条目补演示原件（files[]{name · size · summary}）。

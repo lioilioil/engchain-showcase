@@ -2962,37 +2962,6 @@
     return (this.read().readIds || []).indexOf(id) >= 0;
   };
 
-  /* ---- B端数据服务/API Store（骨架；现金充 API 余额能力已下线） ----
-     键 engchain-api，结构 { balance, calls, subscriptions } */
-  var ApiStore = makeStore('engchain-api',
-    { balance: 0, calls: [], subscriptions: [] },
-    'engchain:api');
-  ApiStore.call = function (productId, params) {
-    var products = (MOCK.business.dataApi && MOCK.business.dataApi.products) || [];
-    var prod = null;
-    for (var i = 0; i < products.length; i++) { if (products[i].id === productId) { prod = products[i]; break; } }
-    if (!prod) return { error: 'API产品不存在' };
-    var s = this.read();
-    if (s.balance < prod.price) return { error: 'API余额不足，请充值' };
-    s.balance = Math.round((s.balance - prod.price) * 100) / 100;
-    var result = (window.MOCK && MOCK.apiResults && MOCK.apiResults[productId]) ? MOCK.apiResults[productId](params || {}) : { code: 0, message: 'success', data: {} };
-    var callRec = {
-      id: 'API' + Date.now() + Math.floor(Math.random() * 90 + 10),
-      product: productId, productName: prod.name,
-      params: params || {}, result: result,
-      ts: Date.now(), status: 'success', cost: prod.price
-    };
-    s.calls.unshift(callRec);
-    this.write(s);
-    return callRec;
-  };
-  ApiStore.history = function () {
-    return (this.read().calls || []).slice(0, 50);
-  };
-  ApiStore.products = function () {
-    return (MOCK.business.dataApi && MOCK.business.dataApi.products) || [];
-  };
-
   /* ---- [FEAT 9.2-7] 收入结构规划与路线图 Store（P3） ----
      键 engchain-revenue，结构 { streams, monthly, total }
      generate()：从 BalanceStore.logs / CreditStore.logs 聚合各收入流数据 */
@@ -3369,7 +3338,6 @@
   window.OpsStore = OpsStore;
   window.MatchStore = MatchStore;
   window.ReportStore = ReportStore;
-  window.ApiStore = ApiStore;
   window.RevenueStore = RevenueStore;
   window.FileStore = FileStore;
   window.OpLog = OpLog;
