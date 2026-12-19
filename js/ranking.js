@@ -202,7 +202,8 @@ window.Ranking = (function () {
       var pop = popularityScore(it, ctx);
       var pen = negativePenalty(it);
       it._score = (rel * w.relevance + geo * w.geo + fre * w.freshness + tru * w.trust + pop * w.popularity) * 100 - pen * 100;
-      it._sponsored = !!(window.TopSpotStore && TopSpotStore.isTopActive(it.id));
+      var _ts = window.TopSpotStore;
+      it._sponsored = !!(_ts && _ts.isTopActive && _ts.isTopActive(it.id));
     }
 
     /* 4. 分离付费置顶和自然结果 */
