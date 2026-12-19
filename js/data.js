@@ -1109,9 +1109,6 @@ window.MOCK = (function () {
        此处只保留平台内真实收费所需的道具配置、跳单罚则与需求有效期。 */
     vendorCommerce: {
       jumpContract: { warn: true, chatBlockDays: 7, secondChatBlockDays: 30, firstPenalty: 5000, firstSuspendDays: 15, secondClear: true },
-      /* [FEAT 9.2-1] R6 B端增值道具：激活架构预留（topListing/saasTools） */
-      /* [FEAT 9.2-4] 入驻类型差异：entryTypes 限制不同入驻类型可购买的道具 */
-      /* [FEAT 9.2-1+] 服务商升级页增量：effectAnchor 效果锚点（说服层）；marketing 营销层（新客礼/限时特惠，非独立SKU）。 */
       /* 旧版增值道具（topListing/saasTools/dailyPack/digest/matchPush/各工具）已下线；
          置顶与定向推送改由会员权益与 membership.topSpot / membership.pushOnce 独立SKU提供。 */
       demandExpireDays: 7
@@ -1135,14 +1132,12 @@ window.MOCK = (function () {
       /* 限时阶段结束日（含当日）：到期后 isBreakIn() 自动返回 false。延期只改这一处。 */
       endAt: '2027-09-30'
     },
-    /* [FEAT 9.2-5] 行业资讯/数据报告订阅（P2） */
+    /* 行业资讯：分类元数据（付费订阅能力已下线） */
     industryReport: {
       label: '行业资讯',
-      categories: ['建筑材料','工程机械','劳务用工','政策法规','市场分析','城市建设'],
-      subscription: { monthly: 29, yearly: 299, label: '数据报告订阅' },
-      freePreview: 3
+      categories: ['建筑材料','工程机械','劳务用工','政策法规','市场分析','城市建设']
     },
-    /* [FEAT 9.2-6] R7 B端数据服务/API（P3） */
+    /* B端数据服务/API（骨架；现金充 API 余额能力已下线） */
     dataApi: {
       label: '数据服务API',
       products: [

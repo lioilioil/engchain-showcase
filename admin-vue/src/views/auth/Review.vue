@@ -27,7 +27,8 @@ const filters = [
     { value: 'realname', label: '实名认证' },
     { value: 'enterprise', label: '企业认证' },
     { value: 'qual', label: '个人资质' },
-    { value: 'partner', label: '独立合伙人' }
+    { value: 'partner', label: '独立合伙人' },
+    { value: 'region', label: '地区变更' }
   ]},
   { prop: 'status', label: '状态', type: 'select', options: [
     { value: 'pending', label: '待审核' },
@@ -101,6 +102,22 @@ function extractAuthRecords(users) {
         status: 'pending',
         submittedAt: u.auth.partner.submittedAt,
         detail: u.auth.partner
+      })
+    }
+
+    // 地区变更待审
+    if (u.auth?.region?.status === 'pending') {
+      records.push({
+        id: u.id + '-region',
+        userId: u.id,
+        name: u.name,
+        company: '-',
+        mobile: u.mobile,
+        authType: 'region',
+        authTypeLabel: '地区变更',
+        status: 'pending',
+        submittedAt: u.auth.region.submittedAt,
+        detail: u.auth.region
       })
     }
   })
@@ -215,6 +232,25 @@ async function handleAudit(passed) {
       /* 企业认证通过：即时授予一年有效期（与前端 authApprove 口径一致） */
       if (row.authType === 'enterprise' && passed) {
         u.auth.enterprise.expireAt = Date.now() + 365 * 864e5
+      }
+      /* 地区变更：通过后把新地区写回生效字段；驳回保留原地区并记录驳回原因 */
+      if (row.authType === 'region') {
+        if (passed) {
+          const loc = u.auth.region.location || ''
+          if (!u.auth.enterprise) u.auth.enterprise = {}
+          u.auth.enterprise.region = loc
+          if (!u.auth.personalEntry) u.auth.personalEntry = {}
+          if (!u.auth.personalEntry.profile) u.auth.personalEntry.profile = {}
+          if (!u.auth.personalEntry.profile.basic) u.auth.personalEntry.profile.basic = {}
+          u.auth.personalEntry.profile.basic.location = loc
+          try {
+            const prof = JSON.parse(localStorage.getItem('engchain-user-profile') || '{}')
+            prof.city = loc
+            localStorage.setItem('engchain-user-profile', JSON.stringify(prof))
+          } catch (e) { /* 忽略独立 profile 快照缺失 */ }
+        } else {
+          u.auth.region.rejectReason = auditForm.value.note || ''
+        }
       }
     }
     await api.user.save()
@@ -372,6 +408,18 @@ onMounted(loadData)
           <el-descriptions-item label="认证类型">{{ currentRow.authTypeLabel }}</el-descriptions-item>
           <el-descriptions-item label="企业">{{ currentRow.company }}</el-descriptions-item>
           <el-descriptions-item label="手机号">{{ currentRow.mobile }}</el-descriptions-item>
+        </el-descriptions>
+
+        <!-- 地区变更：原地区 → 新地区 -->
+        <el-descriptions
+          v-if="currentRow.authType === 'region' && currentRow.detail"
+          :column="1"
+          border
+          size="small"
+          style="margin-top: 12px"
+        >
+          <el-descriptions-item label="原地区">{{ currentRow.detail.prevLocation || '未设置' }}</el-descriptions-item>
+          <el-descriptions-item label="申请地区">{{ currentRow.detail.location }}</el-descriptions-item>
         </el-descriptions>
 
         <!-- 企业认证：工商信息与联系人 -->

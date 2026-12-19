@@ -81,7 +81,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
-<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/pay-password.js?v=20261219a"></script>
+<script src="../../js/databus.js?v=20261219a"></script>
 <script src="../../js/credits-core.js"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
@@ -288,26 +289,34 @@ function doPay(){
   var method = state.pay;
   var srcName = method === 'balance' ? '余额支付' : (method === 'wechat' ? '微信支付' : '支付宝');
 
-  if (method === 'balance') {
-    if (BalanceStore.available() < o.price) { UI.toast('可用余额不足，请更换支付方式', 'warn'); return; }
-    var bs = BalanceStore.read();
-    bs.balance = Math.round((bs.balance - o.price) * 100) / 100;
-    bs.logs.unshift({ type:'buy_credits', amount:-o.price, method:'balance',
-      reason:'购买积分 · ' + fmt(o.credits) + ' 分', ts:Date.now(), status:'success' });
-    BalanceStore.write(bs);
-  } else {
-    var bs2 = BalanceStore.read();
-    bs2.logs.unshift({ type:'recharge_sim', amount:0, method:method,
-      reason:srcName + '（模拟）购买积分 · ' + fmt(o.credits) + ' 分', ts:Date.now(), status:'success', simulated:true });
-    BalanceStore.write(bs2);
-  }
+  /* 余额支付前置支付密码闸门；微信/支付宝放行不拦 */
+  PayPwdGate.check({
+    method: method,
+    detail: '本次支付 · ' + UI.money(o.price),
+    onPass: function () {
+      if (method === 'balance') {
+        if (BalanceStore.available() < o.price) { UI.toast('可用余额不足，请更换支付方式', 'warn'); return; }
+        var bs = BalanceStore.read();
+        bs.balance = Math.round((bs.balance - o.price) * 100) / 100;
+        bs.logs.unshift({ type:'buy_credits', amount:-o.price, method:'balance',
+          reason:'购买积分 · ' + fmt(o.credits) + ' 分', ts:Date.now(), status:'success' });
+        BalanceStore.write(bs);
+      } else {
+        var bs2 = BalanceStore.read();
+        bs2.logs.unshift({ type:'recharge_sim', amount:0, method:method,
+          reason:srcName + '（模拟）购买积分 · ' + fmt(o.credits) + ' 分', ts:Date.now(), status:'success', simulated:true });
+        BalanceStore.write(bs2);
+      }
 
-  CreditStore.add(o.credits, '购买 ' + fmt(o.credits) + ' 积分', {
-    type:'recharge', source:srcName, orderId:oid, status:'success'
+      CreditStore.add(o.credits, '购买 ' + fmt(o.credits) + ' 积分', {
+        type:'recharge', source:srcName, orderId:oid, status:'success'
+      });
+
+      showSuccess(o);
+      renderAll();
+    },
+    onCancel: function () { /* 取消校验：停留支付面板，不扣费、不到账 */ }
   });
-
-  showSuccess(o);
-  renderAll();
 }
 
 function showSuccess(o){

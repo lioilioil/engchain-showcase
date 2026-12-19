@@ -338,18 +338,26 @@
     var paying = false;
     function doPay() {
       if (paying) return;
-      paying = true;
-      var res = UnlockCore.pay(rec, current, { costCredit: costCredit });
-      if (!res.ok) {
-        paying = false;
-        if (res.reason === 'credit') {
-          UI.dialog({ title: '积分不足', text: '当前余额 ' + balCredit + ' 积分，本次解锁需 ' + costCredit + ' 积分。充值后立即可用。', ok: '去充值', cancel: '再看看', onOk: function () { location.href = '../wallet/credits.html'; } });
-        } else if (res.reason === 'balance') {
-          UI.dialog({ title: '余额不足', text: '本次解锁需 ¥' + rmb.toFixed(2) + '，当前可用余额 ¥' + balCash.toFixed(2) + '。充值后可继续支付。', ok: '去充值', cancel: '再看看', onOk: function () { location.href = '../wallet/recharge.html'; } });
-        } else { UI.toast('支付方式暂不可用，请重试', 'err'); }
-        return;
-      }
-      afterUnlock(ap, res);
+      /* 余额/积分支付前置支付密码闸门；微信/支付宝放行不拦 */
+      PayPwdGate.check({
+        method: current,
+        onPass: function () {
+          if (paying) return;
+          paying = true;
+          var res = UnlockCore.pay(rec, current, { costCredit: costCredit });
+          if (!res.ok) {
+            paying = false;
+            if (res.reason === 'credit') {
+              UI.dialog({ title: '积分不足', text: '当前余额 ' + balCredit + ' 积分，本次解锁需 ' + costCredit + ' 积分。充值后立即可用。', ok: '去充值', cancel: '再看看', onOk: function () { location.href = '../wallet/credits.html'; } });
+            } else if (res.reason === 'balance') {
+              UI.dialog({ title: '余额不足', text: '本次解锁需 ¥' + rmb.toFixed(2) + '，当前可用余额 ¥' + balCash.toFixed(2) + '。充值后可继续支付。', ok: '去充值', cancel: '再看看', onOk: function () { location.href = '../wallet/recharge.html'; } });
+            } else { UI.toast('支付方式暂不可用，请重试', 'err'); }
+            return;
+          }
+          afterUnlock(ap, res);
+        },
+        onCancel: function () { /* 取消校验：停留当前页，不扣费、不解锁 */ }
+      });
     }
     if (payBtn) payBtn.addEventListener('click', function () {
       if (!agreed) {

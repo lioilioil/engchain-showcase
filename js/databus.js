@@ -1248,12 +1248,46 @@ window.DataBus = (function () {
     var base = Math.max(u.auth.enterprise.expireAt || 0, Date.now());
     u.auth.enterprise.expireAt = base + YEAR;
     u.auth.enterprise.renewedAt = Date.now();
-    if (fee && u.balance) u.balance.balance -= fee;
+    if (fee) {
+      /* [FIX] 年审扣费统一走 BalanceStore.consume 扣减并写流水日志，不再直接减余额 */
+      var renewRec = window.BalanceStore
+        ? BalanceStore.consume(fee, 'renew', { method: 'balance', remark: '企业认证年审费' })
+        : null;
+      if (!renewRec) return { error: '余额不足，请先充值' };
+      try { var bsRenew = BalanceStore.read(); u.balance = u.balance || {}; u.balance.balance = bsRenew.balance; u.balance.frozen = bsRenew.frozen; u.balance.totalIn = bsRenew.totalIn; } catch (eRenew) {}
+    }
     recomputeIdentity(u); u.status = statusOf(u); u.tag = tagOf(u);
     saveUsersPatch(u);
     syncSnapshotIfCurrent(u);
     audit('企业认证续费', '认证审核', u.name, '有效期至 ' + new Date(u.auth.enterprise.expireAt).toISOString().slice(0, 10));
     return { ok: true, expireAt: u.auth.enterprise.expireAt };
+  }
+  /* 个人资料 · 所在地区当前生效值（企业认证 region 优先，回退个人入驻基础信息 location） */
+  function effectiveLocationOf(u) {
+    var ent = (u.auth && u.auth.enterprise) || {};
+    var basic = (u.auth && u.auth.personalEntry && u.auth.personalEntry.profile && u.auth.personalEntry.profile.basic) || {};
+    return ent.region || basic.location || '';
+  }
+  /* 个人资料 · 所在地区变更：提交后台运营审核（pending；通过后写回正式地区，驳回保留原值） */
+  function applyRegionChange(payload) {
+    if (isClosing()) return { error: '账号注销审核中，暂不可修改地区' };
+    var u = current();
+    if (!u) return { error: '未登录' };
+    if (!u.auth) u.auth = {};
+    payload = payload || {};
+    var t = Date.now();
+    var prev = (u.auth.region && u.auth.region.status === 'pending') ? u.auth.region.location : effectiveLocationOf(u);
+    u.auth.region = {
+      ok: false, status: 'pending', submittedAt: t,
+      province: payload.province || '', city: payload.city || '', district: payload.district || '',
+      location: payload.location || '', prevLocation: prev,
+      reviewedAt: 0, reviewer: '', note: '', rejectReason: ''
+    };
+    recomputeIdentity(u); u.status = statusOf(u); u.tag = tagOf(u);
+    saveUsersPatch(u);
+    syncSnapshotIfCurrent(u);
+    audit('提交地区变更', '认证审核', u.name, '地区：' + (prev || '未设置') + ' → ' + (payload.location || '') + ' · 待后台审核');
+    return { ok: true, pending: true, region: u.auth.region };
   }
   /* App 端 → 后台：入驻申请（三类统一进入后台两级审核队列；partner 免费审核制）。
      入驻为一次性按次收费，无年度订阅/按年续费；cycle 仅作兼容位，恒为 once。 */
@@ -1805,10 +1839,13 @@ window.DataBus = (function () {
   /* ---- 消息中心 Store（Phase 2 运营中心 · 消息中心） ----
      系统公告/消息发布 → 写回本层并广播 engchain:messages，App 消息入口可监听同步 */
   var MSG_KEY = 'engchain-messages';
+  var MSG_SEED_VER_KEY = 'engchain-messages-seed-ver';
+  var MSG_SEED_VER = 2;
   function seedMessages() {
     var t = function (d) { return new Date(Date.now() - d * 864e5).toISOString().slice(0, 10); };
     return [
       { id:'MSG1004', type:'系统', title:'对公转账入账优化', body:'对公转账审批通过后将自动入账至钱包余额，无需手动确认。', target:'入驻企业', ts:t(2), action:{ label:'查看钱包', href:'../wallet/index.html' } },
+      { id:'MSG1005', type:'资金', title:'购买名额到期未用，已退回余额', body:'您此前购买的信息置顶 / 定向推送 / 按条加量名额到期后仍有未使用次数，未用部分已自动退回钱包余额，可在收支明细查看。', target:'全部用户', ts:t(1), action:{ label:'查看钱包', href:'../wallet/index.html' } },
       { id:'MSG1003', type:'风控', title:'防跳单治理规则提醒', body:'平台将对线下跳单行为实施警告、禁聊、罚款直至清退处罚，请遵守撮合规则。', target:'全部用户', ts:t(4) },
       { id:'MSG1001', type:'系统', title:'平台例行维护通知', body:'本周六 02:00-04:00 系统例行维护，期间部分功能暂不可用，敬请谅解。', target:'全部用户', ts:t(8) }
     ];
@@ -1821,6 +1858,16 @@ window.DataBus = (function () {
       else { a = JSON.parse(LS.getItem(MSG_KEY) || '[]'); }
     } catch (e) { a = []; }
     if (!Array.isArray(a) || !a.length) a = seedMessages();
+    /* 种子版本升级：按 id 去重补入新增演示通知，不覆盖用户已收发 / 已读消息 */
+    try {
+      if (Number(LS.getItem(MSG_SEED_VER_KEY) || 0) < MSG_SEED_VER) {
+        seedMessages().forEach(function (m) {
+          if (!a.some(function (x) { return x.id === m.id; })) a.unshift(m);
+        });
+        saveMessages(a);
+        LS.setItem(MSG_SEED_VER_KEY, String(MSG_SEED_VER));
+      }
+    } catch (e) {}
     return a;
   }
   function saveMessages(a) { try { LS.setItem(MSG_KEY, JSON.stringify(a)); } catch (e) {} _cacheSet('messages', a); return a; }
@@ -2998,6 +3045,7 @@ window.DataBus = (function () {
     statusOf: statusOf, tagOf: tagOf, entryFeeOf: entryFeeOf,
     authApprove: authApprove, authReject: authReject,
     authApply: authApply, authRenew: authRenew,
+    applyRegionChange: applyRegionChange,
     entryApply: entryApply,
     entryApprove: entryApprove, entryReject: entryReject,
     entryFirstApprove: entryFirstApprove, entryFinalApprove: entryFinalApprove,

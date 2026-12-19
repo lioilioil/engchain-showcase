@@ -75,9 +75,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261218b"></script>
 <script src="../../js/enterprise-taxonomy.js?v=20261127"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
+<script src="../../js/pay-password.js?v=20261219a"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/databus.js?v=20261219a"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
@@ -990,8 +991,16 @@ function handleSubmit(){
 
   function confirmApply(){
     var method=panel.current();
-    feeSheet.close();
-    doApply(method);
+    /* 余额支付前置支付密码闸门；微信/支付宝放行不拦 */
+    PayPwdGate.check({
+      method: method,
+      detail: '本次支付 · ' + UI.money(effFee),
+      onPass: function () {
+        feeSheet.close();
+        doApply(method);
+      },
+      onCancel: function () { /* 取消校验：停留支付面板，不扣费 */ }
+    });
   }
   var cfm=feeSheet.body().querySelector('#ef-cfm');
   if(cfm) cfm.addEventListener('click',function(){

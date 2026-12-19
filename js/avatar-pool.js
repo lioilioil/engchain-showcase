@@ -48,10 +48,11 @@
     } catch (e) {}
   }
 
-  /** 当前选中头像：返回图片路径；无图（旧数字索引/未选）返回 null */
+  /** 当前选中头像：返回图片路径或本地上传 data URL；无图（旧数字索引/未选）返回 null */
   function currentAvatar() {
     var a = readProfile().avatar;
-    if (typeof a === 'string' && a.indexOf('.jpg') > -1) return a;
+    if (typeof a !== 'string') return null;
+    if (a.indexOf('.jpg') > -1 || a.indexOf('data:image/') === 0) return a;
     return null;
   }
 
@@ -91,10 +92,11 @@
     return currentAvatar() || defaultAvatar();
   }
 
-  /** 注册/初始化时写入默认龙头像：仅当尚无有效图片头像时落盘，不覆盖用户已选 */
+  /** 注册/初始化时写入默认龙头像：仅当尚无有效图片头像（含本地上传 data URL）时落盘，不覆盖用户已选 */
   function initDefault() {
     var cur = readProfile();
-    var hasImg = typeof cur.avatar === 'string' && cur.avatar.indexOf('.jpg') > -1;
+    var hasImg = typeof cur.avatar === 'string' &&
+      (cur.avatar.indexOf('.jpg') > -1 || cur.avatar.indexOf('data:image/') === 0);
     if (!hasImg) {
       writeProfile(Object.assign({}, cur, { avatar: defaultAvatar(), updatedAt: Date.now() }));
     }

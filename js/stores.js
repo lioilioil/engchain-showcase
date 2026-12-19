@@ -2274,194 +2274,6 @@
   }
 
 
-  /* ---- [FEAT 9.2-1] 增值道具 Store（R6 B端增值道具） ----
-     键 engchain-upgrades，结构 { items: [{id, type, targetId, startedAt, expireAt, status}] } */
-  var UpgradeStore = makeStore('engchain-upgrades', { items: [], meta: {} }, 'engchain:upgrades');
-  UpgradeStore.purchase = function (type, targetId, payMethod) {
-    var cfg = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades && MOCK.business.vendorCommerce.vendorUpgrades[type]) || null;
-    if (!cfg || !cfg.enabled) return { error: '该道具未上架' };
-    /* [FEAT 9.2-4] 入驻类型权限检查 */
-    var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    var isIndividualPartner = !!(idy.partner);
-    var types = idy.entryTypes || [];
-    var allowed = cfg.entryTypes || [];
-    var canBuy = false;
-    /* 独立合伙人：旧增值道具购买门控（道具随运营包下线，此分支仅保留兼容） */
-    var PARTNER_ADDONS = ['topListing', 'saasTools', 'dailyPack', 'digest', 'matchPush', 'toolLead', 'toolReport', 'toolTeam', 'toolPolicy'];
-    if (isIndividualPartner && PARTNER_ADDONS.indexOf(type) >= 0) canBuy = true;
-    /* 企业入驻：检查 entryTypes 匹配 */
-    if (!canBuy) {
-      for (var i = 0; i < types.length; i++) {
-        if (allowed.indexOf(types[i]) >= 0) { canBuy = true; break; }
-      }
-    }
-    if (!canBuy) return { error: '您的入驻类型暂不支持购买该道具' };
-    /* 置顶道具必须指定目标信息（未应用的置顶名额走 applyTop） */
-    if (type === 'topListing' && !targetId) return { error: '请先选择要置顶的供需信息' };
-    /* 扣减费用（新客礼首购立减） */
-    var price = this.effectivePrice(cfg.price || 0);
-    var _mg = (MOCK.business.vendorCommerce.vendorUpgrades.marketing) || {};
-    var _gd = (_mg.newGift || {}).discount || 0;
-    var _remark = '购买' + (cfg.label || type) + (this.newGiftClaimed() ? '' : '（新客礼立减¥' + _gd + '）');
-    var _method = payMethod || 'balance';
-    if (_method === 'balance') {
-      var consumed = BalanceStore.consume(price, 'upgrade', { method: 'balance', remark: _remark });
-      if (!consumed) return { error: '余额不足，无法购买' };
-    } else {
-      /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不计积分账本 */
-      var us = BalanceStore.read();
-      us.balance = Math.round((us.balance - price) * 100) / 100;
-      us.logs.unshift({ type: 'upgrade_sim_pay', amount: -price, method: _method, reason: _remark + '（模拟）', ts: Date.now() });
-      us.logs.unshift({ type: 'platform_income', amount: price, method: _method, reason: '道具购买平台收入（模拟）', ts: Date.now() });
-      BalanceStore.write(us);
-    }
-    /* 创建道具记录 */
-    var now = Date.now();
-    var duration = (cfg.durationDays || 0) * 86400000;
-    var item = {
-      id: 'UG' + now + Math.floor(Math.random() * 90 + 10),
-      type: type,
-      targetId: targetId || '',
-      startedAt: now,
-      expireAt: duration ? now + duration : 0,
-      count: cfg.count || 0,
-      used: 0,
-      status: 'active',
-      purchasedAt: now
-    };
-    var s = this.read();
-    s.items.unshift(item);
-    this.write(s);
-    if (!this.newGiftClaimed()) this.claimNewGift();
-    return item;
-  };
-  /* [FEAT 9.2-1+] 营销层：meta 读写与新客礼状态 */
-  UpgradeStore.meta = function () { return this.read().meta || {}; };
-  UpgradeStore.newGiftClaimed = function () { return !!(this.meta() && this.meta().newGiftClaimed); };
-  UpgradeStore.claimNewGift = function () {
-    var s = this.read();
-    if (!s.meta) s.meta = {};
-    s.meta.newGiftClaimed = true; s.meta.newGiftClaimedAt = Date.now();
-    this.write(s);
-  };
-  /* 新客礼：首次购买立减；返回优惠后的应付价（无优惠则原价） */
-  UpgradeStore.effectivePrice = function (price) {
-    var vus = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
-    var mg = vus.marketing || {};
-    if (mg.newGift && mg.newGift.enabled && !this.newGiftClaimed() && price > 0) {
-      return Math.max(0, Math.round((price - (mg.newGift.discount || 0)) * 100) / 100);
-    }
-    return price;
-  };
-  /* 应用置顶名额：未使用的 topListing 名额 → 指定目标信息，开始置顶计时 */
-  UpgradeStore.applyTop = function (itemId, targetId) {
-    var s = this.read();
-    var hit = null;
-    (s.items || []).forEach(function (it) { if (it.id === itemId) hit = it; });
-    if (!hit) return { error: '名额不存在' };
-    if (hit.type !== 'topListing' || hit.targetId) return { error: '该名额已使用' };
-    var vc = (typeof MOCK !== 'undefined' && MOCK.business && MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
-    var cfg = vc.topListing || {};
-    if (cfg.enabled === false) return { error: '该道具未上架' };
-    var now = Date.now();
-    var activeTop = this.listActive();
-    for (var i = 0; i < activeTop.length; i++) {
-      var t = activeTop[i];
-      if (t.type === 'topListing' && t.targetId === targetId) return { error: '该信息已在置顶中' };
-    }
-    hit.targetId = targetId;
-    hit.startedAt = now;
-    hit.expireAt = now + (cfg.durationDays || 7) * 86400000;
-    this.write(s);
-    return hit;
-  };
-  UpgradeStore.isActive = function (type, targetId) {
-    var now = Date.now();
-    var items = this.read().items || [];
-    for (var i = 0; i < items.length; i++) {
-      var it = items[i];
-      if (it.type !== type || it.status !== 'active') continue;
-      /* 未使用名额不视为生效（topListing 空 targetId，待应用） */
-      if (it.type === 'topListing' && !it.targetId) continue;
-      if (targetId && it.targetId && it.targetId !== targetId) continue;
-      if (it.expireAt && it.expireAt <= now) continue;
-      return true;
-    }
-    return false;
-  };
-  UpgradeStore.listActive = function () {
-    var now = Date.now();
-    return (this.read().items || []).filter(function (it) {
-      if (it.status !== 'active') return false;
-      if (it.expireAt && it.expireAt <= now) return false;
-      return true;
-    });
-  };
-  UpgradeStore.listAvailable = function () {
-    var vus = (MOCK.business.vendorCommerce && MOCK.business.vendorCommerce.vendorUpgrades) || {};
-    var idy = (typeof deriveIdentity === 'function') ? deriveIdentity() : {};
-    var isIndividualPartner = !!(idy.partner);
-    var types = idy.entryTypes || [];
-    var out = [];
-    Object.keys(vus).forEach(function (key) {
-      var cfg = vus[key];
-      if (!cfg || !cfg.enabled) return;
-      if (key === 'marketing') return; /* 营销配置非道具 */
-      var allowed = cfg.entryTypes || [];
-      var canBuy = false;
-      var PARTNER_ADDONS = ['topListing', 'saasTools', 'dailyPack', 'digest', 'matchPush', 'toolLead', 'toolReport', 'toolTeam', 'toolPolicy'];
-      if (isIndividualPartner && PARTNER_ADDONS.indexOf(key) >= 0) canBuy = true;
-      if (!canBuy) {
-        for (var i = 0; i < types.length; i++) {
-          if (allowed.indexOf(types[i]) >= 0) { canBuy = true; break; }
-        }
-      }
-      out.push(Object.assign({}, cfg, { key: key, available: canBuy }));
-    });
-    return out;
-  };
-  UpgradeStore.countActiveByType = function (type) {
-    return this.listActive().filter(function (it) { return it.type === type; }).length;
-  };
-  /* 道具配额：usage 已用 / remaining 剩余 / consume 消耗 1 条 */
-  UpgradeStore.usage = function (type) {
-    var used = 0;
-    this.listActive().forEach(function (it) { if (it.type === type) used += (it.used || 0); });
-    return used;
-  };
-  UpgradeStore.remaining = function (type) {
-    var rem = 0;
-    this.listActive().forEach(function (it) { if (it.type === type) rem += Math.max(0, (it.count || 0) - (it.used || 0)); });
-    return rem;
-  };
-  UpgradeStore.consume = function (type, meta) {
-    var now = Date.now();
-    var s = this.read();
-    var hit = null;
-    (s.items || []).forEach(function (it) {
-      if (hit) return;
-      if (it.type !== type || it.status !== 'active') return;
-      if (it.expireAt && it.expireAt <= now) return;
-      if ((it.count || 0) - (it.used || 0) <= 0) return;
-      hit = it;
-    });
-    if (!hit) {
-      var _lb = ((MOCK.business.vendorCommerce.vendorUpgrades || {})[type] || {}).label || type;
-      return { error: '暂无可用' + _lb + '配额' };
-    }
-    hit.used = (hit.used || 0) + 1;
-    this.write(s);
-    return { item: hit, used: hit.used, remaining: Math.max(0, (hit.count || 0) - hit.used) };
-  };
-  /* 到期提醒：返回在 days 天内到期的生效道具 */
-  UpgradeStore.expireSoon = function (days) {
-    var now = Date.now(), out = [];
-    this.listActive().forEach(function (it) {
-      if (it.expireAt && it.expireAt - now <= days * 86400000 && it.expireAt > now) out.push(it);
-    });
-    return out;
-  };
-
   /* ---- 发布订阅月限额 OpsStore（旧运营包订阅/推送/工单已下线，仅保留发布条数记账） ----
      键 engchain-ops；usage.monthPublish 按 T0 起 30 天订阅月切分，跨月清零不结转。
      限额 = 身份基线 dailyBase() + 会员加成 _memberBonus()；加量条数走 ExtraPostStore。 */
@@ -2871,7 +2683,7 @@
 
   /* [独立SKU·信息置顶] engchain-top-spots：50元/7天，购买得 q 个未绑定置顶名额；
      每个名额后续绑定一条供需信息并置顶 7 天（绑定生效与判权在置顶阶段接入）。 */
-  var TopSpotStore = makeStore('engchain-top-spots', { items: [] }, 'engchain:top-spots');
+  var TopSpotStore = makeStore('engchain-top-spots', { items: [], activeTops: [] }, 'engchain:top-spots');
   TopSpotStore.cfg = function () { return ((MOCK.business.membership && MOCK.business.membership.topSpot) || {}); };
   TopSpotStore.priceFor = function (qty) { var c = this.cfg(); var u = (c.price != null) ? c.price : 50; return Math.round(u * (qty || 0) * 100) / 100; };
   TopSpotStore.purchase = function (qty, payMethod) {
@@ -2972,19 +2784,27 @@
   TopSpotStore.poolRemaining = function () {
     return this.monthRemaining() + this.remaining();
   };
-  /* 绑定一条置顶：写入 UpgradeStore.topListing 生效项，7 天有效，供列表/ranking 判权 */
+  /* 绑定一条置顶：写入本 Store 的 activeTops 生效项，7 天有效，供列表/ranking 判权 */
   TopSpotStore._bindTop = function (targetId, source) {
-    var us = (window.UpgradeStore && UpgradeStore.read) ? UpgradeStore.read() : { items: [] };
-    if (!us.items) us.items = [];
+    var s = this.read();
+    if (!s.activeTops) s.activeTops = [];
     var now = Date.now();
-    us.items.unshift({
+    s.activeTops.unshift({
       id: 'TSB' + now + Math.floor(Math.random() * 900 + 100),
-      type: 'topListing', targetId: targetId, startedAt: now,
-      expireAt: now + 7 * 864e5, count: 0, used: 0, status: 'active',
-      purchasedAt: now, slotSource: source
+      targetId: targetId, startedAt: now,
+      expireAt: now + 7 * 864e5, slotSource: source
     });
-    if (window.UpgradeStore && UpgradeStore.write) UpgradeStore.write(us);
+    this.write(s);
     return { ok: true, expireAt: now + 7 * 864e5, source: source };
+  };
+  /* 判权：某条信息是否存在未过期的置顶生效项 */
+  TopSpotStore.isTopActive = function (targetId) {
+    if (!targetId) return false;
+    var now = Date.now();
+    var s = this.read();
+    return (s.activeTops || []).some(function (it) {
+      return it.targetId === targetId && it.expireAt > now;
+    });
   };
   /* 从统一池取一个名额绑定 targetId：先扣会员本月赠送，不足再 FIFO 扣购买名额 */
   TopSpotStore.takeSlot = function (targetId) {
@@ -3120,30 +2940,11 @@
     return { ok: true, source: 'purchase', left: this.poolRemaining() };
   };
 
-  /* ---- [FEAT 9.2-5] 行业资讯/数据报告订阅 Store（P2） ----
-     键 engchain-reports，结构 { subscribed, expireAt, readIds, reports } */
+  /* ---- 行业资讯阅读状态 Store（订阅付费能力已下线；仅保留已读标记） ----
+     键 engchain-reports，结构 { readIds, reports } */
   var ReportStore = makeStore('engchain-reports',
-    { subscribed: false, expireAt: 0, readIds: [], reports: [] },
+    { readIds: [], reports: [] },
     'engchain:reports');
-  ReportStore.subscribe = function (cycle) {
-    var cfg = (MOCK.business.industryReport && MOCK.business.industryReport.subscription) || { monthly: 29, yearly: 299 };
-    var price = cycle === 'yearly' ? (cfg.yearly || 299) : (cfg.monthly || 29);
-    if (window.BalanceStore) {
-      if (BalanceStore.available() < price) return { error: '余额不足，请先充值' };
-      BalanceStore.consume(price, 'report_subscribe', { remark: '行业报告订阅-' + (cycle === 'yearly' ? '年费' : '月费') });
-    }
-    var now = Date.now();
-    var s = this.read();
-    var base = (s.subscribed && s.expireAt > now) ? s.expireAt : now;
-    s.subscribed = true;
-    s.expireAt = cycle === 'yearly' ? base + 365 * 864e5 : base + 30 * 864e5;
-    this.write(s);
-    return { ok: true, expireAt: s.expireAt, price: price };
-  };
-  ReportStore.isSubscribed = function () {
-    var s = this.read();
-    return !!(s.subscribed && s.expireAt > Date.now());
-  };
   ReportStore.list = function (category) {
     var reports = (window.MOCK && MOCK.reports) || [];
     if (category && category !== '全部') reports = reports.filter(function (r) { return r.category === category; });
@@ -3161,23 +2962,11 @@
     return (this.read().readIds || []).indexOf(id) >= 0;
   };
 
-  /* ---- [FEAT 9.2-6] R7 B端数据服务/API Store（P3） ----
+  /* ---- B端数据服务/API Store（骨架；现金充 API 余额能力已下线） ----
      键 engchain-api，结构 { balance, calls, subscriptions } */
   var ApiStore = makeStore('engchain-api',
     { balance: 0, calls: [], subscriptions: [] },
     'engchain:api');
-  ApiStore.recharge = function (amount) {
-    var amt = Math.round(amount * 100) / 100;
-    if (amt <= 0) return { error: '充值金额必须大于0' };
-    if (window.BalanceStore) {
-      if (BalanceStore.available() < amt) return { error: '余额不足，请先充值' };
-      BalanceStore.consume(amt, 'api_recharge', { remark: 'API余额充值' });
-    }
-    var s = this.read();
-    s.balance = Math.round((s.balance + amt) * 100) / 100;
-    this.write(s);
-    return { ok: true, balance: s.balance };
-  };
   ApiStore.call = function (productId, params) {
     var products = (MOCK.business.dataApi && MOCK.business.dataApi.products) || [];
     var prod = null;
@@ -3206,14 +2995,14 @@
 
   /* ---- [FEAT 9.2-7] 收入结构规划与路线图 Store（P3） ----
      键 engchain-revenue，结构 { streams, monthly, total }
-     generate()：从 BalanceStore.logs / CreditStore.logs / ApiStore 等聚合各收入流数据 */
+     generate()：从 BalanceStore.logs / CreditStore.logs 聚合各收入流数据 */
   var RevenueStore = makeStore('engchain-revenue',
-    { streams: { R1_cert: 0, R2_entry: 0, R3_unlock: 0, R4_credits: 0, R6_upgrade: 0, R7_api: 0, other: 0 },
+    { streams: { R1_cert: 0, R2_entry: 0, R3_unlock: 0, R4_credits: 0, R6_upgrade: 0, other: 0 },
       monthly: [], total: 0 },
     'engchain:revenue');
   RevenueStore.generate = function () {
     var s = this.read();
-    var streams = { R1_cert: 0, R2_entry: 0, R3_unlock: 0, R4_credits: 0, R6_upgrade: 0, R7_api: 0, other: 0 };
+    var streams = { R1_cert: 0, R2_entry: 0, R3_unlock: 0, R4_credits: 0, R6_upgrade: 0, other: 0 };
     /* R1/R2/R6：从 BalanceStore.logs 聚合 */
     try {
       var logs = (window.BalanceStore ? BalanceStore.read().logs : []) || [];
@@ -3224,8 +3013,6 @@
         else if (log.type === 'entry_renew') streams.R2_entry += amt;
         else if (log.type === 'membership') streams.R6_upgrade += amt;
         else if (log.type === 'upgrade') streams.R6_upgrade += amt;
-        else if (log.type === 'report_subscribe') streams.R6_upgrade += amt;
-        else if (log.type === 'api_recharge') streams.R7_api += amt;
         else if (log.type === 'unlock_cny_pay') streams.R3_unlock += amt;
         else if (log.type === 'consume' || log.type === 'recharge') { /* skip */ }
       });
@@ -3239,11 +3026,6 @@
         /* [P2 修复] type='unlock' 是消耗已充值积分，钱在充值时已计入 R4，不再重复计 R3。
            现金直付解锁（unlock_cny_pay）在上面 BalanceStore.logs 里已归入 R3。 */
       });
-    } catch (e) {}
-    /* R7：从 ApiStore.calls 聚合 API 调用费用 */
-    try {
-      var apiCalls = (window.ApiStore ? ApiStore.read().calls : []) || [];
-      apiCalls.forEach(function (c) { streams.R7_api += Math.abs(Number(c.cost) || 0); });
     } catch (e) {}
     /* 生成 Mock 月度趋势（近6个月） */
     var monthly = [];
@@ -3269,7 +3051,7 @@
     var s = this.read();
     var streams = s.streams || {};
     var total = s.total || 1;
-    var labels = { R1_cert: 'R1认证费', R2_entry: 'R2入驻费', R3_unlock: 'R3解锁', R4_credits: 'R4积分', R6_upgrade: 'R6增值', R7_api: 'R7API', other: '其他' };
+    var labels = { R1_cert: 'R1认证费', R2_entry: 'R2入驻费', R3_unlock: 'R3解锁', R4_credits: 'R4积分', R6_upgrade: 'R6增值', other: '其他' };
     return Object.keys(streams).map(function (k) {
       return { key: k, label: labels[k] || k, amount: streams[k] || 0, pct: Math.round((streams[k] / total) * 1000) / 10 };
     });
@@ -3584,7 +3366,6 @@
   window.ExtraPostStore = ExtraPostStore;
   window.TopSpotStore = TopSpotStore;
   window.PushOnceStore = PushOnceStore;
-  window.UpgradeStore = UpgradeStore;
   window.OpsStore = OpsStore;
   window.MatchStore = MatchStore;
   window.ReportStore = ReportStore;

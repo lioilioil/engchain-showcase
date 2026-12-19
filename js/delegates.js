@@ -1001,41 +1001,49 @@
     var method = btn.getAttribute('data-method') || 'credit';
     var o = getOrder(no); if (!o) return;
     if (btn._paying) return;
-    btn._paying = true;
-    var orig = btn.textContent;
-    btn.textContent = '支付中…'; btn.style.opacity = '.7';
-    /* [模拟] 真实环境调用收银台 SDK，支付网关异步回调后确认订单 */
-    setTimeout(function () {
-      var res = executePay(o, method);
-      if (!res || !res.ok) {
-        btn._paying = false; btn.textContent = orig; btn.style.opacity = '';
-        if (res && res.recharge) {
-          /* 余额/积分不足：以充值引导对话框为唯一提示（对齐详情页解锁弹窗交互，避免 toast+弹窗双重提示） */
-          UI.dialog({
-            title: res.recharge === 'credits' ? '积分不足' : '余额不足',
-            text: (res.msg || '') + '，是否前往充值？',
-            ok: '去充值', cancel: '取消',
-            onOk: function () { location.href = res.recharge === 'credits' ? 'pages/wallet/credits.html' : 'pages/wallet/recharge.html'; }
-          });
-        } else {
-          UI.toast(res && res.msg ? res.msg : '支付失败，请重试', 'warn');
-        }
-        return;
-      }
-      markPaid(o.orderNo);
-      if (_activeCheckout && _activeCheckout.charged && _activeCheckout.catKey && window.PromoCard) PromoCard.markUsed(_activeCheckout.catKey);
-      _activeCheckout = null;
-      btn._paying = false;
-      var s = document.querySelector('.sheet.show');
-      if (s) {
-        var head = s.querySelector('.sheet-head .fs-17'); if (head) head.textContent = '支付成功';
-        var body = s.querySelector('.sheet-body'); if (body) body.innerHTML = paySuccessHtml(o);
-        /* 成功面板自带「查看委托信息详情 / 留在当前页」操作，隐藏吸底栏的「支付中…」残留按钮 */
-        var foot = s.querySelector('.sheet-foot'); if (foot) foot.style.display = 'none';
-      }
-      /* 支付完成 → 自动进入「委托信息详情」详情页 */
-      setTimeout(function () { location.href = delegateDetailUrl(o.delegateId); }, 1600);
-    }, 700);
+    /* 余额/积分支付前置支付密码闸门；微信/支付宝放行不拦 */
+    PayPwdGate.check({
+      method: method,
+      onPass: function () {
+        if (btn._paying) return;
+        btn._paying = true;
+        var orig = btn.textContent;
+        btn.textContent = '支付中…'; btn.style.opacity = '.7';
+        /* [模拟] 真实环境调用收银台 SDK，支付网关异步回调后确认订单 */
+        setTimeout(function () {
+          var res = executePay(o, method);
+          if (!res || !res.ok) {
+            btn._paying = false; btn.textContent = orig; btn.style.opacity = '';
+            if (res && res.recharge) {
+              /* 余额/积分不足：以充值引导对话框为唯一提示（对齐详情页解锁弹窗交互，避免 toast+弹窗双重提示） */
+              UI.dialog({
+                title: res.recharge === 'credits' ? '积分不足' : '余额不足',
+                text: (res.msg || '') + '，是否前往充值？',
+                ok: '去充值', cancel: '取消',
+                onOk: function () { location.href = res.recharge === 'credits' ? 'pages/wallet/credits.html' : 'pages/wallet/recharge.html'; }
+              });
+            } else {
+              UI.toast(res && res.msg ? res.msg : '支付失败，请重试', 'warn');
+            }
+            return;
+          }
+          markPaid(o.orderNo);
+          if (_activeCheckout && _activeCheckout.charged && _activeCheckout.catKey && window.PromoCard) PromoCard.markUsed(_activeCheckout.catKey);
+          _activeCheckout = null;
+          btn._paying = false;
+          var s = document.querySelector('.sheet.show');
+          if (s) {
+            var head = s.querySelector('.sheet-head .fs-17'); if (head) head.textContent = '支付成功';
+            var body = s.querySelector('.sheet-body'); if (body) body.innerHTML = paySuccessHtml(o);
+            /* 成功面板自带「查看委托信息详情 / 留在当前页」操作，隐藏吸底栏的「支付中…」残留按钮 */
+            var foot = s.querySelector('.sheet-foot'); if (foot) foot.style.display = 'none';
+          }
+          /* 支付完成 → 自动进入「委托信息详情」详情页 */
+          setTimeout(function () { location.href = delegateDetailUrl(o.delegateId); }, 1600);
+        }, 700);
+      },
+      onCancel: function () { /* 取消校验：停留当前页，不扣费、不解锁 */ }
+    });
   }
   /* 按支付方式执行扣款：积分支付只扣积分；微信/支付宝只走人民币流水（严禁双扣），对齐详情页 simulatePayUnlock */
   function executePay(order, method) {

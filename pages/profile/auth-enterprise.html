@@ -275,7 +275,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
-<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/pay-password.js?v=20261219a"></script>
+<script src="../../js/databus.js?v=20261219a"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/image-source-sheet.js?v=20261122"></script>
 <script>
@@ -919,10 +920,18 @@ window.payEnterprise=function(){
         setTimeout(function(){location.href='auth-result.html?type=enterprise&state=reviewing';},800);
         return;
       }
-      var r=DataBus.authApply('enterprise',payload,fee);
-      if(r&&r.error){UI.toast(r.error,'warn');return;}
-      UI.toast(payMethod==='wechat'?'微信支付成功，已进入平台审核':payMethod==='alipay'?'支付宝支付成功，已进入平台审核':'支付成功，已进入平台审核','ok');
-      setTimeout(function(){location.href='auth-result.html?type=enterprise&state=reviewing';},800);
+      /* 余额支付前置支付密码闸门；微信/支付宝放行不拦 */
+      PayPwdGate.check({
+        method: payMethod,
+        detail: '本次支付 · ¥' + Number(fee).toFixed(2),
+        onPass: function () {
+          var r=DataBus.authApply('enterprise',payload,fee);
+          if(r&&r.error){UI.toast(r.error,'warn');return;}
+          UI.toast(payMethod==='wechat'?'微信支付成功，已进入平台审核':payMethod==='alipay'?'支付宝支付成功，已进入平台审核':'支付成功，已进入平台审核','ok');
+          setTimeout(function(){location.href='auth-result.html?type=enterprise&state=reviewing';},800);
+        },
+        onCancel: function () { /* 取消校验：停留支付面板，不提交、不扣费 */ }
+      });
     };
   }
   UI.sheet().html(paySheetHtml()).show();
@@ -936,9 +945,17 @@ document.getElementById('in-short').addEventListener('input',function(){
 window.renew=function(){
   var avail=window.BalanceStore?BalanceStore.available():0;
   UI.dialog({title:'年度年审确认',text:'年度年审费用 <b style="color:var(--primary)">'+reviewTxt+'</b>，当前余额 ¥'+avail.toLocaleString()+'，年审通过后有效期顺延 365 天。',ok:'确认年审',cancel:'取消',onOk:function(){
-    var r=DataBus.authRenew(reviewFee);
-    if(r&&r.error){UI.toast(r.error,'warn');return;}
-    UI.toast('年审成功，有效期已延长','ok');render();
+    /* 余额支付前置支付密码闸门 */
+    PayPwdGate.check({
+      method: 'balance',
+      detail: '本次支付 · ' + reviewTxt,
+      onPass: function () {
+        var r=DataBus.authRenew(reviewFee);
+        if(r&&r.error){UI.toast(r.error,'warn');return;}
+        UI.toast('年审成功，有效期已延长','ok');render();
+      },
+      onCancel: function () { /* 取消校验：不扣费、不延长有效期 */ }
+    });
   }});
 };
   /* [FEAT 9.2-3] 提交某一维核验材料：统一来源选择弹窗，「本机图片」演示上传后提交 */

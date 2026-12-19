@@ -3568,20 +3568,29 @@ window.DETAIL = (function () {
       var payBtn = sheet.body().querySelector('#pay-go');
       function doPay() {
         if (payBtn.disabled) return;
-        var _origBtnText = payBtn.textContent;
-        payBtn.disabled = true;
-        payBtn.textContent = '支付中...';
         var method = currentPay;
-        setTimeout(function () {
-          payBtn.disabled = false;
-          payBtn.textContent = _origBtnText;
-          sheet.close();
-          if (method === 'credit' || method === 'free') {
-            payGo(rec, up, costM3, promoCharged ? catKeyM3 : null);
-          } else {
-            simulatePayUnlock(rec, up, method, costM3, promoCharged ? { catKey: catKeyM3 } : null);
-          }
-        }, 600);
+        /* 余额/积分支付前置支付密码闸门；微信/支付宝/免费类别放行不拦 */
+        PayPwdGate.check({
+          method: method,
+          detail: method === 'credit' ? ('本次支付 · ' + costM3 + ' 积分') : ('本次支付 · ¥' + (_rmbM3 || 0).toFixed(2)),
+          onPass: function () {
+            if (payBtn.disabled) return;
+            var _origBtnText = payBtn.textContent;
+            payBtn.disabled = true;
+            payBtn.textContent = '支付中...';
+            setTimeout(function () {
+              payBtn.disabled = false;
+              payBtn.textContent = _origBtnText;
+              sheet.close();
+              if (method === 'credit' || method === 'free') {
+                payGo(rec, up, costM3, promoCharged ? catKeyM3 : null);
+              } else {
+                simulatePayUnlock(rec, up, method, costM3, promoCharged ? { catKey: catKeyM3 } : null);
+              }
+            }, 600);
+          },
+          onCancel: function () { /* 取消校验：停留支付面板，不扣费、不解锁 */ }
+        });
       }
       payBtn.addEventListener('click', function () {
         if (!agreed) {

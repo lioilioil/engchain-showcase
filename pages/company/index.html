@@ -92,9 +92,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
+<script src="../../js/pay-password.js?v=20261219a"></script>
 <script src="../../js/pay-panel.js?v=20261126e"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
-<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/databus.js?v=20261219a"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script src="../../js/orgs.js?v=20261128c"></script>
 <script src="../../js/agent-rules.js"></script>
@@ -549,28 +550,36 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     function doPay() {
       var method = panel.current();
-      var payName = method === 'alipay' ? '支付宝' : method === 'balance' ? '余额支付' : method === 'wechat' ? '微信支付' : '积分支付';
-      if (method === 'credit') {
-        if (!(window.CreditStore && CreditStore.read().balance >= effCost)) { UI.toast('积分不足，请改用其他方式', 'warn'); return; }
-        CreditStore.consume(effCost, '解锁' + (c.name || ''));
-      } else if (method === 'balance') {
-        if (!window.BalanceStore) { UI.toast('余额账户暂不可用', 'err'); return; }
-        var paid = BalanceStore.consume(effRmb, 'unlock', { method: 'balance', remark: '余额支付 · 企业实控人解锁 · ' + (c.name || '').slice(0, 16) });
-        if (!paid) { UI.toast('余额不足，请改用其他方式', 'warn'); return; }
-      } else {
-        /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不碰积分账本（不双扣） */
-        if (window.BalanceStore) {
-          var s = BalanceStore.read();
-          s.balance = Math.round((s.balance - effRmb) * 100) / 100;
-          s.logs.unshift({ type: 'unlock_sim_pay', amount: -effRmb, method: method, reason: payName + ' · 企业实控人解锁（模拟）', ts: Date.now(), ref: c.id });
-          s.logs.unshift({ type: 'platform_income', amount: effRmb, method: method, reason: '企业实控人解锁平台收入（模拟）', ts: Date.now(), ref: c.id });
-          BalanceStore.write(s);
-        }
-      }
-      PW.mark(pwRec);
-      if (promoCharged && promoCatKey && window.PromoCard) PromoCard.markUsed(promoCatKey);
-      afterUnlock();
-      UI.toast(payName + '支付成功，已解锁完整信息', 'ok');
+      /* 余额/积分支付前置支付密码闸门；微信/支付宝放行不拦 */
+      PayPwdGate.check({
+        method: method,
+        detail: method === 'credit' ? ('本次支付 · ' + effCost + ' 积分') : ('本次支付 · ¥' + effRmb.toFixed(2)),
+        onPass: function () {
+          var payName = method === 'alipay' ? '支付宝' : method === 'balance' ? '余额支付' : method === 'wechat' ? '微信支付' : '积分支付';
+          if (method === 'credit') {
+            if (!(window.CreditStore && CreditStore.read().balance >= effCost)) { UI.toast('积分不足，请改用其他方式', 'warn'); return; }
+            CreditStore.consume(effCost, '解锁' + (c.name || ''));
+          } else if (method === 'balance') {
+            if (!window.BalanceStore) { UI.toast('余额账户暂不可用', 'err'); return; }
+            var paid = BalanceStore.consume(effRmb, 'unlock', { method: 'balance', remark: '余额支付 · 企业实控人解锁 · ' + (c.name || '').slice(0, 16) });
+            if (!paid) { UI.toast('余额不足，请改用其他方式', 'warn'); return; }
+          } else {
+            /* 微信/支付宝为保底方式，不校验余额；写人民币模拟流水，不碰积分账本（不双扣） */
+            if (window.BalanceStore) {
+              var s = BalanceStore.read();
+              s.balance = Math.round((s.balance - effRmb) * 100) / 100;
+              s.logs.unshift({ type: 'unlock_sim_pay', amount: -effRmb, method: method, reason: payName + ' · 企业实控人解锁（模拟）', ts: Date.now(), ref: c.id });
+              s.logs.unshift({ type: 'platform_income', amount: effRmb, method: method, reason: '企业实控人解锁平台收入（模拟）', ts: Date.now(), ref: c.id });
+              BalanceStore.write(s);
+            }
+          }
+          PW.mark(pwRec);
+          if (promoCharged && promoCatKey && window.PromoCard) PromoCard.markUsed(promoCatKey);
+          afterUnlock();
+          UI.toast(payName + '支付成功，已解锁完整信息', 'ok');
+        },
+        onCancel: function () { /* 取消校验：停留支付面板，不扣费、不解锁 */ }
+      });
     }
 
     var payBtn = sh.body().querySelector('#confirm-unlock');

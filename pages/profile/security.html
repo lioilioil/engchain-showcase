@@ -18,11 +18,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   /* 右上角注销文字链接 */
   .sec-close-link { font-size: 13px; color: var(--error); font-weight: 500; line-height: 1; }
   .sec-close-link:active { opacity: .6; }
-  /* 底部高危区入口 */
-  .sec-close-entry { width: 100%; margin-top: 10px; height: 42px; border-radius: var(--r-md, 12px);
-    background: transparent; border: 1px solid rgba(179, 38, 30, .22); color: var(--error);
-    font-weight: 600; font-size: 14px; }
-  .sec-close-entry:active { background: var(--error-soft, rgba(179,38,30,.10)); }
+  /* 第三方账号绑定：品牌图标底色 */
+  .sec-social-wechat { background: var(--success-soft); color: var(--success); }
+  .sec-social-red { background: rgba(242, 58, 85, .12); color: #F23A55; }
+  .sec-social-douyin { background: rgba(128, 128, 128, .16); color: var(--text-1); }
   /* 驳回提示条 */
   .sec-reject-banner { background: var(--error-soft, rgba(179,38,30,.08)); border: 1px solid rgba(179,38,30,.18);
     border-radius: var(--r-l, 16px); padding: 14px 14px 12px; margin-bottom: 14px; }
@@ -73,13 +72,31 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       <a class="row" href="edit-profile.html"><span class="label">头像与昵称</span><span class="value text-2">点击修改</span><span class="arrow">›</span></a>
       <div class="row"><span class="label">登录手机号</span><span class="value mono" id="sec-mobile">未绑定</span></div>
       <div class="row"><span class="label">登录密码</span><span class="value text-2">已设置</span></div>
-      <div class="row"><span class="label">绑定微信</span><span class="value text-2">已绑定</span></div>
+      <div class="row" id="row-pay-pwd" onclick="location.href='pay-password.html'"><span class="label">支付密码</span><span class="value text-2" id="pay-pwd-status">未设置</span><span class="arrow">›</span></div>
+    </div>
+
+    <div class="group-label">第三方账号绑定</div>
+    <div class="group sec-social-group" id="sec-social-group">
+      <div class="row">
+        <span class="row-icon sec-social-wechat"><svg class="ic"><use href="#i-chat"/></svg></span>
+        <span class="label">绑定微信</span>
+        <span class="value text-2">已绑定</span>
+      </div>
+      <div class="row">
+        <span class="row-icon sec-social-red"><svg class="ic"><use href="#i-tag"/></svg></span>
+        <span class="label">绑定小红书</span>
+        <span class="value text-3">未绑定</span>
+      </div>
+      <div class="row">
+        <span class="row-icon sec-social-douyin"><svg class="ic"><use href="#i-mic"/></svg></span>
+        <span class="label">绑定抖音</span>
+        <span class="value text-3">未绑定</span>
+      </div>
     </div>
 
     <div style="margin-top:16px;">
       <a href="../auth/login.html" class="btn btn-ghost" style="width:100%;color:var(--primary-dim);border-color:rgba(176, 138, 60, .38);background:rgba(176, 138, 60, .07);font-weight:600;">切换账号</a>
       <button type="button" class="btn btn-ghost" style="width:100%;margin-top:10px;color:var(--text-3);border-color:var(--line);background:transparent;font-weight:500;font-size:13px;" onclick="logout()">退出登录</button>
-      <button type="button" class="sec-close-entry" id="sec-close-entry" style="display:none;"></button>
     </div>
   </div>
 </div>
@@ -87,7 +104,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/data.js?v=20261212c"></script>
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261217a"></script>
-<script src="../../js/databus.js?v=20261213d"></script>
+<script src="../../js/pay-password.js?v=20261219a"></script>
+<script src="../../js/databus.js?v=20261219a"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 /* [Auth 连通] 登录手机号从 realname.mobile 脱敏展示 */
@@ -98,6 +116,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var m=rn.mobile||'';
     var el=document.getElementById('sec-mobile');
     if(el) el.textContent = (m && m.length>=7) ? (m.slice(0,3)+'****'+m.slice(-4)) : '未绑定';
+  }catch(e){}
+})();
+/* 支付密码入口状态：已设置 / 未设置 */
+(function(){
+  try{
+    var el=document.getElementById('pay-pwd-status');
+    if(el && window.PayPwdStore) el.textContent = PayPwdStore.has() ? '已设置' : '未设置';
   }catch(e){}
 })();
 </script>
@@ -189,19 +214,20 @@ window.logout=function(){if(!window.UI||!UI.dialog){location.href='../auth/login
 
   function render(){
     var c=close(), g=guest();
-    var link=$('nav-close-link'), entry=$('sec-close-entry');
+    var link=$('nav-close-link');
     var active=(c.status==='pending'||c.status==='approved');
     if(g||c.status==='closed'){
-      link.style.display='none'; entry.style.display='none';
+      link.style.display='none';
     }else{
-      link.style.display=''; entry.style.display='';
+      link.style.display='';
       var txt=active?'撤销注销申请':'注销账号';
-      link.textContent=txt; entry.textContent=txt;
+      link.textContent=txt;
       link.onclick=active?openRevoke:openStep1;
-      entry.onclick=active?openRevoke:openStep1;
     }
-    var group=$('sec-account-group');
-    if(group) group.classList.toggle('is-readonly',active);
+    ['sec-account-group','sec-social-group'].forEach(function(id){
+      var group=$(id);
+      if(group) group.classList.toggle('is-readonly',active);
+    });
     var banner=$('sec-reject-banner');
     if(c.status==='rejected'){
       banner.style.display='';
