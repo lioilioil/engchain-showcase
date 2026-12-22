@@ -17,7 +17,7 @@ python -m http.server 8767
 
 - **前端 App**：`/home.html`；原型总览 `/preview.html`（含演示场景切换器）；认证引导入口 `/index.html`
 - **管理后台（Vue3 源码）**：进入 `admin-vue/` 执行 `npm ci && npm run dev`，访问终端输出地址（默认 `http://127.0.0.1:5173/`），演示账号 `admin/admin123`（超管）、`viewer/viewer123`（只读）
-- **管理后台（构建副本）**：`admin/` 为 `admin-vue` 的构建产物，Pages 直接伺服，无需构建
+- **构建产物**：`admin-vue/dist/` 为 `npm run build` 可再生的后台构建副本，已在 `.gitignore` 排除，不随仓库发布
 - 本机的 `serve_cached.py`（带缓存 + gzip）/ `serve_nocache.py`（无缓存）属本地开发工具，`.gitignore` 全局排除 `*.py`，不随仓库发布；旧版静态后台 `admin-20261009/` 已于 2026-10-12 归档至 `D:\Engchain3.0-archive\engchain-cleanup-20261012\`，仅作历史参考
 
 ---
@@ -78,14 +78,14 @@ Engchain3.0/
 ├── preview.html           # 原型总览入口（含演示场景切换器）
 ├── index.html             # 认证引导入口
 ├── showcase.html          # 全屏展示模式
+├── 根目录 *.html          # 模块连线、身份权益、消息触达、埋点锚点等对照/对比表，由 preview.html 导航进入
 │
-├── admin-vue/             # 管理后台源码（Vue3，12 组 41 项功能，npm run dev 启动）
+├── admin-vue/             # 管理后台源码（Vue3，views/components/store/router 分层，npm run dev 启动）
 │   ├── src/               # 源码（views/components/store/router 分层）
 │   └── ...
-├── admin/                 # 管理后台构建产物（Pages 直接伺服，npm run build 可再生）
 ├── platform-docs/         # 平台说明文档（自包含 HTML + 6 张 archify 图解）
 │
-├── pages/                 # 前端 App（187 个页面文件 / 30 个子目录）
+├── pages/                 # 前端 App（155 个页面文件 / 30 个子目录）
 │   ├── auth/              # 登录/注册
 │   ├── profile/           # 个人中心/认证/入驻
 │   ├── supply/            # 供需发布/详情
@@ -180,4 +180,4 @@ DataBus.orderCalc(amt)    // 订单计费口径（平台不抽佣，恒为 0）
 
 ---
 
-*最后更新：2026-11-09*
+*最后更新：2026-12-19*
