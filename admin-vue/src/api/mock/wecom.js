@@ -322,7 +322,8 @@ const seedConversations = [
   { id: 'c7', name: '刘女士', avatar: '刘', color: '#4FB6A6', tag: '外部', time: '昨天 11:26', preview: '落地页浏览，防水材料采购待确认',     kind: 'single', leadId: 'QY-1008', unread: 0, pinned: false, muted: true },
   { id: 'c8', name: '罗经理', avatar: '罗', color: '#6E84A8', tag: '外部', time: '前天 15:37', preview: '混凝土骨料长期供货，资质资料待补',   kind: 'single', leadId: 'QY-1009', unread: 0, pinned: false, muted: false },
   { id: 'c9', name: '赵工', avatar: '赵', color: '#4FB6A6', tag: '外部', time: '昨天 14:20', preview: '持证个人求职，期望项目经理岗位',           kind: 'single', leadId: 'QY-1010', unread: 0, pinned: false, muted: false },
-  { id: 'c10', name: '苏女士', avatar: '苏', color: '#9A86C9', tag: '外部', time: '今天 11:05', preview: '散客咨询，需求待回访明确',               kind: 'single', leadId: 'QY-1011', unread: 2, pinned: false, muted: false }
+  { id: 'c10', name: '苏女士', avatar: '苏', color: '#9A86C9', tag: '外部', time: '今天 11:05', preview: '散客咨询，需求待回访明确',               kind: 'single', leadId: 'QY-1011', unread: 2, pinned: false, muted: false },
+  { id: 'c11', name: '工程链助手', avatar: '助', color: '#8A6A28', tag: '应用', time: '今天 10:30', preview: '周总 提交留资，待跟进', kind: 'app', unread: 2, pinned: false, muted: false }
 ]
 
 // ========== 接待队列（reception） ==========

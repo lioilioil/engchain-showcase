@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useWecomStore } from '@/store/wecom.js'
 import WecomConvList from '@/components/wecom/WecomConvList.vue'
 import WecomChatHeader from '@/components/wecom/WecomChatHeader.vue'
@@ -8,6 +8,7 @@ import WecomChatToolbar from '@/components/wecom/WecomChatToolbar.vue'
 
 const store = useWecomStore()
 const chatRef = ref(null)
+const isApp = computed(() => store.currentConv?.kind === 'app')
 
 onMounted(() => {
   store.init()
@@ -26,7 +27,7 @@ function onFillScript(script) {
       <WecomChatHeader />
       <div class="msg-body">
         <WecomChatPanel ref="chatRef" />
-        <WecomChatToolbar @fill-script="onFillScript" />
+        <WecomChatToolbar v-if="!isApp" @fill-script="onFillScript" />
       </div>
     </div>
   </div>

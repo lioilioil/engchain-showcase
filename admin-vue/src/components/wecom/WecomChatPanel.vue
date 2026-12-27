@@ -21,6 +21,7 @@ const replyingTo = ref(null)
 const pendingScript = ref(null)
 
 const currentConv = computed(() => store.currentConv)
+const isApp = computed(() => currentConv.value?.kind === 'app')
 const canSend = computed(() => composer.value.trim().length > 0)
 
 // 右侧聊天工具栏「快捷话术」点击填入：仅填入输入框，人工可改后再发送
@@ -78,6 +79,15 @@ function buildMessages(conv) {
       { who: 'wx', kind: 'bubble', text: '方便先发份介绍和可对接方向给我看看吗？', time: '今天 11:09' },
       { who: 'me', kind: 'card', card: cardById('C9'), time: '今天 11:10' },
       { who: 'me', kind: 'bubble', text: '您补充一下所在地区和大致需求后，我再帮您筛选对应方向；敏感信息不便在此展开，请到 App 受控页面查看。', time: '今天 11:10' }
+    ]
+  }
+  if (conv.kind === 'app') {
+    return [
+      { who: 'app', kind: 'notice', text: '工程链助手 · 对内消息通道：客户行为提醒、审批待办与经营播报仅对归属顾问与对应角色可见，不混入对外客户会话。', time: '今天 09:00' },
+      { who: 'app', kind: 'appcard', card: { ctype: '通知汇总', title: '今日待办概览', desc: '待跟进 6 · 待复核 2 · 超时未跟进 1；明细请回工作台看板查看。', meta: '通知中心 · 经营播报', buttons: [] }, time: '今天 09:00' },
+      { who: 'app', kind: 'appcard', card: { ctype: '按钮交互', title: '待复核：供方资质材料补充件', desc: 'operation 复核 · 请在时限内处理；退回将通知客户补料。', meta: '审批待办 · 内部事项', buttons: [ { id: 'accept', label: '受理', primary: true }, { id: 'reject', label: '退回补料', primary: false } ] }, time: '今天 09:52' },
+      { who: 'app', kind: 'appcard', card: { ctype: '文本卡片', title: '陈先生 查看了「商品混凝土 / 建材供应 · 成都地区」', desc: '10:24 落地浏览脱敏摘要，尚未提交留资；推荐依据仅后台可见。', meta: '客户浏览 · card_landing_view', buttons: [] }, time: '今天 10:24' },
+      { who: 'app', kind: 'appcard', card: { ctype: '按钮交互', title: '周总 已提交留资 · 待跟进', desc: '地区：绵阳 · 品类：钢材 / 水泥 · 意向：中等', meta: '留资 · lead_submit', buttons: [ { id: 'follow', label: '立即跟进', primary: true }, { id: 'later', label: '稍后处理', primary: false } ] }, time: '今天 10:30' }
     ]
   }
   if (conv.kind === 'group') {
@@ -188,6 +198,8 @@ function onAction({ type, index, item }) {
   } else if (type === 'delete') {
     messages.value.splice(index, 1)
     ElMessage.info('消息已删除（演示态，仅本地展示）')
+  } else if (type === 'appbtn') {
+    ElMessage.info((item.button?.label || '卡片操作') + '（演示态，不产生真实回调）')
   }
 }
 
@@ -248,7 +260,7 @@ function showTime(i) {
       <button class="qb-x" type="button" title="取消引用" @click="replyingTo = null">×</button>
     </div>
 
-    <div class="composer-wrap">
+    <div v-if="!isApp" class="composer-wrap">
       <div class="wm-composer">
         <div class="wm-chat-tools">
           <svg

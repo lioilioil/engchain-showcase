@@ -12,6 +12,7 @@ const currentConv = computed(() => store.currentConv)
 const subText = computed(() => {
   const conv = currentConv.value
   if (!conv) return ''
+  if (conv.kind === 'app') return '自建应用 · 对内消息通道 · 行为提醒 / 审批待办 / 播报入口'
   if (conv.kind === 'group') return `外部群 · 群主：<b>${conv.owner}</b> · ${conv.members} 人`
   const lead = store.leads.find(l => l.id === conv.leadId)
   const src = lead ? SOURCE[lead.source] : ''
@@ -29,7 +30,7 @@ const subText = computed(() => {
       <div v-if="subText" class="sub" v-html="subText"></div>
     </div>
     <div class="head-ops">
-      <button type="button" class="head-op" title="添加客户">
+      <button v-if="currentConv?.kind !== 'app'" type="button" class="head-op" title="添加客户">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M17 8.5v5M19.5 11h-5" /></svg>
       </button>
       <button type="button" class="head-op" title="更多">

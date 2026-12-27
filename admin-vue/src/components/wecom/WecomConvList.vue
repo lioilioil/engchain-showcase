@@ -98,7 +98,7 @@ function onSelect(id) {
           v-for="c in g.items"
           :key="c.id"
           class="wm-conv"
-          :class="{ active: c.id === store.currentConvId, muted: c.muted && !c.unread }"
+          :class="{ active: c.id === store.currentConvId, muted: c.muted && !c.unread, 'is-app': c.kind === 'app' }"
           @click="onSelect(c.id)"
         >
           <div class="c-avatar" :style="{ background: c.color }">{{ c.avatar }}</div>
@@ -106,7 +106,7 @@ function onSelect(id) {
             <div class="c-row">
               <span class="c-name">{{ c.name }}</span>
               <span v-if="c.kind === 'single'" class="c-wx">@微信</span>
-              <span class="c-tag">{{ c.tag }}</span>
+              <span class="c-tag" :class="{ 'tag-app': c.kind === 'app' }">{{ c.tag }}</span>
               <span class="c-time">{{ c.time }}</span>
               <span v-if="(c.unread || 0) > 0" class="c-unread">{{ c.unread }}</span>
             </div>
@@ -151,6 +151,7 @@ function onSelect(id) {
 .wm-conv .c-name { font-size: 14px; font-weight: 500; color: $color-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-wx { font-size: 12px; color: $wm-wx-green; flex: none; }
 .c-tag { font-size: 10px; color: $wm-wx-green; background: $color-success-bg; border-radius: $wm-radius-chip; padding: 1px 5px; flex: none; }
+.c-tag.tag-app { color: $wm-blue; background: $wm-blue-soft; }
 .wm-conv.active .c-wx { color: rgba(255,255,255,.92); }
 .wm-conv.active .c-tag { color: rgba(255,255,255,.92); background: rgba(255,255,255,.22); }
 .wm-conv .c-time { margin-left: auto; font-size: 11px; color: $color-text-placeholder; flex: none; }

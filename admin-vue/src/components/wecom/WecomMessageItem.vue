@@ -16,6 +16,7 @@ const emit = defineEmits(['preview', 'action'])
 
 const whoName = computed(() => {
   if (props.item.who === 'me') return DEMO_ADVISOR
+  if (props.item.who === 'app') return props.convName
   if (props.item.name) return props.item.name
   if (props.item.who === 'wx') return props.convName
   return '群公告'
@@ -30,6 +31,7 @@ function onPreview() {
 }
 
 const actions = computed(() => {
+  if (props.item.who === 'app') return [ { id: 'copy', title: '复制' }, { id: 'delete', title: '删除' } ]
   const base = [
     { id: 'reply', title: '回复' },
     { id: 'copy', title: '复制' },
@@ -50,15 +52,18 @@ const quoteText = computed(() => {
 function onAction(type) {
   emit('action', { type, index: props.index, item: props.item })
 }
+function onAppBtn(button) {
+  emit('action', { type: 'appbtn', index: props.index, item: { ...props.item, button } })
+}
 </script>
 
 <template>
   <div class="msg-group" :class="{ 'is-last': isLast }">
     <div v-if="showTime" class="time-div">{{ item.time || '今天' }}</div>
     <div class="wm-msg" :class="item.who === 'me' ? 'me' : item.who === 'wx' ? 'wx' : 'org'">
-      <div class="m-avatar" :style="{ background: ownColor }">{{ ownAvatar }}</div>
-      <div class="m-body">
-        <div class="who" :class="item.who">{{ whoName }}</div>
+      <div v-if="item.kind !== 'notice'" class="m-avatar" :style="{ background: ownColor }">{{ ownAvatar }}</div>
+      <div class="m-body" :class="{ 'is-notice': item.kind === 'notice' }">
+        <div v-if="item.who !== 'app' && item.kind !== 'notice'" class="who" :class="item.who">{{ whoName }}</div>
         <div class="m-content">
 
           <div v-if="quoteText" class="m-quote">
@@ -127,6 +132,28 @@ function onAction(type) {
           <div v-else-if="item.kind === 'mat'" class="wm-mat">
             <div class="m-ico" :class="item.thumb">{{ (item.name || '').slice(0, 1) }}</div>
             <div class="m-main"><div class="m-name">{{ item.name }}</div><div class="m-meta">{{ item.meta }}</div></div>
+          </div>
+
+          <!-- 助手应用通知（系统说明） -->
+          <div v-else-if="item.kind === 'notice'" class="wm-notice">{{ item.text }}</div>
+
+          <!-- 助手应用消息卡片 -->
+          <div v-else-if="item.kind === 'appcard'" class="app-card">
+            <div class="ac-top">
+              <span class="ac-ctype">{{ item.card.ctype }}</span>
+              <span v-if="item.card.meta" class="ac-meta">{{ item.card.meta }}</span>
+            </div>
+            <div class="ac-title">{{ item.card.title }}</div>
+            <div v-if="item.card.desc" class="ac-desc">{{ item.card.desc }}</div>
+            <div v-if="item.card.buttons && item.card.buttons.length" class="ac-actions">
+              <button
+                v-for="b in item.card.buttons"
+                :key="b.id"
+                type="button"
+                :class="['ac-btn', { primary: b.primary }]"
+                @click="onAppBtn(b)"
+              >{{ b.label }}</button>
+            </div>
           </div>
 
           <!-- 操作条：hover 浮出，相对消息内容定位且不占文档流 -->
@@ -225,6 +252,23 @@ function onAction(type) {
 .wm-mat .m-main { flex: 1; min-width: 0; }
 .wm-mat .m-name { font-size: 13px; color: $color-text-primary; }
 .wm-mat .m-meta { margin-top: 3px; font-size: 11.5px; color: $color-text-placeholder; }
+
+.who.app { color: $wm-gray-text; }
+
+.m-body.is-notice { width: 100%; max-width: 100%; align-items: center; }
+.wm-notice { align-self: center; max-width: 72%; text-align: center; font-size: 12px; line-height: 1.6; color: $color-text-placeholder; }
+
+.app-card { width: 300px; max-width: 72%; background: #fff; border: 1px solid $wm-border; border-radius: $wm-radius-card; padding: 12px 13px; }
+.app-card .ac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ac-ctype { flex: none; font-size: 11px; color: $color-accent; background: $color-accent-soft; border-radius: $wm-radius-chip; padding: 1px 7px; }
+.ac-meta { font-size: 11px; color: $color-text-placeholder; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ac-title { font-size: 13.5px; font-weight: 600; color: $color-text-primary; line-height: 1.5; }
+.ac-desc { margin-top: 6px; font-size: 12.5px; color: $color-text-regular; line-height: 1.6; }
+.ac-actions { display: flex; gap: 8px; margin-top: 11px; padding-top: 10px; border-top: 1px solid $color-border-light; }
+.ac-btn { flex: 1; border: 1px solid $wm-border; background: #fff; border-radius: $wm-radius-control; padding: 6px 10px; font-size: 12.5px; color: $color-text-regular; cursor: pointer; font-family: inherit; }
+.ac-btn.primary { background: $wm-blue; border-color: $wm-blue; color: #fff; }
+.ac-btn.primary:hover { background: $wm-blue-hover; }
+.ac-btn:not(.primary):hover { background: $wm-bg-hover; }
 
 /* 操作条悬浮在消息下方，绝对定位脱离文档流，显示时不挤压后续消息 */
 .m-ops {
