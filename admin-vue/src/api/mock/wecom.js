@@ -313,17 +313,17 @@ const seedCards = [
 
 // ========== 会话（conversations） ==========
 const seedConversations = [
-  { id: 'c1', name: '陈先生', avatar: '陈', color: '#5B8DEF', tag: '外部',   time: '10:24',     preview: '有建材货源，想对接本地工程采购',   kind: 'single', leadId: 'QY-1001', unread: 0, pinned: true,  muted: false },
-  { id: 'c2', name: '工程链建材供方大群', avatar: '群', color: '#267EF0', tag: '外部群', time: '17分钟前', preview: '林顾问：已推送脱敏供方名片', kind: 'group',  members: '48', owner: '林顾问', unread: 3, pinned: true, muted: false },
-  { id: 'c3', name: '王工',   avatar: '王', color: '#6E84A8', tag: '外部', time: '昨天 16:02', preview: '市政项目询价，对比供方产能与交期', kind: 'single', leadId: 'QY-1002', unread: 0, pinned: false, muted: false },
-  { id: 'c4', name: '周总',   avatar: '周', color: '#9A86C9', tag: '外部', time: '昨天 09:10', preview: '线下留资，补充品类与地区',         kind: 'single', leadId: 'QY-1004', unread: 0, pinned: false, muted: false },
-  { id: 'c5', name: '李经理', avatar: '李', color: '#57B97C', tag: '外部', time: '今天 09:40', preview: '扫渠道码进入，待首次接待',         kind: 'single', leadId: 'QY-1003', unread: 0, pinned: false, muted: false },
-  { id: 'c6', name: '黄工',   avatar: '黄', color: '#E89A6A', tag: '外部', time: '昨天 18:44', preview: '房建市政批量采购，约看受控详情',   kind: 'single', leadId: 'QY-1007', unread: 0, pinned: false, muted: false },
-  { id: 'c7', name: '刘女士', avatar: '刘', color: '#4FB6A6', tag: '外部', time: '昨天 11:26', preview: '落地页浏览，防水材料采购待确认',     kind: 'single', leadId: 'QY-1008', unread: 0, pinned: false, muted: true },
-  { id: 'c8', name: '罗经理', avatar: '罗', color: '#6E84A8', tag: '外部', time: '前天 15:37', preview: '混凝土骨料长期供货，资质资料待补',   kind: 'single', leadId: 'QY-1009', unread: 0, pinned: false, muted: false },
-  { id: 'c9', name: '赵工', avatar: '赵', color: '#4FB6A6', tag: '外部', time: '昨天 14:20', preview: '持证个人求职，期望项目经理岗位',           kind: 'single', leadId: 'QY-1010', unread: 0, pinned: false, muted: false },
-  { id: 'c10', name: '苏女士', avatar: '苏', color: '#9A86C9', tag: '外部', time: '今天 11:05', preview: '散客咨询，需求待回访明确',               kind: 'single', leadId: 'QY-1011', unread: 2, pinned: false, muted: false },
-  { id: 'c11', name: '工程链助手', avatar: '助', color: '#8A6A28', tag: '应用', time: '今天 10:30', preview: '周总 提交留资，待跟进', kind: 'app', unread: 2, pinned: false, muted: false }
+  { id: 'c1', name: '陈先生', avatar: '陈', color: '#5B8DEF', avatarImg: './wecom-cards/avatars/contact-1.jpg', tag: '外部',   time: '10:24',     preview: '有建材货源，想对接本地工程采购',   kind: 'single', leadId: 'QY-1001', unread: 0, pinned: true,  muted: false },
+  { id: 'c2', name: '工程链建材供方大群', avatar: '群', color: '#267EF0', avatarImg: './wecom-cards/avatars/group-supply.jpg', tag: '外部群', time: '17分钟前', preview: '林顾问：已推送脱敏供方名片', kind: 'group',  members: '48', owner: '林顾问', unread: 3, pinned: true, muted: false },
+  { id: 'c3', name: '王工',   avatar: '王', color: '#6E84A8', avatarImg: './wecom-cards/avatars/contact-2.jpg', tag: '外部', time: '昨天 16:02', preview: '市政项目询价，对比供方产能与交期', kind: 'single', leadId: 'QY-1002', unread: 0, pinned: false, muted: false },
+  { id: 'c4', name: '周总',   avatar: '周', color: '#9A86C9', avatarImg: './wecom-cards/avatars/contact-3.jpg', tag: '外部', time: '昨天 09:10', preview: '线下留资，补充品类与地区',         kind: 'single', leadId: 'QY-1004', unread: 0, pinned: false, muted: false },
+  { id: 'c5', name: '李经理', avatar: '李', color: '#57B97C', avatarImg: './wecom-cards/avatars/contact-4.jpg', tag: '外部', time: '今天 09:40', preview: '扫渠道码进入，待首次接待',         kind: 'single', leadId: 'QY-1003', unread: 0, pinned: false, muted: false },
+  { id: 'c6', name: '黄工',   avatar: '黄', color: '#E89A6A', avatarImg: './wecom-cards/avatars/contact-5.jpg', tag: '外部', time: '昨天 18:44', preview: '房建市政批量采购，约看受控详情',   kind: 'single', leadId: 'QY-1007', unread: 0, pinned: false, muted: false },
+  { id: 'c7', name: '刘女士', avatar: '刘', color: '#4FB6A6', avatarImg: './wecom-cards/avatars/contact-6.jpg', tag: '外部', time: '昨天 11:26', preview: '落地页浏览，防水材料采购待确认',     kind: 'single', leadId: 'QY-1008', unread: 0, pinned: false, muted: true },
+  { id: 'c8', name: '罗经理', avatar: '罗', color: '#6E84A8', avatarImg: './wecom-cards/avatars/contact-7.jpg', tag: '外部', time: '前天 15:37', preview: '混凝土骨料长期供货，资质资料待补',   kind: 'single', leadId: 'QY-1009', unread: 0, pinned: false, muted: false },
+  { id: 'c9', name: '赵工', avatar: '赵', color: '#4FB6A6', avatarImg: './wecom-cards/avatars/contact-8.jpg', tag: '外部', time: '昨天 14:20', preview: '持证个人求职，期望项目经理岗位',           kind: 'single', leadId: 'QY-1010', unread: 0, pinned: false, muted: false },
+  { id: 'c10', name: '苏女士', avatar: '苏', color: '#9A86C9', avatarImg: './wecom-cards/avatars/contact-9.jpg', tag: '外部', time: '今天 11:05', preview: '散客咨询，需求待回访明确',               kind: 'single', leadId: 'QY-1011', unread: 2, pinned: false, muted: false },
+  { id: 'c11', name: '工程链助手', avatar: '助', color: '#8A6A28', avatarImg: './wecom-cards/avatars/app-assistant.jpg', tag: '应用', time: '今天 10:30', preview: '周总 提交留资，待跟进', kind: 'app', unread: 2, pinned: false, muted: false }
 ]
 
 // ========== 接待队列（reception） ==========

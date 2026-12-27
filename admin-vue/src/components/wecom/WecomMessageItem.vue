@@ -8,6 +8,7 @@ const props = defineProps({
   convName: { type: String, default: '' },
   convAvatar: { type: String, default: '' },
   convColor: { type: String, default: 'var(--wm-avatar-slate)' },
+  convAvatarImg: { type: String, default: '' },
   showTime: { type: Boolean, default: false },
   index: { type: Number, default: 0 },
   isLast: { type: Boolean, default: false }
@@ -24,6 +25,10 @@ const whoName = computed(() => {
 
 const ownAvatar = computed(() => props.item.avatar || (props.item.who === 'me' ? '顾' : props.convAvatar || props.convName.slice(0, 1)))
 const ownColor = computed(() => props.item.color || (props.item.who === 'me' ? 'var(--wm-avatar)' : props.convColor))
+const ownAvatarImg = computed(() => {
+  if (props.item.who === 'me') return ''
+  return props.item.avatarImg || (props.item.avatar ? '' : props.convAvatarImg)
+})
 
 const PREVIEW_KINDS = ['image', 'file', 'link', 'contact', 'video', 'news']
 function onPreview() {
@@ -61,7 +66,10 @@ function onAppBtn(button) {
   <div class="msg-group" :class="{ 'is-last': isLast }">
     <div v-if="showTime" class="time-div">{{ item.time || '今天' }}</div>
     <div class="wm-msg" :class="item.who === 'me' ? 'me' : item.who === 'wx' ? 'wx' : 'org'">
-      <div v-if="item.kind !== 'notice'" class="m-avatar" :style="{ background: ownColor }">{{ ownAvatar }}</div>
+      <div v-if="item.kind !== 'notice'" class="m-avatar" :style="ownAvatarImg ? {} : { background: ownColor }">
+        <img v-if="ownAvatarImg" :src="ownAvatarImg" :alt="whoName" />
+        <template v-else>{{ ownAvatar }}</template>
+      </div>
       <div class="m-body" :class="{ 'is-notice': item.kind === 'notice' }">
         <div v-if="item.who !== 'app' && item.kind !== 'notice'" class="who" :class="item.who">{{ whoName }}</div>
         <div class="m-content">
@@ -183,6 +191,7 @@ function onAppBtn(button) {
 .wm-msg.org { align-items: flex-start; }
 
 .m-avatar { width: 36px; height: 36px; border-radius: 9px; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 14px; overflow: hidden; }
+.m-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .m-body { max-width: 70%; display: flex; flex-direction: column; position: relative; }
 .wm-msg.me .m-body { align-items: flex-end; }
 

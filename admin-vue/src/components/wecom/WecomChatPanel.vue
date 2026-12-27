@@ -246,6 +246,7 @@ function showTime(i) {
         :conv-name="currentConv?.name"
         :conv-avatar="currentConv?.avatar"
         :conv-color="currentConv?.color"
+        :conv-avatar-img="currentConv?.avatarImg"
         :show-time="showTime(i)"
         :is-last="i === messages.length - 1"
         @preview="onPreview"

@@ -101,7 +101,10 @@ function onSelect(id) {
           :class="{ active: c.id === store.currentConvId, muted: c.muted && !c.unread, 'is-app': c.kind === 'app' }"
           @click="onSelect(c.id)"
         >
-          <div class="c-avatar" :style="{ background: c.color }">{{ c.avatar }}</div>
+          <div class="c-avatar" :style="c.avatarImg ? {} : { background: c.color }">
+            <img v-if="c.avatarImg" :src="c.avatarImg" :alt="c.name" />
+            <template v-else>{{ c.avatar }}</template>
+          </div>
           <div class="c-main">
             <div class="c-row">
               <span class="c-name">{{ c.name }}</span>
@@ -146,6 +149,7 @@ function onSelect(id) {
 .wm-conv.active .c-time { color: rgba(255,255,255,.8); }
 .wm-conv.muted .c-preview { color: $color-text-placeholder; opacity: .65; }
 .wm-conv .c-avatar { width: 44px; height: 44px; border-radius: $wm-radius-control; flex: none; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 15px; overflow: hidden; }
+.wm-conv .c-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wm-conv .c-main { flex: 1; min-width: 0; }
 .wm-conv .c-row { display: flex; align-items: center; gap: 6px; }
 .wm-conv .c-name { font-size: 14px; font-weight: 500; color: $color-text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
