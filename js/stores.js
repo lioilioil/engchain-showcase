@@ -2389,12 +2389,13 @@
   };
   OpsStore.usage = function (key) { return this.rec().rec.usage[key] || 0; };
   /* ---- [FEAT 9.2-3] 供需匹配智能推送 Store ----
-     键 engchain-matches，结构 { feed: [...], preferences: {cats, subs, dir, location, notify, updatedAt} }
+     键 engchain-matches，结构 { feed: [...], preferences: {cats, subs, dir, location, submitted, updatedAt} }
      v2：匹配池与发现页 mergedList 同源（MOCK.catalog + SupplyStore 活跃条目），
          评分升级为 一级品类/二级细分/方向/地区/认证/热门/新发布 七维；
-         preferences 结构向后兼容（旧数据缺字段时按默认值补齐）。 */
+         preferences 结构向后兼容（旧数据缺字段时按默认值补齐）。
+         账号隔离偏好/负反馈/行为事件由 preference-engine.js 侧存 engchain-prefs，本仓仅作回退兼容。 */
   var MatchStore = makeStore('engchain-matches',
-    { feed: [], preferences: { cats: [], subs: [], dir: '', location: '', notify: true, updatedAt: 0 } }, 'engchain:matches');
+    { feed: [], preferences: { cats: [], subs: [], dir: '', location: '', submitted: false, updatedAt: 0 } }, 'engchain:matches');
 
   /* 品类归一：目录内部口径（服务商/加盟/买卖/资质/人才）→ 用户可见标准品类 */
   MatchStore.normCat = function (cat) {
@@ -2472,7 +2473,7 @@
 
   MatchStore.generate = function () {
     var s = this.read();
-    var prefs = Object.assign({ cats: [], subs: [], dir: '', location: '', notify: true, updatedAt: 0 }, s.preferences || {});
+    var prefs = Object.assign({ cats: [], subs: [], dir: '', location: '', submitted: false, updatedAt: 0 }, s.preferences || {});
     var list = MatchStore.pool();
     var scored = list.map(function (item) {
       var r = MatchStore.score(item, prefs);

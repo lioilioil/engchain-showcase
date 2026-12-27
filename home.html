@@ -532,6 +532,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <!-- 实时入驻/成交动态播报（2.5行无缝循环；游客可见；种子池Mock，js/home-feed.js） -->
     <section id="home-feed" aria-label="实时入驻成交动态"></section>
 
+    <!-- 未设置偏好的再触达入口（登录且未设置时展示，已设置自动收起） -->
+    <a id="pref-reminder" href="pages/match/preferences.html" style="display:none;margin:0 var(--page-pad) 12px;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--accent-line);text-decoration:none;color:var(--text-1);">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--primary-dim);"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+      <span style="flex:1;min-width:0;font-size:12.5px;line-height:1.4;">完善匹配偏好，推荐更贴合你的业务</span>
+      <span style="flex:none;font-size:11px;color:var(--primary-dim);font-weight:600;">去设置 ›</span>
+    </a>
+
     <!-- 供需 / 资源 分段 Tabs（上滑至标题行下方即吸顶常驻，搜索行同时滚出） -->
     <div class="home-tabs" id="home-tabs">
       <div class="seg">
@@ -562,6 +569,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="js/publish-catalog.js"></script>
 <script src="js/stores.js?v=20261219b"></script>
 <script src="js/databus.js?v=20261219a"></script>
+<script src="js/preference-engine.js?v=20261225c"></script>
 <script src="js/pay-promo.js?v=20261126d"></script>
 <script src="js/delegates.js?v=20261128a"></script>
 <script src="js/ec-search-state.js?v=202612050900"></script>
@@ -1004,6 +1012,10 @@ body.di-alert-on .dynamic-island { display: none !important; }
   }
   function renderList() {
     var all = listFor(currentFlow, currentSub);
+    /* 画像排序：已配置偏好时按匹配度优先；未配置保持原始顺序 */
+    if (window.PreferenceEngine && PreferenceEngine.rank) {
+      all = PreferenceEngine.rank(all, { flow: currentFlow, key: currentSub });
+    }
     var trans = all.filter(isTransport);
     var others = all.filter(function (x) { return !isTransport(x); });
     var html = window.Cards.renderHome(others);
@@ -1086,6 +1098,18 @@ body.di-alert-on .dynamic-island { display: none !important; }
     ]
   });
   renderSubs('resource');
+
+  /* 偏好提交 / 变更后，按新画像重排首页列表，并刷新再触达入口显隐 */
+  function renderPrefReminder() {
+    var bar = document.getElementById('pref-reminder');
+    if (!bar || !window.PreferenceEngine) return;
+    var show = PreferenceEngine.needsSetup();
+    bar.style.display = show ? 'flex' : 'none';
+  }
+  window.addEventListener('engchain:preferences', function () { renderList(); renderPrefReminder(); });
+  window.addEventListener('engchain:state', renderPrefReminder);
+  document.addEventListener('DOMContentLoaded', renderPrefReminder);
+  renderPrefReminder();
 
   /* ---- 吸顶联动：滚动后顶部只保留「品牌行 app-top + 资源/供需 bar」----
      品牌行（.app-top）本就在 .scroll 之外，天然常驻；这里只负责在 bar 贴住内容区顶边时
@@ -1209,6 +1233,7 @@ body.di-alert-on .dynamic-island { display: none !important; }
 })();
 </script>
 <script src="js/home-promo-modal.js?v=20261217a"></script>
+<script src="js/preference-onboard.js?v=20261225c"></script>
 <script>
 /* 首启授权：未同意《用户协议与隐私政策》时居中弹出协议弹窗。
    同意 → 写入标记并关闭，随后补弹首页居中运营广告/正常浏览；

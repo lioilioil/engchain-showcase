@@ -124,32 +124,38 @@ export const SCRIPT_TYPE = {
 
 // ========== 客资（leads） ==========
 const seedLeads = [
-  { id: 'QY-1001', name: '陈先生', region: '成都', side: 'supply', source: 'poster', stage: 'hot',       bind: 'bound',  intent: 'high', e1: 1, mobile: '138****1234', cat: '商品混凝土 / 建材',  workCondition: '房建 / 市政', scale: '长期供货', deadline: '待沟通', note: '高意向，已引导查看受控详情', share: 2, fav: 1, addedAt: '10:24' },
-  { id: 'QY-1002', name: '王工',   region: '重庆', side: 'demand', source: 'session', stage: 'following', bind: 'pending', intent: 'mid',  e1: 1, mobile: '139****2345', cat: '防撞护栏 / 管材',  workCondition: '道路改造', scale: '批量采购', deadline: '本月内', note: '已推送供方名片，待回访',     share: 1, fav: 0, addedAt: '昨天 16:02' },
-  { id: 'QY-1003', name: '李经理', region: '成都', side: 'demand', source: 'channel', stage: 'pending',  bind: 'manual', intent: 'low',  e1: 0, mobile: '137****3456', cat: '门窗 / 型材',      workCondition: '装饰装修', scale: '零星采购', deadline: '待沟通', note: '首接待登记需求，待跟进',     share: 0, fav: 0, addedAt: '今天 09:40' },
-  { id: 'QY-1004', name: '周总',   region: '绵阳', side: 'demand', source: 'offline',  stage: 'following', bind: 'bound',  intent: 'mid',  e1: 2, mobile: '135****5678', cat: '钢材 / 水泥',      workCondition: '房建 / 市政', scale: '批量采购', deadline: '待沟通', note: '资质材料待完善，顾问协助中', share: 1, fav: 0, addedAt: '昨天 09:10' },
-  { id: 'QY-1005', name: '何女士', region: '宜宾', side: 'demand', source: 'offline',  stage: 'asleep',  bind: 'pending', intent: 'low',  e1: 0, mobile: '135****1123', cat: '瓷砖 / 石材',      workCondition: '', scale: '', deadline: '', note: '两周未互动，进入沉睡待唤醒',  share: 0, fav: 0, addedAt: '11-25 14:30' },
-  { id: 'QY-1006', name: '唐工',   region: '泸州', side: 'demand', source: 'mp',       stage: 'following', bind: 'bound',  intent: 'mid',  e1: 1, mobile: '138****2234', cat: '管材 / 管件',      workCondition: '管材管件', scale: '持续供货', deadline: '待沟通', note: '持续跟进报价反馈',           share: 1, fav: 0, addedAt: '昨天 17:45' }
+  { id: 'QY-1001', name: '陈先生', region: '成都', side: 'supply', source: 'poster', stage: 'hot',       bind: 'bound',  intent: 'high', e1: 1, mobile: '138****1234', cat: '商品混凝土 / 建材',  workCondition: '房建 / 市政', scale: '长期供货', deadline: '待沟通', note: '高意向，已引导查看受控详情', share: 2, fav: 1, views: 26, clicks: 9, addedAt: '10:24', boundUid: 'u1' },
+  { id: 'QY-1002', name: '王工',   region: '重庆', side: 'demand', source: 'session', stage: 'following', bind: 'pending', intent: 'mid',  e1: 1, mobile: '139****2345', cat: '防撞护栏 / 管材',  workCondition: '道路改造', scale: '批量采购', deadline: '本月内', note: '已推送供方名片，待回访',     share: 1, fav: 0, views: 14, clicks: 5, addedAt: '昨天 16:02' },
+  { id: 'QY-1003', name: '李经理', region: '成都', side: 'demand', source: 'channel', stage: 'pending',  bind: 'manual', intent: 'low',  e1: 0, mobile: '137****3456', cat: '门窗 / 型材',      workCondition: '装饰装修', scale: '零星采购', deadline: '待沟通', note: '首接待登记需求，待跟进',     share: 0, fav: 0, views: 3, clicks: 1, addedAt: '今天 09:40' },
+  { id: 'QY-1004', name: '周总',   region: '绵阳', side: 'demand', source: 'offline',  stage: 'following', bind: 'bound',  intent: 'mid',  e1: 2, mobile: '135****5678', cat: '钢材 / 水泥',      workCondition: '房建 / 市政', scale: '批量采购', deadline: '待沟通', note: '资质材料待完善，顾问协助中', share: 1, fav: 0, views: 17, clicks: 6, addedAt: '昨天 09:10', boundUid: 'u8' },
+  { id: 'QY-1005', name: '何女士', region: '宜宾', side: 'demand', source: 'offline',  stage: 'asleep',  bind: 'pending', intent: 'low',  e1: 0, mobile: '135****1123', cat: '瓷砖 / 石材',      workCondition: '', scale: '', deadline: '', note: '两周未互动，进入沉睡待唤醒',  share: 0, fav: 0, views: 5, clicks: 1, addedAt: '11-25 14:30' },
+  { id: 'QY-1006', name: '唐工',   region: '泸州', side: 'demand', source: 'mp',       stage: 'following', bind: 'bound',  intent: 'mid',  e1: 1, mobile: '138****2234', cat: '管材 / 管件',      workCondition: '管材管件', scale: '持续供货', deadline: '待沟通', note: '持续跟进报价反馈',           share: 1, fav: 0, views: 13, clicks: 4, addedAt: '昨天 17:45', boundUid: 'u3' },
+  { id: 'QY-1007', name: '黄工',   region: '德阳', side: 'demand', source: 'poster',  stage: 'hot',       bind: 'bound',  intent: 'high', e1: 2, mobile: '139****7890', cat: '电气安装 / 设备', workCondition: '房建 / 市政', scale: '批量采购', deadline: '本月内', note: '高意向，已约看受控详情，等待对接匹配供方。', share: 2, fav: 1, views: 22, clicks: 8, addedAt: '昨天 18:44', boundUid: 'u13' },
+  { id: 'QY-1008', name: '刘女士', region: '乐山', side: 'demand', source: 'mp',       stage: 'pending',  bind: 'manual', intent: 'low',  e1: 0, mobile: '138****6789', cat: '防水材料',      workCondition: '装饰装修', scale: '零星采购', deadline: '待沟通', note: '落地页浏览建材条目，留资意向待确认。',   share: 0, fav: 0, views: 6, clicks: 2, addedAt: '昨天 11:26' },
+  { id: 'QY-1009', name: '罗经理', region: '南充', side: 'supply', source: 'channel', stage: 'following', bind: 'bound',  intent: 'mid',  e1: 2, mobile: '137****9012', cat: '混凝土 / 骨料', workCondition: '建材生产', scale: '长期供货', deadline: '待沟通', note: '渠道码登记，资质资料待补，顾问协助代录中。', share: 1, fav: 0, views: 15, clicks: 5, addedAt: '前天 15:37', boundUid: 'u9' },
+  { id: 'QY-1010', name: '赵工', region: '成都', side: 'talent', source: 'session', stage: 'following', bind: 'pending', intent: 'mid',  e1: 1, mobile: '139****5521', cat: '施工管理', workCondition: '在职-考虑机会', scale: '全职', deadline: '本月内', note: '持证求职，期望项目经理岗，待匹配有团队扩张需求的供方或工程方。', share: 0, fav: 0, views: 9, clicks: 3, addedAt: '昨天 14:20' },
+  { id: 'QY-1011', name: '苏女士', region: '宜宾', side: 'visitor', source: 'offline', stage: 'pending', bind: 'manual', intent: 'low',  e1: 0, mobile: '135****8842', cat: '待明确', workCondition: '', scale: '零散咨询', deadline: '待沟通', note: '咨询描述较零散，先登记基础信息，待回访确认具体需求。', share: 0, fav: 0, views: 2, clicks: 1, addedAt: '今天 11:05' }
 ]
 
 // ========== 客资台账附加：待办 / 跟进时间线 / 信息存档 ==========
 const seedLeadExtra = {
   'QY-1001': {
     todos: [
-      { t: '下次跟进待办', s: '明天 10:00 回访供方产能与交期反馈', done: false },
-      { t: '陪跑待办 · 资料缺口', s: '资质材料待补充；客户口述后代录供需，线上确认后再发布', done: false }
+      { t: '下次跟进待办', s: '明天 10:00 回访需方需求与发包项目匹配反馈', done: false },
+      { t: '陪跑待办 · 资料缺口', s: '资质材料待补充；客户口述后代录供货信息，线上确认后再发布', done: false }
     ],
     follow: [
-      { way: '会话', point: '客户咨询供方资质，已回复并发送企业名片、资质服务卡片。', time: '今天 10:24' },
-      { way: '卡片', point: '推送脱敏供方名片，客户已点击查看。', time: '昨天 16:02' },
-      { way: '首接', point: '海报扫码进入，登记采购方向与意向品类。', time: '昨天 09:10' }
+      { way: '会话', point: '客户咨询对接流程与企业资质，已回复并发送企业名片、资质服务卡片。', time: '今天 10:24' },
+      { way: '卡片', point: '推送脱敏招标项目与需方需求名片，客户已点击查看。', time: '昨天 16:02' },
+      { way: '首接', point: '海报扫码进入，登记供货方向与意向品类。', time: '昨天 09:10' }
     ],
     arch: [
-      { name: '会话摘要', meta: '有商品混凝土与建材货源，意向对接本地工程采购，关注供方资质与代办服务。' },
-      { name: '已发：供方信息卡片', meta: '商品混凝土 / 建材供应 · 成都地区', tag: '海报' },
+      { name: '会话摘要', meta: '有商品混凝土与建材货源，意向对接本地工程采购，关注需方需求与发包项目。' },
+      { name: '已发：招标项目卡片', meta: '市政道路提升改造项目 · 成都', tag: '海报' },
+      { name: '已发：需方需求卡片', meta: '工程管材采购需求 · 重庆渝中', tag: '会话' },
       { name: '已发：企业名片卡片', meta: '认证企业 · 房建 / 市政', tag: '会话' },
       { name: '已发：资质服务卡片', meta: '资质代办 · 担保咨询服务', tag: '会话' },
-      { name: '已发：留资引导卡片', meta: '轻注册获取完整供方信息', tag: '会话' }
+      { name: '已发：留资引导卡片', meta: '轻注册获取完整供需信息', tag: '会话' }
     ]
   },
   'QY-1002': {
@@ -188,12 +194,49 @@ const seedLeadExtra = {
     todos: [ { t: '反馈跟进', s: '持续跟进管材管件报价反馈，记录意向变化', done: false } ],
     follow: [
       { way: '卡片', point: '推送供方名片，客户已点击查看。', time: '昨天 17:45' },
-      { way: '会话', point: '小程序渠道进入，咨询管材管件对接。', time: '昨天 10:15' }
+      { way: '会话', point: '中转落地页渠道进入，咨询管材管件对接。', time: '昨天 10:15' }
     ],
     arch: [
       { name: '会话摘要', meta: '管材 / 管件持续跟进中，等待客户反馈。' },
-      { name: '已发：供方信息卡片', meta: '管材管件供应 · 泸州地区', tag: '小程序' }
+      { name: '已发：供方信息卡片', meta: '管材管件供应 · 泸州地区', tag: '中转落地页' }
     ]
+  },
+  'QY-1007': {
+    todos: [ { t: '对接待办', s: '本月内匹配电气安装供方，约看受控详情后回访', done: false } ],
+    follow: [
+      { way: '会话', point: '客户咨询电气安装供方资质，已回复并推送供方名片。', time: '昨天 18:44' },
+      { way: '首接', point: '海报扫码进入，登记房建/市政批量采购意向。', time: '昨天 14:20' }
+    ],
+    arch: [
+      { name: '会话摘要', meta: '电气安装/设备批量采购，高意向，已约看受控详情，待对接匹配供方。' },
+      { name: '已发：供方信息卡片', meta: '电气安装 / 设备供应 · 德阳地区', tag: '海报' }
+    ]
+  },
+  'QY-1008': {
+    todos: [ { t: '首接待办', s: '确认防水材料采购明细，安排首次回访', done: false } ],
+    follow: [ { way: '首接', point: '中转落地页浏览建材条目，留下联系方式待确认。', time: '昨天 11:26' } ],
+    arch: [ { name: '会话摘要', meta: '防水材料零星采购，留资意向待确认，尚未进入正式跟进。' } ]
+  },
+  'QY-1009': {
+    todos: [ { t: '资料待补', s: '协助补充混凝土/骨料供货资质材料，线上确认后发布', done: false } ],
+    follow: [
+      { way: '会话', point: '供方咨询对接流程，已发送资质服务与发布说明卡片。', time: '前天 15:37' },
+      { way: '首接', point: '渠道码登记，登记长期供货品类与地区。', time: '前天 10:08' }
+    ],
+    arch: [
+      { name: '会话摘要', meta: '混凝土/骨料长期供货，资质资料待补，顾问协助代录中。' },
+      { name: '已发：资质服务卡片', meta: '资质代办 · 担保咨询服务', tag: '渠道码' }
+    ]
+  },
+  'QY-1010': {
+    todos: [ { t: '求职跟进', s: '确认求职方向与地区，匹配有扩张需求的供方或工程方', done: false } ],
+    follow: [ { way: '首接', point: '会话接待，登记持证个人求职意向与岗位期望。', time: '昨天 14:20' } ],
+    arch: [ { name: '会话摘要', meta: '持证个人求职，施工管理方向，期望项目经理岗位。' } ]
+  },
+  'QY-1011': {
+    todos: [ { t: '回访确认', s: '回访明确咨询品类与地区，再决定是否进入正式跟进', done: false } ],
+    follow: [ { way: '首接', point: '线下留资，咨询内容零散，先登记基础信息。', time: '今天 11:05' } ],
+    arch: [ { name: '会话摘要', meta: '散客咨询，需求待回访明确，暂不推送受控供需卡片。' } ]
   }
 }
 
@@ -255,36 +298,44 @@ export const CARD_TYPE = {
 }
 
 const seedCards = [
-  { id: 'C1',  type: 'supply',  cat: 'supply',   title: '商品混凝土 / 建材供应 · 成都地区', summary: '本地供方 · 资质分级公示 · 产能与交期已脱敏', big: '供', poster: 'v-supply',  src: 'poster',  land: '供需详情', landPage: '供需详情', target: '成都本地供方 · 商品混凝土', region: '成都', match: '商品混凝土 / 建材', cat1: '建材混凝土', cat2: '商品混凝土', cert: 'certified', scene: 'broadcast', status: '已审核', sentBy: ['QY-1001'], reason: '客户为热意向供方货源，优先推荐本地供方的产能与交期脱敏卡片。' },
-  { id: 'C2',  type: 'demand',  cat: 'supply',   title: '工程管材采购需求 · 重庆渝中',   summary: '需方项目 · 采购规格与量级脱敏 · 待匹配供方', big: '需', poster: 'v-supply',  src: 'session',  land: '供需详情', landPage: '供需详情', target: '重庆需方 · 管材采购', region: '重庆', match: '管材 / 管件', cat1: '管材护栏', cat2: '管材', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: ['QY-1002'], reason: '需方采购需求，适合推给有对应管材库存的供方客户。' },
-  { id: 'C3',  type: 'company', cat: 'company',  title: '成都××建筑工程有限公司',       summary: '认证企业 · 主营房建 / 市政 · 地区：成都',   big: '企', poster: 'v-company', src: 'channel', land: '企业主页',     landPage: '企业主页', target: '认证企业 · 房建 / 市政', region: '成都', match: '企业资质背书', cat1: '企业资质', cat2: '企业背书', cert: 'certified', scene: 'endorsement', status: '已审核', sentBy: ['QY-1001'], reason: '客户在核验企业资质，推荐认证企业背书卡片建立信任。' },
-  { id: 'C4',  type: 'talent',  cat: 'talent',   title: '持二级建造师 · 施工管理 8 年',  summary: '求职意向：项目经理 · 地区：成都',         big: '才', poster: 'v-talent',  src: 'mp',       land: '个人主页',     landPage: '个人主页', target: '建造师 · 施工管理 8 年', region: '成都', match: '人才求职', cat1: '人才', cat2: '施工管理', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: [], reason: '人才求职卡片，匹配有团队扩张需求的供方或工程方。' },
-  { id: 'C5',  type: 'tender',  cat: 'supply',   title: '市政道路提升改造项目',         summary: '项目规模 / 地区 · 发包信息脱敏 · 查看受控详情', big: '招', poster: 'v-supply', src: 'poster', land: '供需详情',     landPage: '供需详情', target: '市政道路改造项目', region: '成都', match: '工程招标', cat1: '工程招标', cat2: '道路改造', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: [], reason: '发包项目脱敏信息，推荐给品类与地区匹配的本地供方。' },
-  { id: 'C6',  type: 'invest',  cat: 'supply',   title: '联合体 / 资金对接需求',       summary: '投资方向 · 区域 · 意向阶段脱敏',           big: '投', poster: 'v-supply',  src: 'offline',  land: '供需详情',     landPage: '供需详情', target: '联合体 / 资金合作线索', region: '不限', match: '资金对接', cat1: '资金对接', cat2: '联合体', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: [], reason: '资金与联合体合作线索，适合有扩张计划的供方客户。' },
-  { id: 'C7',  type: 'service', cat: 'service',  title: '资质代办 · 担保咨询服务',     summary: '分级资质服务 · 不含报价承诺，方案回 App 确认', big: '服', poster: 'v-service', src: 'channel', land: '服务详情',   landPage: '服务详情', target: '资质代办 · 担保咨询', region: '不限', match: '资质服务', cat1: '综合服务', cat2: '资质服务', cert: 'certified', scene: 'objection', status: '已审核', sentBy: ['QY-1004'], reason: '客户已主动询问资质代办，推荐分级资质服务说明卡片。' },
-  { id: 'C8',  type: 'event',   cat: 'platform',  title: '平台供需对接专场 · 本周六',   summary: '活动时间 / 地点 · 报名回中转落地页',           big: '告', poster: 'v-platform', src: 'mp',     land: '公告 / 活动页', landPage: '活动页', target: '供需对接专场活动', region: '成都', match: '平台活动', cat1: '平台活动', cat2: '活动报名', cert: 'plain', scene: 'wake', status: '已审核', sentBy: [], reason: '活动召回，适合持续跟进客户与沉睡客户二次触达。' },
-  { id: 'C9',  type: 'lead',    cat: 'platform',  title: '轻注册获取完整供方信息',     summary: '留资后顾问一对一跟进 · 信息受控',         big: '留', poster: 'v-platform', src: 'session', land: '注册 / 留资落地页', landPage: '留资页', target: '轻注册 · 留资解锁', region: '不限', match: '留资引导', cat1: '留资引导', cat2: '留资解锁', cert: 'plain', scene: 'break', status: '已审核', sentBy: [], reason: '引导尚未留资的客户轻注册，解锁更多受控供需信息。' },
-  { id: 'C10', type: 'advisor', cat: 'platform',  title: '演示顾问 · 一对一陪跑对接',   summary: '演示身份 · 承接供需对接咨询（真实归属由后端回传）', big: '问', poster: 'v-platform', src: 'session', land: '顾问会话',   landPage: '顾问会话', target: '演示顾问 · 一对一陪跑', region: '不限', match: '人工陪跑', cat1: '人工陪跑', cat2: '顾问对接', cert: 'plain', scene: 'break', status: '已审核', sentBy: [], reason: '客户需要一对一咨询时，推荐顾问承接名片；顾问身份为演示占位。' },
-  { id: 'C11', type: 'supply',  cat: 'supply',   title: '新版建材供方招募（待审核样例）', summary: '新版招募物料，合规复核中，暂不可对外发送',   big: '供', poster: 'v-supply',  src: 'original', land: '供需详情',     landPage: '供需详情', target: '待审核供方招募', region: '成都', match: '建材招募', cat1: '建材混凝土', cat2: '建材', cert: 'plain', scene: 'broadcast', status: '待审核', sentBy: [], reason: '素材尚在合规复核，先审后发，未通过前不可选择发送。' }
+  { id: 'C1',  type: 'supply',  title: '商品混凝土 / 建材供应 · 成都地区', summary: '本地供方 · 资质分级公示 · 产能与交期已脱敏', big: '供', poster: 'v-supply',  src: 'poster',  land: '供需详情', landPage: '供需详情', target: '成都本地供方 · 商品混凝土', region: '成都', match: '商品混凝土 / 建材', cat1: '建材混凝土', cat2: '商品混凝土', cert: 'certified', scene: 'broadcast', status: '已审核', sentBy: ['QY-1007'], reason: '需方批量采购，优先推荐本地供方产能与交期脱敏卡片。' },
+  { id: 'C2',  type: 'demand',  title: '工程管材采购需求 · 重庆渝中',   summary: '需方项目 · 采购规格与量级脱敏 · 待匹配供方', big: '需', poster: 'v-supply',  src: 'session',  land: '供需详情', landPage: '供需详情', target: '重庆需方 · 管材采购', region: '重庆', match: '管材 / 管件', cat1: '管材护栏', cat2: '管材', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: ['QY-1001'], reason: '供方客户寻找工程采购，推荐本地需方采购需求脱敏卡片。' },
+  { id: 'C3',  type: 'company', title: '成都××建筑工程有限公司',       summary: '认证企业 · 主营房建 / 市政 · 地区：成都',   big: '企', poster: 'v-company', src: 'channel', land: '企业主页',     landPage: '企业主页', target: '认证企业 · 房建 / 市政', region: '成都', match: '企业资质背书', cat1: '企业资质', cat2: '企业背书', cert: 'certified', scene: 'endorsement', status: '已审核', sentBy: ['QY-1001'], reason: '客户在核验企业资质，推荐认证企业背书卡片建立信任。' },
+  { id: 'C4',  type: 'talent',  title: '持二级建造师 · 施工管理 8 年',  summary: '求职意向：项目经理 · 地区：成都',         big: '才', poster: 'v-talent',  src: 'mp',       land: '个人主页',     landPage: '个人主页', target: '建造师 · 施工管理 8 年', region: '成都', match: '人才求职', cat1: '人才', cat2: '施工管理', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: [], reason: '人才求职卡片，匹配有团队扩张需求的供方或工程方。' },
+  { id: 'C5',  type: 'tender',  title: '市政道路提升改造项目',         summary: '项目规模 / 地区 · 发包信息脱敏 · 查看受控详情', big: '招', poster: 'v-supply', src: 'poster', land: '供需详情',     landPage: '供需详情', target: '市政道路改造项目', region: '成都', match: '工程招标', cat1: '工程招标', cat2: '道路改造', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: ['QY-1001'], reason: '供方客户寻找工程采购，推荐地区匹配的发包项目脱敏卡片。' },
+  { id: 'C6',  type: 'invest',  title: '联合体 / 资金对接需求',       summary: '投资方向 · 区域 · 意向阶段脱敏',           big: '投', poster: 'v-supply',  src: 'offline',  land: '供需详情',     landPage: '供需详情', target: '联合体 / 资金合作线索', region: '不限', match: '资金对接', cat1: '资金对接', cat2: '联合体', cert: 'plain', scene: 'broadcast', status: '已审核', sentBy: [], reason: '资金与联合体合作线索，适合有扩张计划的供方客户。' },
+  { id: 'C7',  type: 'service', title: '资质代办 · 担保咨询服务',     summary: '分级资质服务 · 不含报价承诺，方案回 App 确认', big: '服', poster: 'v-service', src: 'channel', land: '服务详情',   landPage: '服务详情', target: '资质代办 · 担保咨询', region: '不限', match: '资质服务', cat1: '综合服务', cat2: '资质服务', cert: 'certified', scene: 'objection', status: '已审核', sentBy: ['QY-1004'], reason: '客户已主动询问资质代办，推荐分级资质服务说明卡片。' },
+  { id: 'C8',  type: 'event',   title: '平台供需对接专场 · 本周六',   summary: '活动时间 / 地点 · 报名回中转落地页',           big: '告', poster: 'v-platform', src: 'mp',     land: '公告 / 活动页', landPage: '活动页', target: '供需对接专场活动', region: '成都', match: '平台活动', cat1: '平台活动', cat2: '活动报名', cert: 'plain', scene: 'wake', status: '已审核', sentBy: [], reason: '活动召回，适合持续跟进客户与沉睡客户二次触达。' },
+  { id: 'C9',  type: 'lead',    title: '轻注册获取完整供方信息',     summary: '留资后顾问一对一跟进 · 信息受控',         big: '留', poster: 'v-platform', src: 'session', land: '注册 / 留资落地页', landPage: '留资页', target: '轻注册 · 留资解锁', region: '不限', match: '留资引导', cat1: '留资引导', cat2: '留资解锁', cert: 'plain', scene: 'break', status: '已审核', sentBy: [], reason: '引导尚未留资的客户轻注册，解锁更多受控供需信息。' },
+  { id: 'C10', type: 'advisor', title: '演示顾问 · 一对一陪跑对接',   summary: '演示身份 · 承接供需对接咨询（真实归属由后端回传）', big: '问', poster: 'v-platform', src: 'session', land: '顾问会话',   landPage: '顾问会话', target: '演示顾问 · 一对一陪跑', region: '不限', match: '人工陪跑', cat1: '人工陪跑', cat2: '顾问对接', cert: 'plain', scene: 'break', status: '已审核', sentBy: [], reason: '客户需要一对一咨询时，推荐顾问承接名片；顾问身份为演示占位。' },
+  { id: 'C11', type: 'supply',  title: '新版建材供方招募（待审核样例）', summary: '新版招募物料，合规复核中，暂不可对外发送',   big: '供', poster: 'v-supply',  src: 'poster', land: '供需详情',     landPage: '供需详情', target: '待审核供方招募', region: '成都', match: '建材招募', cat1: '建材混凝土', cat2: '建材', cert: 'plain', scene: 'broadcast', status: '待审核', sentBy: [], reason: '素材尚在合规复核，先审后发，未通过前不可选择发送。' }
 ]
 
 // ========== 会话（conversations） ==========
 const seedConversations = [
-  { id: 'c1', name: '陈先生', avatar: '陈', color: '#5B8DEF', tag: '外部',   time: '10:24',     preview: '有建材货源，想对接本地工程采购',   kind: 'single', leadId: 'QY-1001' },
-  { id: 'c2', name: '工程链建材供方大群', avatar: '群', color: '#267EF0', tag: '外部群', time: '17分钟前', preview: '林顾问：已推送脱敏供方名片', kind: 'group',  members: '48', owner: '林顾问' },
-  { id: 'c3', name: '王工',   avatar: '王', color: '#6E84A8', tag: '外部', time: '昨天 16:02', preview: '市政项目询价，对比供方产能与交期', kind: 'single', leadId: 'QY-1002' },
-  { id: 'c4', name: '周总',   avatar: '周', color: '#9A86C9', tag: '外部', time: '昨天 09:10', preview: '线下留资，补充品类与地区',         kind: 'single', leadId: 'QY-1004' },
-  { id: 'c5', name: '李经理', avatar: '李', color: '#57B97C', tag: '外部', time: '今天 09:40', preview: '扫渠道码进入，待首次接待',         kind: 'single', leadId: 'QY-1003' }
+  { id: 'c1', name: '陈先生', avatar: '陈', color: '#5B8DEF', tag: '外部',   time: '10:24',     preview: '有建材货源，想对接本地工程采购',   kind: 'single', leadId: 'QY-1001', unread: 0, pinned: true,  muted: false },
+  { id: 'c2', name: '工程链建材供方大群', avatar: '群', color: '#267EF0', tag: '外部群', time: '17分钟前', preview: '林顾问：已推送脱敏供方名片', kind: 'group',  members: '48', owner: '林顾问', unread: 3, pinned: true, muted: false },
+  { id: 'c3', name: '王工',   avatar: '王', color: '#6E84A8', tag: '外部', time: '昨天 16:02', preview: '市政项目询价，对比供方产能与交期', kind: 'single', leadId: 'QY-1002', unread: 0, pinned: false, muted: false },
+  { id: 'c4', name: '周总',   avatar: '周', color: '#9A86C9', tag: '外部', time: '昨天 09:10', preview: '线下留资，补充品类与地区',         kind: 'single', leadId: 'QY-1004', unread: 0, pinned: false, muted: false },
+  { id: 'c5', name: '李经理', avatar: '李', color: '#57B97C', tag: '外部', time: '今天 09:40', preview: '扫渠道码进入，待首次接待',         kind: 'single', leadId: 'QY-1003', unread: 0, pinned: false, muted: false },
+  { id: 'c6', name: '黄工',   avatar: '黄', color: '#E89A6A', tag: '外部', time: '昨天 18:44', preview: '房建市政批量采购，约看受控详情',   kind: 'single', leadId: 'QY-1007', unread: 0, pinned: false, muted: false },
+  { id: 'c7', name: '刘女士', avatar: '刘', color: '#4FB6A6', tag: '外部', time: '昨天 11:26', preview: '落地页浏览，防水材料采购待确认',     kind: 'single', leadId: 'QY-1008', unread: 0, pinned: false, muted: true },
+  { id: 'c8', name: '罗经理', avatar: '罗', color: '#6E84A8', tag: '外部', time: '前天 15:37', preview: '混凝土骨料长期供货，资质资料待补',   kind: 'single', leadId: 'QY-1009', unread: 0, pinned: false, muted: false },
+  { id: 'c9', name: '赵工', avatar: '赵', color: '#4FB6A6', tag: '外部', time: '昨天 14:20', preview: '持证个人求职，期望项目经理岗位',           kind: 'single', leadId: 'QY-1010', unread: 0, pinned: false, muted: false },
+  { id: 'c10', name: '苏女士', avatar: '苏', color: '#9A86C9', tag: '外部', time: '今天 11:05', preview: '散客咨询，需求待回访明确',               kind: 'single', leadId: 'QY-1011', unread: 2, pinned: false, muted: false }
 ]
 
 // ========== 接待队列（reception） ==========
 const seedQueue = [
-  { id: 'V1', name: '陈先生', region: '成都', source: 'poster', intentCat: '商品混凝土 / 建材', mobile: '138****1234', stage: 'hot',       bind: 'bound',  intent: 'high', owner: '林顾问', time: '10:24', preview: '有建材货源，想对接本地工程采购', note: '高意向客户，已引导查看受控详情，匹配供方后转交专人对接。', sent: [ { t: '供方', name: '商品混凝土 / 建材供应 · 成都', time: '昨天 16:02' }, { t: '企业', name: '认证企业主页名片', time: '今天 10:10' } ] },
+  { id: 'V1', name: '陈先生', region: '成都', source: 'poster', intentCat: '商品混凝土 / 建材', mobile: '138****1234', stage: 'hot',       bind: 'bound',  intent: 'high', owner: '林顾问', time: '10:24', preview: '有建材货源，想对接本地工程采购', note: '高意向客户，已引导查看受控详情，匹配需方需求与发包项目后转交专人对接。', sent: [ { t: '招标', name: '市政道路提升改造项目 · 成都', time: '昨天 16:02' }, { t: '企业', name: '认证企业主页名片', time: '今天 10:10' } ] },
   { id: 'V2', name: '王工', region: '重庆', source: 'session', intentCat: '防撞护栏 / 管材', mobile: '139****2345', stage: 'following', bind: 'pending', intent: 'mid',  owner: '林顾问', time: '16:02', preview: '市政项目询价，对比供方产能与交期', note: '已推送供方名片，待回访报价意向。', sent: [ { t: '供方', name: '管材护栏供方名片', time: '昨天 15:40' } ] },
-  { id: 'V3', name: '李经理', region: '成都', source: 'channel', intentCat: '门窗 / 型材', mobile: '137****3456', stage: 'pending',  bind: 'manual', intent: 'low',  owner: '—', time: '09:40', preview: '扫渠道码进入小程序，尚未打招呼', note: '首接待登记需求，发送欢迎语与品类介绍。', sent: [] },
+  { id: 'V3', name: '李经理', region: '成都', source: 'channel', intentCat: '门窗 / 型材', mobile: '137****3456', stage: 'pending',  bind: 'manual', intent: 'low',  owner: '—', time: '09:40', preview: '扫渠道码进入中转落地页，尚未打招呼', note: '首接待登记需求，发送欢迎语与品类介绍。', sent: [] },
   { id: 'V4', name: '周总', region: '绵阳', source: 'offline', intentCat: '钢材 / 水泥', mobile: '135****5678', stage: 'following', bind: 'bound',  intent: 'mid',  owner: '林顾问', time: '09:10', preview: '线下留资，补充品类与地区', note: '资质材料待完善，顾问协助代录中。', sent: [ { t: '服务', name: '资质材料提交清单', time: '昨天 11:20' } ] },
   { id: 'V5', name: '何女士', region: '宜宾', source: 'offline', intentCat: '瓷砖 / 石材', mobile: '135****1123', stage: 'asleep',   bind: 'pending', intent: 'low',  owner: '—', time: '昨天 13:52', preview: '展会留资，待首次跟进确认需求', note: '两周未互动，进入沉睡，待唤醒触达。', sent: [] },
-  { id: 'V6', name: '唐工', region: '泸州', source: 'mp', intentCat: '管材 / 管件', mobile: '138****2234', stage: 'following', bind: 'bound', intent: 'mid', owner: '林顾问', time: '昨天 08:58', preview: '兜底卡片转发进入，比较供方报价', note: '持续跟进报价反馈，留意意向变化。', sent: [ { t: '供需', name: '管材管件供需播报卡', time: '昨天 09:05' } ] }
+  { id: 'V6', name: '唐工', region: '泸州', source: 'mp', intentCat: '管材 / 管件', mobile: '138****2234', stage: 'following', bind: 'bound', intent: 'mid', owner: '林顾问', time: '昨天 08:58', preview: '兜底卡片转发进入，比较供方报价', note: '持续跟进报价反馈，留意意向变化。', sent: [ { t: '供需', name: '管材管件供需播报卡', time: '昨天 09:05' } ] },
+  { id: 'V7', name: '黄工', region: '德阳', source: 'poster', intentCat: '电气安装 / 设备', mobile: '139****7890', stage: 'hot', bind: 'bound', intent: 'high', owner: '林顾问', time: '昨天 18:44', preview: '房建市政批量采购，约看受控详情', note: '高意向，本月内匹配电气安装供方，约看受控详情后回访。', sent: [ { t: '供方', name: '电气安装 / 设备供方名片', time: '昨天 18:30' } ] },
+  { id: 'V8', name: '刘女士', region: '乐山', source: 'mp', intentCat: '防水材料', mobile: '138****6789', stage: 'pending', bind: 'manual', intent: 'low', owner: '—', time: '昨天 11:26', preview: '落地页浏览建材条目，留资待确认', note: '首接待，确认采购明细后安排回访。', sent: [] },
+  { id: 'V9', name: '罗经理', region: '南充', source: 'channel', intentCat: '混凝土 / 骨料', mobile: '137****9012', stage: 'following', bind: 'bound', intent: 'mid', owner: '林顾问', time: '前天 15:37', preview: '混凝土骨料长期供货，资质资料待补', note: '供方登记，协助补充资质材料，线上确认后发布。', sent: [ { t: '服务', name: '资质材料提交清单', time: '前天 15:20' } ] }
 ]
 
 // ========== 客户群（groups） ==========
@@ -296,12 +347,11 @@ const seedGroups = [
     materials: [
       { kind: '海报', name: '供方品牌介绍海报', cls: 'avatar-a', action: '发送到群' },
       { kind: '模板', name: '供需信息登记模板', cls: 'avatar-b', action: '发送到群' },
-      { kind: '清单', name: '资质材料提交清单', cls: 'avatar-c', action: '发送到群' },
-      { kind: '话术', name: '首次接洽话术范例', cls: 'avatar-b', action: '发送到群' }
+      { kind: '清单', name: '资质材料提交清单', cls: 'avatar-c', action: '发送到群' }
     ],
     broadcast: [
-      { t: '供方', title: '商品混凝土 / 建材供应 · 成都地区', summary: '本地供方 · 资质分级公示 · 产能与交期已脱敏', big: '供', poster: 'v-supply', src: '海报' },
-      { t: '企业', title: '成都××建筑工程有限公司', summary: '认证企业 · 主营房建 / 市政 · 地区：成都', big: '企', poster: 'v-company', src: '渠道码' }
+      { type: 'supply', t: '供方', title: '商品混凝土 / 建材供应 · 成都地区', summary: '本地供方 · 资质分级公示 · 产能与交期已脱敏', big: '供', poster: 'v-supply', src: '海报' },
+      { type: 'company', t: '企业', title: '成都××建筑工程有限公司', summary: '认证企业 · 主营房建 / 市政 · 地区：成都', big: '企', poster: 'v-company', src: '渠道码' }
     ]
   },
   {
@@ -313,7 +363,7 @@ const seedGroups = [
       { kind: '海报', name: '区域服务说明海报', cls: 'avatar-c', action: '发送到群' }
     ],
     broadcast: [
-      { t: '需方', title: '工程管材采购需求 · 重庆渝中', summary: '需方项目 · 采购规格与量级脱敏 · 待匹配供方', big: '需', poster: 'v-supply', src: '会话' }
+      { type: 'demand', t: '需方', title: '工程管材采购需求 · 重庆渝中', summary: '需方项目 · 采购规格与量级脱敏 · 待匹配供方', big: '需', poster: 'v-supply', src: '会话' }
     ]
   },
   {
@@ -324,7 +374,7 @@ const seedGroups = [
       { kind: '清单', name: '项目资料补录清单', cls: 'avatar-b', action: '发送到群' }
     ],
     broadcast: [
-      { t: '服务', title: '资质代办 · 担保咨询服务', summary: '分级资质服务 · 不含报价承诺，方案回 App 确认', big: '服', poster: 'v-service', src: '渠道码' }
+      { type: 'service', t: '服务', title: '资质代办 · 担保咨询服务', summary: '分级资质服务 · 不含报价承诺，方案回 App 确认', big: '服', poster: 'v-service', src: '渠道码' }
     ]
   }
 ]
@@ -423,6 +473,19 @@ export function listMoments() {
   if (!_moments) _moments = clone(seedMoments)
   return _moments
 }
+
+// ========== 工作台应用清单 ==========
+// pane 为 null 表示纯宫格占位入口（无后端联动，仅占位反馈）
+export const APP_LIST = [
+  { key: 'leads',    name: '客资台账', desc: '接待跟进与客户台账',   group: '客户联系',   icon: '台', color: '#267EF0', pane: 'leads' },
+  { key: 'send',     name: '群发助手', desc: '批量选客发送卡片素材', group: '客户联系',   icon: '群', color: '#5B8DEF', pane: 'send' },
+  { key: 'material', name: '素材库',   desc: '资质案例与话术素材',   group: '渠道与素材', icon: '素', color: '#57B97C', pane: 'material' },
+  { key: 'channel',  name: '渠道入口', desc: '渠道码、海报与落地页', group: '渠道与素材', icon: '码', color: '#E8811F', pane: 'channel' },
+  { key: 'board',    name: '私域看板', desc: '互动数据与转化概览',   group: '内部管理',   icon: '板', color: '#6E84A8', pane: 'board' },
+  { key: 'acq',      name: '获客助手', desc: '获客渠道与引流组件',   group: '内部管理',   icon: '获', color: '#9A86C9', pane: null, placeholder: true },
+  { key: 'card',     name: '企业名片', desc: '对外企业形象名片',     group: '内部管理',   icon: '片', color: '#4FB6A6', pane: null, placeholder: true },
+  { key: 'pay',      name: '对外收款', desc: '对公收款与账单记录',   group: '内部管理',   icon: '款', color: '#FA8F25', pane: null, placeholder: true }
+]
 
 export default {
   listLeads, leadExtra, listMaterials, listScripts, listChannels, listCards,

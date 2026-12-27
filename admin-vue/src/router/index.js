@@ -66,11 +66,11 @@ const PAGE_COMPONENTS = {
   '/companies/detail/:id': () => import('@/views/companies/Detail.vue'),
   '/mediation/orders': () => import('@/views/mediation/Orders.vue'),
   '/mediation/sellers': () => import('@/views/mediation/Sellers.vue'),
-  // 私域承接（企微工作台）
-  '/wecom/workbench': () => import('@/views/wecom/Workbench.vue'),
-  '/wecom/reception': () => import('@/views/wecom/Reception.vue'),
-  '/wecom/groups': () => import('@/views/wecom/Groups.vue'),
-  '/wecom/moments': () => import('@/views/wecom/Moments.vue')
+  // 私域承接（企微桌面端）
+  '/wecom/messages': () => import('@/views/wecom/Messages.vue'),
+  '/wecom/contacts': () => import('@/views/wecom/Contacts.vue'),
+  '/wecom/workbench': () => import('@/views/wecom/WorkbenchHome.vue'),
+  '/wecom/customers': () => import('@/views/wecom/Customers.vue')
 }
 
 // ============ 菜单数据（12 组 / 41 项）============
@@ -91,15 +91,6 @@ export const MENU_GROUPS = [
       { title: '消息中心', path: '/operations/messages' },
       { title: '私域客户台账', path: '/operations/leads' },
       { title: '跟进记录', path: '/operations/follows' }
-    ]
-  },
-  {
-    group: '私域承接',
-    items: [
-      { title: '工作台主台', path: '/wecom/workbench' },
-      { title: '会话接待', path: '/wecom/reception' },
-      { title: '客户群', path: '/wecom/groups' },
-      { title: '朋友圈', path: '/wecom/moments' }
     ]
   },
   {
@@ -236,6 +227,23 @@ const routes = [
     path: '/wecom/landing',
     component: () => import('@/views/wecom/Landing.vue'),
     meta: { title: '卡片落地', public: true }
+  },
+  {
+    // 企业微信桌面端场景：独立企微壳（常驻企微侧边导航 + 窗口），不套后台 Layout，免登录演示
+    path: '/wecom',
+    component: () => import('@/layout/wecom/WecomShell.vue'),
+    redirect: '/wecom/messages',
+    meta: { title: '企业微信', public: true },
+    children: [
+      { path: 'messages', component: PAGE_COMPONENTS['/wecom/messages'], meta: { title: '消息', public: true } },
+      { path: 'contacts', component: PAGE_COMPONENTS['/wecom/contacts'], meta: { title: '通讯录', public: true } },
+      { path: 'workbench', component: PAGE_COMPONENTS['/wecom/workbench'], meta: { title: '工作台', public: true } },
+      { path: 'customers', component: PAGE_COMPONENTS['/wecom/customers'], meta: { title: '客户联系', public: true } },
+      // 旧路径兼容重定向
+      { path: 'reception', redirect: { path: '/wecom/customers', query: { tab: 'customers' } } },
+      { path: 'groups', redirect: { path: '/wecom/customers', query: { tab: 'groups' } } },
+      { path: 'moments', redirect: { path: '/wecom/customers', query: { tab: 'moments' } } }
+    ]
   },
   {
     path: '/',

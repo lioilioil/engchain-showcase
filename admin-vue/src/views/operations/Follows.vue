@@ -18,7 +18,7 @@ const STAGE_MAP = {
   asleep: { label: '沉睡', type: 'info' }
 }
 const CHANNEL_MAP = {
-  wecom: '企微会话', phone: '电话沟通', offline: '线下见面', mp: '小程序回访'
+  wecom: '企微会话', phone: '电话沟通', offline: '线下见面', mp: '中转落地页回访'
 }
 
 // 客户基础信息（与台账同口径，脱敏演示）
@@ -36,7 +36,7 @@ const seedFollows = [
   { id: 'F2', leadId: 'L2', channel: 'phone', stage: 'following', owner: '林顾问', ts: '2026-12-07 16:02', content: '市政道路防撞护栏询价，对比两家供方产能，对交期较敏感。', nextStep: '回传供方受控报价清单，次日回访确认意向。', handoff: false },
   { id: 'F3', leadId: 'L5', channel: 'offline', stage: 'following', owner: '林顾问', ts: '2026-12-08 09:10', content: '线下物料留资，补充了钢材/水泥品类与地区，资质材料待完善。', nextStep: '顾问协助代录资质缺口，客户在线确认后回写档案。', handoff: false },
   { id: 'F4', leadId: 'L7', channel: 'wecom', stage: 'hot', owner: '林顾问', ts: '2026-12-07 18:44', content: '高意向客户，已引导查看受控详情，等待对接匹配供方。', nextStep: '推送匹配供方并安排三方对接，保持当日跟进。', handoff: false },
-  { id: 'F5', leadId: 'L3', channel: 'mp', stage: 'pending', owner: '林顾问', ts: '2026-12-06 09:40', content: '扫渠道码进入小程序浏览门窗型材条目，尚未主动咨询。', nextStep: '首接登记需求，发送欢迎语与品类介绍。', handoff: false },
+  { id: 'F5', leadId: 'L3', channel: 'mp', stage: 'pending', owner: '林顾问', ts: '2026-12-06 09:40', content: '扫渠道码进入中转落地页浏览门窗型材条目，尚未主动咨询。', nextStep: '首接登记需求，发送欢迎语与品类介绍。', handoff: false },
   { id: 'F6', leadId: 'L9', channel: 'wecom', stage: 'following', owner: '林顾问', ts: '2026-12-06 15:37', content: '渠道码登记，资质资料缺口较多，已列待补清单。', nextStep: '代录模板同步客户，确认后补齐认证资料。', handoff: true, handoffNote: '由前序运营交接给林顾问跟进，已附客户原始留资记录。' },
   { id: 'F7', leadId: 'L2', channel: 'wecom', stage: 'following', owner: '林顾问', ts: '2026-12-05 11:18', content: '首次接待，了解项目阶段与采购预算区间，客户暂未提供具体数量。', nextStep: '跟进项目进度，等待供方报价反馈。', handoff: false },
   { id: 'F8', leadId: 'L5', channel: 'phone', stage: 'following', owner: '林顾问', ts: '2026-12-04 14:02', content: '电话回访确认供货品类，客户希望优先对接周边工程方。', nextStep: '按地区与品类筛选匹配，纳入本周跟进池。', handoff: false }

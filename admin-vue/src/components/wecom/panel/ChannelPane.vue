@@ -12,7 +12,7 @@ function onCard() {
 <template>
   <div class="channel-pane">
     <div class="panel-head">
-      <div class="p-logo" style="background:#F1F2F4;color:#5a6068">码</div>
+      <div class="p-logo" style="background:var(--wm-bg-soft);color:var(--wm-gray-text)">码</div>
       <div class="p-title">渠道添加入口演示</div>
     </div>
 
@@ -38,7 +38,7 @@ function onCard() {
 .p-title { font-size: 15px; font-weight: 600; }
 .channel-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .channel-card { display: flex; gap: 12px; align-items: center; border: 1px solid $color-border-light; border-radius: 12px; background: #fff; padding: 16px; cursor: pointer; }
-.cc-ico { width: 40px; height: 40px; border-radius: 10px; background: $color-info-bg; color: #5a6068; display: flex; align-items: center; justify-content: center; flex: none; }
+.cc-ico { width: 40px; height: 40px; border-radius: 10px; background: $color-info-bg; color: $wm-gray-text; display: flex; align-items: center; justify-content: center; flex: none; }
 .cc-ico svg { width: 20px; height: 20px; }
 .cc-name { font-size: 14px; color: $color-text-primary; font-weight: 500; }
 .cc-src { font-size: 12px; color: $color-text-placeholder; margin-top: 3px; }

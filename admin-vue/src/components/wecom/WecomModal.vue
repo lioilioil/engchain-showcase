@@ -32,7 +32,7 @@ watch(() => props.visible, (v) => {
 
 <style lang="scss" scoped>
 .wm-modal-mask { position: fixed; inset: 0; background: rgba(17,24,39,.42); display: flex; align-items: center; justify-content: center; z-index: 2000; }
-.wm-modal { width: 420px; max-width: calc(100vw - 40px); background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(17,24,39,.25); }
+.wm-modal { width: 420px; max-width: calc(100vw - 40px); background: #fff; border-radius: $wm-radius-panel; overflow: hidden; box-shadow: 0 20px 50px rgba(17,24,39,.25); }
 .wm-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0; }
 .wm-modal-title { font-size: 16px; font-weight: 600; color: $color-text-primary; }
 .wm-modal-x { border: none; background: $color-info-bg; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: $color-text-placeholder; cursor: pointer; }

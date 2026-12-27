@@ -15,7 +15,7 @@ const sourceDist = [
   { key: 'channel', label: '渠道码', count: 32 },
   { key: 'session', label: '会话', count: 28 },
   { key: 'poster', label: '海报', count: 24 },
-  { key: 'mp', label: '小程序', count: 30 },
+  { key: 'mp', label: '中转落地页', count: 30 },
   { key: 'offline', label: '线下', count: 14 }
 ]
 const sourceMax = computed(() => Math.max(...sourceDist.map(s => s.count), 1))

@@ -15,7 +15,9 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 const KEY = 'engchain_guide_done'
+const route = useRoute()
 const steps = [
   '① 侧边导航：按业务分组折叠展开，权限菜单按角色过滤。',
   '② 批量操作：勾选多行后浮现批量导出/批量封禁，支持跨页选中。',
@@ -25,6 +27,8 @@ const steps = [
 const visible = ref(false)
 const step = ref(0)
 onMounted(() => {
+  // 企业微信独立壳 / 卡片落地页不展示后台功能新手引导
+  if (route.path.startsWith('/wecom/')) return
   if (!localStorage.getItem(KEY)) visible.value = true
 })
 function done() {

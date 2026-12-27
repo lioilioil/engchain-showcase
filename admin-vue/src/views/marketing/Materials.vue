@@ -9,17 +9,18 @@ const STATUS_MAP = {
   approved: { label: '已通过', type: 'success' },
   rejected: { label: '已驳回', type: 'danger' }
 }
+// 素材类型定稿五码（D-4 / C-5）：背书/模板/清单/海报/资讯；话术归 D-5 话术库，素材库仅做快捷引用位，不在此生产
 const TYPE_MAP = {
-  poster: '海报', template: '模板', script: '话术', checklist: '清单'
+  endorsement: '背书', template: '模板', checklist: '清单', poster: '海报', news: '资讯'
 }
 
 const seedMaterials = [
   { id: 'M1', title: '平台品牌介绍海报（脱敏版）', type: 'poster', status: 'approved', owner: '林顾问', updatedAt: '2026-12-07 15:20', scene: '对外扩散 / 朋友圈', desc: '平台背书与信任状，不含报价与联系方式。' },
-  { id: 'M2', title: '建材供需沟通话术模板', type: 'script', status: 'approved', owner: '林顾问', updatedAt: '2026-12-06 11:08', scene: '首接咨询', desc: '开场、需求确认、引导留资三段式话术。' },
+  { id: 'M2', title: '平台服务能力与认证形式说明', type: 'endorsement', status: 'approved', owner: '运营', updatedAt: '2026-12-06 11:08', scene: '破冰 / 信任建立', desc: '平台定位、流程说明与脱敏案例摘要，不构成履约或质量担保。' },
   { id: 'M3', title: '供方资料清单模板', type: 'checklist', status: 'approved', owner: '运营', updatedAt: '2026-12-05 09:44', scene: '入驻 / 认证补资料', desc: '企业与资质材料清单，供客户对照准备。' },
   { id: 'M4', title: '商品混凝土品类介绍模板', type: 'template', status: 'pending', owner: '林顾问', updatedAt: '2026-12-08 09:30', scene: '供方对外介绍', desc: '品类方向、供货范围与对接入口，待审核脱敏口径。' },
   { id: 'M5', title: '年末采购需求调研海报', type: 'poster', status: 'pending', owner: '运营', updatedAt: '2026-12-08 08:55', scene: '渠道引流', desc: '留资活动海报，待审核活动规则与文案。' },
-  { id: 'M6', title: '新客户欢迎语话术', type: 'script', status: 'draft', owner: '林顾问', updatedAt: '2026-12-07 17:12', scene: '企微通过好友', desc: '通过后首条欢迎语与自我介绍草稿。' },
+  { id: 'M6', title: '行业政策与行情知识科普', type: 'news', status: 'draft', owner: '运营', updatedAt: '2026-12-07 17:12', scene: '播报 / 唤醒', desc: '公开资讯转载，须注明来源与授权范围，不改编为平台承诺。' },
   { id: 'M7', title: '工程案例介绍卡片', type: 'poster', status: 'draft', owner: '运营', updatedAt: '2026-12-06 16:40', scene: '朋友圈 / 会话', desc: '脱敏案例展示草稿，案例数据待补。' },
   { id: 'M8', title: '钢材报价对比模板（旧版）', type: 'template', status: 'rejected', owner: '林顾问', updatedAt: '2026-12-04 13:26', scene: '供方比价', desc: '驳回原因：含未脱敏报价区间与供方联系方式，需改为受控引导。' }
 ]

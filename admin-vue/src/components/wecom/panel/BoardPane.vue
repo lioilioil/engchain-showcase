@@ -16,7 +16,7 @@ const funnel = [
 <template>
   <div class="board-pane">
     <div class="panel-head">
-      <div class="p-logo" style="background:#EAF2FE;color:#267EF0">板</div>
+      <div class="p-logo" style="background:var(--wm-blue-soft);color:var(--wm-blue)">板</div>
       <div class="p-title">私域数据看板（演示 Mock）</div>
     </div>
 
@@ -57,6 +57,6 @@ const funnel = [
 .funnel { display: flex; flex-direction: column; gap: 10px; }
 .f-row { display: flex; align-items: center; gap: 10px; }
 .f-name { width: 72px; flex: none; font-size: 12.5px; color: $color-text-regular; }
-.f-bar { height: 30px; background: #EAF2FE; color: #267EF0; border-radius: 8px; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; }
+.f-bar { height: 30px; background: $wm-blue-soft; color: $wm-blue; border-radius: 8px; display: flex; align-items: center; padding: 0 12px; font-size: 12.5px; font-weight: 600; }
 .board-note { margin-top: 14px; font-size: 11.5px; color: $color-text-placeholder; line-height: 1.5; }
 </style>

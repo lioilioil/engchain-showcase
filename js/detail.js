@@ -15,6 +15,17 @@ window.DETAIL = (function () {
   }
   /* 信息行操作icon点击事件（事件委托） */
   document.addEventListener('click', function (e) {
+    var neg = e.target.closest && e.target.closest('.rel-neg');
+    if (neg) {
+      var nid = neg.dataset.id || '';
+      if (window.PreferenceEngine && PreferenceEngine.markNotInterested) {
+        PreferenceEngine.markNotInterested({ id: nid, bizKey: '' });
+      }
+      var item = neg.closest('.rel-item');
+      if (item) item.classList.add('is-hidden');
+      if (window.UI && UI.toast) UI.toast.ok('已减少同类推荐');
+      return;
+    }
     var btn = e.target.closest && e.target.closest('.cc-action');
     if (!btn || btn.classList.contains('is-locked')) return;
     var type = btn.dataset.ccAction;
@@ -484,15 +495,32 @@ window.DETAIL = (function () {
       }
     } catch (e) {}
     if (!pool.length) return '';
+    /* 已标记「不感兴趣」的条目不再出现在同类推荐 */
+    if (window.PreferenceEngine && PreferenceEngine.notInterested) {
+      pool = pool.filter(function (x) { return !PreferenceEngine.notInterested(x.id); });
+    }
+    if (!pool.length) return '';
+    function prefScore(x) {
+      try { return (window.PreferenceEngine && PreferenceEngine.score) ? PreferenceEngine.score(x, {}) : 0; } catch (e) { return 0; }
+    }
     pool.sort(function (a, b) {
-      /* 同子类优先（受控 subCate 等值，或词库近似匹配），次之同城；不使用旧匹配度打分 */
-      var sa = (sameSubCate(a, rec) ? 2 : 0) + (a.city === rec.city ? 1 : 0);
-      var sb = (sameSubCate(b, rec) ? 2 : 0) + (b.city === rec.city ? 1 : 0);
-      return sb - sa;
+      /* 第一层：同子类优先（受控 subCate 等值，或词库近似匹配）；
+         同子类内：偏好匹配度主排序，同城次级；跨子类：偏好分回补，同城次级 */
+      var aSub = sameSubCate(a, rec), bSub = sameSubCate(b, rec);
+      if (aSub !== bSub) return bSub ? 1 : -1;
+      var aCity = a.city === rec.city, bCity = b.city === rec.city;
+      var pa = prefScore(a), pb = prefScore(b);
+      if (pb !== pa) return pb - pa;
+      if (aCity !== bCity) return bCity ? 1 : -1;
+      return 0;
     });
     var rel = pool.slice(0, 3);
     var label = RELATED_LABEL[rec.bizKey] || '相关';
-    var relHtml = window.Cards ? Cards.render(rel, 'detail.html?id=') : rel.map(function (x) { return '<a class="job-card" href="detail.html?id=' + x.id + '">' + (x.title || x.name) + '</a>'; }).join('');
+    var relHtml = rel.map(function (x) {
+      var card = window.Cards ? Cards.render([x], 'detail.html?id=') : '<a class="job-card" href="detail.html?id=' + x.id + '">' + (x.title || x.name) + '</a>';
+      return '<div class="rel-item" data-id="' + escHtml(x.id) + '">' + card +
+        '<button type="button" class="rel-neg" data-id="' + escHtml(x.id) + '">不感兴趣</button></div>';
+    }).join('');
     /* [需求确认] 同类推荐卡片包 .rel-list：JS 初始化后默认半透明(0.45)，卡片中心越过视口中线逐张点亮（见 initRecommendDim） */
     return sec('同类' + label + '推荐', '<div class="rel-list">' + relHtml + '</div>');
   }
@@ -4005,6 +4033,7 @@ window.DETAIL = (function () {
       if ($('cta')) { $('cta').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>' + (t.ctaText ? t.ctaText(rec, true) : '联系TA'); $('cta').classList.add('is-unlocked'); $('cta').style.animation = 'morph-pop .42s cubic-bezier(.34,1.56,.64,1)'; setTimeout(function () { if ($('cta')) $('cta').style.animation = ''; }, 460); } /* [FIX BM-043] 解锁后 CTA 由橙变绿 */
       unlocked = true;
       UnlockStore.mark(rec);
+      if (window.PreferenceEngine && PreferenceEngine.track) PreferenceEngine.track('unlock', rec);
       /* 定价重构：付费解锁累计人次（免费类不计数）；达系统上限后整条自动下线 */
       if (!UnlockStore.isFree(rec)) {
         var _cnt = UnlockCounter.increment(rec);
@@ -4042,6 +4071,7 @@ window.DETAIL = (function () {
         var favItem = { id: rec.id, bizKey: rec.bizKey || 'supply', title: rec.title || rec.name || '收藏条目', type: rec.type || '', dir: rec.dir || '', location: rec.city || rec.location || '', amount: rec.price || rec.budget || '' };
         var isFav = window.FavoriteStore ? FavoriteStore.toggle(favItem) : false;
         el.classList.toggle('active', isFav);
+        if (isFav && window.PreferenceEngine && PreferenceEngine.track) PreferenceEngine.track('favorite', rec);
         UI.toast(isFav ? '已收藏' : '已取消收藏', 'ok');
       }
       else if (el.dataset.act === 'share') {

@@ -334,6 +334,7 @@ window.EngApplySheet = (function () {
       sheet.close();
       try {
         if (window.ApplyStore) ApplyStore.add(record);
+        if (window.PreferenceEngine && PreferenceEngine.track) PreferenceEngine.track('apply', { id: record.jobId, bizKey: 'personnel', title: record.jobTitle });
       } catch (e) { console.warn('apply store error', e); }
 
       if (typeof opts.onApplied === 'function') {

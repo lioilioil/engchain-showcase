@@ -518,6 +518,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261219b"></script>
 <script src="../../js/databus.js?v=20261219a"></script>
+<script src="../../js/preference-engine.js?v=20261225c"></script>
 <script src="../../js/pay-promo.js?v=20261126d"></script>
 <script src="../../js/pay-password.js?v=20261219c"></script>
 <script src="../../js/delegates.js?v=20261208a"></script>
@@ -865,7 +866,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     var coverUrl = rawCover && rawCover.indexOf('assets/') === 0 ? '../../' + rawCover : rawCover;
     var thumbIcon = '<svg class="hc-thumb-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><use href="#i-company"/></svg>';
     var thumbHtml = coverUrl
-      ? '<div class="hc-thumb"><img src="' + coverUrl + '" alt="" loading="lazy" onerror="this.parentNode.classList.add(\'is-fallback\');this.remove();">' + thumbIcon + '</div>'
+      ? '<div class="hc-thumb"><img src="' + coverUrl + '" alt="" onerror="this.parentNode.classList.add(\'is-fallback\');this.remove();">' + thumbIcon + '</div>'
       : '<div class="hc-thumb is-fallback">' + thumbIcon + '</div>';
     return '<a href="../supply/detail.html?id=' + f.id + '" class="hcard">' +
       '<div class="hc-body">' +
@@ -920,11 +921,18 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   var pageSize = 6, shownCount = 0, fullListEl = document.getElementById('fullList');
 
   function publishOrder(v) { return { '今天': 0, '近3天': 1, '近一周': 2, '近一月': 3 }[v] == null ? 4 : { '今天': 0, '近3天': 1, '近一周': 2, '近一月': 3 }[v]; }
+  function prefScore(x) {
+    try { return window.PreferenceEngine ? PreferenceEngine.score(x, {}) : 0; } catch (e) { return 0; }
+  }
   function sortArr(list) {
     var a = list.slice();
     if (currentSort === 'newest') a.sort(function (x, y) { return publishOrder(x.publishTime) - publishOrder(y.publishTime) || (y.views - x.views); });
-    else if (currentSort === 'match') a.sort(function (x, y) { return y.match - x.match; });
+    else if (currentSort === 'match') a.sort(function (x, y) { return ((y.match || 0) * 0.6 + prefScore(y) * 0.4) - ((x.match || 0) * 0.6 + prefScore(x) * 0.4); });
     else if (currentSort === 'fee') a.sort(function (x, y) { return (x.unlockPrice || 99) - (y.unlockPrice || 99); });
+    else {
+      /* 综合：画像偏好优先，未配置偏好时保持原始顺序 */
+      if (window.PreferenceEngine && PreferenceEngine.rank) a = PreferenceEngine.rank(a, { bizKey: 'franchise' });
+    }
     return a;
   }
 

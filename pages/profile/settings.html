@@ -58,7 +58,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     <div class="group-label">偏好</div>
     <div class="group">
-      <div class="row" onclick="location.href='../match/preferences.html'"><div class="row-icon accent"><svg class="ic"><use href="#i-star"/></svg></div><span class="label">匹配偏好</span><span class="value text-3">品类 · 方向 · 地区</span><span class="arrow">›</span></div>
+      <div class="row cr" id="pref-row" onclick="location.href='../match/preferences.html'"><div class="row-icon accent"><svg class="ic"><use href="#i-star"/></svg></div><div class="cr-main"><div class="cr-t"><span class="cr-name">匹配偏好</span><span class="cr-pill todo" id="pref-pill"><i></i>未设置</span></div><div class="cr-s" id="pref-summary">设置关注品类、方向与地区，优先展示合适信息</div></div><span class="arrow">›</span></div>
     </div>
 
     <div class="group-label">认证与入驻</div>
@@ -86,6 +86,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 <script src="../../js/common.js?v=20261211b"></script>
 <script src="../../js/stores.js?v=20261219b"></script>
 <script src="../../js/databus.js?v=20261219a"></script>
+<script src="../../js/preference-engine.js?v=20261225c"></script>
 <script src="../../js/track.js"></script><script src="../../js/guest-gate.js"></script>
 <script>
 (function(){window.__ROOT__='../../';})();
@@ -225,6 +226,34 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   });
   window.addEventListener('storage', function(ev){
     if(['engchain-auth','engchain-entry','engchain-users'].indexOf(ev.key)>=0) render();
+  });
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  function renderPrefRow() {
+    var pill = document.getElementById('pref-pill');
+    var summary = document.getElementById('pref-summary');
+    if (!window.PreferenceEngine || !pill) return;
+    var p = PreferenceEngine.readPrefs();
+    var on = PreferenceEngine.configured();
+    pill.className = 'cr-pill ' + (on ? 'ok' : 'todo');
+    pill.innerHTML = '<i></i>' + (on ? '已设置' : '未设置');
+    if (summary) {
+      var parts = [];
+      if (p.cats.length) parts.push('品类 ' + p.cats.length);
+      if (p.subs.length) parts.push('细分 ' + p.subs.length);
+      if (p.dir) parts.push(p.dir === 'supply' ? '供方 · 找客户' : p.dir === 'demand' ? '需方 · 找合作' : '方向不限');
+      if (p.location) parts.push(p.location);
+      summary.textContent = on && parts.length ? '已选：' + parts.join(' · ') : '设置关注品类、方向与地区，优先展示合适信息';
+    }
+  }
+  renderPrefRow();
+  window.addEventListener('engchain:preferences', renderPrefRow);
+  window.addEventListener('engchain:matches', renderPrefRow);
+  window.addEventListener('storage', function (ev) {
+    if (ev.key === 'engchain-matches') renderPrefRow();
   });
 })();
 </script>

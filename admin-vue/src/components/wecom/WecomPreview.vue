@@ -78,7 +78,7 @@ watch(() => props.visible, (v) => { document.body.style.overflow = v ? 'hidden' 
 <style lang="scss" scoped>
 .wm-preview-mask { position: fixed; inset: 0; background: rgba(10,14,20,.72); display: flex; align-items: center; justify-content: center; z-index: 2100; }
 .pv-x { position: absolute; top: 22px; right: 22px; border: none; background: rgba(255,255,255,.16); color: #fff; width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.pv-body { width: 460px; max-width: calc(100vw - 48px); background: #fff; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.pv-body { width: 460px; max-width: calc(100vw - 48px); background: #fff; border-radius: $wm-radius-panel; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
 .pv-image img { width: 100%; border-radius: 12px; object-fit: cover; aspect-ratio: 16/10; }
 .pv-cap { font-size: 12.5px; color: $color-text-regular; line-height: 1.5; }
 .pv-video { position: relative; border-radius: 12px; overflow: hidden; }
@@ -86,7 +86,7 @@ watch(() => props.visible, (v) => { document.body.style.overflow = v ? 'hidden' 
 .pv-play { position: absolute; inset: 0; margin: auto; width: 46px; height: 46px; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: flex; align-items: center; justify-content: center; }
 .pv-dur { position: absolute; right: 10px; bottom: 10px; font-size: 11px; color: #fff; background: rgba(0,0,0,.5); border-radius: 4px; padding: 1px 7px; }
 .pv-file { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0; }
-.pf-ico { width: 54px; height: 54px; border-radius: 13px; background: #F1F2F4; color: #5a6068; display: flex; align-items: center; justify-content: center; }
+.pf-ico { width: 54px; height: 54px; border-radius: 13px; background: $wm-bg-soft; color: $wm-gray-text; display: flex; align-items: center; justify-content: center; }
 .pf-name { font-size: 14px; font-weight: 600; color: $color-text-primary; }
 .pf-meta { font-size: 12px; color: $color-text-placeholder; }
 .pv-card { display: flex; flex-direction: column; gap: 10px; }
@@ -94,8 +94,8 @@ watch(() => props.visible, (v) => { document.body.style.overflow = v ? 'hidden' 
 .pc-domain { font-size: 12px; color: $color-text-placeholder; }
 .pc-thumb { width: 100%; border-radius: 10px; aspect-ratio: 16/9; object-fit: cover; }
 .pv-contact { display: flex; align-items: center; gap: 12px; }
-.pc-avatar { width: 46px; height: 46px; border-radius: 11px; background: #5B8DEF; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; }
-.pc-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; color: #267EF0; background: #EAF2FE; border-radius: 4px; padding: 1px 7px; }
+.pc-avatar { width: 46px; height: 46px; border-radius: 11px; background: $wm-contact-blue; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.pc-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; color: $wm-blue; background: $wm-blue-soft; border-radius: 4px; padding: 1px 7px; }
 .pc-desc { font-size: 12.5px; color: $color-text-placeholder; line-height: 1.5; }
 .pv-note { font-size: 11.5px; color: $color-text-placeholder; line-height: 1.5; border-top: 1px solid $color-border-light; padding-top: 12px; }
 </style>

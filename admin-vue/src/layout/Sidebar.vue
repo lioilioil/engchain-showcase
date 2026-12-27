@@ -17,9 +17,6 @@
         active-text-color="var(--color-primary)"
       >
         <template v-for="g in visibleMenu" :key="g.group">
-          <!-- 分组标题（折叠时隐藏） -->
-          <div v-if="!collapsed" class="menu-group-title">{{ g.group }}</div>
-          
           <el-sub-menu v-if="g.items.length > 1" :index="g.group">
             <template #title>
               <el-icon><Folder /></el-icon>
@@ -143,15 +140,6 @@ const visibleMenu = computed(() => {
   padding: $spacing-sm 0;
 }
 
-.menu-group-title {
-  padding: $spacing-md $spacing-lg $spacing-xs;
-  font-size: $font-size-2xs;
-  font-weight: $font-weight-semibold;
-  color: var(--color-text-placeholder);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
 .collapse-btn {
   height: 52px;
   display: flex;
@@ -214,5 +202,11 @@ const visibleMenu = computed(() => {
 :deep(.el-sub-menu .el-menu-item) {
   min-width: auto !important;
   padding-left: 48px !important;
+}
+
+/* collapse-transition 关闭后，Element Plus 仍给展开的内联子菜单写入 max-height:0，
+   导致子项内容溢出、与下一分组标题垂直叠加；展开态解除该限制。 */
+:deep(.el-sub-menu.is-opened > .el-menu--inline) {
+  max-height: none !important;
 }
 </style>

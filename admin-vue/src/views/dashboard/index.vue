@@ -129,7 +129,10 @@ async function initOrderChart(orders) {
     pending: '待确认',
     confirmed: '已确认',
     completed: '已完成',
-    cancelled: '已取消'
+    cancelled: '已取消',
+    serving: '对接中',
+    await_accept: '待对方确认',
+    settled: '已成交'
   }
   
   const pieData = Object.entries(statusMap).map(([key, value]) => ({

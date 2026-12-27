@@ -2,7 +2,7 @@
 import { ref, watch, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
-import { SOURCE, DEMO_ADVISOR, SCRIPT_TYPE } from '@/api/mock/wecom'
+import { DEMO_ADVISOR } from '@/api/mock/wecom'
 import WecomMessageItem from './WecomMessageItem.vue'
 import WecomPreview from './WecomPreview.vue'
 
@@ -12,98 +12,131 @@ const emit = defineEmits(['openSend'])
 const messages = ref([])
 const composer = ref('')
 const streamRef = ref(null)
+const composerRef = ref(null)
 const previewItem = ref(null)
+const emojiOpen = ref(false)
+const replyingTo = ref(null)
 
-// 话术引用位：点击填入 composer，人工可改后再发送；不直接发出
-const scriptOpen = ref(false)
+// 最近一次通过话术库填入的话术，用于发送存档标注引用来源
 const pendingScript = ref(null)
 
-const scriptGroups = computed(() =>
-  Object.entries(SCRIPT_TYPE)
-    .map(([k, v]) => ({
-      type: k,
-      label: v.label,
-      desc: v.desc,
-      items: store.scripts.filter(s => s.script_type === k)
-    }))
-    .filter(g => g.items.length)
-)
+const currentConv = computed(() => store.currentConv)
+const canSend = computed(() => composer.value.trim().length > 0)
 
-function toggleScripts() { scriptOpen.value = !scriptOpen.value }
-
+// 右侧聊天工具栏「快捷话术」点击填入：仅填入输入框，人工可改后再发送
 function fillScript(s) {
+  if (!s || !s.text) return
   composer.value = s.text
   pendingScript.value = s
-  scriptOpen.value = false
+  nextTick(autoGrow)
   ElMessage.info('已填入话术，可按客户情况修改后再发送')
 }
 
+defineExpose({ fillScript })
+
 function onPreview(item) { previewItem.value = item }
-
-const currentConv = computed(() => store.currentConv)
-
-const subText = computed(() => {
-  const conv = currentConv.value
-  if (!conv) return ''
-  if (conv.kind === 'group') return `外部群 · 群主：<b>${conv.owner}</b> · ${conv.members} 人`
-  const lead = store.leads.find(l => l.id === conv.leadId)
-  const src = lead ? SOURCE[lead.source] : ''
-  return `外部联系人 · 来源：${src} · 已添加 10:24 · 对接顾问：<b>${DEMO_ADVISOR}（演示）</b>`
-})
 
 function cardById(id) {
   return store.cards.find(c => c.id === id) || {}
+}
+
+const EMOJIS = ['😀', '😊', '👍', '🙏', '🎉', '👋', '🤝', '📌', '✅', '⚠️', '📄', '🔍']
+
+function pickEmoji(e) {
+  composer.value += e
+  emojiOpen.value = false
+  nextTick(autoGrow)
 }
 
 // 还原 Demo：c1 为预置多样例消息，其余单聊/群动态生成
 function buildMessages(conv) {
   if (conv.id === 'c1') {
     return [
-      { who: 'me', kind: 'bubble', text: '您好，我是工程链顾问 👋 平台专注建筑行业供需对接，可协助匹配本地供方 / 需方、核验资质与跟进意向。以下为脱敏介绍，完整资质与报价请在 App 受控页面查看。' },
-      { who: 'wx', kind: 'bubble', text: '我这边有商品混凝土和常用建材货源，想对接本地工程采购，怎么看供方资质？' },
-      { who: 'me', kind: 'card', card: cardById('C1') },
-      { who: 'me', kind: 'card', card: cardById('C3') },
-      { who: 'wx', kind: 'bubble', text: '企业资质我看了，资质代办这块你们能发个服务说明吗？' },
-      { who: 'me', kind: 'card', card: cardById('C7') },
-      { who: 'wx', kind: 'bubble', text: '好的，我先看下卡片，有需要再联系你。' },
-      { who: 'me', kind: 'card', card: cardById('C9') },
-      { who: 'wx', kind: 'voice', bars: [5, 9, 13, 8, 4], dur: '12"' },
-      { who: 'me', kind: 'image', src: '/wecom-cards/cover-supply.jpg', cap: '同类供方的供货现场参考，规格与库存以受控详情为准。' },
-      { who: 'me', kind: 'file', name: '供方资质分级清单.pdf', meta: 'PDF · 2.4 MB · 脱敏资料' },
-      { who: 'me', kind: 'link', title: '建筑行业供需对接服务说明（过渡期 H5 兜底页）', domain: 'h5.engchain.example.com/guide', thumb: '/wecom-cards/cover-service.jpg' },
-      { who: 'me', kind: 'contact', avatar: '顾', name: '王顾问', tag: '平台顾问', desc: '负责建材与工程供需对接，可一对一跟进咨询（演示样例）。' },
-      { who: 'me', kind: 'video', src: '/wecom-cards/cover-talent.jpg', dur: '0:48' },
-      { who: 'me', kind: 'news', thumb: '/wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节资料核验与交期透明度要求持续提升', meta: '平台资讯 · 合规参考' }
+      { who: 'me', kind: 'bubble', text: '您好，我是工程链顾问 👋 平台专注建筑行业供需对接，可协助匹配本地供方 / 需方、核验资质与跟进意向。以下为脱敏介绍，完整资质与报价请在 App 受控页面查看。', time: '09:30' },
+      { who: 'wx', kind: 'bubble', text: '我这边有商品混凝土和常用建材货源，想对接本地工程采购，怎么看供方资质？', time: '09:32' },
+      { who: 'me', kind: 'card', card: cardById('C5'), time: '09:33' },
+      { who: 'me', kind: 'card', card: cardById('C2'), time: '09:33' },
+      { who: 'me', kind: 'card', card: cardById('C3'), time: '09:33' },
+      { who: 'wx', kind: 'bubble', text: '企业资质我看了，资质代办这块你们能发个服务说明吗？', time: '09:40' },
+      { who: 'me', kind: 'card', card: cardById('C7'), time: '09:41' },
+      { who: 'wx', kind: 'bubble', text: '好的，我先看下卡片，有需要再联系你。', time: '09:45' },
+      { who: 'me', kind: 'card', card: cardById('C9'), time: '09:46' },
+      { who: 'wx', kind: 'voice', bars: [5, 9, 13, 8, 4], dur: '12"', time: '10:02' },
+      { who: 'me', kind: 'image', src: './wecom-cards/cover-supply.jpg', cap: '同类供方的供货现场参考，规格与库存以受控详情为准。', time: '10:10' },
+      { who: 'me', kind: 'file', name: '供方资质分级清单.pdf', meta: 'PDF · 2.4 MB · 脱敏资料', time: '10:11' },
+      { who: 'me', kind: 'link', title: '建筑行业供需对接服务说明（过渡期 H5 兜底页）', domain: 'h5.engchain.example.com/guide', thumb: './wecom-cards/cover-service.jpg', time: '10:12' },
+      { who: 'me', kind: 'contact', avatar: '顾', name: '王顾问', tag: '平台顾问', desc: '负责建材与工程供需对接，可一对一跟进咨询（演示样例）。', time: '10:13' },
+      { who: 'me', kind: 'video', src: './wecom-cards/cover-talent.jpg', dur: '0:48', time: '10:15' },
+      { who: 'me', kind: 'news', thumb: './wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节资料核验与交期透明度要求持续提升', meta: '平台资讯 · 合规参考', time: '10:16' }
+    ]
+  }
+  if (conv.id === 'c10') {
+    return [
+      { who: 'me', kind: 'bubble', text: '您好，我是工程链平台顾问 👋 请问有哪类建材或工程服务需求？我帮您登记匹配。', time: '今天 11:05' },
+      { who: 'wx', kind: 'bubble', text: '我先了解下，还不确定具体品类，就想看看你们这边能对接哪些供方。', time: '今天 11:06' },
+      { who: 'me', kind: 'bubble', text: '平台覆盖商品混凝土、管材管件、钢材水泥、门窗型材、瓷砖石材与工程服务等方向；完整供方资质、产能与报价请在 App 受控页面查看。', time: '今天 11:08' },
+      { who: 'wx', kind: 'bubble', text: '方便先发份介绍和可对接方向给我看看吗？', time: '今天 11:09' },
+      { who: 'me', kind: 'card', card: cardById('C9'), time: '今天 11:10' },
+      { who: 'me', kind: 'bubble', text: '您补充一下所在地区和大致需求后，我再帮您筛选对应方向；敏感信息不便在此展开，请到 App 受控页面查看。', time: '今天 11:10' }
     ]
   }
   if (conv.kind === 'group') {
     return [
-      { who: 'org', kind: 'bubble', text: '本群仅发布脱敏供需信息；报价、联系方式与资质原文请回 App 受控页面查看。' },
-      { who: 'me', kind: 'bubble', text: '欢迎入群，可按需查看下方脱敏供方 / 需方名片。' },
-      { who: 'me', kind: 'card', card: cardById('C2') }
+      { who: 'org', kind: 'bubble', text: '本群仅发布脱敏供需信息；报价、联系方式与资质原文请回 App 受控页面查看。', time: '今天 09:00' },
+      { who: 'me', kind: 'bubble', text: '欢迎入群，可按需查看下方脱敏供方 / 需方名片；意向品类与地区可 @林顾问 登记匹配。', time: '今天 09:01' },
+      { who: 'wx', name: '王工', avatar: '王', color: 'var(--wm-avatar-slate)', kind: 'bubble', text: '群里有成都本地做商品混凝土的供方吗？月底有个房建项目要对接。', time: '今天 09:05' },
+      { who: 'me', kind: 'card', card: cardById('C1'), time: '今天 09:06' },
+      { who: 'wx', name: '罗经理', avatar: '罗', color: 'var(--wm-avatar-green)', kind: 'bubble', text: '我们这边有混凝土和骨料库存，已经私信顾问登记供货信息了。', time: '今天 09:12' },
+      { who: 'wx', name: '王工', avatar: '王', color: 'var(--wm-avatar-slate)', kind: 'bubble', text: '好的，我先看下卡片，需要的话再私聊对接。', time: '今天 09:15' },
+      { who: 'me', kind: 'news', thumb: './wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节对资质核验、交期透明度的要求持续提升', meta: '平台资讯 · 合规参考', time: '今天 09:20' },
+      { who: 'me', kind: 'card', card: cardById('C5'), time: '今天 09:22' }
     ]
   }
   const lead = store.leads.find(l => l.id === conv.leadId) || {}
+  const t = nowHM()
+  // 按客户供需方向选卡：供方推需方需求，需方推供方名片，人才/散客推留资引导
+  const pickCard = () => {
+    if (lead.side === 'supply') return cardById('C2')
+    if (lead.side === 'demand') return cardById('C1')
+    return cardById('C9')
+  }
   return [
-    { who: 'wx', kind: 'bubble', text: lead.note || '需求待跟进。' },
-    { who: 'me', kind: 'bubble', text: '您好，已为您登记需求；完整资质与报价请在 App 受控页面查看。' },
-    { who: 'me', kind: 'card', card: cardById('C1') }
+    { who: 'wx', kind: 'bubble', text: lead.note || '需求待跟进。', time: t },
+    { who: 'me', kind: 'bubble', text: '您好，已为您登记需求；完整资质与报价请在 App 受控页面查看。', time: t },
+    { who: 'me', kind: 'card', card: pickCard(), time: t }
   ]
+}
+
+function quoteOf(item) {
+  return {
+    who: item.who === 'me' ? DEMO_ADVISOR : currentConv.value?.name,
+    text: item.text || item.name || item.title || '卡片消息'
+  }
 }
 
 async function reload() {
   messages.value = buildMessages(currentConv.value)
+  replyingTo.value = null
+  // 回填草稿：切换会话时保留未发送文本
+  composer.value = store.drafts[currentConv.value?.id] || ''
   await nextTick()
+  autoGrow()
   if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight
 }
 
 watch(() => store.currentConvId, reload)
 watch(() => store.loaded, (ok) => { if (ok) reload() }, { immediate: true })
 
+// 草稿随输入保存
+watch(composer, (v) => {
+  const id = currentConv.value?.id
+  if (id) store.setDraft(id, v)
+})
+
 // 业务面板发出的素材/卡片同步进会话流
 watch(() => store.outbox.length, (n, old) => {
   if (n > old) {
-    messages.value.push({ ...store.outbox[n - 1] })
+    messages.value.push({ ...store.outbox[n - 1], time: nowHM() })
     nextTick(() => { if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight })
   }
 })
@@ -113,10 +146,17 @@ function nowHM() {
   return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
 }
 
+function autoGrow() {
+  const ta = composerRef.value
+  if (!ta) return
+  ta.style.height = 'auto'
+  ta.style.height = Math.min(ta.scrollHeight, 200) + 'px'
+}
+
 function send() {
   const text = composer.value.trim()
-  if (!text) { ElMessage.warning('请先输入回复内容'); return }
-  messages.value.push({ who: 'me', kind: 'bubble', text })
+  if (!text) return
+  messages.value.push({ who: 'me', kind: 'bubble', text, time: nowHM(), quote: replyingTo.value })
   // 跟进时间线 + 存档留痕
   const extra = store.currentExtra
   extra.follow.unshift({ way: '会话', point: text, time: '今天 ' + nowHM() })
@@ -124,71 +164,155 @@ function send() {
   extra.arch.unshift({ name: '已回复客户' + scriptTag, meta: text })
   pendingScript.value = null
   composer.value = ''
-  nextTick(() => { if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight })
+  replyingTo.value = null
+  store.setDraft(currentConv.value.id, '')
+  nextTick(() => {
+    if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight
+    autoGrow()
+  })
   ElMessage.success('已回复客户（Mock 演示）')
 }
 
+function onAction({ type, index, item }) {
+  if (type === 'reply') {
+    replyingTo.value = quoteOf(item)
+  } else if (type === 'copy') {
+    ElMessage.info('已复制消息内容（演示态）')
+  } else if (type === 'forward') {
+    ElMessage.info('转发至会话 / 客户群（演示态，不产生真实转发）')
+  } else if (type === 'fav') {
+    ElMessage.success('已收藏到素材夹（演示态）')
+  } else if (type === 'recall') {
+    messages.value.splice(index, 1)
+    ElMessage.info('消息已撤回（演示态）')
+  } else if (type === 'delete') {
+    messages.value.splice(index, 1)
+    ElMessage.info('消息已删除（演示态，仅本地展示）')
+  }
+}
+
 function onToolClick(title) {
-  if (title === '发对接卡片') { emit('openSend'); return }
+  if (title === '发对接卡片') {
+    emit('openSend')
+    // 对接卡片能力挂在右侧聊天工具栏「群发助手」，工具栏收起时先展开
+    store.setToolbarApp('send')
+    if (!store.sidebarOpen) store.toggleSidebar()
+    return
+  }
   ElMessage.info((title || '该操作') + '（演示态，不产生真实操作）')
 }
 
 const tools = [
   { id: 'emoji', title: '表情' },
+  { id: 'cut', title: '截图' },
   { id: 'image', title: '图片' },
   { id: 'file', title: '文件' },
   { id: 'doc', title: '文档' },
+  { id: 'checklist', title: '清单' },
+  { id: 'folder', title: '文件夹' },
+  { id: 'phone', title: '语音通话' },
+  { id: 'money', title: '收款' },
+  { id: 'grid', title: '更多应用' },
   { id: 'send', title: '发对接卡片' }
 ]
+
+// 时间分隔：与上一条时间不同才显示
+function showTime(i) {
+  if (i === 0) return true
+  return messages.value[i].time !== messages.value[i - 1].time
+}
 </script>
 
 <template>
   <section class="wm-chat">
-    <div class="wm-chat-head">
-      <h3>{{ currentConv?.name || '会话' }}</h3>
-      <div class="sub" v-html="subText"></div>
-      <div class="head-ops">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></svg>
-      </div>
-    </div>
-
     <div class="wm-msgs" ref="streamRef">
-      <WecomMessageItem v-for="(m, i) in messages" :key="i" :item="m" :conv-name="currentConv?.name" @preview="onPreview" />
+      <WecomMessageItem
+        v-for="(m, i) in messages"
+        :key="i"
+        :item="m"
+        :index="i"
+        :conv-name="currentConv?.name"
+        :conv-avatar="currentConv?.avatar"
+        :conv-color="currentConv?.color"
+        :show-time="showTime(i)"
+        :is-last="i === messages.length - 1"
+        @preview="onPreview"
+        @action="onAction"
+      />
     </div>
 
-    <div class="wm-chat-tools">
-      <svg v-for="t in tools" :key="t.id" :title="t.title" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" @click="onToolClick(t.title)">
-        <circle v-if="t.id==='emoji'" cx="12" cy="12" r="9" /><path v-if="t.id==='emoji'" d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
-        <rect v-if="t.id==='image'" x="3" y="4" width="18" height="16" rx="2" /><circle v-if="t.id==='image'" cx="9" cy="10" r="2" /><path v-if="t.id==='image'" d="m21 16-4.5-4.5a2 2 0 0 0-3 0L6 19" />
-        <path v-if="t.id==='file'" d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path v-if="t.id==='file'" d="M14 2v6h6" />
-        <rect v-if="t.id==='doc'" x="4" y="4" width="16" height="16" rx="2" /><path v-if="t.id==='doc'" d="M8 9h8M8 13h5" />
-        <rect v-if="t.id==='send'" x="3" y="5" width="18" height="15" rx="2" /><path v-if="t.id==='send'" d="M3 10h18M8 3v4M16 3v4" />
-      </svg>
-      <div class="right">
-        <svg title="语音" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" @click="onToolClick('语音')"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.38c-1.5 0-3-.4-4.2-1.1L3 19l1.3-4.3A8.38 8.38 0 0 1 3 11.5 8.38 8.38 0 0 1 11.5 3 8.38 8.38 0 0 1 21 11.5z" /></svg>
-        <svg title="视频通话" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" @click="onToolClick('视频通话')"><rect x="3" y="4" width="18" height="16" rx="2" /></svg>
+    <div v-if="replyingTo" class="quote-bar">
+      <span class="qb-label">回复：</span>
+      <span class="qb-name">{{ replyingTo.who }}</span>
+      <span class="qb-text">{{ replyingTo.text }}</span>
+      <button class="qb-x" type="button" title="取消引用" @click="replyingTo = null">×</button>
+    </div>
+
+    <div class="composer-wrap">
+      <div class="wm-composer">
+        <div class="wm-chat-tools">
+          <svg
+            v-for="t in tools"
+            :key="t.id"
+            :title="t.title"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            @click="t.id === 'emoji' ? (emojiOpen = !emojiOpen) : onToolClick(t.title)"
+          >
+            <circle v-if="t.id==='emoji'" cx="12" cy="12" r="9" /><path v-if="t.id==='emoji'" d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+            <template v-else-if="t.id==='cut'"><circle cx="6" cy="6" r="2.6" /><circle cx="6" cy="18" r="2.6" /><path d="M20 4 8.4 15.6M14.5 14.5 20 20M8.4 8.4 12 12" /></template>
+            <template v-else-if="t.id==='image'"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-4.5-4.5a2 2 0 0 0-3 0L6 19" /></template>
+            <template v-else-if="t.id==='file'"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></template>
+            <template v-else-if="t.id==='doc'"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></template>
+            <template v-else-if="t.id==='checklist'"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m8 9 1.5 1.5L12 8m-4 7 1.5 1.5L12 14M15 9h3M15 15h3" /></template>
+            <template v-else-if="t.id==='folder'"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></template>
+            <template v-else-if="t.id==='phone'"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></template>
+            <template v-else-if="t.id==='money'"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6z" /><path d="m9 12 2 2 4-4" /></template>
+            <template v-else-if="t.id==='grid'"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></template>
+            <template v-else-if="t.id==='send'"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></template>
+          </svg>
+          <div class="right">
+            <button type="button" class="quick-meet" title="快速会议" @click="onToolClick('快速会议')">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" /></svg>
+              快速会议
+            </button>
+            <button
+              type="button"
+              class="toggle-bar"
+              :title="store.sidebarOpen ? '收起聊天工具栏' : '展开聊天工具栏'"
+              @click="store.toggleSidebar()"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M15 5v14" /></svg>
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          ref="composerRef"
+          v-model="composer"
+          rows="3"
+          class="cp-input"
+          @keydown.enter.exact.prevent="send"
+          @input="autoGrow"
+        />
+
+        <div class="cp-foot">
+          <button
+            type="button"
+            class="cp-send"
+            :class="{ ready: canSend }"
+            :disabled="!canSend"
+            @click="send"
+          >发送(S)</button>
+        </div>
       </div>
-    </div>
 
-    <div class="wm-composer">
-      <button class="script-btn" type="button" :class="{ active: scriptOpen }" @click="toggleScripts">话术</button>
-      <textarea v-model="composer" rows="1" placeholder="脱敏回复客户；勿填写报价、联系方式等敏感信息" @keydown.enter.exact.prevent="send" />
-      <button class="composer-send" type="button" @click="send">发送</button>
-    </div>
-
-    <div v-if="scriptOpen" class="script-pop">
-      <div v-for="g in scriptGroups" :key="g.type" class="sp-group">
-        <div class="sp-head">
-          <span class="sp-label">{{ g.label }}</span>
-          <span class="sp-desc">{{ g.desc }}</span>
-        </div>
-        <div class="sp-list">
-          <button v-for="s in g.items" :key="s.id" class="sp-item" @click="fillScript(s)">
-            <div class="sp-name">{{ s.name }}</div>
-            <div class="sp-desc-item">{{ s.desc }}</div>
-          </button>
-        </div>
+      <div v-if="emojiOpen" class="emoji-pop">
+        <button v-for="e in EMOJIS" :key="e" class="emoji" type="button" @click="pickEmoji(e)">{{ e }}</button>
       </div>
     </div>
 
@@ -197,31 +321,160 @@ const tools = [
 </template>
 
 <style lang="scss" scoped>
-.wm-chat { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; background: #fff; position: relative; }
-.wm-chat-head { position: relative; padding: 16px 20px 12px; border-bottom: 1px solid $color-border-light; }
-.wm-chat-head h3 { font-size: 16px; font-weight: 600; }
-.wm-chat-head .sub { margin-top: 5px; font-size: 12px; color: $color-text-placeholder; }
-.wm-chat-head .sub b { color: #FA8F25; font-weight: 400; }
-.head-ops { position: absolute; right: 20px; display: flex; gap: 14px; color: $color-text-placeholder; }
-.wm-msgs { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
-.wm-chat-tools { display: flex; align-items: center; gap: 16px; padding: 12px 20px; border-top: 1px solid $color-border-light; color: $color-text-regular; }
-.wm-chat-tools svg { width: 19px; height: 19px; cursor: pointer; }
-.wm-chat-tools .right { margin-left: auto; display: flex; gap: 16px; }
-.wm-composer { display: flex; gap: 10px; align-items: flex-end; padding: 12px 20px; border-top: 1px solid $color-border-light; }
-.wm-composer textarea { flex: 1; resize: none; border: 1px solid $color-border; border-radius: 10px; background: $color-info-bg; padding: 9px 12px; font-size: 13px; font-family: inherit; color: $color-text-primary; line-height: 1.5; max-height: 96px; outline: none; }
-.wm-composer textarea:focus { border-color: #267EF0; background: #fff; box-shadow: 0 0 0 3px rgba(38,126,240,.12); }
-.composer-send { flex: none; border: none; background: #267EF0; color: #fff; border-radius: 9px; padding: 9px 18px; font-size: 13px; cursor: pointer; font-family: inherit; }
-.composer-send:hover { background: #1F6FD6; }
-.script-btn { flex: none; border: 1px solid $color-border; background: #fff; color: $color-text-regular; border-radius: 9px; padding: 9px 12px; font-size: 13px; cursor: pointer; font-family: inherit; }
-.script-btn.active { background: #EAF2FE; border-color: #267EF0; color: #267EF0; }
-.script-pop { position: absolute; left: 16px; right: 16px; bottom: 66px; max-height: 264px; overflow-y: auto; background: #fff; border: 1px solid $color-border-light; border-radius: 12px; box-shadow: 0 10px 30px rgba(20, 40, 70, .14); padding: 12px; display: flex; flex-direction: column; gap: 14px; z-index: 20; }
-.sp-group { display: flex; flex-direction: column; gap: 8px; }
-.sp-head { display: flex; align-items: baseline; gap: 8px; }
-.sp-label { font-size: 13px; font-weight: 600; color: $color-text-primary; }
-.sp-desc { font-size: 11.5px; color: $color-text-placeholder; }
-.sp-list { display: flex; flex-direction: column; gap: 8px; }
-.sp-item { text-align: left; border: 1px solid $color-border-light; border-radius: 10px; background: #fff; padding: 9px 12px; cursor: pointer; font-family: inherit; }
-.sp-item:hover { border-color: #267EF0; background: #EAF2FE; }
-.sp-name { font-size: 13px; color: $color-text-primary; font-weight: 500; }
-.sp-desc-item { font-size: 11.5px; color: $color-text-placeholder; margin-top: 3px; }
+.wm-chat {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: $wm-bg-panel;
+  position: relative;
+}
+
+.wm-msgs {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quote-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 16px 8px;
+  padding: 7px 12px;
+  background: $wm-bg-soft;
+  border-left: 2px solid $wm-border-strong;
+  border-radius: $wm-radius-control;
+  font-size: 12px;
+}
+.qb-label { color: $color-text-placeholder; }
+.qb-name { color: $color-text-regular; font-weight: 600; }
+.qb-text { color: $color-text-regular; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.qb-x { border: none; background: transparent; color: $color-text-placeholder; cursor: pointer; font-size: 16px; line-height: 1; }
+.qb-x:hover { color: $color-text-primary; }
+
+/* 输入区：浅灰聊天底上的白色一体化圆角卡片 */
+.composer-wrap {
+  position: relative;
+  flex: none;
+  padding: 0 16px 14px;
+}
+.wm-composer {
+  background: #fff;
+  border: 1px solid $wm-border;
+  border-radius: $wm-radius-card;
+  padding: 4px 14px 8px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.wm-composer:focus-within {
+  border-color: $wm-blue;
+  box-shadow: 0 0 0 3px rgba(38, 126, 240, .10);
+}
+
+.wm-chat-tools {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 7px 0 3px;
+  color: $wm-gray-text;
+}
+.wm-chat-tools svg.tool-ico,
+.wm-chat-tools > svg {
+  width: 19px;
+  height: 19px;
+  cursor: pointer;
+  flex: none;
+}
+.wm-chat-tools > svg:hover { color: $color-text-primary; }
+.wm-chat-tools .right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.quick-meet {
+  border: none;
+  background: transparent;
+  color: $wm-gray-text;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.quick-meet svg { width: 16px; height: 16px; }
+.quick-meet:hover { color: $color-text-primary; }
+.toggle-bar {
+  border: none;
+  background: $wm-bg-soft;
+  color: $wm-gray-text;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  padding: 0;
+}
+.toggle-bar svg { width: 17px; height: 17px; }
+.toggle-bar:hover { background: $wm-bg-hover-strong; color: $color-text-primary; }
+
+.cp-input {
+  width: 100%;
+  display: block;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  min-height: 118px;
+  max-height: 200px;
+  padding: 8px 0 4px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  font-family: inherit;
+  color: $color-text-primary;
+}
+.cp-input::placeholder { color: $color-text-placeholder; }
+
+.cp-foot { display: flex; justify-content: flex-end; align-items: center; }
+.cp-send {
+  border: none;
+  background: transparent;
+  padding: 4px 2px;
+  font-size: 13px;
+  font-family: inherit;
+  color: $color-text-placeholder;
+  cursor: not-allowed;
+}
+.cp-send.ready { color: $wm-blue; cursor: pointer; font-weight: 500; }
+.cp-send.ready:hover { color: $wm-blue-hover; }
+
+.emoji-pop {
+  position: absolute;
+  left: 16px;
+  bottom: calc(100% - 4px);
+  width: 312px;
+  background: #fff;
+  border: 1px solid $wm-border;
+  border-radius: $wm-radius-panel;
+  box-shadow: 0 10px 30px rgba(20, 40, 70, .14);
+  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  z-index: 20;
+}
+.emoji {
+  border: none;
+  background: $wm-bg-soft;
+  border-radius: $wm-radius-control;
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+  cursor: pointer;
+}
+.emoji:hover { background: $wm-bg-hover-strong; }
 </style>

@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import ProTable from '@/components/ProTable/index.vue'
+import { listMaterials } from '@/api/mock/wecom'
 
 const AUDIENCE_MAP = {
   all: '全部客户', supplier: '供方客户', buyer: '需方客户', hot: '高意向客户', asleep: '沉睡客户'
@@ -32,6 +33,11 @@ const seedMoments = [
 ]
 
 const activeTab = ref('broadcast')
+
+// 可附带素材：仅素材库中已审核通过的物料（先审后发，待审核/驳回不可选）
+const materialOptions = computed(() =>
+  listMaterials().filter(m => m.status === '已审核').map(m => ({ value: m.name, label: m.name }))
+)
 
 // 群发记录
 const broadcastList = ref(seedBroadcast)
@@ -86,7 +92,9 @@ const filteredMoments = computed(() => momentFilter.value === 'all'
             </el-select>
           </el-form-item>
           <el-form-item label="附带素材">
-            <el-input v-model="form.material" placeholder="引用素材库中已通过的素材（可空）" />
+            <el-select v-model="form.material" clearable placeholder="引用素材库中已通过的素材（可空）" style="width: 100%">
+              <el-option v-for="o in materialOptions" :key="o.value" :label="o.label" :value="o.value" />
+            </el-select>
           </el-form-item>
           <el-form-item label="群发内容">
             <el-input v-model="form.content" type="textarea" :rows="4" placeholder="脱敏文案，引导客户回 App 受控页查看详情" />

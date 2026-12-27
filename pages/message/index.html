@@ -859,7 +859,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
         raw.push(buildNoticeItem({
           kind: 'match', cat: '推荐', id: x.sourceId || x.id, title: x.title || '',
           body: (x.type === 'supply' ? '供应' : '需求') + ' · ' + (x.cat || '') + (x.location ? ' · ' + x.location : ''),
-          time: '', ts: 0, unread: matchNotifyOn() && !x.read, match: x,
+          time: '', ts: 0, unread: !x.read, match: x,
           audience: 'personal', priority: 'P3', eventStatus: 'done', source: 'match'
         }));
       });
@@ -1203,16 +1203,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
   /* [FEAT 9.2-3] 进入消息中心时生成/更新匹配推荐 */
   try { MatchStore.generate(); } catch(e) {}
-  /* 匹配推荐通知开关：偏好页关闭「接收匹配推荐」后，未读角标不再累计（列表仍可见） */
-  function matchNotifyOn() {
-    try {
-      var p = MatchStore.read().preferences || {};
-      return p.notify !== false;
-    } catch (e) { return true; }
-  }
+  /* 匹配推荐未读角标：列表始终可见，未读数按未读条目累计 */
   function renderMatchUnread() {
     var unread = 0;
-    try { if (matchNotifyOn()) unread = MatchStore.listUnread().length; } catch(e) {}
+    try { unread = MatchStore.listUnread().length; } catch(e) {}
     var badge = document.getElementById("match-unread");
     if (badge) { badge.textContent = unread; badge.style.display = unread ? "" : "none"; }
   }

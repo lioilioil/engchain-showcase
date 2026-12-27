@@ -12,7 +12,7 @@ const card = computed(() => {
 })
 
 const cover = computed(() =>
-  card.value ? `/wecom-cards/${card.value.poster.replace('v-', 'cover-')}.jpg` : ''
+  card.value ? `./wecom-cards/${card.value.poster.replace('v-', 'cover-')}.jpg` : ''
 )
 
 // 按卡片类型映射落地页导航标题
@@ -82,7 +82,7 @@ function onAdvisor() {
             </div>
 
             <div class="mp-cover">
-              <img :src="cover" :alt="card.title" loading="lazy" />
+              <img :src="cover" :alt="card.title" />
             </div>
 
             <section class="detail-hero">
@@ -126,10 +126,10 @@ function onAdvisor() {
 </template>
 
 <style lang="scss" scoped>
-.landing-stage { min-height: 100vh; background: #e9edf2; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.landing-stage { min-height: 100vh; background: $wm-bg-desktop; display: flex; align-items: center; justify-content: center; padding: 24px; }
 
 .phone-shell { width: 412px; height: 866px; background: #111; border-radius: 44px; padding: 10px; box-shadow: 0 24px 60px rgba(17,24,39,.3); }
-.phone-screen { position: relative; width: 392px; height: 846px; background: #f6f8fa; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; }
+.phone-screen { position: relative; width: 392px; height: 846px; background: $color-bg-page; border-radius: 36px; overflow: hidden; display: flex; flex-direction: column; }
 
 /* 导航 */
 .ls-navbar { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 10px; }
@@ -142,7 +142,7 @@ function onAdvisor() {
 
 /* 来源行 */
 .mp-source { display: flex; align-items: center; gap: 8px; font-size: 12px; color: $color-text-placeholder; padding: 12px 2px 0; }
-.src-avatar { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #267EF0, #1f5fc0); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex: none; }
+.src-avatar { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, $wm-blue, $wm-blue-hover); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex: none; }
 .mp-source b { color: $color-text-regular; font-weight: 600; }
 
 /* 封面 */
@@ -151,23 +151,23 @@ function onAdvisor() {
 
 /* Hero 摘要卡 */
 .detail-hero { padding: 18px 2px 0; }
-.dh-tag { display: inline-block; font-size: 11px; color: #267EF0; background: #EAF2FE; border-radius: 5px; padding: 2px 8px; }
+.dh-tag { display: inline-block; font-size: 11px; color: $wm-blue; background: $wm-blue-soft; border-radius: 5px; padding: 2px 8px; }
 .dh-title { margin: 10px 0 10px; font-size: 19px; font-weight: 700; color: $color-text-primary; line-height: 1.45; }
 .dh-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: $color-text-regular; }
 .dh-meta-item { display: inline-flex; align-items: center; gap: 5px; }
 .dh-meta-item svg { width: 14px; height: 14px; }
-.dh-meta-item.cert { color: #1f9d3f; }
+.dh-meta-item.cert { color: $wm-green; }
 
 .mp-intro { margin: 14px 0; font-size: 13.5px; color: $color-text-regular; line-height: 1.75; }
 
 /* 脱敏要点 */
 .cl-outline { background: #fff; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .outline-item { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: $color-text-regular; line-height: 1.5; }
-.outline-item .dot { width: 6px; height: 6px; border-radius: 50%; background: #267EF0; margin-top: 7px; flex: none; }
+.outline-item .dot { width: 6px; height: 6px; border-radius: 50%; background: $wm-blue; margin-top: 7px; flex: none; }
 
 /* 受控提示 */
-.mp-notice { display: flex; gap: 10px; margin-top: 14px; padding: 13px 14px; border-radius: 12px; background: #EAF2FE; border: 1px solid rgba(38,126,240,.22); }
-.n-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #fff; color: #267EF0; display: flex; align-items: center; justify-content: center; }
+.mp-notice { display: flex; gap: 10px; margin-top: 14px; padding: 13px 14px; border-radius: 12px; background: $wm-blue-soft; border: 1px solid rgba(38,126,240,.22); }
+.n-ic { flex: none; width: 30px; height: 30px; border-radius: 9px; background: #fff; color: $wm-blue; display: flex; align-items: center; justify-content: center; }
 .n-ic svg { width: 15px; height: 15px; }
 .n-body { flex: 1; min-width: 0; font-size: 12.5px; color: $color-text-regular; line-height: 1.65; }
 .n-body b { color: $color-text-primary; font-weight: 600; }
@@ -176,5 +176,5 @@ function onAdvisor() {
 .mp-cta-bar { position: absolute; left: 18px; right: 18px; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; }
 .mp-cta-bar .btn { flex: 1; border: none; border-radius: 10px; padding: 12px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
 .btn-ghost { background: #fff; color: $color-text-regular; border: 1px solid $color-border !important; }
-.btn-primary { background: #267EF0; color: #fff; }
+.btn-primary { background: $wm-blue; color: #fff; }
 </style>

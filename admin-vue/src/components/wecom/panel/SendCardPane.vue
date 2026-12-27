@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { CARD_TYPE, SOURCE, CATEGORY_TREE, CERT, CARD_SCENE, SIDE_RECOMMEND } from '@/api/mock/wecom'
@@ -60,14 +60,22 @@ function applyProfile(lead) {
   cat2.value = 'all'
 }
 
-watch(target, id => {
-  const lead = store.leads.find(l => l.id === id)
-  applyProfile(lead)
+// 切换发送对象 / 会话时仅清空已选卡片；客户画像通过匹配排序体现，
+// 不自动收窄筛选条件，避免地区 + 品类硬过滤叠加导致默认空列表
+watch(target, () => {
   selected.value = null
 })
 
-// 挂载时按当前客户画像预填一次（init 异步完成后画像即可回填）
-onMounted(() => applyProfile(currentLead.value))
+// 切换单聊会话时，发送对象跟随当前客户
+watch(() => store.currentLeadId, id => {
+  if (id && id !== target.value) target.value = id
+})
+
+// 顾问主动要求时，才按当前客户的地区 / 意向品类收窄筛选
+function applyProfileFilter() {
+  applyProfile(currentLead.value)
+  selected.value = null
+}
 
 // 匹配打分与命中维度（A 演示规则；真实评分归 B 层）
 function score(card, lead) {
@@ -118,10 +126,10 @@ function itemScore(card) {
 }
 
 function icoColor(type) {
-  return { supply: '#EAF2FE', demand: '#EAF2FE', company: '#F1F2F4', talent: '#EAF5EC', tender: '#EAF2FE', invest: '#EAF2FE', service: '#FDF0E3', event: '#F4F1F9', lead: '#F4F1F9', advisor: '#F4F1F9' }[type] || '#EAF2FE'
+  return { supply: 'var(--wm-blue-soft)', demand: 'var(--wm-blue-soft)', company: 'var(--wm-bg-soft)', talent: 'var(--wm-green-soft)', tender: 'var(--wm-blue-soft)', invest: 'var(--wm-blue-soft)', service: 'var(--wm-orange-soft)', event: 'var(--wm-purple-soft)', lead: 'var(--wm-purple-soft)', advisor: 'var(--wm-purple-soft)' }[type] || 'var(--wm-blue-soft)'
 }
 function icoText(type) {
-  return { supply: '#267EF0', demand: '#267EF0', company: '#5a6068', talent: '#1f9d3f', tender: '#267EF0', invest: '#267EF0', service: '#E8811F', event: '#7A63A8', lead: '#7A63A8', advisor: '#7A63A8' }[type] || '#267EF0'
+  return { supply: 'var(--wm-blue)', demand: 'var(--wm-blue)', company: 'var(--wm-gray-text)', talent: 'var(--wm-green)', tender: 'var(--wm-blue)', invest: 'var(--wm-blue)', service: 'var(--wm-orange)', event: 'var(--wm-purple)', lead: 'var(--wm-purple)', advisor: 'var(--wm-purple)' }[type] || 'var(--wm-blue)'
 }
 
 function pick(card) {
@@ -136,7 +144,6 @@ function resetFilters() {
   dir.value = 'all'; cat1.value = 'all'; cat2.value = 'all'
   cert.value = 'all'; scene.value = 'all'; region.value = 'all'
   onlyAudited.value = true; excludeSent.value = false; sortMatch.value = true
-  applyProfile(currentLead.value)
 }
 
 function send() {
@@ -205,7 +212,10 @@ function send() {
           <label class="toggle"><input type="checkbox" v-model="onlyAudited"> 仅看已审核</label>
           <label class="toggle"><input type="checkbox" v-model="excludeSent"> 排除已发</label>
           <label class="toggle"><input type="checkbox" v-model="sortMatch"> 按匹配度排序</label>
-          <button class="link-btn" @click="resetFilters">重置条件</button>
+          <div class="filter-actions">
+            <button class="profile-btn" type="button" @click="applyProfileFilter">按客户筛选</button>
+            <button class="link-btn" type="button" @click="resetFilters">重置</button>
+          </div>
         </div>
 
         <div class="field-note">工况 / 量级 / 交期字段详设中，暂以品类、地区与备注口径匹配；结构化检索属后续迭代。</div>
@@ -274,15 +284,19 @@ function send() {
 .send-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .send-cats.sub { margin-top: 2px; }
 .chip { border: 1px solid $color-border; background: #fff; border-radius: 9px; padding: 7px 12px; font-size: 13px; color: $color-text-regular; cursor: pointer; }
-.chip.active { background: #EAF2FE; border-color: #267EF0; color: #267EF0; }
+.chip.active { background: $wm-blue-soft; border-color: $wm-blue; color: $wm-blue; }
 .sub-chip { font-size: 12px; padding: 5px 10px; border-radius: 8px; }
 .filter-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 4px 2px; font-size: 12.5px; color: $color-text-regular; }
 .toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
-.link-btn { margin-left: auto; border: none; background: none; color: #267EF0; font-size: 12.5px; cursor: pointer; }
+.filter-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
+.profile-btn { border: 1px solid $wm-blue; background: $wm-blue-soft; color: $wm-blue; border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+.profile-btn:hover { border-color: $wm-blue-hover; color: $wm-blue-hover; }
+.link-btn { border: none; background: none; color: $color-text-placeholder; font-size: 11.5px; font-family: inherit; cursor: pointer; }
+.link-btn:hover { color: $wm-blue; }
 .field-note { font-size: 11.5px; color: $color-text-placeholder; line-height: 1.6; padding: 2px 2px; }
 .send-grid { display: grid; grid-template-columns: 1fr; gap: 12px; overflow-y: auto; }
 .send-item { border: 1px solid $color-border-light; border-radius: 12px; background: #fff; padding: 12px; cursor: pointer; }
-.send-item.active { border-color: #267EF0; background: #EAF2FE; }
+.send-item.active { border-color: $wm-blue; background: $wm-blue-soft; }
 .send-item.disabled { opacity: .5; }
 .send-item.sent { border-style: dashed; }
 .si-head { display: flex; gap: 10px; align-items: flex-start; }
@@ -292,9 +306,9 @@ function send() {
 .si-meta { margin-top: 6px; font-size: 11.5px; color: $color-text-placeholder; }
 .si-foot { margin-top: 8px; display: flex; align-items: center; gap: 8px; }
 .lv { font-size: 10.5px; border-radius: 5px; padding: 1px 7px; white-space: nowrap; }
-.lv-high { background: #eaf5ec; color: #1f9d3f; }
-.lv-mid { background: #EAF2FE; color: #267EF0; }
-.lv-low { background: #f1f2f4; color: #5a6068; }
+.lv-high { background: $wm-green-soft; color: $wm-green; }
+.lv-mid { background: $wm-blue-soft; color: $wm-blue; }
+.lv-low { background: $wm-bg-soft; color: $wm-gray-text; }
 .dims { font-size: 11px; color: $color-text-placeholder; }
 
 .send-preview { flex: 1; min-width: 0; }
@@ -304,13 +318,13 @@ function send() {
 .cf-row { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .cf-k { color: $color-text-placeholder; width: 72px; flex: none; }
 .cf-v { color: $color-text-regular; }
-.cf-v.ok { color: #1f9d3f; }
-.cf-v.warn { color: #E8811F; }
+.cf-v.ok { color: $wm-green; }
+.cf-v.warn { color: $wm-orange; }
 .cf-reason { display: flex; gap: 10px; font-size: 12.5px; color: $color-text-regular; line-height: 1.5; }
 .send-select, .send-note { width: 100%; border: 1px solid $color-border; border-radius: 9px; padding: 9px 12px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; }
 .send-note { resize: vertical; }
 .send-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
-.btn-primary { display: inline-flex; align-items: center; gap: 7px; background: #267EF0; color: #fff; border: none; border-radius: 9px; padding: 9px 15px; font-size: 13px; cursor: pointer; }
+.btn-primary { display: inline-flex; align-items: center; gap: 7px; background: $wm-blue; color: #fff; border: none; border-radius: 9px; padding: 9px 15px; font-size: 13px; cursor: pointer; }
 .btn-primary svg { width: 15px; height: 15px; }
 .hint { font-size: 12px; color: $color-text-placeholder; }
 .panel-empty { padding: 60px 20px; text-align: center; color: $color-text-placeholder; font-size: 13px; }

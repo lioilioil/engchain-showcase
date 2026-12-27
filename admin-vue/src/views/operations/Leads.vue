@@ -6,6 +6,7 @@ import ProTable from '@/components/ProTable/index.vue'
 import ProDrawer from '@/components/ProDrawer/index.vue'
 import { usePermissionStore } from '@/store/permission.js'
 import { maskPhone } from '@/utils/mask.js'
+import api from '@/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -21,7 +22,7 @@ const STAGE_MAP = {
   asleep:   { label: '沉睡',   type: 'info' }
 }
 const SOURCE_MAP = {
-  channel: '渠道码', session: '会话', poster: '海报', mp: '小程序', offline: '线下'
+  channel: '渠道码', session: '会话', poster: '海报', mp: '中转落地页', offline: '线下'
 }
 const TYPE_MAP = {
   supplier: '供方', buyer: '需方', contractor: '工程方', personal: '个人'
@@ -29,23 +30,27 @@ const TYPE_MAP = {
 const INTENT_MAP = { high: '高', mid: '中', low: '低' }
 
 // ===== Mock 种子（示范客户陈先生置顶；全部脱敏演示，不含真实后端）=====
+// qyId：对应企微工作台外部联系人 ID，用于读取手动绑定的后台 App 账号（跨端闭环演示）
 const seedLeads = [
-  { id: 'L1',  name: '陈先生', company: '成都某建材供应部', mobile: '13808001234', type: 'supplier', stage: 'hot',   intent: 'high', intentCat: '商品混凝土 / 建材', source: 'poster',  owner: '林顾问', lastFollow: '2026-12-08 10:24', summary: '已有建材货源，想对接本地工程采购，等待平台匹配合适项目。' },
-  { id: 'L2',  name: '王工',   company: '重庆某市政工程公司', mobile: '13908002345', type: 'contractor', stage: 'following', intent: 'mid', intentCat: '防撞护栏 / 管材', source: 'session', owner: '林顾问', lastFollow: '2026-12-07 16:02', summary: '市政道路项目询价中，已推送供方名片，待回访报价意向。' },
-  { id: 'L3',  name: '李经理', company: '成都装饰工程队', mobile: '13708003456', type: 'buyer',    stage: 'pending', intent: 'mid', intentCat: '门窗 / 型材', source: 'channel', owner: '林顾问', lastFollow: '2026-12-06 09:40', summary: '扫渠道码进入小程序，尚未打招呼，待首接登记。' },
-  { id: 'L4',  name: '赵师傅', company: '个人 · 劳务班组', mobile: '13608004567', type: 'personal', stage: 'asleep', intent: 'low', intentCat: '劳务分包', source: 'mp',       owner: '林顾问', lastFollow: '2026-11-28 14:15', summary: '两周未互动，进入沉睡，待唤醒触达。' },
-  { id: 'L5',  name: '周总',   company: '绵阳某建材贸易', mobile: '13508005678', type: 'supplier', stage: 'following', intent: 'high', intentCat: '钢材 / 水泥', source: 'offline', owner: '林顾问', lastFollow: '2026-12-08 09:10', summary: '线下物料留资，已补充品类与地区，跟进匹配进度。' },
-  { id: 'L6',  name: '刘女士', company: '乐山装饰材料商行', mobile: '13808006789', type: 'buyer',    stage: 'pending', intent: 'low', intentCat: '防水材料', source: 'mp',       owner: '林顾问', lastFollow: '2026-12-05 11:26', summary: '小程序浏览建材条目，留资意向待确认。' },
-  { id: 'L7',  name: '黄工',   company: '德阳安装工程有限公司', mobile: '13908007890', type: 'contractor', stage: 'hot', intent: 'high', intentCat: '电气安装 / 设备', source: 'poster',  owner: '林顾问', lastFollow: '2026-12-07 18:44', summary: '高意向，已约看受控详情，等待对接供方。' },
-  { id: 'L8',  name: '徐老板', company: '个人 · 设备租赁', mobile: '13608008901', type: 'personal', stage: 'asleep', intent: 'low', intentCat: '机械设备租赁', source: 'session', owner: '林顾问', lastFollow: '2026-11-25 10:03', summary: '咨询后未再回复，列入沉睡唤醒池。' },
-  { id: 'L9',  name: '罗经理', company: '南充某混凝土搅拌站', mobile: '13708009012', type: 'supplier', stage: 'following', intent: 'mid', intentCat: '混凝土 / 骨料', source: 'channel', owner: '林顾问', lastFollow: '2026-12-06 15:37', summary: '渠道码登记，资质资料待补，顾问协助代录中。' },
-  { id: 'L10', name: '何女士', company: '宜宾建材批发部', mobile: '13508001123', type: 'buyer',    stage: 'pending', intent: 'mid', intentCat: '瓷砖 / 石材', source: 'offline', owner: '林顾问', lastFollow: '2026-12-04 13:52', summary: '线下展会留资，待首次跟进确认需求。' },
-  { id: 'L11', name: '唐工',   company: '泸州市政项目部', mobile: '13808002234', type: 'contractor', stage: 'following', intent: 'mid', intentCat: '管材 / 管件', source: 'mp',       owner: '林顾问', lastFollow: '2026-12-07 08:58', summary: '小程序卡片转发进入，正在比较供方报价。' },
-  { id: 'L12', name: '袁总',   company: '内江贸易有限公司', mobile: '13908003345', type: 'supplier', stage: 'asleep', intent: 'low', intentCat: '保温材料', source: 'poster',  owner: '林顾问', lastFollow: '2026-11-20 17:20', summary: '海报点击后无后续，沉睡待唤醒。' }
+  { id: 'L1',  qyId: 'QY-1001', name: '陈先生', company: '成都某建材供应部', mobile: '13808001234', type: 'supplier', stage: 'hot',   intent: 'high', intentCat: '商品混凝土 / 建材', source: 'poster',  owner: '林顾问', lastFollow: '2026-12-08 10:24', summary: '已有建材货源，想对接本地工程采购，等待平台匹配合适项目。' },
+  { id: 'L2',  qyId: 'QY-1002', name: '王工',   company: '重庆某市政工程公司', mobile: '13908002345', type: 'contractor', stage: 'following', intent: 'mid', intentCat: '防撞护栏 / 管材', source: 'session', owner: '林顾问', lastFollow: '2026-12-07 16:02', summary: '市政道路项目询价中，已推送供方名片，待回访报价意向。' },
+  { id: 'L3',  qyId: 'QY-1003', name: '李经理', company: '成都装饰工程队', mobile: '13708003456', type: 'buyer',    stage: 'pending', intent: 'mid', intentCat: '门窗 / 型材', source: 'channel', owner: '林顾问', lastFollow: '2026-12-06 09:40', summary: '扫渠道码进入中转落地页，尚未打招呼，待首接登记。' },
+  { id: 'L4',  qyId: '', name: '赵师傅', company: '个人 · 劳务班组', mobile: '13608004567', type: 'personal', stage: 'asleep', intent: 'low', intentCat: '劳务分包', source: 'mp',       owner: '林顾问', lastFollow: '2026-11-28 14:15', summary: '两周未互动，进入沉睡，待唤醒触达。' },
+  { id: 'L5',  qyId: 'QY-1004', name: '周总',   company: '绵阳某建材贸易', mobile: '13508005678', type: 'supplier', stage: 'following', intent: 'high', intentCat: '钢材 / 水泥', source: 'offline', owner: '林顾问', lastFollow: '2026-12-08 09:10', summary: '线下物料留资，已补充品类与地区，跟进匹配进度。' },
+  { id: 'L6',  qyId: 'QY-1008', name: '刘女士', company: '乐山装饰材料商行', mobile: '13808006789', type: 'buyer',    stage: 'pending', intent: 'low', intentCat: '防水材料', source: 'mp',       owner: '林顾问', lastFollow: '2026-12-05 11:26', summary: '中转落地页浏览建材条目，留资意向待确认。' },
+  { id: 'L7',  qyId: 'QY-1007', name: '黄工',   company: '德阳安装工程有限公司', mobile: '13908007890', type: 'contractor', stage: 'hot', intent: 'high', intentCat: '电气安装 / 设备', source: 'poster',  owner: '林顾问', lastFollow: '2026-12-07 18:44', summary: '高意向，已约看受控详情，等待对接供方。' },
+  { id: 'L8',  qyId: '', name: '徐老板', company: '个人 · 设备租赁', mobile: '13608008901', type: 'personal', stage: 'asleep', intent: 'low', intentCat: '机械设备租赁', source: 'session', owner: '林顾问', lastFollow: '2026-11-25 10:03', summary: '咨询后未再回复，列入沉睡唤醒池。' },
+  { id: 'L9',  qyId: 'QY-1009', name: '罗经理', company: '南充某混凝土搅拌站', mobile: '13708009012', type: 'supplier', stage: 'following', intent: 'mid', intentCat: '混凝土 / 骨料', source: 'channel', owner: '林顾问', lastFollow: '2026-12-06 15:37', summary: '渠道码登记，资质资料待补，顾问协助代录中。' },
+  { id: 'L10', qyId: 'QY-1005', name: '何女士', company: '宜宾建材批发部', mobile: '13508001123', type: 'buyer',    stage: 'pending', intent: 'mid', intentCat: '瓷砖 / 石材', source: 'offline', owner: '林顾问', lastFollow: '2026-12-04 13:52', summary: '线下展会留资，待首次跟进确认需求。' },
+  { id: 'L11', qyId: 'QY-1006', name: '唐工',   company: '泸州市政项目部', mobile: '13808002234', type: 'contractor', stage: 'following', intent: 'mid', intentCat: '管材 / 管件', source: 'mp',       owner: '林顾问', lastFollow: '2026-12-07 08:58', summary: '落地页卡片转发进入，正在比较供方报价。' },
+  { id: 'L12', qyId: '', name: '袁总',   company: '内江贸易有限公司', mobile: '13908003345', type: 'supplier', stage: 'asleep', intent: 'low', intentCat: '保温材料', source: 'poster',  owner: '林顾问', lastFollow: '2026-11-20 17:20', summary: '海报点击后无后续，沉睡待唤醒。' }
 ]
 
 const allData = ref(seedLeads)
 const tableData = ref([])
+// 企微客户 → 后台 App 账号绑定关系（种子绑定 + 工作台手动绑定 localStorage 覆盖）
+const bindMap = ref({})
+const userMap = new Map()
 const total = ref(0)
 const page = ref(1)
 const pageSize = ref(10)
@@ -69,6 +74,7 @@ const columns = [
   { prop: 'intent', label: '意向', width: 88, formatter: row => INTENT_MAP[row.intent] || row.intent },
   { prop: 'source', label: '来源触点', width: 100, formatter: row => SOURCE_MAP[row.source] || row.source },
   { prop: 'owner', label: '负责顾问', width: 96 },
+  { prop: 'appUser', label: '关联账号', minWidth: 150, slot: 'appUser' },
   { prop: 'lastFollow', label: '最近跟进', width: 150 }
 ]
 
@@ -124,6 +130,7 @@ const drawerFields = computed(() => currentRow.value ? [
   { label: '意向程度', formatter: r => INTENT_MAP[r.intent] },
   { label: '来源触点', formatter: r => SOURCE_MAP[r.source] },
   { label: '负责顾问', prop: 'owner' },
+  { label: '关联 App 账号', formatter: r => { const u = boundOf(r); return u ? `${u.name}（${api.user.tagOf(u)}）` : '未关联后台账号' } },
   { label: '最近跟进时间', prop: 'lastFollow' },
   { label: '跟进摘要', prop: 'summary', span: 2 }
 ] : [])
@@ -141,7 +148,24 @@ function onActionClick({ action, row }) {
   else if (key === 'follow') router.push({ path: '/operations/follows', query: { lead: row.id } })
 }
 
-onMounted(() => {
+async function loadBindings() {
+  const [users, leads] = await Promise.all([api.user.list(), api.wecom.listLeads()])
+  users.forEach(u => userMap.set(u.id, u))
+  const map = {}
+  leads.forEach(l => { if (l.boundUid) map[l.id] = l.boundUid })
+  try {
+    const ls = JSON.parse(localStorage.getItem('engchain-wecom-bind') || '{}')
+    Object.entries(ls).forEach(([k, v]) => { if (v) map[k] = v; else delete map[k] })
+  } catch { /* 忽略读取失败 */ }
+  bindMap.value = map
+}
+function boundOf(row) {
+  const uid = row.qyId ? bindMap.value[row.qyId] : null
+  return uid ? userMap.get(uid) || null : null
+}
+
+onMounted(async () => {
+  await loadBindings()
   if (route.query.lead) {
     const lead = allData.value.find(l => l.id === route.query.lead)
     if (lead) activeFilters.value = {}
@@ -191,6 +215,18 @@ onMounted(() => {
           </div>
         </div>
       </template>
+      <template #appUser="{ row }">
+        <div class="app-user">
+          <template v-if="boundOf(row)">
+            <span class="app-user__avatar">{{ boundOf(row).name.slice(0, 1) }}</span>
+            <div class="app-user__meta">
+              <div class="app-user__name">{{ boundOf(row).name }}</div>
+              <div class="app-user__tag">{{ api.user.tagOf(boundOf(row)) }}</div>
+            </div>
+          </template>
+          <span v-else class="app-user__none">待匹配</span>
+        </div>
+      </template>
     </ProTable>
 
     <ProDrawer
@@ -236,4 +272,11 @@ onMounted(() => {
 }
 .lead-cell__name { font-weight: 500; color: $color-text-primary; }
 .lead-cell__company { font-size: 12px; color: $color-text-secondary; }
+
+.app-user { display: flex; align-items: center; gap: 8px; }
+.app-user__avatar { width: 26px; height: 26px; border-radius: 50%; background: #EAF2FE; color: $color-primary; font-size: 12px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex: none; }
+.app-user__meta { display: flex; flex-direction: column; }
+.app-user__name { font-size: 13px; color: $color-text-primary; }
+.app-user__tag { font-size: 11px; color: $color-text-secondary; }
+.app-user__none { font-size: 12px; color: $color-text-secondary; }
 </style>

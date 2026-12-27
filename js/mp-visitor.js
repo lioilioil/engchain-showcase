@@ -17,7 +17,12 @@
 
   var q = new URLSearchParams(location.search);
   var inMpDir = /\/pages\/mp\//.test(location.pathname);
+  /* 会话态保持：母版内联脚本 setTimeout 跳转结果页会丢掉 mp=1 参数，用 sessionStorage 记录本次标签页处于 mp 访客态，
+     结果/进度页无参数时据此兜底进入访客态；新标签 App 直访无此标记，不受影响。 */
+  var SESSION_KEY = 'engchain-mp-session';
   var active = q.get('mp') === '1' || q.get('visitor') === '1' || q.get('from') === 'mp' || inMpDir;
+  if (!active) { try { active = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) {} }
+  if (active) { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {} }
   if (!active) return;
 
   var src = q.get('src') || q.get('ch') || '';
@@ -30,24 +35,86 @@
     pending: { label: '待匹配绑定',     cls: 'mp-pending', desc: '资料已登记，待与 App 账号匹配；可补填手机号或添加顾问后回填绑定。' },
     manual:  { label: '人工核实中',     cls: 'mp-manual',  desc: '账号信息待人工核实，期间保留双来源记录，不会自动合并。' }
   };
+  /* 认证 / 入驻状态枚举（前端 Mock，不接后端；草稿/审核中/通过/驳回） */
+  var ONBOARD_STATES = ['none', 'draft', 'reviewing', 'approved', 'rejected'];
+  var ONBOARD_META = {
+    draft:     { label: '资料草稿', cls: 'mp-draft' },
+    reviewing: { label: '审核中',   cls: 'mp-reviewing' },
+    approved:  { label: '已通过',  cls: 'mp-approved' },
+    rejected:  { label: '已驳回',   cls: 'mp-rejected' }
+  };
+  var ONBOARD_LINES = ['enterprise', 'entry', 'qual', 'partner'];
+  function onboardState(v, fallback) {
+    return ONBOARD_STATES.indexOf(v) > -1 ? v : (fallback || 'none');
+  }
   function maskPhone(phone) {
     if (!phone) return '';
     return String(phone).replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
   }
+  function authLineState(ok, status) {
+    if (ok) return 'approved';
+    var s = String(status || '');
+    if (/reject|deny|decline/i.test(s)) return 'rejected';
+    if (/pending|review|submitted|reviewing|draft/i.test(s)) return 'reviewing';
+    return 'none';
+  }
+  function readAuthBridge() {
+    try { if (window.AuthStore && AuthStore.read) return AuthStore.read(); } catch (e) {}
+    return null;
+  }
+  function readEntryBridge() {
+    try { if (window.EntryStore && EntryStore.read) return EntryStore.read(); } catch (e) {}
+    return null;
+  }
   function readAccount() {
     var acc = null;
     try { acc = JSON.parse(localStorage.getItem('engchain-mp-user') || 'null'); } catch (e) { acc = null; }
-    if (!acc || !acc.phone) return null;
-    var bind = BIND_STATES.indexOf(acc.bind) > -1 ? acc.bind : 'pending';
+    /* 母版当前登录用户兜底：走母版注册/登录后身份写在 DataBus/AuthStore，mp-user 未回写时以母版账号补齐，保证两端身份归一 */
+    var me = null;
+    try { if (window.DataBus && DataBus.current && !(DataBus.isGuest && DataBus.isGuest())) me = DataBus.current(); } catch (e) { me = null; }
+    var phone = (acc && acc.phone) || (me && (me.mobile || me.phone || me.account)) || '';
+    if (!phone && !me) return null;
+    var bind = BIND_STATES.indexOf(acc && acc.bind) > -1 ? acc.bind : 'pending';
     var qBind = q.get('bind');
     if (BIND_STATES.indexOf(qBind) > -1) bind = qBind;
-    return { phone: acc.phone, loginAt: acc.loginAt, bind: bind };
+    var out = {
+      phone: phone, loginAt: acc && acc.loginAt, bind: bind,
+      realname: (acc && acc.realname === 'done') ? 'done' : 'none',
+      enterprise: onboardState(acc && acc.enterprise),
+      entry: onboardState(acc && acc.entry),
+      qual: onboardState(acc && acc.qual),
+      partner: onboardState(acc && acc.partner)
+    };
+    /* 桥接 App 母版身份（AuthStore）：母版办理进度归一到小程序状态枚举，读取侧与母版同步 */
+    var auth = readAuthBridge();
+    if (auth) {
+      if (!out.realname || out.realname === 'none') out.realname = (auth.realname && auth.realname.ok) ? 'done' : 'none';
+      if (auth.enterprise) out.enterprise = authLineState(auth.enterprise.ok, auth.enterprise.status);
+      if (auth.personalEntry) out.qual = authLineState(auth.personalEntry.ok, auth.personalEntry.status);
+      if (auth.partner) out.partner = authLineState(auth.partner.ok, auth.partner.status);
+    }
+    /* 桥接企业专业入驻（EntryStore）：状态口径与母版 deriveIdentityStates 对齐（active+status=active 通过 / pending·first_ok 审核中 / rejected 驳回） */
+    var entry = readEntryBridge();
+    if (entry) {
+      var etypes = (entry.types && entry.types.length) ? entry.types : (entry.type ? [entry.type] : []);
+      var es = 'none';
+      if (etypes.length && entry.active && entry.status === 'active') es = 'approved';
+      else if (entry.status === 'pending' || entry.status === 'first_ok') es = 'reviewing';
+      else if (!entry.active && entry.status === 'rejected') es = 'rejected';
+      if (es !== 'none') out.entry = es;
+    }
+    /* URL 演示态覆盖：?realname=done & ?ent=reviewing & ?entry=... & ?qual=... & ?partner=... */
+    var qReal = q.get('realname');
+    if (qReal) out.realname = qReal === 'done' ? 'done' : 'none';
+    var qMap = { ent: 'enterprise', entry: 'entry', qual: 'qual', partner: 'partner' };
+    for (var k in qMap) { var qv = q.get(k); if (qv) out[qMap[k]] = onboardState(qv); }
+    return out;
   }
   var account = readAccount();
   var isRegistered = !!account;
   var SRC_LABEL = {
     channel: '渠道码', session: '会话', poster: '海报',
-    mp: '小程序', offline: '线下'
+    mp: '中转落地页', offline: '线下'
   };
   /* 根路径：尊重页面显式设置的 __ROOT__（首页为合法空串 ''，不可回落）；
      未设置时按 location.pathname 深度推算，与 common.js autoBootstrap 口径一致。
@@ -70,7 +137,8 @@
     return pairs.join('&');
   }
 
-  var mpRegHref = root + 'pages/mp/register.html?' + qsString();
+  /* 母版复用：登录/注册回退 App 母版 login.html（带 mp=1 访客态），不再跳小程序自建 register 页。 */
+  var mpRegHref = root + 'pages/auth/login.html?' + qsString();
 
   /* 访客态：App 登录/注册入口统一导向小程序注册页（轻注册，不走 App 账号密码体系） */
   var AUTH_PAGE_RE = /pages\/auth\/login\.html/;
@@ -110,6 +178,37 @@
     var meta = BIND_META[account.bind];
     return '<span class="mp-bind-tag ' + meta.cls + '"><span class="mbt-dot"></span>' + meta.label + '</span>';
   }
+  /* 认证 / 入驻线名称（账号页与发起页共用） */
+  var ONBOARD_LINE_META = {
+    enterprise: '企业工商认证',
+    entry: '企业专业入驻',
+    qual: '个人专业入驻',
+    partner: '独立合伙人'
+  };
+  function onboardTagHTML(line) {
+    if (!isRegistered) return '';
+    if (line === 'realname') {
+      return account.realname === 'done'
+        ? '<span class="mp-bind-tag mp-approved"><span class="mbt-dot"></span>已实名</span>' : '';
+    }
+    var st = account[line];
+    if (!st || st === 'none') return '';
+    var meta = ONBOARD_META[st];
+    if (!meta) return '';
+    return '<span class="mp-bind-tag ' + meta.cls + '"><span class="mbt-dot"></span>' + meta.label + '</span>';
+  }
+  /* 写入 Mock 认证/入驻状态（前端演示，不接后端）；partial 为待合并字段 */
+  function saveOnboard(partial) {
+    var raw = null;
+    try { raw = JSON.parse(localStorage.getItem('engchain-mp-user') || 'null'); } catch (e) { raw = null; }
+    if (!raw) return;
+    for (var k in partial) {
+      if (k === 'realname') raw.realname = partial[k] === 'done' ? 'done' : 'none';
+      else raw[k] = onboardState(partial[k]);
+    }
+    localStorage.setItem('engchain-mp-user', JSON.stringify(raw));
+    account = readAccount();
+  }
 
   window.MpVisitor = {
     active: true,
@@ -120,7 +219,13 @@
     isRegistered: isRegistered,
     maskPhone: maskPhone,
     BIND_META: BIND_META,
-    bindTagHTML: bindTagHTML
+    bindTagHTML: bindTagHTML,
+    ONBOARD_META: ONBOARD_META,
+    ONBOARD_STATES: ONBOARD_STATES,
+    ONBOARD_LINES: ONBOARD_LINES,
+    ONBOARD_LINE_META: ONBOARD_LINE_META,
+    onboardTagHTML: onboardTagHTML,
+    saveOnboard: saveOnboard
   };
 
   var barInjected = false;
@@ -179,7 +284,7 @@
     var cap = document.createElement('div');
     cap.className = 'mp-capsule';
     cap.setAttribute('role', 'button');
-    cap.setAttribute('aria-label', '小程序胶囊');
+    cap.setAttribute('aria-label', '胶囊');
     cap.innerHTML = capsuleHTML();
     cap.dataset.mcReady = '1';
     attachCapsule(cap, nav);
@@ -267,11 +372,32 @@
     }
   }
 
+  /* onclick 内联跳转透传：母版按钮多用 location.href='xxx.html' / location.replace('xxx.html')，
+     不走 <a href>，tagInternalLinks 覆盖不到；这里解析 onclick 字符串中的相对跳转并补 mp=1。 */
+  var ONCLICK_LOC_RE = /location\.(href\s*=|replace\(\s*)['"]([^'"]+)['"]/g;
+  function rewriteOnclickLinks(scope) {
+    var els = (scope || document).querySelectorAll('[onclick]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.dataset.mpOcDone === '1') continue;
+      var oc = el.getAttribute('onclick') || '';
+      var out = oc.replace(ONCLICK_LOC_RE, function (m, op, url) {
+        if (!isInternal(url)) return m;
+        return 'location.' + op + "'" + withMp(url) + "'";
+      });
+      if (out !== oc) el.setAttribute('onclick', out);
+      el.dataset.mpOcDone = '1';
+    }
+  }
+
   /* 受控动作占位：认证 / 入驻 / 解锁 / 开通 / 投递 / 联系方式等重操作，访客态仅保留占位，
-     标注「App 内办理」并拦截点击，不触发真实解锁 / 扣费 / 提交；顾问对接类轻动作除外。 */
+     标注「App 内办理」并拦截点击，不触发真实解锁 / 扣费 / 提交；顾问对接类轻动作除外。
+     办理母版（登录/注册、实名、四线认证/入驻）在小程序内闭环提交，不做受控拦截，保留母版自带提交/结算/状态回显。 */
+  var ONBOARD_MASTER_RE = /pages\/(auth\/login|profile\/auth-personal|profile\/auth-enterprise|profile\/entry|profile\/entry-form|profile\/auth-qualification|profile\/auth-partner|profile\/auth-prep|profile\/auth|profile\/auth-result|profile\/entry-result|profile\/entry-review|profile\/entry-personal-result|profile\/gate)\.html/;
   var APP_ONLY_RE = /解锁|认证|入驻|开通|会员|投递|委托|发布|查看联系方式|查看电话|查看微信|联系TA|免费解锁|立即解锁/;
-  var ALLOW_RE = /联系平台顾问|添加企微顾问|联系顾问|返回|进入小程序首页|收藏|分享|复制链接|查看全部|查看更多/;
+  var ALLOW_RE = /联系平台顾问|添加企微顾问|联系顾问|返回|收藏|分享|复制链接|查看全部|查看更多/;
   function annotateAppOnly(scope) {
+    if (ONBOARD_MASTER_RE.test(location.pathname)) return;
     var sel = '[data-pw-unlock], .pw-inline, .dab-cta, .at-cta, .cc-phone-btn, .btn-primary, a.btn, button.btn';
     var els = (scope || document).querySelectorAll(sel);
     for (var i = 0; i < els.length; i++) {
@@ -291,6 +417,49 @@
         e.stopPropagation();
         if (window.UI && UI.toast) UI.toast('该事项需在 App 内办理', 'warn');
       }, true);
+    }
+  }
+
+  /* 缴费回流 App：办理母版内付费提交 / 支付面板在小程序访客态不完成支付，
+     拦截缴费类按钮并引导回 App 受控页；免费 / ¥0 审核制的表单提交放行。
+     双保险：① 包装元素 onclick 属性函数（母版 btn-next 直接绑定）；② capture 阶段拦截委托监听（document 冒泡）。
+     注意：每按钮用独立闭包（IIFE）绑定当前元素，避免循环共享末位 el 导致文案误判。 */
+  var PAY_ACTION_RE = /支付|立即支付|缴费|付费|余额支付|微信支付|支付宝|转账|上传凭证|年审|续费|年度复核|¥\s?[0-9]/;
+  /* 固定强制拦截的缴费入口（年审续费等文案不含“支付 / ¥”，按 id 兜底拦截） */
+  var FORCE_PAY_ID_RE = /renew-btn/;
+  function guardPayActions(scope) {
+    if (!ONBOARD_MASTER_RE.test(location.pathname)) return;
+    var sel = 'button.btn-primary, a.btn, button.btn, #pay-btn, #btn-next, .ef-btn-next, #cfm-pay, #ef-cfm, #renew-btn';
+    var els = (scope || document).querySelectorAll(sel);
+    for (var i = 0; i < els.length; i++) {
+      (function (node) {
+        if (node.dataset.mpPayGuard === '1') return;
+        node.dataset.mpPayGuard = '1';
+        var isPay = function () {
+          if (FORCE_PAY_ID_RE.test(node.id)) return true;
+          return PAY_ACTION_RE.test((node.textContent || '').trim());
+        };
+        var block = function (e) {
+          if (window.UI && UI.toast) UI.toast('认证 / 入驻缴费需在 App 受控页完成，本落地页内不办理支付', 'warn');
+        };
+        /* 包装直接绑在元素上的 onclick 函数（母版 .onclick= 赋值），付费时不调用原函数 */
+        var origOnclick = (typeof node.onclick === 'function') ? node.onclick : null;
+        if (origOnclick) {
+          node.onclick = function (ev) {
+            ev = ev || window.event;
+            if (!isPay()) return origOnclick.call(node, ev);
+            if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+            block(ev);
+          };
+        }
+        /* capture 阶段拦截 document 委托监听与其余冒泡绑定 */
+        node.addEventListener('click', function (e) {
+          if (!isPay()) return;
+          e.preventDefault();
+          e.stopPropagation();
+          block(e);
+        }, true);
+      })(els[i]);
     }
   }
 
@@ -389,7 +558,9 @@
      仅保留头部身份态与极简通用入口清单。 */
   function slimProfile() {
     if (!document.body || document.body.dataset.tab !== 'me') return;
-    var hideIds = ['#org-identity-bar', '#wb-ident-card', '#wb-agent-card', '#wb-task-card', '#pf-quick-card', '.me-footer', '.wb-ident-cluster', '.promo-card'];
+    /* 认证成长卡(#wb-ident-card)为母版现成的实名+四线进度总览，保留由母版脚本按登录态自然显隐；
+       代理工作台/业务通知/服务网格/钱包/历史/身份切换/页脚属 App 侧，访客态剥离。 */
+    var hideIds = ['#org-identity-bar', '#wb-agent-card', '#wb-task-card', '#pf-quick-card', '.me-footer', '.wb-ident-cluster', '.promo-card'];
     hideIds.forEach(function (sel) { var el = document.querySelector(sel); if (el) el.style.display = 'none'; });
     var cards = document.querySelectorAll('.wb-card');
     for (var i = 0; i < cards.length; i++) {
@@ -439,6 +610,12 @@
         }
       });
     }
+  }
+
+  /* 办理页访客态裁剪：按拍板口径，注册积分礼与邀请码/分销绑定在小程序侧保留，
+     故不隐藏积分徽章(.point-badge)与邀请码行(#field-invite)；缴费 / 续费 / 复核等动作由 guardPayActions 拦截回流 App，不在小程序内完成支付。 */
+  function slimOnboarding() {
+    /* 预留：后续如需在办理页裁剪受控元素，在此补充选择器。 */
   }
 
   /* 金刚区/频道入口分流：仅已接入访客态脱敏的频道放行站内；
@@ -504,7 +681,7 @@
     var strip = document.createElement('div');
     strip.className = 'mp-src-strip';
     strip.innerHTML = '<span class="ms-dot"></span><span>来自</span><span class="ms-label">' +
-      (window.UI ? UI.esc(srcLabel) : srcLabel) + '</span><span>· 小程序访客浏览</span>';
+      (window.UI ? UI.esc(srcLabel) : srcLabel) + '</span><span>· 中转落地页访客浏览</span>';
     if (navbar && navbar.parentNode === phone) {
       phone.insertBefore(strip, navbar.nextSibling);
     } else {
@@ -560,8 +737,10 @@
     sanitizeDetailMoney(scope);
     sanitizeInfeedSub(scope);
     tagInternalLinks(scope);
+    rewriteOnclickLinks(scope);
     rewriteAuthLinks(scope);
     annotateAppOnly(scope);
+    guardPayActions(scope);
     rewriteKingkong(scope);
     guardChannels(scope);
     injectCapsule();
@@ -569,6 +748,7 @@
     slimMessages(scope);
     lockDetail();
     slimProfile();
+    slimOnboarding();
     injectCtaBar();
   }
 
