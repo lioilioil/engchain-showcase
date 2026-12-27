@@ -616,6 +616,7 @@
         <ul class="toc-sub">
           <li><a href="#sec-identity">身份绑定 · 手动关联</a></li>
           <li><a href="#sec-update">触发条件 → 信息更新矩阵</a></li>
+          <li><a href="#sec-tracking">四端埋点采集与事件分层</a></li>
           <li><a href="#sec-approval">提交信息审批流程</a></li>
           <li><a href="#sec-dashboard">对内经营数据推送</a></li>
           <li><a href="#sec-assistant">工程链助手 · 自建应用消息通道</a></li>
@@ -4137,6 +4138,74 @@
     </div>
   </section>
 
+  <!-- 四端埋点采集与事件分层 -->
+  <section id="sec-tracking">
+    <div class="sec-head">四端埋点采集与事件分层 <span class="en">谁上报 · 走什么通道 · 复用哪些已有事件</span></div>
+    <p class="sec-desc">四端联动埋点以「卡片落地 → 意向点击 → 留资 / 注册 → 回流 App」转化主干，以及 App 核心交易 / 认证结果为限，<b>不新增无直接运营价值的采集，不把服务端与人工动作派成前端埋点</b>。跨端事件最终命名与参数以统一字典（D6）为准；本节用业务动作与现有参考名描述，<b>不锁定新技术事件名</b>。App 全量页面行为口径以《用户操作埋点与锚点全量对比表》为准，本节只定义四端联动增量与采集通道边界。</p>
+
+    <div class="table-scroll">
+      <table class="journey-table">
+        <thead><tr><th style="width:13%">分层</th><th style="width:19%">关键动作</th><th style="width:13%">发生端</th><th style="width:31%">采集通道与复用口径（参考名，非定稿）</th><th>归因 · 身份 · 边界</th></tr></thead>
+        <tbody>
+          <tr>
+            <td class="stage" rowspan="4">C 端行为埋点</td>
+            <td class="lane-cell">卡片 / 链接落地浏览</td>
+            <td class="lane-cell">小程序 / H5</td>
+            <td class="lane-cell">复用全局埋点 <code>page_view</code>，以「页面类型 = 私域落地页」区分（参考 <code>card_landing_view</code>）。</td>
+            <td class="lane-cell">URL 携带后端签发的不可读 trace；未登录以临时会话归并。</td>
+          </tr>
+          <tr>
+            <td class="lane-cell">「查看全部」/ CTA / 下载引导</td>
+            <td class="lane-cell">小程序 / H5</td>
+            <td class="lane-cell">复用 <code>card_click</code> / <code>entry_click</code>，记录落点类型（参考 <code>card_cta_detail</code>），不另造点击事件。</td>
+            <td class="lane-cell">只记落点类别，不记报价、联系方式等明文。</td>
+          </tr>
+          <tr>
+            <td class="lane-cell">留资提交 / 小程序注册</td>
+            <td class="lane-cell">小程序</td>
+            <td class="lane-cell">注册复用 <code>register_success</code> / <code>login_success</code>（参考 <code>mp_register</code>）；留资提交现有 <code>brief_submit</code> 语义不符，属<b>待 D6 命名的缺口事件</b>（参考 <code>lead_submit</code>）。</td>
+            <td class="lane-cell">手机号仅服务端 <code>phone_hash</code> 匹配，前台掩码、不下发明文。</td>
+          </tr>
+          <tr>
+            <td class="lane-cell">回流 App 及后续转化</td>
+            <td class="lane-cell">H5 / App</td>
+            <td class="lane-cell">回流拉起结果（成功 / 失败 / 转下载）为<b>待 D6 命名的缺口事件</b>（参考 <code>app_return</code>，<code>back_retry</code> 仅覆盖登录后回流）；解锁、支付、认证、入驻、投递、收藏复用 App 既有 E / F / H / B 域事件，不复制。</td>
+            <td class="lane-cell">trace + 登录账号关联；金额明细不进埋点属性。</td>
+          </tr>
+          <tr>
+            <td class="stage" rowspan="2">企微回调 / 服务端通道</td>
+            <td class="lane-cell">加好友、入群、发卡送达、助手卡片按钮</td>
+            <td class="lane-cell">企微 + 服务端</td>
+            <td class="lane-cell">走企微官方回调 / API 与模板卡片交互回调（参考 <code>contact_added</code>、<code>card_sent</code>、按钮 EventKey / TaskId），<b>不是 C 端埋点</b>。</td>
+            <td class="lane-cell"><code>external_userid</code>、<code>owner</code> 仅服务端留存，不进 URL 明文与客户可见落地页。</td>
+          </tr>
+          <tr>
+            <td class="lane-cell">群 / 朋友圈互动</td>
+            <td class="lane-cell">企微</td>
+            <td class="lane-cell">优先使用企微官方互动数据 / 回调；本期不单独新增 C 端互动埋点（<code>moment_interact</code> 仅为业务参考名）。</td>
+            <td class="lane-cell">只取互动类别，不抓取会话正文。</td>
+          </tr>
+          <tr>
+            <td class="stage" rowspan="2">状态流转 / 人工留痕</td>
+            <td class="lane-cell">建档、绑定、升级转交、阶段推进、沉睡、审批</td>
+            <td class="lane-cell">后台 / 服务端</td>
+            <td class="lane-cell">由状态机与操作日志记录（如 <code>lead_created</code>、<code>identity_bound</code>、<code>lead_escalated</code>、<code>stage_advanced</code>、<code>dormant_marked</code>），<b>非前端点击埋点</b>。</td>
+            <td class="lane-cell">内部归因、归属与评分不进客户可见卡片 / 落地页。</td>
+          </tr>
+          <tr>
+            <td class="lane-cell">存档补录、意向判定</td>
+            <td class="lane-cell">后台 / 人工</td>
+            <td class="lane-cell">会话存档经人工分析后写入（<code>archive_reviewed</code> / <code>archive_profile_filled</code> 等），不依据存档自动打标、定级或转单。</td>
+            <td class="lane-cell">存档原文不向客户展示；手机号仅作核对线索、不留明文。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="lane-note" style="margin-top:12px;"><b>归因与身份合并：</b>卡片 / 链接由后端签发不可读 trace（含卡片、类型、渠道、批次），<code>external_userid</code>、归属人、<code>phone_hash</code> 不进入 URL 明文与客户可见页面；未登录浏览以 trace + 临时标识归并，用户注册或手动绑定后合并到同一账号，跨端权益与阶段以 App 同源状态为准。</div>
+    <div class="lane-note"><b>明确不做：</b>不新增纯滚动、悬停、无业务含义曝光等低价值埋点；解锁 / 支付 / 认证 / 入驻 / 投递 / 收藏等复用 App 现有事件，不为私域另建一套；顾问后台操作与会话存档不做 C 端埋点；沉睡周期、意向阈值、聚合窗口等待上线数据回填，不在前端写死。</div>
+  </section>
+
   <!-- 提交信息审批流程 -->
   <section id="sec-approval">
     <div class="sec-head">提交信息审批流程 <span class="en">哪些事项要审 · 谁来审 · 节点怎么走 · 内外怎么通知</span></div>
@@ -4293,7 +4362,7 @@
         <div class="type-row"><div class="th"><span class="nm">服务组成</span></div><div class="bd">鉴权模块、回调接入模块（验签 → 解密 → 结构化事件 → 200 应答，按 MsgId / 事件排重）、行为归集模块、提醒编排模块、卡片回调处理模块。</div></div>
         <div class="type-row"><div class="th"><span class="nm">卡片回调</span></div><div class="bd">按钮交互回调带回 EventKey、TaskId、response_code；据此回写「已跟进 / 暂缓 / 已受理」，response_code 72 小时内有效、仅用一次，可调更新卡片接口刷新状态。</div></div>
         <div class="type-row"><div class="th"><span class="nm">频控与聚合</span></div><div class="bd">遵循接口硬限制：每应用 ≤ 账号上限×200 人次/天，同一成员 ≤30 次/分钟、1000 次/小时；开启重复消息检查，同类行为在聚合窗口内合并为一条；窗口与意向阈值待回填。</div></div>
-        <div class="type-row"><div class="th"><span class="nm">原型边界</span></div><div class="bd">原型层为 Mock 卡片样例；真实埋点归集、归属匹配、消息下发与卡片回调归后端，助手只提供消息下发与回调通道。</div></div>
+        <div class="type-row"><div class="th"><span class="nm">原型边界</span></div><div class="bd">原型层为 Mock 卡片样例；真实埋点归集、归属匹配、消息下发与卡片回调归后端，助手只提供消息下发与回调通道。C 端埋点复用、仅有的两个缺口事件，以及企微回调 / 服务端状态 / 人工留痕的通道分层，见<a href="#sec-tracking">「四端埋点采集与事件分层」</a>。</div></div>
       </div>
     </div>
 
