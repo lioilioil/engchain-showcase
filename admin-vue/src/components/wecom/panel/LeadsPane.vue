@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { STAGE, SOURCE, SIDE } from '@/api/mock/wecom'
 import WecomModal from '../WecomModal.vue'
+import WecomContactEntry from '../WecomContactEntry.vue'
 
 const store = useWecomStore()
 
@@ -164,6 +165,7 @@ function sideLabel(l) { return SIDE[l.side]?.label || '' }
           <div class="lc-row"><span class="k">手机</span><span class="v">{{ l.mobile }}</span></div>
           <div class="lc-row"><span class="k">备注</span><span class="v note" :class="{ empty: !l.note }">{{ l.note || '暂无备注' }}</span></div>
         </div>
+        <WecomContactEntry class="lc-contact" :lead="l" size="sm" />
         <div class="lc-foot">
           <div class="left">
             <span class="lc-ic" title="查看档案" @click.stop="openInDetail(l)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg></span>
@@ -241,6 +243,7 @@ function sideLabel(l) { return SIDE[l.side]?.label || '' }
 .lc-time { display: flex; align-items: center; gap: 7px; font-size: 11px; color: $color-text-placeholder; flex-wrap: wrap; }
 .lc-time .dot { width: 4px; height: 4px; border-radius: 50%; background: $color-text-placeholder; }
 .lc-rows { display: flex; flex-direction: column; gap: 8px; }
+.lc-contact { margin-top: 1px; }
 .lc-row { display: flex; align-items: baseline; font-size: 13px; gap: 10px; }
 .lc-row .k { color: $color-text-placeholder; width: 40px; flex: none; }
 .lc-row .v { margin-left: auto; color: $color-text-regular; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

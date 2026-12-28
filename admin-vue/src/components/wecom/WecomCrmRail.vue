@@ -5,6 +5,7 @@ import { useWecomStore } from '@/store/wecom.js'
 import api from '@/api'
 import { STAGE, BIND, INTENT, E1_STEPS, SOURCE, SIDE, DEMO_ADVISOR } from '@/api/mock/wecom'
 import WecomModal from './WecomModal.vue'
+import WecomContactEntry from './WecomContactEntry.vue'
 
 const store = useWecomStore()
 const crmTab = ref('follow')
@@ -93,16 +94,6 @@ function confirmUnbind() {
   store.unbindLead(lead.value.id)
   extra.value.arch.unshift({ name: '解除账号绑定', meta: u ? `原关联：${u.name}（${u.id}）` : '已解除后台账号关联' })
   ElMessage.info('已解绑，客户回到待匹配（Mock 演示）')
-}
-
-// 企微联系：定位到该客户单聊会话 + 打开私信预览浮层（演示态，不真实唤起企微客户端）
-const contactOpen = ref(false)
-function openContact() {
-  if (!lead.value) return
-  const conv = store.convOfLead(lead.value.id)
-  if (conv) store.selectConv(conv.id)
-  contactOpen.value = true
-  ElMessage.success('已发起企业微信私信会话（演示态，真实唤起由企微客户端 / 后端完成）')
 }
 
 function nowHM() {
@@ -262,10 +253,7 @@ function toggleTodo(i) {
         </div>
         <div class="board-note">演示数据 · 指标口径以正式埋点回写为准。</div>
         <div class="contact-row">
-          <button class="btn-contact" type="button" @click="openContact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-8.5 8.38c-1.5 0-3-.4-4.2-1.1L3 19l1.3-4.3A8.38 8.38 0 0 1 3 11.5 8.38 8.38 0 0 1 11.5 3 8.38 8.38 0 0 1 21 11.5z" /></svg>
-            企微联系
-          </button>
+          <WecomContactEntry :lead="lead" />
         </div>
         <div class="edit-row"><button class="btn-ghost" type="button" @click="openEdit">编辑客户资料</button></div>
       </div>
@@ -375,29 +363,6 @@ function toggleTodo(i) {
         <button class="btn-primary" @click="submitBind">确认关联</button>
       </template>
     </WecomModal>
-
-    <div v-if="contactOpen" class="wx-pop-mask" @click.self="contactOpen = false">
-      <div class="wx-pop">
-        <div class="wx-pop-head">
-          <div class="wx-pop-avatar">{{ lead?.name?.slice(0, 1) }}</div>
-          <div class="wx-pop-main">
-            <div class="wx-pop-name">{{ lead?.name }}</div>
-            <div class="wx-pop-sub">外部联系人 · 企微私信（演示预览）</div>
-          </div>
-          <button class="wx-pop-x" title="关闭" @click="contactOpen = false">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-          </button>
-        </div>
-        <div class="wx-pop-msgs">
-          <div class="wx-msg wx-wx">{{ lead?.note || lead?.cat || '需求待跟进。' }}</div>
-          <div class="wx-msg wx-me">您好，我是工程链顾问，已为您登记需求；完整资质与报价请在 App 受控页面查看。</div>
-        </div>
-        <div class="wx-pop-note">演示态预览：真实环境点击后，将在已登录的企业微信客户端打开与该客户的私信窗口。</div>
-        <div class="wx-pop-foot">
-          <input class="fm-input" placeholder="演示输入，真实发送在企微客户端" disabled />
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -501,23 +466,4 @@ function toggleTodo(i) {
 .bo-mobile { font-size: 12px; color: $color-text-regular; flex: none; }
 
 .contact-row { margin-top: 12px; }
-.btn-contact { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; background: $wm-blue; color: #fff; border: none; border-radius: 10px; padding: 10px; font-size: 13.5px; cursor: pointer; }
-.btn-contact svg { width: 17px; height: 17px; }
-.btn-contact:hover { background: $wm-blue-hover; }
-
-.wx-pop-mask { position: fixed; inset: 0; background: rgba(17,24,39,.42); display: flex; align-items: center; justify-content: center; z-index: 2100; }
-.wx-pop { width: 380px; max-width: calc(100vw - 40px); height: 520px; max-height: calc(100vh - 60px); background: $wm-bg-hover; border-radius: $wm-radius-panel; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(17,24,39,.25); }
-.wx-pop-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #fff; border-bottom: 1px solid $color-border-light; }
-.wx-pop-avatar { width: 36px; height: 36px; border-radius: 10px; background: $wm-avatar; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; }
-.wx-pop-main { flex: 1; min-width: 0; }
-.wx-pop-name { font-size: 14px; font-weight: 600; color: $color-text-primary; }
-.wx-pop-sub { font-size: 11.5px; color: $color-text-placeholder; margin-top: 2px; }
-.wx-pop-x { border: none; background: $color-info-bg; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: $color-text-placeholder; cursor: pointer; }
-.wx-pop-msgs { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
-.wx-msg { max-width: 76%; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.5; }
-.wx-wx { align-self: flex-start; background: #fff; color: $color-text-regular; border-top-left-radius: 4px; }
-.wx-me { align-self: flex-end; background: $wm-blue; color: #fff; border-top-right-radius: 4px; }
-.wx-pop-note { margin: 0 16px; font-size: 11px; color: $color-text-placeholder; line-height: 1.5; }
-.wx-pop-foot { padding: 12px 16px; }
-.wx-pop-foot .fm-input { background: #fff; }
 </style>

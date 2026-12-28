@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { listReceptionQueue, listGroups, listMoments, STAGE, BIND, INTENT, SOURCE, MOMENT_CAT, DEMO_ADVISOR } from '@/api/mock/wecom'
 import { openLanding } from '@/components/wecom/openLanding.js'
+import WecomContactEntry from '@/components/wecom/WecomContactEntry.vue'
 
 const store = useWecomStore()
 const route = useRoute()
@@ -37,6 +38,14 @@ const filteredCusts = computed(() =>
   activeStage.value === 'all' ? queue.value : queue.value.filter(q => q.stage === activeStage.value)
 )
 const currentCust = computed(() => queue.value.find(q => q.id === currentCustId.value) || null)
+
+// 联系入口复用企微工作台 lead 数据（含会话 / 个微号）；未匹配时按接待队列对象降级
+const contactLead = computed(() => {
+  const q = currentCust.value
+  if (!q) return null
+  return store.leads.find(l => l.name === q.name)
+    || { id: q.id, name: q.name, note: q.note, preview: q.preview, mobile: q.mobile }
+})
 
 // 客户群
 const groups = ref(listGroups())
@@ -193,6 +202,7 @@ function bcColor(t) {
             </div>
 
             <div class="cd-actions">
+              <WecomContactEntry class="cd-contact" :lead="contactLead" size="sm" />
               <button class="btn-ghost" @click="upgrade">升级转交专人</button>
               <button class="btn-ghost" @click="wake(currentCust)">沉睡唤醒</button>
               <button class="btn-primary" @click="takeOver">登记并接手</button>
@@ -373,7 +383,8 @@ function bcColor(t) {
 .si-meta { font-size: 11.5px; color: $color-text-placeholder; margin-top: 3px; }
 .cd-input { width: 100%; border: 1px solid $color-border; border-radius: 9px; padding: 10px 12px; font-size: 13px; font-family: inherit; resize: vertical; outline: none; }
 .cd-input:focus { border-color: $wm-blue; box-shadow: 0 0 0 3px rgba(38,126,240,.12); }
-.cd-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.cd-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.cd-contact { margin-right: auto; }
 .btn-ghost { border: 1px solid $wm-blue; color: $wm-blue; background: #fff; border-radius: 9px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
 .btn-primary { border: none; background: $wm-blue; color: #fff; border-radius: 9px; padding: 9px 16px; font-size: 13px; cursor: pointer; }
 
