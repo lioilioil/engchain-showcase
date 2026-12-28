@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分销总览 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .panel-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); background: #fff; padding: 16px; }
+    .panel-card h3 { margin: 0 0 12px; font-size: 13px; }
+    .tier-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; cursor: pointer; }
+    .tier-row .tr-label { width: 90px; flex: none; font-size: 12px; }
+    .tier-row .tr-bar-wrap { flex: 1; height: 16px; background: #eef2f6; border-radius: 8px; overflow: hidden; }
+    .tier-row .tr-bar { height: 100%; background: var(--fa-primary); border-radius: 8px; }
+    .tier-row .tr-val { width: 150px; flex: none; font-size: 12px; text-align: right; }
+    .top-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--fa-border); font-size: 13px; cursor: pointer; }
+    .top-row:last-child { border-bottom: none; }
+    .caliber-bar { margin-top: 16px; padding: 12px 14px; border: 1px solid #e8d9b8; background: #fdf8ec; border-radius: var(--fa-radius); font-size: 12.5px; color: #7a6326; line-height: 1.7; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>分销总览</h2>
+      <p class="page-desc">分销角色（注册档 / 独立合伙人 / 省代）概览 KPI 与档位分布（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">返佣计提基数 = 平台内实付；充值、免费积分、认证 / 年审 / 入驻规费、退款冲减、线下款不计入基数；不对外承诺收益。</div>
+
+  <div class="stat-row" id="kpis"></div>
+
+  <div class="two-col">
+    <div class="panel-card">
+      <h3>档位分布</h3>
+      <div id="by-tier"></div>
+    </div>
+    <div class="panel-card">
+      <h3>TOP 分销员</h3>
+      <div id="top"></div>
+    </div>
+  </div>
+
+  <div class="caliber-bar" id="caliber"></div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">成员摘要</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var O = { overview: {} };
+    var TIER_LABEL = { register: '注册档', partner: '独立合伙人', province: '省代' };
+
+    function renderKpis() {
+      document.getElementById('kpis').innerHTML = O.overview.kpis.map(function (x) {
+        return '<div class="stat-card"><div class="num" style="font-size:20px">' + x.value + '</div><div class="lbl">' + x.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTier() {
+      var tiers = O.overview.byTier;
+      var max = Math.max.apply(null, tiers.map(function (x) { return x.value; }));
+      var box = document.getElementById('by-tier');
+      box.innerHTML = '';
+      tiers.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'tier-row';
+        row.innerHTML = '<div class="tr-label">' + x.label + '</div><div class="tr-bar-wrap"><div class="tr-bar" style="width:' + (x.value / max * 100) + '%"></div></div><div class="tr-val">' + x.value + ' 人 · ' + x.commission + '</div>';
+        row.addEventListener('click', function () { openTier(x); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderTop() {
+      var box = document.getElementById('top');
+      box.innerHTML = '';
+      O.overview.top.forEach(function (x, i) {
+        var row = document.createElement('div'); row.className = 'top-row';
+        row.innerHTML = '<span>' + (i + 1) + '. ' + x.name + ' <span class="badge badge-default" style="margin-left:6px">' + TIER_LABEL[x.tier] + '</span></span><span style="font-weight:600">' + x.commission + '</span>';
+        row.addEventListener('click', function () { openTop(x); });
+        box.appendChild(row);
+      });
+    }
+
+    function openTier(x) {
+      FA.drawer({
+        title: '档位 · ' + x.label, row: x,
+        fields: [{ label: '人数', prop: 'value' }, { label: '返佣', prop: 'commission' }],
+        extra: function (body) {
+          var go = document.createElement('div'); go.className = 'field full'; go.style.marginTop = '10px';
+          go.innerHTML = '<a class="btn btn-sm btn-primary" id="go">前往分账台账</a>';
+          body.appendChild(go);
+          go.querySelector('#go').addEventListener('click', function () { location.href = '../../pages/distribution/ledger.html'; });
+        }
+      });
+    }
+
+    function openTop(x) {
+      FA.drawer({
+        title: x.name, row: x,
+        fields: [{ label: '档位', formatter: function () { return TIER_LABEL[x.tier]; } }, { label: '返佣', prop: 'commission' }],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">说明</div><div class="fv">返佣为平台内实付计提；明细可在分账台账按分销员筛选。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    FA.load('../../mock/distribution.json').then(function (data) {
+      O = data;
+      document.getElementById('caliber').textContent = data.overview.caliber;
+      renderKpis(); renderTier(); renderTop();
+    });
+  </script>
+</body>
+</html>

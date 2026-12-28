@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>团队关系树 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .tree { margin-top: 10px; }
+    .tree-node { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--fa-radius); cursor: pointer; }
+    .tree-node:hover { background: #f4f8fc; }
+    .tree-node .arrow { width: 16px; flex: none; color: var(--fa-text-sub); }
+    .tree-node .t-name { font-weight: 500; }
+    .tree-node .t-meta { font-size: 11.5px; color: var(--fa-text-sub); margin-left: 8px; }
+    .tree-children { margin-left: 24px; }
+    .tree-children.collapsed { display: none; }
+    .state-off { color: #9aa5af; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>团队关系树</h2>
+      <p class="page-desc">邀请关系层级树（一级 / 二级），看成员状态与归属省代（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">分销关系二级上限；归属省代按注册省份投影；成员资料脱敏，手机号掩码展示。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索成员 / 地区">
+        <label>档位</label><select id="f-tier"><option value="">全部</option></select>
+        <label>状态</label><select id="f-state"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div class="tree" id="tree"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">成员摘要</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', tier: '', state: '' };
+    var childrenMap = {};
+
+    function fillSelects() {
+      var t = document.getElementById('f-tier');
+      Object.entries(M.meta.tier).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var s = document.getElementById('f-state');
+      Object.entries(M.meta.teamState).forEach(function ([v, l]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+    }
+
+    function match(x) {
+      if (filters.tier && x.tier !== filters.tier) return false;
+      if (filters.state && x.state !== filters.state) return false;
+      if (filters.keyword) {
+        var kw = filters.keyword.toLowerCase();
+        if ([x.name, x.region, x.ownerProvince].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+      }
+      return true;
+    }
+
+    function buildMap() {
+      childrenMap = {};
+      M.list.forEach(function (x) { (childrenMap[x.parentId] = childrenMap[x.parentId] || []).push(x); });
+    }
+
+    function nodeCount(id) {
+      var kids = childrenMap[id] || [];
+      return kids.reduce(function (s, k) { return s + 1 + nodeCount(k.id); }, 0);
+    }
+
+    function renderTree() {
+      var box = document.getElementById('tree');
+      box.innerHTML = '';
+      var roots = M.list.filter(function (x) { return !x.parentId; });
+      roots.forEach(function (r) { box.appendChild(renderNode(r, 0)); });
+      if (!M.list.length) box.innerHTML = '<div class="empty">暂无团队成员</div>';
+    }
+
+    function renderNode(x, level) {
+      var kids = (childrenMap[x.id] || []).filter(match);
+      var wrap = document.createElement('div');
+      var row = document.createElement('div');
+      row.className = 'tree-node' + (x.state === 'off' ? ' state-off' : '');
+      row.style.paddingLeft = (10 + level * 20) + 'px';
+      var arrow = document.createElement('span'); arrow.className = 'arrow';
+      arrow.textContent = kids.length ? '▼' : '';
+      row.appendChild(arrow);
+      row.insertAdjacentHTML('beforeend', '<span class="t-name">' + x.name + '</span><span class="badge badge-default" style="margin-left:4px">' + M.meta.tier[x.tier] + '</span><span class="t-meta">' + x.region + ' · ' + M.meta.teamState[x.state] + ' · ' + x.phoneMask + '</span>');
+      row.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        openDetail(x);
+      });
+      wrap.appendChild(row);
+
+      var childBox = document.createElement('div');
+      childBox.className = 'tree-children';
+      kids.forEach(function (k) { childBox.appendChild(renderNode(k, level + 1)); });
+      arrow.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        childBox.classList.toggle('collapsed');
+        arrow.textContent = childBox.classList.contains('collapsed') ? '▶' : '▼';
+      });
+      wrap.appendChild(childBox);
+      return wrap;
+    }
+
+    function openDetail(x) {
+      var parent = M.list.find(function (p) { return p.id === x.parentId; });
+      FA.drawer({
+        title: x.name, row: x,
+        fields: [
+          { label: '档位', formatter: function () { return M.meta.tier[x.tier]; } },
+          { label: '邀请人', formatter: function () { return parent ? parent.name : '平台直签'; } },
+          { label: '下级数', formatter: function () { return nodeCount(x.id); } },
+          { label: '状态', formatter: function () { return M.meta.teamState[x.state]; } },
+          { label: '归属省份', prop: 'ownerProvince' },
+          { label: '地区', prop: 'region' },
+          { label: '手机（掩码）', prop: 'phoneMask' },
+          { label: '加入时间', prop: 'joinedAt' }
+        ],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">说明</div><div class="fv">分销关系最多二级；归属省代按注册省份投影，资料脱敏留存。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function () { renderTree(); });
+      document.getElementById('f-tier').addEventListener('change', function () { renderTree(); });
+      document.getElementById('f-state').addEventListener('change', function () { renderTree(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', tier: '', state: '' };
+        ['keyword', 'tier', 'state'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTree();
+      });
+    }
+
+    FA.load('../../mock/distribution.json').then(function (data) {
+      M = data;
+      M.list = data.team;
+      buildMap(); fillSelects(); bindFilters(); renderTree();
+    });
+  </script>
+</body>
+</html>

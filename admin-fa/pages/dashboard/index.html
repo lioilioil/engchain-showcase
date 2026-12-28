@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据总览 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .role-chips { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; background: #fff; margin-bottom: 14px; }
+    .role-chips button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .role-chips button.active { background: var(--fa-primary); color: #fff; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-item { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px 16px; }
+    .kpi-item .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-item .l { margin-top: 2px; font-size: 12px; }
+    .kpi-item .s { margin-top: 2px; font-size: 11px; color: var(--fa-text-sub); }
+    .two-col { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+    .block { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; }
+    .block h3 { margin: 0 0 14px; font-size: 14px; }
+    .legend { display: flex; gap: 16px; font-size: 11.5px; color: var(--fa-text-sub); margin-bottom: 10px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+    .bar-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; }
+    .bar-item .bl { width: 84px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .bar-item .bw { flex: 1; height: 20px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .bar-item .bb { height: 100%; background: linear-gradient(90deg, var(--fa-primary), #4fa3d8); border-radius: 4px; }
+    .bar-item .bv { width: 44px; font-size: 12.5px; font-weight: 600; }
+    .funnel-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; }
+    .funnel-item .fl { width: 96px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .funnel-item .fw { flex: 1; height: 24px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .funnel-item .fb { height: 100%; background: linear-gradient(90deg, #1f883d, #2ea043); border-radius: 4px; }
+    .funnel-item .fv { width: 150px; font-size: 12px; font-weight: 500; }
+    .dist-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 14px; }
+    @media (max-width: 1200px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .two-col, .dist-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>数据总览</h2>
+      <p class="page-desc">平台经营概览：核心漏斗、规模、品类 / 地区 / 渠道分布与近期趋势（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：演示种子数据非经营基线；成交与对账金额回受控财务流程；经营数据按角色与代理层级对内可见；不做收入预测。</div>
+
+  <div class="role-chips" id="role-chips"></div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="two-col">
+    <div class="block">
+      <h3>近期趋势（近 14 天）</h3>
+      <div class="legend" id="trend-legend"></div>
+      <div id="trend-chart"></div>
+    </div>
+    <div class="block">
+      <h3>转化漏斗</h3>
+      <div id="funnel-list"></div>
+    </div>
+  </div>
+
+  <div class="dist-grid">
+    <div class="block"><h3>品类分布</h3><div id="dist-category"></div></div>
+    <div class="block"><h3>地区分布</h3><div id="dist-region"></div></div>
+    <div class="block"><h3>渠道分布</h3><div id="dist-channel"></div></div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">分组明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { kpis: [], trend: {}, funnel: [], byCategory: [], byRegion: [], byChannel: [] };
+    var currentRole = 'platform';
+    var ROLES = [
+      { key: 'service', label: '承接顾问', kpiView: [1, 2, 3] },
+      { key: 'operation', label: '运营', kpiView: [0, 1, 2, 3, 5] },
+      { key: 'platform', label: '平台管理', kpiView: [0, 1, 2, 3, 4, 5] }
+    ];
+    var SERIES_COLOR = ['#1c84c6', '#5b93b8', '#e0a23c'];
+
+    function renderChips() {
+      var box = document.getElementById('role-chips');
+      box.innerHTML = '';
+      ROLES.forEach(function (r) {
+        var b = document.createElement('button');
+        b.textContent = r.label;
+        if (r.key === currentRole) b.classList.add('active');
+        b.addEventListener('click', function () { currentRole = r.key; render(); });
+        box.appendChild(b);
+      });
+    }
+
+    function renderKpis() {
+      var view = ROLES.find(function (r) { return r.key === currentRole; }).kpiView;
+      document.getElementById('kpi-grid').innerHTML = view.map(function (i) {
+        var k = M.kpis[i];
+        return '<div class="kpi-item"><div class="v">' + k.value + '</div><div class="l">' + k.label + '</div><div class="s">' + k.sub + '</div></div>';
+      }).join('');
+    }
+
+    function renderLegend() {
+      document.getElementById('trend-legend').innerHTML = M.trend.series.map(function (s, i) {
+        return '<span><i style="background:' + SERIES_COLOR[i] + '"></i>' + s.name + '</span>';
+      }).join('');
+    }
+
+    function renderTrend() {
+      var days = M.trend.days;
+      var W = 700, H = 210, padL = 30, padR = 10, padT = 14, padB = 26;
+      var max = Math.max.apply(null, M.trend.series.map(function (s) { return Math.max.apply(null, s.values); })) * 1.15;
+      var n = days.length;
+      var x = function (i) { return padL + (W - padL - padR) * i / (n - 1); };
+      var y = function (v) { return padT + (H - padT - padB) * (1 - v / max); };
+      var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img">';
+      days.forEach(function (d, i) {
+        if (i % 2 === 0) svg += '<text x="' + x(i) + '" y="' + (H - 8) + '" font-size="10" fill="#7c8a97" text-anchor="middle">' + d + '</text>';
+      });
+      M.trend.series.forEach(function (s, si) {
+        var pts = s.values.map(function (v, i) { return x(i) + ',' + y(v); }).join(' ');
+        svg += '<polyline points="' + pts + '" fill="none" stroke="' + SERIES_COLOR[si] + '" stroke-width="2" />';
+        s.values.forEach(function (v, i) {
+          svg += '<circle cx="' + x(i) + '" cy="' + y(v) + '" r="3" fill="' + SERIES_COLOR[si] + '" />';
+        });
+      });
+      svg += '</svg>';
+      document.getElementById('trend-chart').innerHTML = svg;
+    }
+
+    function renderFunnel() {
+      var base = M.funnel[0].count;
+      document.getElementById('funnel-list').innerHTML = M.funnel.map(function (f, i) {
+        var rate = Math.round(f.count / base * 100);
+        return '<div class="funnel-item" data-stage="' + i + '"><div class="fl">' + f.stage + '</div><div class="fw"><div class="fb" style="width:' + rate + '%"></div></div><div class="fv">' + f.count + ' · ' + rate + '%</div></div>';
+      }).join('');
+      document.querySelectorAll('.funnel-item').forEach(function (el) {
+        el.addEventListener('click', function () { location.href = '../../pages/users/funnel.html'; });
+      });
+    }
+
+    function barList(elId, list, groupTitle) {
+      var max = Math.max.apply(null, list.map(function (d) { return d.value; }).concat([1]));
+      document.getElementById(elId).innerHTML = list.map(function (d) {
+        return '<div class="bar-item" data-label="' + d.label + '" data-value="' + d.value + '"><div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.value / max * 100) + '%"></div></div><div class="bv">' + d.value + '</div></div>';
+      }).join('');
+      document.querySelectorAll('#' + elId + ' .bar-item').forEach(function (el) {
+        el.addEventListener('click', function () {
+          FA.drawer({
+            title: groupTitle + ' · ' + el.dataset.label,
+            row: { label: el.dataset.label, value: el.dataset.value },
+            fields: [
+              { label: '分组', prop: 'label' },
+              { label: '条目 / 规模', prop: 'value' },
+              { label: '口径', formatter: function () { return '按当前演示种子统计；对象明细受控页查看。'; } }
+            ]
+          });
+        });
+      });
+    }
+
+    function render() {
+      renderChips();
+      renderKpis();
+      renderLegend();
+      renderTrend();
+      renderFunnel();
+      barList('dist-category', M.byCategory, '品类');
+      barList('dist-region', M.byRegion, '地区');
+      barList('dist-channel', M.byChannel, '渠道');
+    }
+
+    FA.load('../../mock/dashboard.json').then(function (data) {
+      M = data;
+      render();
+    });
+  </script>
+</body>
+</html>

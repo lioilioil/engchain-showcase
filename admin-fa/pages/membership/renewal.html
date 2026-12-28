@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>年度续费管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .quota-bar { width: 110px; height: 10px; background: #eef2f6; border-radius: 5px; overflow: hidden; display: inline-block; vertical-align: middle; }
+    .quota-bar i { display: block; height: 100%; background: var(--fa-primary); }
+    .quota-txt { font-size: 12px; color: var(--fa-text-sub); margin-left: 6px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>年度续费管理</h2>
+      <p class="page-desc">会员订阅（VIP/SVIP）续费台账与企业年度年审续费台账；到期提醒、续费状态与赠送名额使用 / 退款记录（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">入驻一次性无续费；会员订阅与年审各自扣退。到期前 30 天提醒；会员赠送推送名额跨月清零，到期未用自动退款；续费 / 扣款为只读演示，不做真实支付。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索用户 / 企业">
+        <label>类别</label><select id="f-kind"><option value="">全部</option></select>
+        <label>套餐</label><select id="f-plan"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">续费详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', kind: '', plan: '', status: '' };
+
+    function fillSelects() {
+      var k = document.getElementById('f-kind');
+      Object.entries(M.meta.kind).forEach(function ([v, t]) { k.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var p = document.getElementById('f-plan');
+      Object.entries(M.meta.plan).forEach(function ([v, t]) { p.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.kind && x.kind !== filters.kind) return false;
+        if (filters.plan && x.plan !== filters.plan) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.user, x.company].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['active', 'expiring', 'renewing', 'expired'];
+      var cards = groups.map(function (g) {
+        return { label: M.meta.status[g].label, n: M.list.filter(function (x) { return x.status === g; }).length };
+      });
+      cards.push({ label: '本月续费', n: M.list.filter(function (x) { return x.status === 'renewed'; }).length });
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function quotaCell(x) {
+      if (!x.quotaTotal) return '<span class="fv" style="color:#7c8a97">—</span>';
+      var used = parseInt(x.quotaUsed, 10) || 0;
+      var pct = Math.min(100, used / x.quotaTotal * 100);
+      return '<span class="quota-bar"><i style="width:' + pct + '%"></i></span><span class="quota-txt">' + x.quotaUsed + '</span>';
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'user', label: '用户 / 企业', minWidth: 170, formatter: function (r) { return '<div style="font-weight:500">' + r.user + '</div><div style="font-size:11.5px;color:#7c8a97">' + (r.company || '个人') + '</div>'; } },
+          { prop: 'kind', label: '类别', width: 100, formatter: function (r) { return M.meta.kind[r.kind]; } },
+          { prop: 'plan', label: '套餐', width: 80, formatter: function (r) { return M.meta.plan[r.plan]; } },
+          { prop: 'period', label: '周期', width: 80 },
+          { prop: 'startAt', label: '起始', width: 110 },
+          { prop: 'endAt', label: '到期', width: 110 },
+          { prop: 'status', label: '续费状态', width: 100, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'quotaUsed', label: '名额使用', width: 140, formatter: quotaCell },
+          { prop: 'remindAt', label: '提醒时间', width: 110 }
+        ],
+        actions: [
+          { label: '续费提醒', action: 'remind', hide: function (r) { return r.status === 'expired' || r.status === 'renewed'; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'remind') {
+            FA.toast('已生成续费提醒通知（Mock · 不做真实扣款）', 'success');
+          }
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '续费详情 · ' + row.user,
+        row: row,
+        fields: [
+          { label: '用户 / 企业', formatter: function (r) { return r.user + (r.company ? ' · ' + r.company : ''); } },
+          { label: '类别', formatter: function (r) { return M.meta.kind[r.kind]; } },
+          { label: '套餐', formatter: function (r) { return M.meta.plan[r.plan]; } },
+          { label: '周期', prop: 'period' },
+          { label: '起止时间', formatter: function (r) { return r.startAt + ' ~ ' + r.endAt; } },
+          { label: '续费状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '名额使用', formatter: function (r) { return r.quotaUsed + ' / ' + r.quotaTotal; } },
+          { label: '提醒时间', prop: 'remindAt' }
+        ],
+        extra: function (body, r) {
+          var refund = document.createElement('div'); refund.className = 'field full';
+          refund.innerHTML = '<div class="fl">名额退款记录</div><div class="fv">' + (r.quotaRefund && r.quotaRefund !== '—' ? r.quotaRefund : '暂无到期未用退款') + '</div>';
+          body.appendChild(refund);
+
+          var tl = document.createElement('div'); tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">续费记录时间线</div>';
+          var ul = document.createElement('ul'); ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><b>' + n.operator + '</b></div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul); body.appendChild(tl);
+
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl">备注</div><div class="fv">' + r.note + '</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-kind').addEventListener('change', function (e) { filters.kind = e.target.value; renderTable(); });
+      document.getElementById('f-plan').addEventListener('change', function (e) { filters.plan = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', kind: '', plan: '', status: '' };
+        ['keyword', 'kind', 'plan', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/renewal.json').then(function (data) {
+      M = data;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

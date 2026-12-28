@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>企业主验证审核 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>企业主验证审核</h2>
+      <p class="page-desc">企业主 / 法定代表人核验件，确认申报人与企业归属关系；材料脱敏，验证结果与权限派生联动（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">企业主核验材料在后台脱敏留存；通过后权限与身份等级按归属关系派生。驳回可补料重提，重提重新进审；终态归档不可再流转。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索申请号 / 申请人 / 企业">
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">核验详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var STATUS = {
+      pending:    { label: '待核验', type: 'warning' },
+      processing: { label: '处理中', type: 'primary' },
+      approved:   { label: '已通过', type: 'success' },
+      rejected:   { label: '已驳回', type: 'danger' }
+    };
+    var filters = { keyword: '', status: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var s = document.getElementById('f-status');
+      Object.entries(STATUS).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.applicant, x.company, x.relation].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'processing', 'approved', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.status === g; }).length + '</div><div class="lbl">' + STATUS[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 130 },
+          { prop: 'applicant', label: '申请人', width: 120 },
+          { prop: 'company', label: '所属企业', minWidth: 180 },
+          { prop: 'relation', label: '归属关系', width: 110 },
+          { prop: 'materials', label: '材料摘要', minWidth: 200, formatter: function (r) { return (r.materials || []).join(' · '); } },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { prop: 'submittedAt', label: '提交时间', width: 148 }
+        ],
+        actions: [
+          { label: '通过', action: 'approve', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'approve') doApprove(row);
+          if (action === 'reject') doReject(row);
+        }
+      });
+    }
+
+    function doApprove(row) {
+      FA.modal({
+        title: '核验通过 · ' + row.applicant,
+        content: '<div class="form-item">确认 <b>' + row.applicant + '</b>（' + row.relation + '）与 <b>' + row.company + '</b> 的归属关系核验通过？通过后按归属派生权限。</div>',
+        confirmText: '确认通过',
+        onConfirm: function (close) {
+          row.status = 'approved';
+          row.timeline.push({ node: 'approve', time: nowStr(), operator: '平台管理', note: '归属关系核验通过，权限派生' });
+          close(); renderStats(); renderTable(); FA.toast('核验通过，权限已派生（Mock）', 'success');
+        }
+      });
+    }
+
+    function doReject(row) {
+      var op = document.createElement('div');
+      op.innerHTML = '<div class="form-item"><label>驳回原因（必填）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="例：归属关系无法核验 / 材料不清晰"></textarea></div>';
+      FA.modal({
+        title: '驳回核验 · ' + row.applicant,
+        content: op,
+        confirmText: '确认驳回',
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('驳回原因必填', 'warning'); return; }
+          row.status = 'rejected'; row.rejectReason = reason;
+          row.timeline.push({ node: 'reject', time: nowStr(), operator: '平台管理', note: reason });
+          close(); renderStats(); renderTable(); FA.toast('已驳回并留痕（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '核验详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '申请人', prop: 'applicant' },
+          { label: '所属企业', prop: 'company' },
+          { label: '归属关系', prop: 'relation' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { label: '提交时间', prop: 'submittedAt' }
+        ],
+        extra: function (body, r) {
+          var mat = document.createElement('div'); mat.className = 'field full';
+          mat.innerHTML = '<div class="fl">核验材料清单</div><div class="fv">' + (r.materials || []).map(function (x) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + x + '</span>'; }).join('') + '</div>';
+          body.appendChild(mat);
+
+          var tl = document.createElement('div'); tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">审核时间线</div>';
+          var ul = document.createElement('ul'); ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><b>' + n.operator + '</b></div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul); body.appendChild(tl);
+
+          if (r.rejectReason) {
+            var rb = document.createElement('div'); rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">驳回原因</div><div class="reject-box">' + r.rejectReason + '</div>';
+            body.appendChild(rb);
+          }
+
+          var acts = ['approve', 'reject'].filter(function () { return ['approved', 'rejected'].indexOf(r.status) < 0; });
+          var op = document.createElement('div'); op.className = 'field full approval-ops';
+          if (acts.length) {
+            op.innerHTML = '<div class="fl">核验操作</div><div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '核验通过';
+            b1.addEventListener('click', function () { doApprove(r); });
+            var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-sm'; b2.textContent = '驳回';
+            b2.addEventListener('click', function () { doReject(r); });
+            btns.appendChild(b1); btns.appendChild(b2);
+          } else {
+            op.innerHTML = '<div class="fl">核验操作</div><div class="fv approval-done">该事项已归档为终态，不可再流转（Mock 演示）。</div>';
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', status: '' };
+        document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/users.json').then(function (data) {
+      M.list = data.owner;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>订单管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>订单管理</h2>
+      <p class="page-desc">全平台订单台账（解锁 / 承接 / 匹配 / 委托 / 招商 / 转让 / 人才），状态、通道与退款记录（Mock 演示）</p>
+    </div>
+    <button class="btn" id="btn-export">导出</button>
+  </div>
+
+  <div class="note">口径：订单金额按受控口径；积分订单退积分、现金原路退回；线下合同款不在本视图展开。</div>
+
+  <div class="stat-row" id="order-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">订单台账</span>
+      <span style="font-size:12px;color:#7c8a97">订单状态由服务端流转，原型只读展示</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索订单号 / 对接方">
+        <label>类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>通道</label><select id="f-channel"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">订单详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', channel: '', status: '' };
+
+    function fillSelects() {
+      var tSel = document.getElementById('f-type');
+      Object.entries(M.meta.type).forEach(function ([v, t]) { tSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var cSel = document.getElementById('f-channel');
+      Object.entries(M.meta.channel).forEach(function ([v, t]) { cSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sSel = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, x]) { sSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + x.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.channel && x.channel !== filters.channel) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.orderNo, x.party, x.relatedNo].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var refunded = rows.filter(function (x) { return x.status === 'refunded' || x.status === 'partial_refund'; }).length;
+      var cards = [
+        { label: '全部', n: rows.length },
+        { label: '服务中', n: rows.filter(function (x) { return x.status === 'active'; }).length },
+        { label: '已过期', n: rows.filter(function (x) { return x.status === 'expired'; }).length },
+        { label: '已终止', n: rows.filter(function (x) { return x.status === 'terminated'; }).length },
+        { label: '已退款', n: refunded }
+      ];
+      document.getElementById('order-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'orderNo', label: '订单号', width: 140 },
+          { prop: 'type', label: '类型', width: 100, formatter: function (r) { return M.meta.type[r.type]; } },
+          { prop: 'party', label: '对接方', minWidth: 150 },
+          { prop: 'channel', label: '通道', width: 84, formatter: function (r) { return M.meta.channel[r.channel]; } },
+          { prop: 'amount', label: '金额口径', width: 110 },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'createdAt', label: '创建时间', width: 148 },
+          { prop: 'finishedAt', label: '完成时间', width: 148 }
+        ],
+        actions: [{ label: '详情', action: 'detail' }],
+        onAction: function (action, row) { openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '订单 · ' + row.orderNo,
+        row: row,
+        fields: [
+          { label: '订单号', prop: 'orderNo' },
+          { label: '类型', formatter: function (r) { return M.meta.type[r.type]; } },
+          { label: '对接方', prop: 'party' },
+          { label: '支付通道', formatter: function (r) { return M.meta.channel[r.channel]; } },
+          { label: '金额口径', prop: 'amount' },
+          { label: '关联业务编号', prop: 'relatedNo' },
+          { label: '归属顾问', prop: 'owner' },
+          { label: '当前状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '创建时间', prop: 'createdAt' },
+          { label: '完成时间', prop: 'finishedAt' }
+        ],
+        extra: function (body, r) {
+          var tl = document.createElement('div');
+          tl.className = 'field full';
+          var items = [
+            { node: '订单创建', time: r.createdAt, note: r.note },
+            { node: r.finishedAt !== '—' ? '订单结束' : '对接 / 解锁进行中', time: r.finishedAt, note: r.refundState !== '—' ? '退款：' + r.refundState : '' }
+          ];
+          tl.innerHTML = '<div class="fl">订单链路</div><ul class="timeline">' + items.map(function (it) {
+            return '<li><div class="t-node">' + it.node + '</div><div class="t-meta">' + it.time + '</div>' + (it.note ? '<div class="fv">' + it.note + '</div>' : '') + '</li>';
+          }).join('') + '</ul>';
+          body.appendChild(tl);
+          if (r.refundState !== '—') {
+            var rb = document.createElement('div');
+            rb.className = 'field full';
+            rb.style.marginTop = '10px';
+            rb.innerHTML = '<div style="background:#fbf3e3;border:1px solid #f0dfb8;border-radius:4px;padding:10px 12px;color:#8a6a2c;font-size:12px"><b>退款记录：</b>' + r.refundState + '；退回账户按原支付通道，积分订单退积分。</div>';
+            body.appendChild(rb);
+          }
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['type', 'channel', 'status'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', channel: '', status: '' };
+        ['keyword', 'type', 'channel', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        FA.toast('演示导出：按当前筛选范围与脱敏口径生成台账（Mock，不真实下载）', 'warning');
+      });
+    }
+
+    FA.load('../../mock/orders.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

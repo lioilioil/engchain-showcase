@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合规管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>合规管理</h2>
+      <p class="page-desc">合规规则与类目管控清单：适用类目、管控要求与启用状态（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">素材 / 话术先审后发；对外不含报价、联系方式、资质原文与成交承诺。规则由平台维护，启停与编辑仅演示留痕。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索规则 / 类目">
+        <label>类别</label><select id="f-kind"><option value="">全部</option></select>
+        <label>状态</label><select id="f-enabled"><option value="">全部</option><option value="1">启用中</option><option value="0">已停用</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">规则详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', kind: '', enabled: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var k = document.getElementById('f-kind');
+      Object.entries(M.meta.complianceKind).forEach(function ([v, l]) { k.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.kind && x.kind !== filters.kind) return false;
+        if (filters.enabled !== '' && String(x.enabled ? 1 : 0) !== filters.enabled) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.rule, x.category, x.requirement].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var total = M.list.length;
+      var on = M.list.filter(function (x) { return x.enabled; }).length;
+      var cards = [
+        { label: '规则总数', n: total },
+        { label: '启用中', n: on },
+        { label: '已停用', n: total - on },
+        { label: '本期新增', n: M.list.filter(function (x) { return x.updatedAt.indexOf('2026-12') === 0; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'rule', label: '规则项', minWidth: 200 },
+          { prop: 'category', label: '适用类目', width: 120 },
+          { prop: 'requirement', label: '管控要求', minWidth: 220 },
+          { prop: 'kind', label: '类别', width: 100, formatter: function (r) { return M.meta.complianceKind[r.kind]; } },
+          { prop: 'enabled', label: '启用状态', width: 100, formatter: function (r) { return r.enabled ? '<span class="badge badge-success">启用中</span>' : '<span class="badge badge-default">已停用</span>'; } },
+          { prop: 'updatedBy', label: '更新人', width: 90 },
+          { prop: 'updatedAt', label: '更新时间', width: 148 }
+        ],
+        actions: [
+          { label: '启用/停用', action: 'toggle' },
+          { label: '编辑', action: 'edit' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'toggle') toggle(row);
+          if (action === 'edit') openEdit(row);
+        }
+      });
+    }
+
+    function toggle(row) {
+      var next = !row.enabled;
+      FA.modal({
+        title: next ? '启用规则' : '停用规则',
+        content: '<div class="form-item">确认' + (next ? '启用' : '停用') + '「' + row.rule + '」？</div>',
+        confirmText: '确认',
+        onConfirm: function (close) {
+          row.enabled = next; row.updatedAt = nowStr(); row.updatedBy = '平台管理';
+          close(); renderStats(); renderTable(); FA.toast(next ? '规则已启用（Mock）' : '规则已停用（Mock）', 'success');
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>规则项</label><input id="ed-rule" class="fa-input" value="' + row.rule + '"></div>' +
+        '<div class="form-item"><label>适用类目</label><input id="ed-category" class="fa-input" value="' + row.category + '"></div>' +
+        '<div class="form-item"><label>管控要求</label><textarea id="ed-requirement" class="approval-opinion" rows="3">' + row.requirement + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">规则由平台统一维护，提交后进入留痕（Mock）。</div>';
+      FA.modal({
+        title: '编辑规则', content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          row.rule = document.getElementById('ed-rule').value.trim() || row.rule;
+          row.category = document.getElementById('ed-category').value.trim() || row.category;
+          row.requirement = document.getElementById('ed-requirement').value.trim() || row.requirement;
+          row.updatedAt = nowStr(); row.updatedBy = '平台管理';
+          close(); renderStats(); renderTable(); FA.toast('规则已更新（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '规则 · ' + row.rule,
+        row: row,
+        fields: [
+          { label: '规则项', prop: 'rule' },
+          { label: '适用类目', prop: 'category' },
+          { label: '类别', formatter: function (r) { return M.meta.complianceKind[r.kind]; } },
+          { label: '启用状态', formatter: function (r) { return r.enabled ? '启用中' : '已停用'; } },
+          { label: '更新人', prop: 'updatedBy' },
+          { label: '更新时间', prop: 'updatedAt' },
+          { label: '管控要求', prop: 'requirement', full: true },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var op = document.createElement('div'); op.className = 'field full'; op.style.marginTop = '10px';
+          op.innerHTML = '<button class="btn btn-sm" id="op-edit">编辑规则</button>';
+          body.appendChild(op);
+          op.querySelector('#op-edit').addEventListener('click', function () { openEdit(row); });
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-kind').addEventListener('change', function (e) { filters.kind = e.target.value; renderTable(); });
+      document.getElementById('f-enabled').addEventListener('change', function (e) { filters.enabled = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', kind: '', enabled: '' };
+        document.getElementById('f-keyword').value = ''; document.getElementById('f-kind').value = ''; document.getElementById('f-enabled').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/risk.json').then(function (data) {
+      M = data;
+      M.list = data.compliance;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>撮合匹配 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>撮合匹配</h2>
+      <p class="page-desc">需求—供方 / 人才匹配对跟踪，记录推荐状态与跟进结果（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：匹配度为演示算法结果；对接进度与联系方式受控；跟进结果由顾问回传，原型内存更新。</div>
+
+  <div class="stat-row" id="match-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">匹配对</span>
+      <span style="font-size:12px;color:#7c8a97">高 / 中 / 低档位按匹配分划分</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索需求 / 匹配对象">
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>档位</label><select id="f-level"><option value="">全部</option></select>
+        <label>归属</label><select id="f-owner"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">匹配详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', status: '', level: '', owner: '' };
+    var RESULT_OPTS = ['已对接', '无意向', '待回访'];
+
+    function fillSelects() {
+      var sSel = document.getElementById('f-status');
+      Object.entries(M.meta.matchStatus).forEach(function ([v, t]) { sSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var lSel = document.getElementById('f-level');
+      Object.entries(M.meta.matchLevel).forEach(function ([v, t]) { lSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var oSel = document.getElementById('f-owner');
+      [...new Set(M.list.map(function (x) { return x.owner; }))].forEach(function (o) { oSel.insertAdjacentHTML('beforeend', '<option value="' + o + '">' + o + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.level && x.level !== filters.level) return false;
+        if (filters.owner && x.owner !== filters.owner) return false;
+        if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.req, x.supl, x.result].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var groups = ['pushed', 'pending', 'followed', 'missed'];
+      var cards = groups.map(function (g) {
+        return { label: M.meta.matchStatus[g], n: rows.filter(function (x) { return x.status === g; }).length };
+      });
+      document.getElementById('match-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'req', label: '需求条目', minWidth: 170 },
+          { prop: 'supl', label: '匹配对象', minWidth: 170 },
+          { prop: 'score', label: '匹配度', width: 150, formatter: function (r) { return FA.scoreBar(r.score); } },
+          { prop: 'level', label: '档位', width: 76, formatter: function (r) { return M.meta.matchLevel[r.level]; } },
+          { prop: 'status', label: '状态', width: 88, formatter: function (r) { return FA.badge(r.status, M.meta.matchStatus); } },
+          { prop: 'result', label: '跟进结果', minWidth: 120 },
+          { prop: 'matchedAt', label: '匹配时间', width: 148 }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '跟进结果', action: 'result', hide: function (r) { return r.status === 'missed'; } },
+          { label: '重新匹配', action: 'rematch' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'result') openResult(row);
+          if (action === 'rematch') rematch(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '匹配对 · ' + row.req,
+        row: row,
+        fields: [
+          { label: '需求条目', prop: 'req', full: true },
+          { label: '匹配对象', prop: 'supl', full: true },
+          { label: '匹配分', formatter: function (r) { return FA.scoreBar(r.score); } },
+          { label: '档位', formatter: function (r) { return M.meta.matchLevel[r.level]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.matchStatus); } },
+          { label: '跟进结果', prop: 'result' },
+          { label: '归属顾问', prop: 'owner' },
+          { label: '匹配时间', prop: 'matchedAt' }
+        ],
+        extra: function (body, r) {
+          var reason = document.createElement('div');
+          reason.className = 'field full';
+          reason.innerHTML = '<div class="fl">匹配理由</div><div class="fv" style="line-height:1.7">' + r.reason + '</div>';
+          body.appendChild(reason);
+        }
+      });
+    }
+
+    function openResult(row) {
+      var content = document.createElement('div');
+      content.innerHTML =
+        '<div class="form-item"><label>跟进结果 *</label><select id="mr-result" class="form-control">' +
+        RESULT_OPTS.map(function (o) { return '<option' + (o === row.result ? ' selected' : '') + '>' + o + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="form-item"><label>备注</label><textarea id="mr-note" class="form-control" placeholder="补充对接情况"></textarea></div>';
+      FA.modal({
+        title: '跟进结果 · ' + row.supl,
+        content: content,
+        confirmText: '保存结果',
+        onConfirm: function (close) {
+          var res = content.querySelector('#mr-result').value;
+          row.result = res;
+          row.status = res === '无意向' ? 'missed' : (res === '待回访' ? 'pending' : 'followed');
+          renderStats(); renderTable(); close();
+          FA.toast('跟进结果已记录', 'success');
+        }
+      });
+    }
+
+    function rematch(row) {
+      FA.modal({
+        title: '重新匹配',
+        content: '<div class="form-item">当前匹配对「' + row.supl + '」标记为未中，将回到信息池重新选择对象？</div>',
+        confirmText: '标记未中并重匹配',
+        danger: true,
+        onConfirm: function (close) {
+          row.status = 'missed'; row.result = '意向不符';
+          renderStats(); renderTable(); close();
+          FA.toast('已标记未中，可在信息池重新发起匹配', 'warning');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['status', 'level', 'owner'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', status: '', level: '', owner: '' };
+        ['keyword', 'status', 'level', 'owner'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+    }
+
+    FA.load('../../mock/mediation.json').then(function (data) {
+      M.list = data.matches; M.meta = data.meta;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

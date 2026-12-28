@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>积分运营看板 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .panel-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); background: #fff; padding: 16px; }
+    .panel-card h3 { margin: 0 0 12px; font-size: 13px; }
+    .dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+    .dist-row .dr-label { width: 90px; flex: none; font-size: 12px; }
+    .dist-row .dr-bar-wrap { flex: 1; height: 14px; background: #eef2f6; border-radius: 7px; overflow: hidden; }
+    .dist-row .dr-bar { height: 100%; background: var(--fa-primary); border-radius: 7px; }
+    .dist-row .dr-val { width: 56px; flex: none; font-size: 12px; text-align: right; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>积分运营看板</h2>
+      <p class="page-desc">积分发放 / 消耗 / 结余与来源结构、到期预警看板（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">积分不设自动质检类指标；来源结构为运营参考，不直接定级。到期预警仅提示临近清零对象，明细回积分管理台账。</div>
+
+  <div class="stat-row" id="kpis"></div>
+
+  <div class="two-col">
+    <div class="panel-card">
+      <h3>来源结构</h3>
+      <div id="by-source"></div>
+    </div>
+    <div class="panel-card">
+      <h3>到期预警</h3>
+      <div id="expire"></div>
+    </div>
+  </div>
+
+  <div class="panel-card" style="margin-top:16px">
+    <h3>近期发放 / 消耗趋势</h3>
+    <div id="trend"></div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">明细摘要</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var P = { points: {} };
+
+    function renderKpis() {
+      document.getElementById('kpis').innerHTML = P.points.kpis.map(function (x) {
+        return '<div class="stat-card"><div class="num" style="font-size:20px">' + x.value + '</div><div class="lbl">' + x.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderSource() {
+      var src = P.points.bySource;
+      var max = Math.max.apply(null, src.map(function (x) { return x.value; }));
+      var box = document.getElementById('by-source');
+      box.innerHTML = '';
+      src.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.value / max * 100) + '%"></div></div><div class="dr-val">' + x.value + '</div>';
+        row.addEventListener('click', function () { openSource(x); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderExpire() {
+      var box = document.getElementById('expire');
+      FA.table({
+        el: '#expire',
+        data: P.points.expireAlert,
+        columns: [
+          { prop: 'user', label: '用户', width: 130 },
+          { prop: 'points', label: '即将过期积分', width: 120 },
+          { prop: 'expireAt', label: '到期日', width: 120 }
+        ],
+        onRow: function (row) { openExpire(row); }
+      });
+    }
+
+    function renderTrend() {
+      var tr = P.points.trend;
+      var max = Math.max.apply(null, tr.map(function (x) { return x.value; }));
+      var box = document.getElementById('trend');
+      box.innerHTML = '';
+      tr.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.value / max * 100) + '%"></div></div><div class="dr-val">' + x.value + '</div>';
+        box.appendChild(row);
+      });
+    }
+
+    function openSource(x) {
+      FA.drawer({
+        title: '来源 · ' + x.label, row: x,
+        fields: [{ label: '积分量', prop: 'value' }],
+        extra: function (body) {
+          var go = document.createElement('div'); go.className = 'field full'; go.style.marginTop = '10px';
+          go.innerHTML = '<a class="btn btn-sm btn-primary" id="go">前往积分台账</a>';
+          body.appendChild(go);
+          go.querySelector('#go').addEventListener('click', function () { location.href = '../../pages/finance/credits.html'; });
+        }
+      });
+    }
+
+    function openExpire(row) {
+      FA.drawer({
+        title: '到期预警 · ' + row.user, row: row,
+        fields: [{ label: '即将过期积分', prop: 'points' }, { label: '到期日', prop: 'expireAt' }],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">说明</div><div class="fv">到期未用积分自动清零，不折现、不结转；明细可在积分台账按用户筛选。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    FA.load('../../mock/finance.json').then(function (data) {
+      P = data;
+      renderKpis(); renderSource(); renderExpire(); renderTrend();
+    });
+  </script>
+</body>
+</html>

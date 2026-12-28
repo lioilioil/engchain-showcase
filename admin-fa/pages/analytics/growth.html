@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>增长分析 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-item { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px 16px; }
+    .kpi-item .v { font-size: 20px; font-weight: 700; }
+    .kpi-item .l { margin-top: 2px; font-size: 12px; }
+    .kpi-item .s { margin-top: 2px; font-size: 11px; color: var(--fa-text-sub); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .block { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; margin-bottom: 14px; }
+    .block h3 { margin: 0 0 14px; font-size: 14px; }
+    .bar-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; }
+    .bar-item:hover .bb { filter: brightness(1.05); }
+    .bar-item .bl { width: 104px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .bar-item .bw { flex: 1; height: 22px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .bar-item .bb { height: 100%; background: linear-gradient(90deg, var(--fa-primary), #4fa3d8); border-radius: 4px; }
+    .bar-item .bv { width: 44px; font-size: 12.5px; font-weight: 600; }
+    .bar-item .bs { width: 120px; font-size: 11px; color: var(--fa-text-sub); }
+    .funnel-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; }
+    .funnel-item:hover .fb { filter: brightness(1.05); }
+    .funnel-item .fl { width: 110px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .funnel-item .fw { flex: 1; height: 26px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .funnel-item .fb { height: 100%; background: linear-gradient(90deg, #1f883d, #2ea043); border-radius: 4px; }
+    .funnel-item .fv { width: 132px; font-size: 12.5px; font-weight: 500; }
+    @media (max-width: 992px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>增长分析</h2>
+      <p class="page-desc">注册 / 留资 / 回流趋势、渠道来源结构与转化漏斗（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">渠道来源枚举与客户台账 leads 同源；转化率、回流率阈值由后台配置，前端不写死。分渠道只在来源 / 画像层标注，初期只看来源与注册。</div>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="two-col">
+    <div class="block">
+      <h3>渠道来源结构（本月注册）</h3>
+      <div id="channels"></div>
+    </div>
+    <div class="block">
+      <h3>转化漏斗</h3>
+      <div id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="block">
+      <h3>留存（回访率）</h3>
+      <div id="retention"></div>
+    </div>
+    <div class="block">
+      <h3>私域触达与回复</h3>
+      <div id="private"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = {};
+
+    function renderKpis() {
+      document.getElementById('kpi-grid').innerHTML = M.growth.kpis.map(function (k) {
+        return '<div class="kpi-item"><div class="v">' + k.value + '</div><div class="l">' + k.label + '</div><div class="s">' + (k.sub || '') + '</div></div>';
+      }).join('');
+    }
+
+    function renderChannels() {
+      var max = Math.max.apply(null, M.growth.channels.map(function (c) { return c.register; }).concat([1]));
+      document.getElementById('channels').innerHTML = M.growth.channels.map(function (c) {
+        return '<div class="bar-item" data-label="' + c.label + '" data-register="' + c.register + '" data-cert="' + c.certified + '" data-deal="' + c.deal + '">' +
+          '<div class="bl">' + c.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(c.register / max * 100) + '%"></div></div><div class="bv">' + c.register + '</div><div class="bs">认证 ' + c.certified + ' · 对接 ' + c.deal + '</div></div>';
+      }).join('');
+      document.querySelectorAll('#channels .bar-item').forEach(function (el) {
+        el.addEventListener('click', function () { openChannel(el.dataset); });
+      });
+    }
+
+    function renderFunnel() {
+      var base = M.growth.funnel[0].count;
+      document.getElementById('funnel').innerHTML = M.growth.funnel.map(function (f, i) {
+        var width = Math.round(f.count / base * 100);
+        var step = i === 0 ? 100 : Math.round(f.count / M.growth.funnel[i - 1].count * 100);
+        return '<div class="funnel-item" data-stage="' + f.stage + '" data-count="' + f.count + '" data-rate="' + f.rate + '" data-step="' + step + '">' +
+          '<div class="fl">' + f.stage + '</div><div class="fw"><div class="fb" style="width:' + width + '%"></div></div><div class="fv">' + f.count + ' · ' + f.rate + '%</div></div>';
+      }).join('');
+      document.querySelectorAll('#funnel .funnel-item').forEach(function (el) {
+        el.addEventListener('click', function () { openFunnel(el.dataset); });
+      });
+    }
+
+    function renderRetention() {
+      var max = Math.max.apply(null, M.growth.retention.map(function (r) { return r.rate; }).concat([1]));
+      document.getElementById('retention').innerHTML = M.growth.retention.map(function (r) {
+        return '<div class="bar-item"><div class="bl">' + r.stage + '</div><div class="bw"><div class="bb" style="width:' + Math.round(r.rate / max * 100) + '%"></div></div><div class="bv">' + r.rate + '%</div></div>';
+      }).join('');
+    }
+
+    function renderPrivate() {
+      var max = Math.max.apply(null, M.growth.privateDomain.map(function (p) { return p.reached; }).concat([1]));
+      document.getElementById('private').innerHTML = M.growth.privateDomain.map(function (p) {
+        return '<div class="bar-item"><div class="bl">' + p.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(p.reached / max * 100) + '%"></div></div><div class="bv">' + p.reached + '</div><div class="bs">回复 ' + p.replied + '（' + Math.round(p.replied / p.reached * 100) + '%）</div></div>';
+      }).join('');
+    }
+
+    function openChannel(d) {
+      FA.drawer({
+        title: '渠道 · ' + d.label,
+        row: {},
+        fields: [
+          { label: '渠道', formatter: function () { return d.label; } },
+          { label: '本月注册', formatter: function () { return d.register + ' 人'; } },
+          { label: '认证通过', formatter: function () { return d.cert + ' 人'; } },
+          { label: '达成对接', formatter: function () { return d.deal + ' 单'; } }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">渠道注册明细在「客户台账」按来源渠道筛选查看；小程序渠道卡片点击与落地事件单独采集（Mock 演示）。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openFunnel(d) {
+      FA.drawer({
+        title: '漏斗环节 · ' + d.stage,
+        row: {},
+        fields: [
+          { label: '环节', formatter: function () { return d.stage; } },
+          { label: '人数', formatter: function () { return d.count + ' 人'; } },
+          { label: '占注册基数', formatter: function () { return d.rate + '%'; } },
+          { label: '上一环节转化', formatter: function () { return d.step + '%'; } }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">环节明细可在「转化漏斗」与「客户台账」对应阶段筛选查看（Mock 演示）。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    FA.load('../../mock/analytics.json').then(function (data) {
+      M = data;
+      renderKpis(); renderChannels(); renderFunnel(); renderRetention(); renderPrivate();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>审批中心 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+  <style>
+    .notice-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 12px 14px; margin-top: 10px; }
+    .notice-card.action { background: #f4f8fc; border-color: #d9e9f5; }
+    .notice-card.notice { background: #f5f7f9; }
+    .notice-card .nc-tag { font-size: 11px; color: var(--fa-text-sub); margin-bottom: 4px; }
+    .notice-card .nc-text { font-size: 13px; line-height: 1.6; }
+    .notice-card .nc-btn { display: inline-block; margin-top: 8px; background: var(--fa-primary); color: #fff; font-size: 12px; padding: 6px 12px; border-radius: 4px; }
+    .notice-card.notice .nc-btn { display: none; }
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-opinion { width: 100%; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 8px 10px; font-size: 12.5px; font-family: inherit; resize: vertical; margin-top: 6px; }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>审批中心</h2>
+      <p class="page-desc">8 类事项的受理、复核、归档与驳回补料重提台账；节点状态与角色分工对内可见，客户侧仅见通知级告知（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>节点流：</b>提交登记 → 初审受理 → 处理中 → 复核分级 → 通过归档 / 驳回待补料；驳回可多次补料重提，<b>重提重新进审、不沿用旧结论</b>。<br>
+    <b>对外双版本：</b>补料指引走 action（可点击回表单 / 受控页），结果通知走 notice（纯告知不可点）；审批结果、绑定 / 成交类结论归服务端，原型不派前端结果事件；资金与成交明细不在本视图展示。
+  </div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索申请号 / 申请人">
+        <label>事项类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>主审角色</label><select id="f-role"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">审批详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', status: '', role: '' };
+
+    // GAP-4 审批状态机（演示态；真实状态机与终审结论归后端服务端）：当前状态 → 允许的动作
+    var TRANSITIONS = {
+      pending_first:  ['accept', 'reject'],
+      processing:     ['toReview', 'reject'],
+      resubmitted:    ['toReview', 'reject'],
+      pending_review: ['approve', 'rejectReview'],
+      rejected:       ['resubmit'],
+      approved:       []
+    };
+    // 动作 → 目标状态 / 节点 / 主审角色 / 提示
+    var ACTION_META = {
+      accept:       { target: 'processing',     node: 'first_review', role: 'operation',  label: '受理',       toast: '已受理：进入处理中，节点与主审角色回写台账（Mock）' },
+      reject:       { target: 'rejected',      node: 'reject',       role: 'operation',  label: '退回补料',   toast: '退回补料：生成 action 补料指引，客户在受控页查看（Mock）' },
+      toReview:     { target: 'pending_review', node: 'review',       role: 'platform',   label: '提交复核',   toast: '已提交平台复核，节点推进至待复核（Mock）' },
+      approve:      { target: 'approved',       node: 'archive',      role: 'platform',   label: '复核通过归档', toast: '复核通过并归档（Mock 演示 · 终审结论以服务端为准）' },
+      rejectReview: { target: 'rejected',      node: 'reject',       role: 'platform',   label: '复核驳回',   toast: '复核驳回：退回补料，生成 action 补料指引（Mock）' },
+      resubmit:     { target: 'resubmitted',    node: 'submit',       role: 'service',    label: '补料重提',   toast: '客户补料后重新进审，不沿用旧结论（Mock）' }
+    };
+    function canAct(status, action) {
+      return (TRANSITIONS[status] || []).indexOf(action) >= 0;
+    }
+    function nowStr() {
+      var d = new Date();
+      var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.type).forEach(function ([v, label]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + label + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var r = document.getElementById('f-role');
+      Object.entries(M.meta.ownerRole).forEach(function ([v, label]) { r.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.role && x.ownerRole !== filters.role) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.applicant].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending_first', 'processing', 'pending_review', 'approved', 'rejected', 'resubmitted'];
+      var box = document.getElementById('stat-row');
+      var cards = groups.map(function (g) {
+        return { label: M.meta.status[g].label, value: M.list.filter(function (x) { return x.status === g; }).length };
+      });
+      box.innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.value + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 140 },
+          { prop: 'type', label: '事项类型', width: 116, formatter: function (r) { return M.meta.type[r.type]; } },
+          { prop: 'applicant', label: '申请人', minWidth: 150, formatter: function (r) { return '<div style="font-weight:500">' + r.applicant + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.applicantRole + '</div>'; } },
+          { prop: 'submittedAt', label: '提交时间', width: 148 },
+          { prop: 'node', label: '当前节点', width: 104, formatter: function (r) { return M.meta.node[r.node]; } },
+          { prop: 'ownerRole', label: '主审角色', width: 96, formatter: function (r) { return M.meta.ownerRole[r.ownerRole] || '财务'; } },
+          { prop: 'status', label: '状态', width: 112, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'noticeVersion', label: '对外通知', width: 140, formatter: function (r) { return M.meta.noticeVersion[r.noticeVersion]; } }
+        ],
+        actions: [
+          { label: '受理', action: 'accept', hide: function (r) { return !canAct(r.status, 'accept'); } },
+          { label: '提交复核', action: 'toReview', hide: function (r) { return !canAct(r.status, 'toReview'); } },
+          { label: '复核通过', action: 'approve', hide: function (r) { return !canAct(r.status, 'approve'); } },
+          { label: '退回补料', action: 'reject', hide: function (r) { return !canAct(r.status, 'reject'); } },
+          { label: '补料重提', action: 'resubmit', hide: function (r) { return !canAct(r.status, 'resubmit'); } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          doAction(action, row);
+        }
+      });
+    }
+
+    // GAP-4 执行流转：状态机校验 → 回写状态/节点/时间线 → 刷新台账并重开抽屉
+    function doAction(action, row) {
+      var meta = ACTION_META[action];
+      if (!meta) return;
+      if (!canAct(row.status, action)) {
+        FA.toast('当前节点不允许该操作（越级拦截 · Mock 状态机）', 'danger');
+        return;
+      }
+      var noteEl = document.getElementById('approval-opinion');
+      var opinion = noteEl ? noteEl.value.trim() : '';
+      if ((action === 'reject' || action === 'rejectReview') && !opinion) {
+        FA.toast('退回 / 驳回需填写原因（补料指引依据）', 'warning');
+        return;
+      }
+      row.status = meta.target;
+      row.node = meta.node;
+      row.ownerRole = meta.role;
+      if (action === 'reject' || action === 'rejectReview') row.rejectReason = opinion;
+      row.timeline.push({ node: meta.node, time: nowStr(), operator: M.meta.ownerRole[meta.role] || meta.role, role: meta.role, note: opinion || meta.toast });
+      if (action === 'resubmit') {
+        row.resubmits = row.resubmits || [];
+        row.resubmits.push({ round: row.resubmits.length + 1, time: nowStr(), operator: '客户', note: opinion || '补料后重新提交，重新进审，不沿用旧结论。' });
+        row.noticeVersion = 'action';
+      }
+      if (action === 'approve') row.noticeVersion = 'notice';
+      FA.toast(meta.toast, action === 'approve' ? 'success' : 'success');
+      renderStats();
+      renderTable();
+      openDetail(row);
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '审批详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '事项类型', formatter: function (r) { return M.meta.type[r.type]; } },
+          { label: '申请人', prop: 'applicant' },
+          { label: '申请身份', prop: 'applicantRole' },
+          { label: '当前节点', formatter: function (r) { return M.meta.node[r.node]; } },
+          { label: '主审角色', formatter: function (r) { return M.meta.ownerRole[r.ownerRole] || '财务'; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '提交时间', prop: 'submittedAt' },
+          { label: '材料摘要', prop: 'summary', full: true }
+        ],
+        extra: function (body, r) {
+          var mat = document.createElement('div');
+          mat.className = 'field full';
+          mat.innerHTML = '<div class="fl">提交材料</div><div class="fv">' + (r.materials || []).map(function (x) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + x + '</span>'; }).join('') + '</div>';
+          body.appendChild(mat);
+
+          var tl = document.createElement('div');
+          tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">节点时间线</div>';
+          var ul = document.createElement('ul');
+          ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><span class="badge badge-default">' + (M.meta.ownerRole[n.role] || n.role) + '</span> <b>' + M.meta.node[n.node] + '</b> · ' + n.operator + '</div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul);
+          body.appendChild(tl);
+
+          if (r.rejectReason) {
+            var rb = document.createElement('div');
+            rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">驳回原因</div><div class="reject-box">' + r.rejectReason + '</div>';
+            body.appendChild(rb);
+          }
+
+          if (r.resubmits && r.resubmits.length) {
+            var rs = document.createElement('div');
+            rs.className = 'field full';
+            rs.innerHTML = '<div class="fl">补料重提记录（每次重新进审，不沿用旧结论）</div>';
+            var ul2 = document.createElement('ul');
+            ul2.className = 'timeline';
+            r.resubmits.forEach(function (x) {
+              ul2.insertAdjacentHTML('beforeend', '<li><div class="t-node">第 ' + x.round + ' 次 · ' + x.operator + '</div><div class="t-meta">' + x.time + '</div><div class="fv">' + x.note + '</div></li>');
+            });
+            rs.appendChild(ul2);
+            body.appendChild(rs);
+          }
+
+          var notice = document.createElement('div');
+          notice.className = 'field full';
+          notice.innerHTML = '<div class="fl">对外通知双版本预览</div>';
+          if (r.actionNotice && r.actionNotice.text) {
+            var ac = document.createElement('div');
+            ac.className = 'notice-card action';
+            ac.innerHTML = '<div class="nc-tag">action · 补料指引（可点击）</div><div class="nc-text">' + r.actionNotice.text + '</div><div class="nc-btn">' + r.actionNotice.action + ' →</div>';
+            notice.appendChild(ac);
+          }
+          if (r.resultNotice && r.resultNotice.text) {
+            var nc = document.createElement('div');
+            nc.className = 'notice-card notice';
+            nc.innerHTML = '<div class="nc-tag">notice · 结果通知（纯告知，不可点）</div><div class="nc-text">' + r.resultNotice.text + '</div>';
+            notice.appendChild(nc);
+          }
+          if (!notice.querySelector('.notice-card')) {
+            notice.insertAdjacentHTML('beforeend', '<div class="fv" style="color:#7c8a97">暂未生成对外通知。</div>');
+          }
+          body.appendChild(notice);
+
+          // GAP-4 流转操作区：按状态机显示可用动作；受理/退回/复核/归档/重提在内存内推进，终审结论以服务端为准
+          var acts = Object.keys(ACTION_META).filter(function (a) { return canAct(r.status, a); });
+          var op = document.createElement('div');
+          op.className = 'field full approval-ops';
+          if (acts.length) {
+            var needOpinion = (r.status === 'processing' || r.status === 'pending_first' || r.status === 'pending_review');
+            op.innerHTML = '<div class="fl">流转操作</div>' +
+              '<textarea id="approval-opinion" class="approval-opinion" rows="2" placeholder="' + (needOpinion ? '填写受理 / 复核意见（可选；退回 / 驳回必填原因）' : '填写补料说明（可选）') + '"></textarea>' +
+              '<div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            acts.forEach(function (a) {
+              var b = document.createElement('button');
+              b.type = 'button';
+              b.className = 'btn btn-sm ' + (a === 'approve' ? 'btn-primary' : '');
+              b.textContent = ACTION_META[a].label;
+              b.addEventListener('click', function () { doAction(a, r); });
+              btns.appendChild(b);
+            });
+          } else {
+            op.innerHTML = '<div class="fl">流转操作</div><div class="fv approval-done">该事项已归档为终态，不可再流转（Mock 演示 · 终审结论以服务端为准）。</div>';
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-role').addEventListener('change', function (e) { filters.role = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '', role: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-type').value = '';
+        document.getElementById('f-status').value = '';
+        document.getElementById('f-role').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/approvals.json').then(function (data) {
+      M = data;
+      fillSelects();
+      bindFilters();
+      renderStats();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

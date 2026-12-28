@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>付费 SKU · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .card-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .item-card { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px 16px; }
+    .item-card .ic-name { font-weight: 600; font-size: 14px; }
+    .item-card .ic-price { font-size: 18px; font-weight: 700; margin: 6px 0; color: var(--fa-primary); }
+    .item-card .ic-period { font-size: 11.5px; color: var(--fa-text-sub); }
+    .item-card .ic-rule { font-size: 12px; color: var(--fa-text-sub); margin-top: 6px; line-height: 1.6; }
+    .tab-bar { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; background: #fff; margin-bottom: 12px; }
+    .tab-bar button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .tab-bar button.active { background: var(--fa-primary); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>付费 SKU 与会员套餐</h2>
+      <p class="page-desc">独立付费 SKU 台账与 VIP/SVIP 套餐配置展示，含购买记录与赠送名额到期退款（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：SKU 与订阅并行不捆绑，开通即生效；赠送定向推送 VIP 1 次 / SVIP 3 次跨月清零；置顶 / 推送名额到期未用自动退款。会员不提供免费解锁，仅按档位打折。</div>
+
+  <div class="stat-row" id="props-stats"></div>
+
+  <div class="card-grid" id="sku-grid"></div>
+  <div class="card-grid" id="plan-grid"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">台账记录</span>
+      <div class="tab-bar" id="record-tabs">
+        <button data-tab="records" class="active">购买记录</button>
+        <button data-tab="refunds">名额退款记录</button>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索订单号 / 购买人">
+        <label id="f-type-label">类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">权益详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { skus: [], plans: [], records: [], quotaRefunds: [] };
+    var filters = { keyword: '', type: '', status: '' };
+    var currentTab = 'records';
+
+    function fillSelects() {
+      var tSel = document.getElementById('f-type');
+      Object.entries(M.meta.itemType).forEach(function ([v, t]) { tSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sSel = document.getElementById('f-status');
+      Object.entries(M.meta.state).forEach(function ([v, x]) { sSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + x.label + '</option>'); });
+    }
+
+    function renderStats() {
+      var skuN = M.records.filter(function (x) { return x.itemType === 'sku'; }).length;
+      var planActive = M.records.filter(function (x) { return x.itemType === 'plan' && x.state === 'active'; }).length;
+      var usedQuota = M.records.filter(function (x) { return parseInt(x.quotaUsed) > 0; }).length;
+      var refundN = M.quotaRefunds.filter(function (x) { return x.status === 'refunded'; }).length;
+      var cards = [
+        { label: 'SKU 购买量', n: skuN },
+        { label: '订阅生效数', n: planActive },
+        { label: '名额已使用', n: usedQuota },
+        { label: '到期退款笔数', n: refundN }
+      ];
+      document.getElementById('props-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderCards() {
+      document.getElementById('sku-grid').innerHTML = M.skus.map(function (s) {
+        return '<div class="item-card"><div class="ic-name">' + s.name + '</div><div class="ic-price">' + s.price + '</div><div class="ic-period">周期：' + s.period + '</div><div class="ic-rule">' + s.rule + '</div><div style="margin-top:10px"><button class="btn btn-sm" data-cfg=\'' + s.id + '\'>配置（演示）</button></div></div>';
+      }).join('');
+      document.getElementById('plan-grid').innerHTML = M.plans.map(function (p) {
+        return '<div class="item-card"><div class="ic-name">' + p.plan + ' · ' + p.period + '</div><div class="ic-price">' + p.price + '</div><div class="ic-period">' + p.discount + ' · ' + p.quota + '</div><div class="ic-rule">权益：' + p.benefit + '</div><div style="margin-top:10px"><button class="btn btn-sm" data-cfg=\'' + p.id + '\'>配置（演示）</button></div></div>';
+      }).join('');
+      document.querySelectorAll('[data-cfg]').forEach(function (b) {
+        b.addEventListener('click', function () { openConfig(b.dataset.cfg); });
+      });
+    }
+
+    function currentRows() {
+      if (currentTab === 'records') return M.records;
+      return M.quotaRefunds;
+    }
+
+    function filtered() {
+      return currentRows().filter(function (x) {
+        if (currentTab === 'records') {
+          if (filters.type && x.itemType !== filters.type) return false;
+          if (filters.status && x.state !== filters.status) return false;
+          if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.orderNo, x.buyer, x.itemName].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
+        } else {
+          if (filters.status && x.status !== filters.status) return false;
+          if (filters.keyword) { var kw2 = filters.keyword.toLowerCase(); if ([x.user, x.plan, x.item].join(' ').toLowerCase().indexOf(kw2) < 0) return false; }
+        }
+        return true;
+      });
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      if (currentTab === 'records') {
+        FA.table({
+          el: '#tbl', data: rows,
+          columns: [
+            { prop: 'orderNo', label: '订单号', width: 130 },
+            { prop: 'buyer', label: '购买人', minWidth: 140 },
+            { prop: 'itemType', label: '项目类型', width: 100, formatter: function (r) { return M.meta.itemType[r.itemType]; } },
+            { prop: 'itemName', label: '项目名', minWidth: 140 },
+            { prop: 'amount', label: '金额', width: 90 },
+            { prop: 'channel', label: '通道', width: 90 },
+            { prop: 'state', label: '状态', width: 92, formatter: function (r) { return FA.badge(r.state, M.meta.state); } },
+            { prop: 'createdAt', label: '购买时间', width: 148 }
+          ],
+          actions: [{ label: '详情', action: 'detail' }],
+          onAction: function (a, row) { openRecord(row); }
+        });
+      } else {
+        FA.table({
+          el: '#tbl', data: rows,
+          columns: [
+            { prop: 'user', label: '用户', minWidth: 140 },
+            { prop: 'plan', label: '套餐', width: 90, formatter: function (r) { return M.meta.plan[r.plan] || r.plan; } },
+            { prop: 'item', label: '赠送项', minWidth: 140 },
+            { prop: 'expireAt', label: '到期日', width: 110 },
+            { prop: 'amount', label: '退款金额', width: 100 },
+            { prop: 'status', label: '状态', width: 92, formatter: function (r) { return FA.badge(r.status, M.meta.state); } },
+            { prop: 'handledAt', label: '处理时间', width: 148 }
+          ],
+          actions: [{ label: '详情', action: 'detail' }],
+          onAction: function (a, row) { openRefund(row); }
+        });
+      }
+    }
+
+    function openRecord(row) {
+      FA.drawer({
+        title: '购买权益 · ' + row.orderNo,
+        row: row,
+        fields: [
+          { label: '订单号', prop: 'orderNo' },
+          { label: '购买人', prop: 'buyer' },
+          { label: '项目类型', formatter: function (r) { return M.meta.itemType[r.itemType]; } },
+          { label: '项目名', prop: 'itemName' },
+          { label: '金额', prop: 'amount' },
+          { label: '支付通道', prop: 'channel' },
+          { label: '名额使用', prop: 'quotaUsed' },
+          { label: '名额到期', prop: 'quotaExpire' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.state, M.meta.state); } },
+          { label: '购买时间', prop: 'createdAt' }
+        ],
+        extra: function (body, r) {
+          if (r.refundNote) {
+            var box = document.createElement('div');
+            box.className = 'field full';
+            box.style.marginTop = '10px';
+            box.innerHTML = '<div style="background:#fbf3e3;border:1px solid #f0dfb8;border-radius:4px;padding:10px 12px;color:#8a6a2c;font-size:12px"><b>备注：</b>' + r.refundNote + '</div>';
+            body.appendChild(box);
+          }
+        }
+      });
+    }
+
+    function openRefund(row) {
+      FA.drawer({
+        title: '名额退款 · ' + row.user,
+        row: row,
+        fields: [
+          { label: '用户', prop: 'user' },
+          { label: '套餐', formatter: function (r) { return M.meta.plan[r.plan] || r.plan; } },
+          { label: '赠送项', prop: 'item' },
+          { label: '到期日', prop: 'expireAt' },
+          { label: '退款金额', prop: 'amount' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.state); } },
+          { label: '处理时间', prop: 'handledAt' }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div');
+          note.className = 'field full';
+          note.innerHTML = '<div class="fl">规则</div><div class="fv" style="font-size:12px;color:#7c8a97">赠送定向推送名额跨月清零；到期未使用的名额按购买价自动退款，记录只读，不做二次退款操作。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openConfig(id) {
+      var row = M.skus.find(function (x) { return x.id === id; }) || M.plans.find(function (x) { return x.id === id; });
+      if (!row) return;
+      FA.modal({
+        title: '参数配置（只读演示）',
+        content: '<div class="form-item"><label>项目</label><div class="form-control" style="height:auto;padding:8px 10px">' + (row.name || row.plan + ' · ' + row.period) + '</div></div>' +
+          '<div class="form-item"><label>价格</label><div class="form-control" style="height:auto;padding:8px 10px">' + row.price + '</div></div>' +
+          '<div class="form-item"><label>周期 / 规则</label><div class="form-control" style="height:auto;padding:8px 10px">' + (row.period || '') + ' ' + (row.rule || row.discount) + '</div></div>',
+        confirmText: '知道了',
+        onConfirm: function (close) { close(); FA.toast('演示种子：正式价格参数由超管在定价配置生效', 'warning'); }
+      });
+    }
+
+    function bind() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '' };
+        ['keyword', 'type', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+      document.getElementById('record-tabs').querySelectorAll('button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          currentTab = b.dataset.tab;
+          document.getElementById('record-tabs').querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
+          filters = { keyword: '', type: '', status: '' };
+          document.getElementById('f-keyword').value = '';
+          document.getElementById('f-type').value = '';
+          document.getElementById('f-status').value = '';
+          renderTable();
+        });
+      });
+    }
+
+    FA.load('../../mock/props.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      renderCards();
+      bind();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

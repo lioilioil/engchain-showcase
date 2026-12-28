@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>解锁折扣系数 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .coef-wrap { display: inline-flex; align-items: center; gap: 8px; width: 150px; }
+    .coef-bar { flex: 1; height: 8px; background: #eef1f4; border-radius: 5px; overflow: hidden; }
+    .coef-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--fa-primary), #4fa3d8); }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>解锁折扣系数</h2>
+      <p class="page-desc">会员 / 身份解锁折扣系数与适用范围（静态配置演示）</p>
+    </div>
+  </div>
+
+  <div class="note">会员不提供免费解锁，仅按档位打折；折扣仅作用于积分解锁消耗，标价不动，仅扣减积分不同。多身份并存时按最优折扣自动生效。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">规则详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+
+    function coefBar(c) {
+      return '<span class="coef-wrap"><span class="coef-bar"><i style="width:' + Math.round(c * 100) + '%"></i></span><b>' + c + 'x</b></span>';
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: M.list,
+        rowKey: 'key',
+        columns: [
+          { prop: 'plan', label: '套餐 / 身份', minWidth: 150 },
+          { prop: 'coefficient', label: '折扣系数', width: 180, formatter: function (r) { return coefBar(r.coefficient); } },
+          { prop: 'scope', label: '适用范围', minWidth: 140 },
+          { prop: 'note', label: '说明', minWidth: 220 },
+          { prop: 'status', label: '状态', width: 90, formatter: function (r) { return r.status === 'on' ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-default">停用</span>'; } }
+        ],
+        actions: [
+          { label: '编辑', action: 'edit' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'edit') openEdit(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '折扣规则 · ' + row.plan,
+        row: row,
+        fields: [
+          { label: '套餐 / 身份', prop: 'plan' },
+          { label: '折扣系数', formatter: function (r) { return r.coefficient + 'x'; } },
+          { label: '适用范围', prop: 'scope' },
+          { label: '状态', formatter: function (r) { return r.status === 'on' ? '启用' : '停用'; } },
+          { label: '说明', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">叠加规则</div><div class="fv">同一用户具备会员与身份折扣时，按最优（系数最低）一项自动生效，不叠加相乘；折扣仅扣减积分解锁消耗，不改变对外标价。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>折扣系数（0–1）</label><input id="ed-coef" class="fa-input" value="' + row.coefficient + '"></div>' +
+        '<div class="form-item"><label>说明</label><textarea id="ed-note" class="approval-opinion" rows="3">' + row.note + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">演示种子；保存后正式参数需超管在配置生效（Mock）。</div>';
+      FA.modal({
+        title: '编辑折扣 · ' + row.plan, content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          var c = Number(document.getElementById('ed-coef').value.trim());
+          if (!isNaN(c) && c > 0 && c <= 1) row.coefficient = c;
+          row.note = document.getElementById('ed-note').value.trim() || row.note;
+          close(); renderTable(); FA.toast('规则已保存（演示 Mock）', 'success');
+        }
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.discount;
+      renderTable();
+    });
+  </script>
+</body>
+</html>

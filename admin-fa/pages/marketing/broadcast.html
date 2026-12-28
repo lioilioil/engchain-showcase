@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>群发 / 朋友圈 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+  <style>
+    .bc-tabs { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; margin-bottom: 14px; background: #fff; }
+    .bc-tabs button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .bc-tabs button.active { background: var(--fa-primary); color: #fff; }
+    .bc-wrap { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
+    .bc-compose { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; }
+    .bc-compose h3 { margin: 0 0 14px; font-size: 14px; }
+    .moments-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .moment-card { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; }
+    .mc-head { display: flex; align-items: center; gap: 10px; }
+    .mc-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--fa-primary); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; font-size: 14px; }
+    .mc-meta { flex: 1; }
+    .mc-author { font-weight: 500; font-size: 13px; }
+    .mc-time { font-size: 11.5px; color: var(--fa-text-sub); }
+    .mc-body { margin: 12px 0; font-size: 13px; line-height: 1.7; color: var(--fa-text); }
+    .mc-foot { display: flex; gap: 16px; font-size: 12px; color: var(--fa-text-sub); flex-wrap: wrap; }
+    .mc-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+    @media (max-width: 992px) { .bc-wrap { grid-template-columns: 1fr; } .moments-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>群发 / 朋友圈</h2>
+      <p class="page-desc">面向客户的群发编排与朋友圈分层动态记录；内容脱敏，对外发送须经成员确认（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>群发口径：</b>群发任务创建后仍需成员在群发助手确认发出；受官方频次与「仅最后互动成员」规则约束；接口成功仅代表任务送入 / 调用成功，<b>不代表客户已读</b>，不展示已读承诺；二次转发按批次 / 群 / 成员级归因。<br>
+    <b>朋友圈口径：</b>按分层可见发布图文 / 卡片 / 资讯；互动数据优先走官方互动数据查询或顾问人工记录，不设实时互动触发；点赞 / 评论不代表客户已读。
+  </div>
+
+  <div class="bc-tabs">
+    <button class="active" data-tab="broadcast">群发通知</button>
+    <button data-tab="moments">朋友圈动态</button>
+  </div>
+
+  <!-- 群发 -->
+  <div id="pane-broadcast">
+    <div class="bc-wrap">
+      <div class="bc-compose">
+        <h3>群发编排</h3>
+        <div class="form-item">
+          <label>目标受众</label>
+          <select id="c-audience" class="form-control"></select>
+        </div>
+        <div class="form-item">
+          <label>附带素材（仅已通过审核）</label>
+          <select id="c-material" class="form-control"><option value="">不附带素材</option></select>
+        </div>
+        <div class="form-item">
+          <label>群发内容</label>
+          <textarea id="c-content" class="form-control" rows="4" placeholder="脱敏文案，引导客户回 App 受控页查看详情；不含报价明细与联系方式"></textarea>
+        </div>
+        <div class="form-item">
+          <label>发送方式</label>
+          <select id="c-mode" class="form-control">
+            <option value="immediate">立即发送（待成员确认）</option>
+            <option value="scheduled">定时发送（待成员确认）</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="c-submit" style="width:100%">提交待成员确认</button>
+        <div class="note warn" style="margin-top:12px">提交后进入「待成员确认」，未确认不进入发送队列；素材快捷引用不直接对外发出。</div>
+      </div>
+      <div class="panel panel-intro">
+        <div class="panel-body">
+          <div id="tbl-bc"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 朋友圈 -->
+  <div id="pane-moments" style="display:none">
+    <div class="filter-bar">
+      <label>类别</label><select id="f-cat"><option value="">全部</option></select>
+      <label>可见分层</label><select id="f-scope"><option value="">全部</option></select>
+      <button class="btn btn-sm" id="f-reset">重置</button>
+    </div>
+    <div class="moments-grid" id="moments-grid"></div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { broadcast: [], moments: [], meta: {} };
+    var materials = [];
+    var activeTab = 'broadcast';
+    var mFilters = { cat: '', scope: '' };
+
+    function fillCompose() {
+      var a = document.getElementById('c-audience');
+      Object.entries(M.meta.audience).forEach(function ([v, t]) { a.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var m = document.getElementById('c-material');
+      materials.forEach(function (x) { m.insertAdjacentHTML('beforeend', '<option value="' + x.name + '">' + x.name + '</option>'); });
+      var c = document.getElementById('f-cat');
+      Object.entries(M.meta.momentCat).forEach(function ([v, t]) { c.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sc = document.getElementById('f-scope');
+      Object.entries(M.meta.scope).forEach(function ([v, t]) { sc.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+    }
+
+    function renderBroadcast() {
+      FA.table({
+        el: '#tbl-bc',
+        data: M.broadcast,
+        rowKey: 'id',
+        columns: [
+          { prop: 'batchId', label: '批次号', width: 130 },
+          { prop: 'audience', label: '受众', width: 100, formatter: function (r) { return M.meta.audience[r.audience]; } },
+          { prop: 'content', label: '群发内容', minWidth: 260, formatter: function (r) { return r.content; } },
+          { prop: 'material', label: '附带素材', minWidth: 150, formatter: function (r) { return r.material || '—'; } },
+          { prop: 'status', label: '状态', width: 104, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'confirmedBy', label: '确认人', width: 90, formatter: function (r) { return r.confirmedBy || '—'; } },
+          { prop: 'createdAt', label: '创建时间', width: 148 }
+        ],
+        actions: [{ label: '详情', action: 'detail' }],
+        onAction: function (action, row) { openBroadcast(row); }
+      });
+    }
+
+    function openBroadcast(row) {
+      FA.drawer({
+        title: '群发任务 · ' + row.batchId,
+        row: row,
+        fields: [
+          { label: '批次号', prop: 'batchId' },
+          { label: '受众', formatter: function (r) { return M.meta.audience[r.audience]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '发送方式', formatter: function (r) { return r.mode === 'scheduled' ? '定时发送' : '立即发送'; } },
+          { label: '确认人', prop: 'confirmedBy', formatter: function (r) { return r.confirmedBy || '未确认'; } },
+          { label: '确认时间', prop: 'confirmedAt', formatter: function (r) { return r.confirmedAt || '—'; } },
+          { label: '创建人', prop: 'creator' },
+          { label: '创建时间', prop: 'createdAt' },
+          { label: '附带素材', prop: 'material', full: true },
+          { label: '群发内容', prop: 'content', full: true },
+          { label: '触达规则', prop: 'reachRule', full: true },
+          { label: '已读口径', prop: 'readNote', full: true },
+          { label: '转发归因', prop: 'forwardAttr', full: true }
+        ]
+      });
+    }
+
+    function filteredMoments() {
+      return M.moments.filter(function (x) {
+        if (mFilters.cat && x.cat !== mFilters.cat) return false;
+        if (mFilters.scope && x.visibleScope !== mFilters.scope) return false;
+        return true;
+      });
+    }
+
+    function renderMoments() {
+      var grid = document.getElementById('moments-grid');
+      var list = filteredMoments();
+      if (!list.length) { grid.innerHTML = '<div class="empty">暂无符合条件的动态</div>'; return; }
+      grid.innerHTML = list.map(function (m) {
+        return '<div class="moment-card" data-id="' + m.id + '">' +
+          '<div class="mc-head"><div class="mc-avatar">' + m.author.slice(0, 1) + '</div>' +
+          '<div class="mc-meta"><div class="mc-author">' + m.author + '</div><div class="mc-time">' + m.createdAt + '</div></div>' +
+          '<span class="badge badge-default">' + M.meta.momentCat[m.cat] + '</span></div>' +
+          '<div class="mc-body">' + m.content + '</div>' +
+          '<div class="mc-tags"><span class="badge badge-primary">' + M.meta.scope[m.visibleScope] + '</span>' +
+          '<span class="badge badge-info">' + M.meta.interactSource[m.interactSource] + '</span></div>' +
+          '<div class="mc-foot" style="margin-top:10px"><span>👍 ' + m.likes + '</span><span>💬 ' + m.comments + '</span></div>' +
+          '<div class="mc-foot" style="margin-top:6px;color:#7c8a97">' + m.forwardAttr + '</div>' +
+          '</div>';
+      }).join('');
+      grid.querySelectorAll('.moment-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var m = M.moments.find(function (x) { return x.id === card.dataset.id; });
+          openMoment(m);
+        });
+      });
+    }
+
+    function openMoment(row) {
+      FA.drawer({
+        title: '朋友圈动态 · ' + row.id,
+        row: row,
+        fields: [
+          { label: '发布人', prop: 'author' },
+          { label: '类别', formatter: function (r) { return M.meta.momentCat[r.cat]; } },
+          { label: '可见分层', formatter: function (r) { return M.meta.scope[r.visibleScope]; } },
+          { label: '互动数据来源', formatter: function (r) { return M.meta.interactSource[r.interactSource]; } },
+          { label: '点赞', prop: 'likes' },
+          { label: '评论', prop: 'comments' },
+          { label: '发布时间', prop: 'createdAt' },
+          { label: '动态内容', prop: 'content', full: true },
+          { label: '转发归因', prop: 'forwardAttr', full: true }
+        ]
+      });
+    }
+
+    function bind() {
+      document.querySelectorAll('.bc-tabs button').forEach(function (b) {
+        b.addEventListener('click', function () {
+          activeTab = b.dataset.tab;
+          document.querySelectorAll('.bc-tabs button').forEach(function (x) { x.classList.toggle('active', x === b); });
+          document.getElementById('pane-broadcast').style.display = activeTab === 'broadcast' ? '' : 'none';
+          document.getElementById('pane-moments').style.display = activeTab === 'moments' ? '' : 'none';
+        });
+      });
+      document.getElementById('f-cat').addEventListener('change', function (e) { mFilters.cat = e.target.value; renderMoments(); });
+      document.getElementById('f-scope').addEventListener('change', function (e) { mFilters.scope = e.target.value; renderMoments(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        mFilters = { cat: '', scope: '' };
+        document.getElementById('f-cat').value = '';
+        document.getElementById('f-scope').value = '';
+        renderMoments();
+      });
+      document.getElementById('c-submit').addEventListener('click', function () {
+        var c = document.getElementById('c-content').value.trim();
+        if (!c) { FA.toast('请填写群发内容', 'warning'); return; }
+        FA.toast('已提交，进入待成员确认；未确认不进入发送队列（Mock）', 'success');
+      });
+    }
+
+    Promise.all([FA.load('../../mock/broadcast.json'), FA.load('../../mock/materials.json')]).then(function (res) {
+      M = res[0];
+      materials = res[1].list.filter(function (x) { return x.status === 'approved'; });
+      fillCompose();
+      bind();
+      renderBroadcast();
+      renderMoments();
+    });
+  </script>
+</body>
+</html>

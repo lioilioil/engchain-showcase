@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>跟进记录 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>跟进记录</h2>
+      <p class="page-desc">按客户沉淀每次跟进要点、下一步与负责人；沉睡 / 暂停联系作为跟进状态标记进入流，全程留痕（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：沉睡、暂停联系为人工标记，系统不自动定级、不自动转单；唤醒结果区分「持续沉睡 / 回流」；交接与继承记录可追溯，客户侧不感知内部转派。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">跟进流</span>
+      <button class="btn btn-primary btn-sm" id="btn-add">登记跟进</button>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索客户 / 要点 / 下一步">
+        <label>方式</label><select id="f-channel"><option value="">全部</option></select>
+        <label>阶段</label><select id="f-stage"><option value="">全部</option></select>
+        <label>标记</label><select id="f-tag"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">跟进详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var params = new URLSearchParams(location.search);
+    var leadFilter = params.get('lead') || '';
+    var filters = { keyword: '', channel: '', stage: '', tag: '' };
+
+    function fillSelects() {
+      var c = document.getElementById('f-channel');
+      Object.entries(M.meta.channel).forEach(function ([v, t]) { c.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var s = document.getElementById('f-stage');
+      Object.entries(M.meta.stage).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var t = document.getElementById('f-tag');
+      Object.entries(M.meta.tag).forEach(function ([v, o]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (leadFilter && x.leadId !== leadFilter) return false;
+        if (filters.channel && x.channel !== filters.channel) return false;
+        if (filters.stage && x.stage !== filters.stage) return false;
+        if (filters.tag && x.tag !== filters.tag) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          var hay = [x.leadName, x.content, x.nextStep].join(' ').toLowerCase();
+          if (hay.indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function tagBadge(row) {
+      var map = { normal: ['正常跟进', 'success'], asleep: ['沉睡', 'info'], paused: ['暂停联系', 'danger'], wake_return: ['唤醒回流', 'warning'] };
+      var it = map[row.tag] || [row.tag, 'default'];
+      return '<span class="badge badge-' + it[1] + '">' + it[0] + '</span>';
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'leadName', label: '客户', minWidth: 170, formatter: function (r) {
+            return '<div style="display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:#1c84c6;color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + r.leadName.slice(0, 1) + '</div><div><div style="font-weight:500">' + r.leadName + '</div><div style="font-size:11.5px;color:#7c8a97">' + (r.company || '个人客户') + '</div></div></div>';
+          } },
+          { prop: 'channel', label: '方式', width: 100, formatter: function (r) { return M.meta.channel[r.channel]; } },
+          { prop: 'content', label: '跟进要点', minWidth: 260, formatter: function (r) { return r.content; } },
+          { prop: 'nextStep', label: '下一步动作', minWidth: 210, formatter: function (r) { return r.nextStep; } },
+          { prop: 'owner', label: '负责人', width: 90 },
+          { prop: 'stage', label: '阶段', width: 88, formatter: function (r) { return FA.badge(r.stage, M.meta.stage); } },
+          { prop: 'tag', label: '标记', width: 96, formatter: function (r) { return tagBadge(r); } },
+          { prop: 'ts', label: '跟进时间', width: 150 }
+        ],
+        actions: [{ label: '详情', action: 'detail' }],
+        onAction: function (action, row) { openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '跟进详情 · ' + row.leadName,
+        row: row,
+        fields: [
+          { label: '客户', prop: 'leadName' },
+          { label: '单位', formatter: function (r) { return r.company || '个人客户'; } },
+          { label: '手机号（掩码）', prop: 'mobile' },
+          { label: '跟进方式', formatter: function (r) { return M.meta.channel[r.channel]; } },
+          { label: '阶段', formatter: function (r) { return FA.badge(r.stage, M.meta.stage); } },
+          { label: '跟进标记', formatter: function (r) { return tagBadge(r); } },
+          { label: '负责人', prop: 'owner' },
+          { label: '跟进时间', prop: 'ts' },
+          { label: '交接留痕', formatter: function (r) { return r.handoff ? '是' : '否'; } },
+          { label: '跟进要点', prop: 'content', full: true },
+          { label: '下一步动作', prop: 'nextStep', full: true }
+        ],
+        extra: function (body, r) {
+          if (r.wakeResult) {
+            var w = document.createElement('div');
+            w.className = 'field full';
+            w.innerHTML = '<div class="fl">唤醒结果</div><div class="fv">' + r.wakeResult + '（人工研判，系统不自动定级）</div>';
+            body.appendChild(w);
+          }
+          if (r.handoffNote) {
+            var h = document.createElement('div');
+            h.className = 'field full';
+            h.innerHTML = '<div class="fl">' + (r.handoff ? '交接 / 继承备注' : '备注') + '</div><div class="fv">' + r.handoffNote + '</div>';
+            body.appendChild(h);
+          }
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-channel').addEventListener('change', function (e) { filters.channel = e.target.value; renderTable(); });
+      document.getElementById('f-stage').addEventListener('change', function (e) { filters.stage = e.target.value; renderTable(); });
+      document.getElementById('f-tag').addEventListener('change', function (e) { filters.tag = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', channel: '', stage: '', tag: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-channel').value = '';
+        document.getElementById('f-stage').value = '';
+        document.getElementById('f-tag').value = '';
+        renderTable();
+      });
+      document.getElementById('btn-add').addEventListener('click', function () { FA.toast('登记跟进为演示入口；正式落库在后端工单流程中完成（Mock）', 'warning'); });
+    }
+
+    FA.load('../../mock/follows.json').then(function (data) {
+      M = data;
+      fillSelects();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

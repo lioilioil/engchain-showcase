@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>省代开通/审核 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>省代开通 / 审核</h2>
+      <p class="page-desc">省代免费申请、人工审核、本省独家授权；看覆盖省份、渠道能力与结算冻结口径（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">一省一总代、港澳台不纳入；省代分账总盘 50% 上限，结算 7 天冻结；不对外承诺收益。开通后归属单盘在分销总览查看。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索申请主体 / 地区">
+        <label>省份</label><select id="f-province"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">省代详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var STATUS = {
+      pending:   { label: '待审',   type: 'warning' },
+      processing:{ label: '处理中', type: 'primary' },
+      approved:  { label: '已开通', type: 'success' },
+      rejected:  { label: '已驳回', type: 'danger' }
+    };
+    var filters = { keyword: '', province: '', status: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var pv = document.getElementById('f-province');
+      Array.from(new Set(M.list.map(function (x) { return x.province; }))).sort().forEach(function (v) { pv.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(STATUS).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.province && x.province !== filters.province) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.applicant, x.region].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'processing', 'approved', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.status === g; }).length + '</div><div class="lbl">' + STATUS[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 120 },
+          { prop: 'applicant', label: '申请主体', minWidth: 180 },
+          { prop: 'province', label: '覆盖省份', width: 90 },
+          { prop: 'region', label: '地区', width: 90 },
+          { prop: 'channelAbility', label: '渠道能力', minWidth: 200 },
+          { prop: 'scope', label: '授权范围', width: 120 },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { prop: 'submittedAt', label: '提交时间', width: 148 }
+        ],
+        actions: [
+          { label: '开通通过', action: 'approve', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'approve') doApprove(row);
+          if (action === 'reject') doReject(row);
+        }
+      });
+    }
+
+    function doApprove(row) {
+      FA.modal({
+        title: '开通省代 · ' + row.applicant,
+        content: '<div class="form-item">确认开通 <b>' + row.applicant + '</b> 在 <b>' + row.region + '</b> 的省代独家授权？分账按省代口径、结算 ' + row.freezeDays + ' 天冻结。</div>',
+        confirmText: '确认开通',
+        onConfirm: function (close) {
+          row.status = 'approved'; row.approvedAt = nowStr();
+          row.timeline.push({ node: 'approve', time: nowStr(), operator: '平台管理', note: '审核通过，开通授权' });
+          close(); renderStats(); renderTable(); FA.toast('省代已开通（Mock）', 'success');
+        }
+      });
+    }
+
+    function doReject(row) {
+      var op = document.createElement('div');
+      op.innerHTML = '<div class="form-item"><label>驳回原因（必填）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="例：渠道能力说明不足 / 资质材料不全"></textarea></div>';
+      FA.modal({
+        title: '驳回省代申请 · ' + row.applicant,
+        content: op,
+        confirmText: '确认驳回',
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('驳回原因必填', 'warning'); return; }
+          row.status = 'rejected'; row.note = reason;
+          row.timeline.push({ node: 'reject', time: nowStr(), operator: '平台管理', note: reason });
+          close(); renderStats(); renderTable(); FA.toast('已驳回并留痕（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '省代详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '申请主体', prop: 'applicant' },
+          { label: '覆盖省份', prop: 'province' },
+          { label: '地区', prop: 'region' },
+          { label: '授权范围', prop: 'scope' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { label: '提交时间', prop: 'submittedAt' },
+          { label: '通过时间', prop: 'approvedAt' }
+        ],
+        extra: function (body, r) {
+          var ca = document.createElement('div'); ca.className = 'field full';
+          ca.innerHTML = '<div class="fl">渠道能力说明</div><div class="fv">' + r.channelAbility + '</div>';
+          body.appendChild(ca);
+
+          var caliber = document.createElement('div'); caliber.className = 'field full';
+          caliber.innerHTML = '<div class="fl">分账与冻结口径</div><div class="fv">一省一总代；省代分账总盘 50% 上限；结算 ' + r.freezeDays + ' 天冻结；线下合同款不进分账基数。</div>';
+          body.appendChild(caliber);
+
+          var tl = document.createElement('div'); tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">审核时间线</div>';
+          var ul = document.createElement('ul'); ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><b>' + n.operator + '</b></div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul); body.appendChild(tl);
+
+          if (r.status === 'rejected') {
+            var rb = document.createElement('div'); rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">驳回原因</div><div class="reject-box">' + r.note + '</div>';
+            body.appendChild(rb);
+          }
+
+          var op = document.createElement('div'); op.className = 'field full approval-ops';
+          if (['approved', 'rejected'].indexOf(r.status) < 0) {
+            op.innerHTML = '<div class="fl">审核操作</div><div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '开通通过';
+            b1.addEventListener('click', function () { doApprove(r); });
+            var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-sm'; b2.textContent = '驳回';
+            b2.addEventListener('click', function () { doReject(r); });
+            btns.appendChild(b1); btns.appendChild(b2);
+          } else {
+            op.innerHTML = '<div class="fl">审核操作</div><div class="fv approval-done">该申请已归档为终态；开通归属可在分销总览查看。</div>';
+            if (r.status === 'approved') {
+              var go = document.createElement('div'); go.style.marginTop = '10px';
+              go.innerHTML = '<a class="btn btn-sm btn-primary" id="go-dist">查看分销归属单盘</a>';
+              op.appendChild(go);
+              go.querySelector('#go-dist').addEventListener('click', function () { location.href = '../../pages/distribution/overview.html'; });
+            }
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-province').addEventListener('change', function (e) { filters.province = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', province: '', status: '' };
+        document.getElementById('f-keyword').value = ''; document.getElementById('f-province').value = ''; document.getElementById('f-status').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/users.json').then(function (data) {
+      M.list = data.province;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

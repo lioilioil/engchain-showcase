@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>委托代理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>委托代理</h2>
+      <p class="page-desc">顾问代录信息 / 委托代理登记台账，跟踪客户确认态；代录内容以客户在确认页复核为准（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">代录草稿须由客户在确认页复核后提交；未确认不进入正式资料。退回补录需填写原因，客户补正后重新确认；确认通过后资料回写客户档案。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索委托人 / 申请号">
+        <label>确认状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>归属顾问</label><select id="f-agent"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">代理详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', status: '', agent: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.confirmStatus).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var ag = document.getElementById('f-agent');
+      Array.from(new Set(M.list.map(function (x) { return x.agent; }))).sort().forEach(function (a) { ag.insertAdjacentHTML('beforeend', '<option value="' + a + '">' + a + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.status && x.confirmStatus !== filters.status) return false;
+        if (filters.agent && x.agent !== filters.agent) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.principal, x.company, x.category].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'confirmed', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.confirmStatus === g; }).length + '</div><div class="lbl">' + M.meta.confirmStatus[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 120 },
+          { prop: 'principal', label: '委托人', width: 110 },
+          { prop: 'agent', label: '代录顾问', width: 100 },
+          { prop: 'company', label: '关联企业', minWidth: 170 },
+          { prop: 'category', label: '品类', width: 120 },
+          { prop: 'confirmStatus', label: '确认状态', width: 100, formatter: function (r) { return FA.badge(r.confirmStatus, M.meta.confirmStatus); } },
+          { prop: 'submittedAt', label: '提交时间', width: 148 }
+        ],
+        actions: [
+          { label: '确认通过', action: 'confirm', hide: function (r) { return r.confirmStatus !== 'pending'; } },
+          { label: '退回补录', action: 'reject', hide: function (r) { return r.confirmStatus !== 'pending'; } },
+          { label: '档案', action: 'profile' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'profile') location.href = '../../pages/users/detail.html?name=' + encodeURIComponent(row.principal);
+          if (action === 'confirm') doConfirm(row);
+          if (action === 'reject') doReject(row);
+        }
+      });
+    }
+
+    function doConfirm(row) {
+      FA.modal({
+        title: '确认通过 · ' + row.principal,
+        content: '<div class="form-item">确认客户已在确认页复核通过，代录资料回写正式档案？</div>',
+        confirmText: '确认通过',
+        onConfirm: function (close) {
+          row.confirmStatus = 'confirmed'; row.confirmedAt = nowStr();
+          row.timeline.push({ node: 'confirm', time: nowStr(), operator: row.principal, note: '客户在线确认，资料回写档案' });
+          close(); renderStats(); renderTable(); FA.toast('已确认，资料回写档案（Mock）', 'success');
+        }
+      });
+    }
+
+    function doReject(row) {
+      var op = document.createElement('div');
+      op.innerHTML = '<div class="form-item"><label>退回原因（必填）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="例：字段有误 / 需求不符，退回补录"></textarea></div>';
+      FA.modal({
+        title: '退回补录 · ' + row.principal,
+        content: op,
+        confirmText: '确认退回',
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('退回原因必填', 'warning'); return; }
+          row.confirmStatus = 'rejected'; row.note = reason;
+          row.timeline.push({ node: 'reject', time: nowStr(), operator: row.agent, note: reason });
+          close(); renderStats(); renderTable(); FA.toast('已退回补录（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '代理详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '委托人', prop: 'principal' },
+          { label: '代录顾问', prop: 'agent' },
+          { label: '关联企业', prop: 'company' },
+          { label: '品类', prop: 'category' },
+          { label: '确认状态', formatter: function (r) { return FA.badge(r.confirmStatus, M.meta.confirmStatus); } },
+          { label: '提交时间', prop: 'submittedAt' },
+          { label: '确认时间', prop: 'confirmedAt' }
+        ],
+        extra: function (body, r) {
+          var mat = document.createElement('div'); mat.className = 'field full';
+          mat.innerHTML = '<div class="fl">代录材料</div><div class="fv">' + (r.materials || []).map(function (x) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + x + '</span>'; }).join('') + '</div>';
+          body.appendChild(mat);
+
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl">备注</div><div class="fv">' + r.note + '</div>';
+          body.appendChild(note);
+
+          var tl = document.createElement('div'); tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">确认记录时间线</div>';
+          var ul = document.createElement('ul'); ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><b>' + n.operator + '</b></div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul); body.appendChild(tl);
+
+          if (r.confirmStatus === 'rejected') {
+            var rb = document.createElement('div'); rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">退回原因</div><div class="reject-box">' + r.note + '</div>';
+            body.appendChild(rb);
+          }
+
+          var op = document.createElement('div'); op.className = 'field full approval-ops';
+          if (r.confirmStatus === 'pending') {
+            op.innerHTML = '<div class="fl">流转操作</div><div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '确认通过';
+            b1.addEventListener('click', function () { doConfirm(r); });
+            var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-sm'; b2.textContent = '退回补录';
+            b2.addEventListener('click', function () { doReject(r); });
+            btns.appendChild(b1); btns.appendChild(b2);
+          } else {
+            op.innerHTML = '<div class="fl">流转操作</div><div class="fv approval-done">该记录已为终态（Mock 演示）。</div>';
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-agent').addEventListener('change', function (e) { filters.agent = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', status: '', agent: '' };
+        document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = ''; document.getElementById('f-agent').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/agents.json').then(function (data) {
+      M = data;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

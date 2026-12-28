@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后台赠予 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>后台赠予</h2>
+      <p class="page-desc">后台手动赠予积分 / 权益记录台账与权限说明（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary" id="btn-add">新增赠予</button>
+  </div>
+
+  <div class="note">后台赠予权限受控，全程留痕；积分 / 权益不直接抵扣认证、入驻、订阅等规费。赠予记录需经审批后生效。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">赠予详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var STATUS = {
+      effective: { label: '已生效', type: 'success' },
+      pending: { label: '待审批', type: 'warning' },
+      rejected: { label: '已驳回', type: 'danger' }
+    };
+
+    function renderStats() {
+      var cards = [
+        { label: '本月赠予', n: M.list.filter(function (x) { return x.createdAt.indexOf('2026-12') === 0; }).length },
+        { label: '待审批', n: M.list.filter(function (x) { return x.status === 'pending'; }).length },
+        { label: '已生效', n: M.list.filter(function (x) { return x.status === 'effective'; }).length },
+        { label: '已驳回', n: M.list.filter(function (x) { return x.status === 'rejected'; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: M.list,
+        rowKey: 'id',
+        columns: [
+          { prop: 'grantNo', label: '赠予号', width: 100 },
+          { prop: 'object', label: '对象', minWidth: 160 },
+          { prop: 'type', label: '类型', width: 100 },
+          { prop: 'points', label: '数量', width: 130, formatter: function (r) { return typeof r.points === 'number' ? r.points + ' 积分' : r.points; } },
+          { prop: 'reason', label: '事由', minWidth: 170 },
+          { prop: 'operator', label: '操作人', width: 90 },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { prop: 'createdAt', label: '时间', width: 148 }
+        ],
+        actions: [{ label: '查看', action: 'detail' }],
+        onAction: function (action, row) { if (action === 'detail') openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '赠予 · ' + row.grantNo,
+        row: row,
+        fields: [
+          { label: '赠予号', prop: 'grantNo' },
+          { label: '对象', prop: 'object' },
+          { label: '类型', prop: 'type' },
+          { label: '数量', formatter: function (r) { return typeof r.points === 'number' ? r.points + ' 积分' : r.points; } },
+          { label: '事由', prop: 'reason' },
+          { label: '操作人', prop: 'operator' },
+          { label: '审批状态', formatter: function (r) { return FA.badge(r.status, STATUS); } },
+          { label: '时间', prop: 'createdAt' },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body, r) {
+          var tl = document.createElement('div'); tl.className = 'field full'; tl.style.marginTop = '10px';
+          var items = [{ time: r.createdAt, operator: r.operator, note: r.reason }];
+          if (r.status === 'effective') items.push({ time: '—', operator: '平台管理', note: '审批通过，权益 / 积分生效' });
+          if (r.status === 'pending') items.push({ time: '—', operator: '—', note: '待平台管理复核' });
+          if (r.status === 'rejected') items.push({ time: '—', operator: '平台管理', note: r.note || '驳回' });
+          tl.innerHTML = '<div class="fl" style="margin-bottom:6px">审批时间线</div>' +
+            items.map(function (t) { return '<div class="timeline-item"><div class="ti-time">' + t.time + ' · ' + t.operator + '</div><div class="ti-note">' + t.note + '</div></div>'; }).join('');
+          body.appendChild(tl);
+        }
+      });
+    }
+
+    function openAdd() {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>赠予对象</label><input id="ad-object" class="fa-input" placeholder="用户名 / 主体名称"></div>' +
+        '<div class="form-item"><label>类型</label><select id="ad-type" class="fa-input"><option value="积分">积分</option><option value="会员权益">会员权益</option></select></div>' +
+        '<div class="form-item"><label>数量</label><input id="ad-points" class="fa-input" placeholder="积分数量或权益名称"></div>' +
+        '<div class="form-item"><label>事由</label><textarea id="ad-reason" class="approval-opinion" rows="3" placeholder="赠予事由"></textarea></div>' +
+        '<div class="form-item"><label>有效期</label><input id="ad-valid" class="fa-input" placeholder="如：365 天 / 7 天"></div>';
+      FA.modal({
+        title: '新增赠予', content: form, confirmText: '提交审批',
+        onConfirm: function (close) {
+          var object = document.getElementById('ad-object').value.trim();
+          var type = document.getElementById('ad-type').value;
+          var points = document.getElementById('ad-points').value.trim();
+          var reason = document.getElementById('ad-reason').value.trim();
+          if (!object || !points || !reason) { FA.toast('对象、数量、事由必填', 'warning'); return; }
+          M.list.unshift({
+            id: 'GR' + (M.list.length + 1), grantNo: 'GR-0' + (M.list.length + 1), object: object, type: type, points: points,
+            reason: reason, operator: '运营', createdAt: '2026-12-29 11:30', audit: '待审批', status: 'pending', note: '待平台管理复核'
+          });
+          close(); renderStats(); renderTable(); FA.toast('已提交审批，进入待审（Mock）', 'success');
+        }
+      });
+    }
+
+    document.getElementById('btn-add').addEventListener('click', openAdd);
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.grant;
+      renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

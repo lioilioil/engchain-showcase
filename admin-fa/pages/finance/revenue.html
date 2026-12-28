@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>收入看板 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .panel-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); background: #fff; padding: 16px; margin-top: 16px; }
+    .panel-card h3 { margin: 0 0 12px; font-size: 13px; }
+    .dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer; }
+    .dist-row .dr-label { width: 180px; flex: none; font-size: 12px; }
+    .dist-row .dr-bar-wrap { flex: 1; height: 16px; background: #eef2f6; border-radius: 8px; overflow: hidden; }
+    .dist-row .dr-bar { height: 100%; background: var(--fa-primary); border-radius: 8px; }
+    .dist-row .dr-val { width: 130px; flex: none; font-size: 12px; text-align: right; }
+    .caliber-bar { margin-top: 16px; padding: 12px 14px; border: 1px solid #e8d9b8; background: #fdf8ec; border-radius: var(--fa-radius); font-size: 12.5px; color: #7a6326; line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>收入看板</h2>
+      <p class="page-desc">六类平台收入概览与趋势；不含线下合同款，不做收入预测（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">平台只收认证、入驻、信息解锁、积分配套、会员订阅、独立 SKU 与招商解锁六类；成交与对账金额回受控财务流程。</div>
+
+  <div class="stat-row" id="kpis"></div>
+
+  <div class="panel-card">
+    <h3>分类收入构成</h3>
+    <div id="by-subject"></div>
+  </div>
+
+  <div class="panel-card">
+    <h3>近期收入趋势</h3>
+    <div id="trend"></div>
+  </div>
+
+  <div class="caliber-bar" id="caliber"></div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">科目明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var R = { bySubject: [], trend: [] };
+    var JUMP = {
+      '认证（首次核验/年审）': '../../pages/operations/orders.html',
+      '入驻（一次性按次）': '../../pages/operations/orders.html',
+      '信息解锁': '../../pages/operations/orders.html',
+      '积分配套': '../../pages/finance/recharge.html',
+      '会员订阅': '../../pages/membership/renewal.html',
+      '独立 SKU 与招商解锁': '../../pages/marketing/props.html'
+    };
+
+    function renderKpis() {
+      document.getElementById('kpis').innerHTML = R.kpis.map(function (x) {
+        return '<div class="stat-card"><div class="num" style="font-size:19px">' + x.value + '</div><div class="lbl">' + x.label + ' · ' + x.sub + '</div></div>';
+      }).join('');
+    }
+
+    function renderSubject() {
+      var max = Math.max.apply(null, R.bySubject.map(function (x) { return x.value; }));
+      var box = document.getElementById('by-subject');
+      box.innerHTML = '';
+      R.bySubject.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.value / max * 100) + '%"></div></div><div class="dr-val">¥' + x.value.toLocaleString() + ' · ' + x.ratio + '%</div>';
+        row.addEventListener('click', function () { openSubject(x); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderTrend() {
+      var max = Math.max.apply(null, R.trend.map(function (x) { return x.value; }));
+      var box = document.getElementById('trend');
+      box.innerHTML = '';
+      R.trend.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label" style="width:70px">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.value / max * 100) + '%"></div></div><div class="dr-val">¥' + x.value + '</div>';
+        box.appendChild(row);
+      });
+    }
+
+    function openSubject(x) {
+      var url = JUMP[x.label];
+      FA.drawer({
+        title: '科目 · ' + x.label, row: x,
+        fields: [{ label: '本期收入', formatter: function () { return '¥' + x.value.toLocaleString(); } }, { label: '占比', formatter: function () { return x.ratio + '%'; } }],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">构成说明</div><div class="fv">该科目为平台内实收汇总；线下合同款、服务费、加盟费、转让款、居间监理费不计入本看板。</div>';
+          body.appendChild(d);
+          if (url) {
+            var go = document.createElement('div'); go.className = 'field full'; go.style.marginTop = '10px';
+            go.innerHTML = '<a class="btn btn-sm btn-primary" id="go">前往台账</a>';
+            body.appendChild(go);
+            go.querySelector('#go').addEventListener('click', function () { location.href = url; });
+          }
+        }
+      });
+    }
+
+    FA.load('../../mock/revenue.json').then(function (data) {
+      R = data;
+      document.getElementById('caliber').textContent = data.caliber;
+      renderKpis(); renderSubject(); renderTrend();
+    });
+  </script>
+</body>
+</html>

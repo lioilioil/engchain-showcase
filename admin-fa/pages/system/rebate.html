@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分销返佣配置 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>分销返佣配置</h2>
+      <p class="page-desc">三档返佣比例与结算规则配置（静态配置演示）</p>
+    </div>
+  </div>
+
+  <div class="note">返佣基数 = 平台内实付；钱包充值、免费积分、规费、退款冲减、线下款不计基数。比例不对外公开承诺收益。本页为演示种子，正式参数由超管在配置生效。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">规则详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: M.list,
+        rowKey: 'key',
+        columns: [
+          { prop: 'tier', label: '档位', width: 110 },
+          { prop: 'level1', label: '一级比例', minWidth: 160 },
+          { prop: 'level2', label: '二级比例', width: 90 },
+          { prop: 'base', label: '基数口径', minWidth: 220 },
+          { prop: 'settleCycle', label: '结算周期', width: 90 },
+          { prop: 'freezeDays', label: '冻结期', width: 80, formatter: function (r) { return r.freezeDays + ' 天'; } },
+          { prop: 'status', label: '状态', width: 90, formatter: function (r) { return r.status === 'on' ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-default">停用</span>'; } }
+        ],
+        actions: [
+          { label: '编辑', action: 'edit' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'edit') openEdit(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '返佣规则 · ' + row.tier,
+        row: row,
+        fields: [
+          { label: '档位', prop: 'tier' },
+          { label: '一级比例', prop: 'level1' },
+          { label: '二级比例', prop: 'level2' },
+          { label: '基数口径', prop: 'base', full: true },
+          { label: '结算周期', prop: 'settleCycle' },
+          { label: '冻结期', formatter: function (r) { return r.freezeDays + ' 天'; } },
+          { label: '说明', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">层级与基数说明</div><div class="fv">一级为直接推广订单返佣，二级为下级团队订单返佣；基数仅含成交净额、积分解锁实付、增值服务实付三类。T+1 结算，省代返佣冻结 7 天；提现驳回只解冻不打款。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>一级比例</label><input id="ed-l1" class="fa-input" value="' + row.level1 + '"></div>' +
+        '<div class="form-item"><label>二级比例</label><input id="ed-l2" class="fa-input" value="' + row.level2 + '"></div>' +
+        '<div class="form-item"><label>说明</label><textarea id="ed-note" class="approval-opinion" rows="3">' + row.note + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">演示种子；保存后正式参数需超管在配置生效（Mock）。</div>';
+      FA.modal({
+        title: '编辑返佣 · ' + row.tier, content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          row.level1 = document.getElementById('ed-l1').value.trim() || row.level1;
+          row.level2 = document.getElementById('ed-l2').value.trim() || row.level2;
+          row.note = document.getElementById('ed-note').value.trim() || row.note;
+          close(); renderTable(); FA.toast('规则已保存（演示 Mock）', 'success');
+        }
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.rebate;
+      renderTable();
+    });
+  </script>
+</body>
+</html>

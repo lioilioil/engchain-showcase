@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>操作日志</h2>
+      <p class="page-desc">后台操作留痕只读审计：操作人、角色、动作、对象、时间与端（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">日志只读，用于审计追溯；记录操作人、角色、动作、对象、时间与客户端环境。失败操作单独标注，便于复核。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索操作人 / 动作 / 对象ID">
+        <label>角色</label><select id="f-role"><option value="">全部</option></select>
+        <label>结果</label><select id="f-result"><option value="">全部</option></select>
+        <label>对象类型</label><select id="f-type"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">日志详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var ROLE = { service: '客服', operation: '运营', platform: '平台管理', super: '超管' };
+    var filters = { keyword: '', role: '', result: '', type: '' };
+
+    function fillSelects() {
+      var r = document.getElementById('f-role');
+      Object.keys(ROLE).forEach(function (v) { r.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + ROLE[v] + '</option>'); });
+      var rs = document.getElementById('f-result');
+      Object.entries(M.meta.logResult).forEach(function ([v, l]) { rs.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var t = document.getElementById('f-type');
+      Array.from(new Set(M.list.map(function (x) { return x.objectType; }))).sort().forEach(function (v) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.role && x.role !== filters.role) return false;
+        if (filters.result && x.result !== filters.result) return false;
+        if (filters.type && x.objectType !== filters.type) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.operator, x.action, x.objectId, x.note].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var ok = M.list.filter(function (x) { return x.result === 'success'; }).length;
+      var cards = [
+        { label: '操作总数', n: M.list.length },
+        { label: '成功', n: ok },
+        { label: '失败', n: M.list.length - ok },
+        { label: '今日操作', n: M.list.filter(function (x) { return x.time.indexOf('2026-12-29') === 0; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'operator', label: '操作人', width: 100 },
+          { prop: 'role', label: '角色', width: 90, formatter: function (r) { return ROLE[r.role] || r.role; } },
+          { prop: 'action', label: '动作', minWidth: 130 },
+          { prop: 'objectType', label: '对象类型', width: 110 },
+          { prop: 'objectId', label: '对象ID', width: 130 },
+          { prop: 'time', label: '时间', width: 148 },
+          { prop: 'client', label: '端 / IP', width: 150 },
+          { prop: 'result', label: '结果', width: 80, formatter: function (r) { return r.result === 'success' ? '<span class="badge badge-success">成功</span>' : '<span class="badge badge-danger">失败</span>'; } }
+        ],
+        actions: [{ label: '查看', action: 'detail' }],
+        onAction: function (action, row) { if (action === 'detail') openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '日志 · ' + row.objectId,
+        row: row,
+        fields: [
+          { label: '操作人', prop: 'operator' },
+          { label: '角色', formatter: function (r) { return ROLE[r.role] || r.role; } },
+          { label: '动作', prop: 'action' },
+          { label: '对象类型', prop: 'objectType' },
+          { label: '对象ID', prop: 'objectId' },
+          { label: '时间', prop: 'time' },
+          { label: '端 / IP', prop: 'client' },
+          { label: '结果', formatter: function (r) { return r.result === 'success' ? '成功' : '失败'; } },
+          { label: '备注', prop: 'note', full: true }
+        ]
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-role').addEventListener('change', function (e) { filters.role = e.target.value; renderTable(); });
+      document.getElementById('f-result').addEventListener('change', function (e) { filters.result = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', role: '', result: '', type: '' };
+        ['keyword', 'role', 'result', 'type'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/risk.json').then(function (data) {
+      M = data;
+      M.list = data.logs;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

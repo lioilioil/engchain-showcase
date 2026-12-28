@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>合规审计 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>合规审计</h2>
+      <p class="page-desc">合规抽检记录台账：抽检对象、检查项、依据规则、结论与留痕（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">审计留痕对内可见；抽检人工执行，不设敏感词命中率等自动质检考核。问题项可转整改，生成待办与通知。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索抽检对象 / 规则">
+        <label>对象类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>结论</label><select id="f-conclusion"><option value="">全部</option></select>
+        <label>审计人</label><select id="f-auditor"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">审计详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', conclusion: '', auditor: '' };
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.targetType).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var c = document.getElementById('f-conclusion');
+      Object.entries(M.meta.auditConclusion).forEach(function ([v, o]) { c.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var au = document.getElementById('f-auditor');
+      Array.from(new Set(M.list.map(function (x) { return x.auditor; }))).sort().forEach(function (a) { au.insertAdjacentHTML('beforeend', '<option value="' + a + '">' + a + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.targetType !== filters.type) return false;
+        if (filters.conclusion && x.conclusion !== filters.conclusion) return false;
+        if (filters.auditor && x.auditor !== filters.auditor) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.auditNo, x.target, x.rule].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pass', 'issue', 'fail'];
+      var cards = groups.map(function (g) {
+        return { label: M.meta.auditConclusion[g].label, n: M.list.filter(function (x) { return x.conclusion === g; }).length };
+      });
+      cards.push({ label: '本月抽检', n: M.list.length });
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'auditNo', label: '审计号', width: 110 },
+          { prop: 'target', label: '抽检对象', minWidth: 170 },
+          { prop: 'targetType', label: '对象类型', width: 100, formatter: function (r) { return M.meta.targetType[r.targetType]; } },
+          { prop: 'items', label: '检查项数', width: 90, formatter: function (r) { return (r.items || []).length + ' 项'; } },
+          { prop: 'rule', label: '依据规则', minWidth: 160 },
+          { prop: 'conclusion', label: '结论', width: 96, formatter: function (r) { return FA.badge(r.conclusion, M.meta.auditConclusion); } },
+          { prop: 'auditor', label: '审计人', width: 90 },
+          { prop: 'auditedAt', label: '审计时间', width: 148 }
+        ],
+        actions: [
+          { label: '转整改', action: 'rectify', hide: function (r) { return r.conclusion === 'pass'; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'rectify') { FA.toast('已生成整改待办并通知责任顾问（Mock）', 'success'); }
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '审计详情 · ' + row.auditNo,
+        row: row,
+        fields: [
+          { label: '审计号', prop: 'auditNo' },
+          { label: '抽检对象', prop: 'target' },
+          { label: '对象类型', formatter: function (r) { return M.meta.targetType[r.targetType]; } },
+          { label: '依据规则', prop: 'rule' },
+          { label: '结论', formatter: function (r) { return FA.badge(r.conclusion, M.meta.auditConclusion); } },
+          { label: '审计人', prop: 'auditor' },
+          { label: '审计时间', prop: 'auditedAt' },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body, r) {
+          var items = document.createElement('div'); items.className = 'field full';
+          items.innerHTML = '<div class="fl">检查项逐条结论</div><div class="fv">' + (r.items || []).map(function (x) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + x + '</span>'; }).join('') + '</div>';
+          body.appendChild(items);
+
+          if (r.attachments && r.attachments.length) {
+            var at = document.createElement('div'); at.className = 'field full';
+            at.innerHTML = '<div class="fl">附件摘要</div><div class="fv">' + r.attachments.join(' · ') + '</div>';
+            body.appendChild(at);
+          }
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-conclusion').addEventListener('change', function (e) { filters.conclusion = e.target.value; renderTable(); });
+      document.getElementById('f-auditor').addEventListener('change', function (e) { filters.auditor = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', conclusion: '', auditor: '' };
+        ['keyword', 'type', 'conclusion', 'auditor'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/risk.json').then(function (data) {
+      M = data;
+      M.list = data.audit;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

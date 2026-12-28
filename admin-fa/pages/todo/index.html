@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>待办中心 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>待办中心</h2>
+      <p class="page-desc">聚合待接待、待跟进、待审批、待补料与超时事项，点击直达对应业务页处理（Mock 演示）</p>
+    </div>
+    <button class="btn btn-sm" id="btn-done-all">全部标为已完成</button>
+  </div>
+
+  <div class="note">口径：待办阈值（SLA、沉睡周期、超时）由后台配置，前端不写死；本页不展示成交与对账金额明细。</div>
+
+  <div class="stat-row" id="todo-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">待办事项</span>
+      <span style="font-size:12px;color:#7c8a97">超时事项置顶，按优先级排序</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索对象 / 标题">
+        <label>类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>优先级</label><select id="f-priority"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="todo-list"></div>
+    </div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', priority: '', status: '' };
+    var PRIORITY = { high: ['高', 'danger'], normal: ['中', 'warning'], low: ['低', 'default'] };
+
+    function fillSelects() {
+      var tSel = document.getElementById('f-type');
+      Object.entries(M.meta.type).forEach(function ([v, t]) { tSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var pSel = document.getElementById('f-priority');
+      Object.entries(M.meta.priority).forEach(function ([v, t]) { pSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sSel = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, x]) { sSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + x.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.priority && x.priority !== filters.priority) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.title, x.objectName, x.objectType, x.owner].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      }).sort(function (a, b) {
+        if (!!a.overdue !== !!b.overdue) return a.overdue ? -1 : 1;
+        var pw = { high: 0, normal: 1, low: 2 };
+        return pw[a.priority] - pw[b.priority];
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var open = rows.filter(function (x) { return x.status === 'open'; });
+      var counts = { receive: 0, follow: 0, approval: 0, material: 0, overdue: 0 };
+      open.forEach(function (x) {
+        if (x.overdue) counts.overdue++;
+        else if (counts[x.type] !== undefined) counts[x.type]++;
+      });
+      var cards = [
+        { label: '待接待', n: counts.receive },
+        { label: '待跟进', n: counts.follow },
+        { label: '待审批', n: counts.approval },
+        { label: '待补料', n: counts.material },
+        { label: '超时提醒', n: counts.overdue },
+        { label: '已完成', n: rows.filter(function (x) { return x.status === 'done'; }).length }
+      ];
+      document.getElementById('todo-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function jump(url) {
+      if (!url) return;
+      location.href = '../../' + url;
+    }
+
+    function cardHtml(x) {
+      var tb = M.meta.type[x.type];
+      var pb = PRIORITY[x.priority];
+      var overdueTag = x.overdue ? '<span class="badge badge-danger">已超时</span>' : '';
+      var doneCls = x.status === 'done' ? ' done' : '';
+      return '<div class="todo-card' + doneCls + '" data-id="' + x.id + '">' +
+        '<div class="tc-main">' +
+          '<span class="badge badge-primary">' + tb + '</span>' +
+          '<div class="tc-title">' + x.title + '</div>' +
+          '<div class="tc-note">' + (x.note || '—') + '</div>' +
+        '</div>' +
+        '<div class="tc-meta">' +
+          '<span>对象：' + x.objectName + '（' + x.objectType + '）</span>' +
+          '<span>归属：' + x.owner + '</span>' +
+          '<span>到达：' + x.arrivedAt + '</span>' +
+          '<span class="' + (x.overdue ? 'text-danger' : '') + '">截止：' + x.dueAt + '</span>' +
+          '<span class="badge badge-' + pb[1] + '">优先级·' + pb[0] + '</span>' + overdueTag +
+        '</div>' +
+        '<div class="tc-op">' +
+          '<a class="tc-goto">去处理</a>' +
+          (x.status === 'open' ? '<a class="tc-done">完成</a>' : '<span class="badge badge-success">已完成</span>') +
+        '</div>' +
+      '</div>';
+    }
+
+    function renderList() {
+      var rows = filtered();
+      var box = document.getElementById('todo-list');
+      if (!rows.length) {
+        box.innerHTML = '<div class="empty-guide"><div class="eg-title">今日暂无待办，跟进节奏良好</div><div>可前往私域客户台账查看客户跟进情况</div></div>';
+        return;
+      }
+      box.innerHTML = rows.map(cardHtml).join('');
+      box.querySelectorAll('.todo-card').forEach(function (card) {
+        var id = card.dataset.id;
+        card.querySelector('.tc-goto').addEventListener('click', function () {
+          var row = M.list.find(function (x) { return x.id === id; });
+          jump(row.jumpUrl);
+        });
+        var done = card.querySelector('.tc-done');
+        if (done) done.addEventListener('click', function () { markDone([id]); });
+      });
+    }
+
+    function markDone(ids) {
+      ids.forEach(function (id) {
+        var row = M.list.find(function (x) { return x.id === id; });
+        if (row) row.status = 'done';
+      });
+      renderStats();
+      renderList();
+      FA.toast('已标为完成', 'success');
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderList(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderStats(); renderList(); });
+      document.getElementById('f-priority').addEventListener('change', function (e) { filters.priority = e.target.value; renderStats(); renderList(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderStats(); renderList(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', priority: '', status: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-type').value = '';
+        document.getElementById('f-priority').value = '';
+        document.getElementById('f-status').value = '';
+        renderStats(); renderList();
+      });
+      document.getElementById('btn-done-all').addEventListener('click', function () {
+        var openIds = M.list.filter(function (x) { return x.status === 'open'; }).map(function (x) { return x.id; });
+        if (!openIds.length) { FA.toast('当前没有待完成事项', 'warning'); return; }
+        FA.modal({
+          title: '全部标为已完成',
+          content: '<div class="form-item">确认将当前 ' + openIds.length + ' 项待办全部标记为已完成？</div>',
+          confirmText: '确认完成',
+          onConfirm: function (close) { markDone(openIds); close(); }
+        });
+      });
+    }
+
+    FA.load('../../mock/todo.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderList();
+    });
+  </script>
+</body>
+</html>

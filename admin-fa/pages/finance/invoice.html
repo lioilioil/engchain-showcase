@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发票管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>发票管理</h2>
+      <p class="page-desc">开票申请台账，看抬头、税号、金额、类型与开具状态（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">开票与实收口径一致；发票主体与规费科目对应。已退款订单不再开具；税号、对公信息在后台脱敏留存。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索申请号 / 抬头">
+        <label>发票类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">发票详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', status: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.invoiceType).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.invoiceStatus).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.title, x.buyer].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'issued', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.status === g; }).length + '</div><div class="lbl">' + M.meta.invoiceStatus[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 120 },
+          { prop: 'title', label: '抬头', minWidth: 170 },
+          { prop: 'taxNo', label: '税号（掩码）', width: 130 },
+          { prop: 'entity', label: '开票主体', minWidth: 160 },
+          { prop: 'amount', label: '金额', width: 110 },
+          { prop: 'type', label: '类型', width: 80, formatter: function (r) { return M.meta.invoiceType[r.type]; } },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, M.meta.invoiceStatus); } },
+          { prop: 'appliedAt', label: '申请时间', width: 148 }
+        ],
+        actions: [
+          { label: '开具', action: 'issue', hide: function (r) { return r.status !== 'pending'; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return r.status !== 'pending'; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'issue') doIssue(row);
+          if (action === 'reject') doReject(row);
+        }
+      });
+    }
+
+    function doIssue(row) {
+      FA.modal({
+        title: '开具发票 · ' + row.title,
+        content: '<div class="form-item">确认按 <b>' + M.meta.invoiceType[row.type] + '</b> 开具 <b>' + row.amount + '</b>？开票主体：' + row.entity + '。</div>',
+        confirmText: '确认开具',
+        onConfirm: function (close) {
+          row.status = 'issued'; row.issuedAt = nowStr(); row.operator = '平台管理';
+          close(); renderStats(); renderTable(); FA.toast('发票已开具（Mock）', 'success');
+        }
+      });
+    }
+
+    function doReject(row) {
+      var op = document.createElement('div');
+      op.innerHTML = '<div class="form-item"><label>驳回原因（必填）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="例：抬头信息缺失 / 订单已退款"></textarea></div>';
+      FA.modal({
+        title: '驳回开票 · ' + row.title,
+        content: op, confirmText: '确认驳回',
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('驳回原因必填', 'warning'); return; }
+          row.status = 'rejected'; row.note = reason;
+          close(); renderStats(); renderTable(); FA.toast('已驳回并留痕（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '发票详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '抬头', prop: 'title' },
+          { label: '税号（掩码）', prop: 'taxNo' },
+          { label: '开票主体', prop: 'entity' },
+          { label: '金额', prop: 'amount' },
+          { label: '类型', formatter: function (r) { return M.meta.invoiceType[r.type]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.invoiceStatus); } },
+          { label: '申请时间', prop: 'appliedAt' },
+          { label: '开具时间', prop: 'issuedAt' }
+        ],
+        extra: function (body, r) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl">费用关联 / 备注</div><div class="fv">' + r.note + '</div>';
+          body.appendChild(note);
+
+          if (r.status === 'rejected') {
+            var rb = document.createElement('div'); rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">驳回原因</div><div class="reject-box">' + r.note + '</div>';
+            body.appendChild(rb);
+          }
+
+          var op = document.createElement('div'); op.className = 'field full approval-ops';
+          if (r.status === 'pending') {
+            op.innerHTML = '<div class="fl">开具操作</div><div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '开具';
+            b1.addEventListener('click', function () { doIssue(r); });
+            var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-sm'; b2.textContent = '驳回';
+            b2.addEventListener('click', function () { doReject(r); });
+            btns.appendChild(b1); btns.appendChild(b2);
+          } else {
+            op.innerHTML = '<div class="fl">开具操作</div><div class="fv approval-done">该申请已归档为终态（Mock 演示）。</div>';
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '' };
+        ['keyword', 'type', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/finance.json').then(function (data) {
+      M = data;
+      M.list = data.invoice;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

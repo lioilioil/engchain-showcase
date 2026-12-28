@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>供方库 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>供方库</h2>
+      <p class="page-desc">供方 / 服务商主体档案库，看主营品类、认证等级、信用分与评价摘要（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：信用分仅取平台内已提交评价均分归一；无评价不出分；履约闭环未接入不计权。敏感证件与联系方式脱敏留存。</div>
+
+  <div class="stat-row" id="seller-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">主体档案</span>
+      <span style="font-size:12px;color:#7c8a97">信用等级：金 / 银 / 铜 / 观察</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索主体 / 品类">
+        <label>品类</label><select id="f-category"><option value="">全部</option></select>
+        <label>地区</label><select id="f-region"><option value="">全部</option></select>
+        <label>认证</label><select id="f-cert"><option value="">全部</option></select>
+        <label>信用等级</label><select id="f-level"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">主体档案</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', category: '', region: '', cert: '', level: '', status: '' };
+    var LEVEL_BADGE = { gold: ['金', 'warning'], silver: ['银', 'primary'], bronze: ['铜', 'default'], watch: ['观察', 'danger'] };
+
+    function options(sel, values, map) {
+      values.forEach(function (v) { sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + (map ? map[v] : v) + '</option>'); });
+    }
+
+    function fillSelects() {
+      options(document.getElementById('f-category'), [...new Set(M.list.map(function (x) { return x.category; }))]);
+      options(document.getElementById('f-region'), [...new Set(M.list.map(function (x) { return x.region; }))]);
+      options(document.getElementById('f-cert'), Object.keys(M.meta.certLevel), M.meta.certLevel);
+      options(document.getElementById('f-level'), Object.keys(M.meta.creditLevel), M.meta.creditLevel);
+      options(document.getElementById('f-status'), Object.keys(M.meta.sellerStatus), M.meta.sellerStatus);
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.category && x.category !== filters.category) return false;
+        if (filters.region && x.region !== filters.region) return false;
+        if (filters.cert && x.certLevel !== filters.cert) return false;
+        if (filters.level && x.creditLevel !== filters.level) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.name, x.category].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var cards = [
+        { label: '在库', n: rows.filter(function (x) { return x.status === 'in'; }).length },
+        { label: '待核验', n: rows.filter(function (x) { return x.status === 'pending'; }).length },
+        { label: '停用', n: rows.filter(function (x) { return x.status === 'off'; }).length },
+        { label: '有评价样本', n: rows.filter(function (x) { return x.reviewCount > 0; }).length }
+      ];
+      document.getElementById('seller-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function levelBadge(level) {
+      var b = LEVEL_BADGE[level];
+      return '<span class="badge badge-' + b[1] + '">' + b[0] + '</span>';
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'name', label: '主体名称', minWidth: 170 },
+          { prop: 'category', label: '主营品类', width: 110 },
+          { prop: 'region', label: '地区', width: 76 },
+          { prop: 'certLevel', label: '认证', width: 88, formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { prop: 'creditScore', label: '信用分', width: 160, formatter: function (r) { return FA.scoreBar(r.creditScore) + ' ' + levelBadge(r.creditLevel); } },
+          { prop: 'reviewCount', label: '评价数', width: 76 },
+          { prop: 'status', label: '状态', width: 88, formatter: function (r) { return FA.badge(r.status, M.meta.sellerStatus); } },
+          { prop: 'enteredAt', label: '入驻时间', width: 110 }
+        ],
+        actions: [
+          { label: '档案', action: 'detail' },
+          { label: '核验通过', action: 'approve', hide: function (r) { return r.status !== 'pending'; } },
+          { label: '停用', action: 'off', hide: function (r) { return r.status === 'off'; } },
+          { label: '评价', action: 'reviews' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'approve') toggle(row, 'in');
+          if (action === 'off') toggle(row, 'off');
+          if (action === 'reviews') location.href = '../risk/reviews.html';
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '主体档案 · ' + row.name,
+        row: row,
+        fields: [
+          { label: '主体名称', prop: 'name', full: true },
+          { label: '主营品类', prop: 'category' },
+          { label: '地区', prop: 'region' },
+          { label: '认证等级', formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { label: '信用分', formatter: function (r) { return FA.scoreBar(r.creditScore) + ' ' + levelBadge(r.creditLevel); } },
+          { label: '评价数', prop: 'reviewCount' },
+          { label: '综合评分', formatter: function (r) { return FA.stars(r.avgScore); } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.sellerStatus); } },
+          { label: '入驻时间', prop: 'enteredAt' }
+        ],
+        extra: function (body, r) {
+          var qual = document.createElement('div');
+          qual.className = 'field full';
+          qual.innerHTML = '<div class="fl">资质目录（脱敏）</div><div class="fv" style="line-height:1.7">' + r.qualSummary + '</div>';
+          body.appendChild(qual);
+          var note = document.createElement('div');
+          note.className = 'field full';
+          note.style.marginTop = '10px';
+          note.innerHTML = '<div class="fl">信用分构成</div><div class="fv" style="font-size:12px;color:#7c8a97">由已提交的五维评价均分归一得到；无评价不出分，历史履约闭环未接入不计权。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function toggle(row, to) {
+      var label = to === 'off' ? '停用' : '核验通过';
+      FA.modal({
+        title: label,
+        content: '<div class="form-item">确认' + label + '主体「' + row.name + '」？' + (to === 'off' ? '停用后不再在供方库展示。' : '核验通过后进入在库状态。') + '</div>',
+        confirmText: '确认' + label,
+        danger: to === 'off',
+        onConfirm: function (close) {
+          row.status = to;
+          renderStats(); renderTable(); close();
+          FA.toast(label + '成功', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['category', 'region', 'cert', 'level', 'status'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', category: '', region: '', cert: '', level: '', status: '' };
+        ['keyword', 'category', 'region', 'cert', 'level', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+    }
+
+    FA.load('../../mock/mediation.json').then(function (data) {
+      M.list = data.sellers; M.meta = data.meta;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

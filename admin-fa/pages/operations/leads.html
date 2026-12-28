@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>私域客户台账 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>私域客户台账</h2>
+      <p class="page-desc">私域沉淀客户列表，按阶段 / 意向 / 来源触点分组跟进；字段口径与企微 CRM 同源，敏感信息受控展示（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：手机号前台掩码、明文仅服务端持有；e1 旅程阶段与认证 / 入驻身份由 App 同源只读回写，私域侧不改写；行为标签来自会话 / 浏览事件，内部归因字段不进客户可见落地页。</div>
+
+  <div class="stat-row" id="stage-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">客户列表</span>
+      <span style="font-size:12px;color:#7c8a97">先审后发 · 成员确认 · 选客分组后再对外触达</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索姓名 / 企业 / 品类">
+        <label>阶段</label><select id="f-stage"><option value="">全部</option></select>
+        <label>类型</label><select id="f-side"><option value="">全部</option></select>
+        <label>绑定</label><select id="f-bind"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">客户档案</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', stage: '', side: '', bind: '' };
+
+    function badgeMap(code, map) { return (map[code] || [code, 'default'])[0]; }
+
+    function renderStats() {
+      var box = document.getElementById('stage-stats');
+      var stages = Object.keys(M.meta.stage);
+      box.innerHTML = stages.map(function (k) {
+        var n = M.list.filter(function (x) { return x.stage === k; }).length;
+        return '<div class="stat-card"><div class="num">' + n + '</div><div class="lbl">' + (M.meta.stage[k].label || M.meta.stage[k]) + '</div></div>';
+      }).join('');
+    }
+
+    function fillSelects() {
+      var stageSel = document.getElementById('f-stage');
+      Object.entries(M.meta.stage).forEach(function ([v, t]) { stageSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sideSel = document.getElementById('f-side');
+      Object.entries(M.meta.side).forEach(function ([v, t]) { sideSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var bindSel = document.getElementById('f-bind');
+      Object.entries(M.meta.bind).forEach(function ([v, t]) { bindSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.stage && x.stage !== filters.stage) return false;
+        if (filters.side && x.side !== filters.side) return false;
+        if (filters.bind && x.bind !== filters.bind) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          var hay = [x.name, x.company, x.cat, x.region].join(' ').toLowerCase();
+          if (hay.indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function behaviorTags(row) {
+      return (row.behaviorTags || []).map(function (t) {
+        return '<span class="badge badge-info" style="margin:2px 4px 2px 0">' + (M.meta.behavior[t] || t) + '</span>';
+      }).join('') || '—';
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        rowKey: 'id',
+        columns: [
+          { prop: 'name', label: '客户', minWidth: 170, formatter: function (r) {
+            return '<div style="display:flex;align-items:center;gap:8px"><div style="width:30px;height:30px;border-radius:50%;background:#1c84c6;color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + r.name.slice(0, 1) + '</div><div><div style="font-weight:500">' + r.name + '</div><div style="font-size:11.5px;color:#7c8a97">' + (r.company || '个人客户') + '</div></div></div>';
+          } },
+          { prop: 'side', label: '类型', width: 84, formatter: function (r) { return M.meta.side[r.side] || r.side; } },
+          { prop: 'region', label: '地区', width: 76 },
+          { prop: 'cat', label: '意向品类', minWidth: 140 },
+          { prop: 'workCondition', label: '工况', width: 100, formatter: function (r) { return r.workCondition || '—'; } },
+          { prop: 'scale', label: '量级', width: 90, formatter: function (r) { return r.scale || '—'; } },
+          { prop: 'stage', label: '阶段', width: 88, formatter: function (r) { return FA.badge(r.stage, M.meta.stage); } },
+          { prop: 'intent', label: '意向', width: 76, formatter: function (r) { return M.meta.intent[r.intent] || r.intent; } },
+          { prop: 'source', label: '来源', width: 96, formatter: function (r) { return M.meta.source[r.source] || r.source; } },
+          { prop: 'bind', label: '绑定', width: 92, formatter: function (r) { return FA.badge(r.bind, M.meta.bind); } },
+          { prop: 'e1', label: 'e1 旅程', width: 92, formatter: function (r) { return M.meta.e1[r.e1] || r.e1; } },
+          { prop: 'owner', label: '负责顾问', width: 90 },
+          { prop: 'paused', label: '状态', width: 92, formatter: function (r) { return r.paused ? '<span class="badge badge-danger">暂停联系</span>' : (r.lastWake ? '<span class="badge badge-warning">' + r.lastWake + '</span>' : '<span class="badge badge-success">正常跟进</span>'); } }
+        ],
+        actions: [
+          { label: '档案', action: 'detail' },
+          { label: '跟进记录', action: 'follow' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'follow') { location.href = 'follows.html?lead=' + row.id; }
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '客户档案 · ' + row.name,
+        row: row,
+        fields: [
+          { label: '客户称呼', prop: 'name' },
+          { label: '企业 / 单位', formatter: function (r) { return r.company || '个人客户'; } },
+          { label: '地区', prop: 'region' },
+          { label: '类型', formatter: function (r) { return M.meta.side[r.side]; } },
+          { label: '意向品类', prop: 'cat' },
+          { label: '工况', formatter: function (r) { return r.workCondition || '—'; } },
+          { label: '量级', formatter: function (r) { return r.scale || '—'; } },
+          { label: '期望交期', formatter: function (r) { return r.deadline || '待沟通'; } },
+          { label: '阶段', formatter: function (r) { return FA.badge(r.stage, M.meta.stage); } },
+          { label: '意向程度', formatter: function (r) { return M.meta.intent[r.intent]; } },
+          { label: '来源触点', formatter: function (r) { return M.meta.source[r.source]; } },
+          { label: '绑定状态', formatter: function (r) { return FA.badge(r.bind, M.meta.bind); } },
+          { label: 'e1 旅程（App 只读）', formatter: function (r) { return M.meta.e1[r.e1]; } },
+          { label: '负责顾问', prop: 'owner' },
+          { label: '关联 App 账号', formatter: function (r) { return r.appAccount || '未关联后台账号'; } },
+          { label: '手机号（掩码）', formatter: function (r) { return r.mobile; } },
+          { label: '暂停联系', formatter: function (r) { return r.paused ? '<span class="badge badge-danger">暂停联系</span>：' + (r.pauseNote || '') : '正常跟进'; } },
+          { label: '最近跟进时间', prop: 'lastFollow' },
+          { label: '跟进备注', prop: 'note', full: true }
+        ],
+        extra: function (body, r) {
+          var beh = document.createElement('div');
+          beh.className = 'field full';
+          beh.innerHTML = '<div class="fl">行为标签（会话 / 浏览事件）</div><div class="fv">' + behaviorTags(r) + '</div>';
+          body.appendChild(beh);
+
+          var handoff = document.createElement('div');
+          handoff.className = 'field full';
+          var list = (r.handoff || []);
+          var html = '<div class="fl">归属变更 / 继承记录（客户侧不感知内部转派）</div>';
+          if (!list.length) { html += '<div class="fv">暂无转交 / 继承记录</div>'; }
+          else {
+            html += '<ul class="timeline">' + list.map(function (h) {
+              return '<li><div class="t-node">' + h.from + ' → ' + h.to + ' · ' + h.type + '</div><div class="t-meta">' + h.time + '</div><div class="fv">' + h.note + '</div></li>';
+            }).join('') + '</ul>';
+          }
+          handoff.innerHTML = html;
+          body.appendChild(handoff);
+
+          var src = document.createElement('div');
+          src.className = 'field full';
+          src.innerHTML = '<div class="fl">字段采集来源</div><div class="fv" style="font-size:11.5px;color:#7c8a97">地区 / 品类 / 工况 / 量级：表单直填；负责顾问 / 行为标签 / 暂停标记：人工补录；绑定关系：服务端接口；e1 / 认证入驻身份：App 同源同步（只读）。</div>';
+          body.appendChild(src);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-stage').addEventListener('change', function (e) { filters.stage = e.target.value; renderTable(); });
+      document.getElementById('f-side').addEventListener('change', function (e) { filters.side = e.target.value; renderTable(); });
+      document.getElementById('f-bind').addEventListener('change', function (e) { filters.bind = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', stage: '', side: '', bind: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-stage').value = '';
+        document.getElementById('f-side').value = '';
+        document.getElementById('f-bind').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/leads.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

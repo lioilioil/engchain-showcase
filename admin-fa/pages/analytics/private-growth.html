@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>私域看板 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+  <style>
+    .role-chips { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; background: #fff; margin-bottom: 14px; }
+    .role-chips button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .role-chips button.active { background: var(--fa-primary); color: #fff; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-item { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px 16px; }
+    .kpi-item .v { font-size: 20px; font-weight: 700; }
+    .kpi-item .l { margin-top: 2px; font-size: 12px; }
+    .kpi-item .s { margin-top: 2px; font-size: 11px; color: var(--fa-text-sub); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .block { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; }
+    .block h3 { margin: 0 0 14px; font-size: 14px; }
+    .bar-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .bar-item .bl { width: 96px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .bar-item .bw { flex: 1; height: 22px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .bar-item .bb { height: 100%; background: linear-gradient(90deg, var(--fa-primary), #4fa3d8); border-radius: 4px; }
+    .bar-item .bv { width: 44px; font-size: 12.5px; font-weight: 600; }
+    .funnel-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .funnel-item .fl { width: 110px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .funnel-item .fw { flex: 1; height: 26px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .funnel-item .fb { height: 100%; background: linear-gradient(90deg, #1f883d, #2ea043); border-radius: 4px; }
+    .funnel-item .fv { width: 128px; font-size: 12.5px; font-weight: 500; }
+    .self-card { background: #f4f8fc; border: 1px solid #d9e9f5; border-radius: var(--fa-radius); padding: 14px 16px; margin-top: 14px; }
+    .self-card h3 { margin: 0 0 6px; font-size: 13px; }
+    .self-card p { margin: 0; font-size: 12.5px; color: #46617a; line-height: 1.7; }
+    @media (max-width: 992px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>私域看板</h2>
+      <p class="page-desc">按角色视角投影承接、转化、效率与活跃指标；经营数据对内，不向客户展示（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>口径边界：</b>SLA、沉睡周期、超期、频控阈值由后台配置，前端不写死；本页为演示数据、非业务基线；会话质量以人工抽检与客诉记录为主，<b>不设敏感词自动命中率、不做自动质检指标体系</b>；经营数据按角色与代理层级投影，金额 / 成交明细越层不可见。
+  </div>
+
+  <div class="role-chips" id="role-chips"></div>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="two-col">
+    <div class="block">
+      <h3 id="dist-title"></h3>
+      <div id="dist-list"></div>
+    </div>
+    <div class="block" id="funnel-block" style="display:none">
+      <h3>转化 · 回流漏斗</h3>
+      <div id="funnel-list"></div>
+    </div>
+  </div>
+
+  <div class="note" id="role-note" style="margin-top:14px"></div>
+
+  <div class="self-card">
+    <h3 id="self-title"></h3>
+    <p id="self-note"></p>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { roles: {}, caliber: {}, enterpriseSelf: {} };
+    var currentRole = 'operation';
+
+    function renderChips() {
+      var box = document.getElementById('role-chips');
+      box.innerHTML = '';
+      Object.entries(M.roles).forEach(function ([key, r]) {
+        var b = document.createElement('button');
+        b.textContent = r.label;
+        if (key === currentRole) b.classList.add('active');
+        b.addEventListener('click', function () { currentRole = key; render(); });
+        box.appendChild(b);
+      });
+    }
+
+    function renderKpis(role) {
+      document.getElementById('kpi-grid').innerHTML = role.kpis.map(function (k) {
+        return '<div class="kpi-item"><div class="v">' + k.value + '</div><div class="l">' + k.label + '</div><div class="s">' + k.sub + '</div></div>';
+      }).join('');
+    }
+
+    function renderDist(role) {
+      document.getElementById('dist-title').textContent = role.distTitle;
+      var max = Math.max.apply(null, role.dist.map(function (d) { return d.count; }).concat([1]));
+      document.getElementById('dist-list').innerHTML = role.dist.map(function (d) {
+        return '<div class="bar-item"><div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.count / max * 100) + '%"></div></div><div class="bv">' + d.count + '</div></div>';
+      }).join('');
+    }
+
+    function renderFunnel(role) {
+      var block = document.getElementById('funnel-block');
+      var list = document.getElementById('funnel-list');
+      if (!role.funnel || !role.funnel.length) { block.style.display = 'none'; return; }
+      block.style.display = '';
+      var base = role.funnel[0].count;
+      list.innerHTML = role.funnel.map(function (f, i) {
+        var rate = Math.round(f.count / base * 100);
+        var step = i === 0 ? 100 : Math.round(f.count / role.funnel[i - 1].count * 100);
+        return '<div class="funnel-item"><div class="fl">' + f.stage + '</div><div class="fw"><div class="fb" style="width:' + rate + '%"></div></div><div class="fv">' + f.count + ' · ' + rate + '%（环节 ' + step + '%）</div></div>';
+      }).join('');
+    }
+
+    function render() {
+      renderChips();
+      var role = M.roles[currentRole];
+      renderKpis(role);
+      renderDist(role);
+      renderFunnel(role);
+      document.getElementById('role-note').textContent = '视角说明：' + role.note;
+      document.getElementById('self-title').textContent = M.enterpriseSelf.title;
+      document.getElementById('self-note').textContent = M.enterpriseSelf.note;
+    }
+
+    FA.load('../../mock/board.json').then(function (data) {
+      M = data;
+      render();
+    });
+  </script>
+</body>
+</html>

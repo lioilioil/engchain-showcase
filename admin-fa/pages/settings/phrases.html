@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>快捷短语 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>快捷短语</h2>
+      <p class="page-desc">顾问 / 客服快捷短语库：分组、内容、启用状态（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary" id="btn-add">新增短语</button>
+  </div>
+
+  <div class="note">短语先审后用；锁定句不可改写；不含报价、私人联系方式与成交承诺。变量占位在发送时由系统替换。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索内容 / 场景">
+        <label>分组</label><select id="f-group"><option value="">全部</option></select>
+        <label>状态</label><select id="f-enabled"><option value="">全部</option><option value="1">启用</option><option value="0">停用</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">短语详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var filters = { keyword: '', group: '', enabled: '' };
+
+    function fillSelects() {
+      var g = document.getElementById('f-group');
+      Array.from(new Set(M.list.map(function (x) { return x.group; }))).sort().forEach(function (v) { g.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.group && x.group !== filters.group) return false;
+        if (filters.enabled !== '' && String(x.enabled ? 1 : 0) !== filters.enabled) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.content, x.scene, x.group].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var cards = [
+        { label: '短语总数', n: M.list.length },
+        { label: '启用中', n: M.list.filter(function (x) { return x.enabled; }).length },
+        { label: '停用', n: M.list.filter(function (x) { return !x.enabled; }).length },
+        { label: '锁定句', n: M.list.filter(function (x) { return x.locked; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'content', label: '短语内容', minWidth: 280 },
+          { prop: 'group', label: '分组', width: 110 },
+          { prop: 'scene', label: '场景', width: 110 },
+          { prop: 'locked', label: '锁定句', width: 90, formatter: function (r) { return r.locked ? '<span class="badge badge-warning">锁定</span>' : '<span class="badge badge-default">可编辑</span>'; } },
+          { prop: 'enabled', label: '状态', width: 90, formatter: function (r) { return r.enabled ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-default">停用</span>'; } },
+          { prop: 'updatedBy', label: '更新人', width: 90 },
+          { prop: 'updatedAt', label: '更新时间', width: 148 }
+        ],
+        actions: [
+          { label: '编辑', action: 'edit' },
+          { label: '启停', action: 'toggle' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'edit') openEdit(row);
+          if (action === 'toggle') toggle(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '短语 · ' + row.scene,
+        row: row,
+        fields: [
+          { label: '短语全文', prop: 'content', full: true },
+          { label: '分组', prop: 'group' },
+          { label: '场景', prop: 'scene' },
+          { label: '锁定句', formatter: function (r) { return r.locked ? '锁定，不可改写' : '可编辑'; } },
+          { label: '状态', formatter: function (r) { return r.enabled ? '启用' : '停用'; } },
+          { label: '更新人', prop: 'updatedBy' },
+          { label: '更新时间', prop: 'updatedAt' },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var tl = document.createElement('div'); tl.className = 'field full'; tl.style.marginTop = '10px';
+          tl.innerHTML = '<div class="fl" style="margin-bottom:6px">审核记录（演示）</div><div class="timeline-item"><div class="ti-time">' + row.updatedAt + ' · ' + row.updatedBy + '</div><div class="ti-note">' + (row.locked ? '锁定句，平台管理维护' : '短语先审后用') + '</div></div>';
+          body.appendChild(tl);
+        }
+      });
+    }
+
+    function openEdit(row) {
+      if (row.locked) { FA.toast('锁定句不可改写，仅平台管理可维护（Mock）', 'warning'); return; }
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>分组</label><input id="ed-group" class="fa-input" value="' + row.group + '"></div>' +
+        '<div class="form-item"><label>场景</label><input id="ed-scene" class="fa-input" value="' + row.scene + '"></div>' +
+        '<div class="form-item"><label>短语内容</label><textarea id="ed-content" class="approval-opinion" rows="4">' + row.content + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">不含报价、私人联系方式与成交承诺；保存后进入审核（Mock）。</div>';
+      FA.modal({
+        title: '编辑短语', content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          row.group = document.getElementById('ed-group').value.trim() || row.group;
+          row.scene = document.getElementById('ed-scene').value.trim() || row.scene;
+          row.content = document.getElementById('ed-content').value.trim() || row.content;
+          row.updatedAt = '2026-12-29 11:40'; row.updatedBy = '运营';
+          close(); renderStats(); renderTable(); FA.toast('短语已保存，待审核（Mock）', 'success');
+        }
+      });
+    }
+
+    function toggle(row) {
+      var next = !row.enabled;
+      FA.modal({
+        title: next ? '启用短语' : '停用短语',
+        content: '<div class="form-item">确认' + (next ? '启用' : '停用') + '该短语？</div>',
+        confirmText: '确认',
+        onConfirm: function (close) {
+          row.enabled = next;
+          close(); renderStats(); renderTable(); FA.toast(next ? '短语已启用（Mock）' : '短语已停用（Mock）', 'success');
+        }
+      });
+    }
+
+    function openAdd() {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>分组</label><input id="ad-group" class="fa-input" placeholder="如：开场白 / 信息引导"></div>' +
+        '<div class="form-item"><label>场景</label><input id="ad-scene" class="fa-input" placeholder="如：1v1 首聊"></div>' +
+        '<div class="form-item"><label>短语内容</label><textarea id="ad-content" class="approval-opinion" rows="4" placeholder="可使用 {变量} 占位"></textarea></div>';
+      FA.modal({
+        title: '新增短语', content: form, confirmText: '提交审核',
+        onConfirm: function (close) {
+          var group = document.getElementById('ad-group').value.trim();
+          var scene = document.getElementById('ad-scene').value.trim();
+          var content = document.getElementById('ad-content').value.trim();
+          if (!group || !scene || !content) { FA.toast('分组、场景、内容必填', 'warning'); return; }
+          M.list.unshift({ id: 'PH' + (M.list.length + 1), group: group, content: content, scene: scene, locked: false, enabled: false, updatedBy: '运营', updatedAt: '2026-12-29 11:40', note: '待审核后启用' });
+          close(); renderStats(); renderTable(); FA.toast('短语已提交审核（Mock）', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-group').addEventListener('change', function (e) { filters.group = e.target.value; renderTable(); });
+      document.getElementById('f-enabled').addEventListener('change', function (e) { filters.enabled = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', group: '', enabled: '' };
+        ['keyword', 'group', 'enabled'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    document.getElementById('btn-add').addEventListener('click', openAdd);
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.phrases;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

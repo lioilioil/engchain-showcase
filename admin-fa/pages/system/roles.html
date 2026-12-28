@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>角色权限 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .role-chips { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; background: #fff; margin-bottom: 14px; }
+    .role-chips button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .role-chips button.active { background: var(--fa-primary); color: #fff; }
+    .perm-cell { text-align: center; }
+    .perm-cell .ck { color: #2e8b57; font-weight: 700; }
+    .perm-cell .no { color: #d3dbe2; }
+    .col-hl { background: #f4f8fc !important; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>角色权限</h2>
+      <p class="page-desc">后台四角色 × 菜单权限节点矩阵（只读演示）</p>
+    </div>
+  </div>
+
+  <div class="note">角色授权节点与菜单 perm 对齐；数据范围按角色 / 代理层级投影。勾选态只读演示，不做真实授权保存。</div>
+
+  <div class="role-chips" id="role-chips"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">节点说明</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var ROLES = [
+      { key: 'service', label: '客服' },
+      { key: 'operation', label: '运营' },
+      { key: 'platform', label: '平台管理' },
+      { key: 'super', label: '超管' }
+    ];
+    var activeRole = '';
+
+    function renderChips() {
+      var box = document.getElementById('role-chips');
+      box.innerHTML = '<button class="' + (activeRole === '' ? 'active' : '') + '" data-key="">全部角色</button>' +
+        ROLES.map(function (r) { return '<button class="' + (activeRole === r.key ? 'active' : '') + '" data-key="' + r.key + '">' + r.label + '</button>'; }).join('');
+      box.querySelectorAll('button').forEach(function (b) {
+        b.addEventListener('click', function () { activeRole = b.dataset.key; renderChips(); renderTable(); });
+      });
+    }
+
+    function renderTable() {
+      var box = document.querySelector('#tbl');
+      box.innerHTML = '';
+      var wrap = document.createElement('div', 'table-wrap');
+      var tbl = document.createElement('table', 'table');
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      ['分组', '节点'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+      ROLES.forEach(function (r) {
+        var th = el('th', '', r.label);
+        if (activeRole === r.key) th.classList.add('col-hl');
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr); tbl.appendChild(thead);
+
+      var tbody = document.createElement('tbody');
+      M.list.forEach(function (row) {
+        var tr = document.createElement('tr');
+        tr.appendChild(el('td', '', row.group));
+        tr.appendChild(el('td', '', row.title));
+        ROLES.forEach(function (r, i) {
+          var granted = row.roles.indexOf(r.key) >= 0;
+          var td = el('td', 'perm-cell', granted ? '<span class="ck">✓</span>' : '<span class="no">—</span>');
+          if (activeRole === r.key) td.classList.add('col-hl');
+          tr.appendChild(td);
+        });
+        tr.addEventListener('click', function () { openDetail(row); });
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody); wrap.appendChild(tbl); box.appendChild(wrap);
+    }
+
+    function el(tag, cls, html) {
+      var e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (html !== undefined) e.innerHTML = html;
+      return e;
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '节点 · ' + row.title,
+        row: row,
+        fields: [
+          { label: '节点名称', prop: 'title' },
+          { label: '权限标识', prop: 'perm' },
+          { label: '分组', prop: 'group' },
+          { label: '可见角色', formatter: function (r) { return ROLES.filter(function (x) { return r.roles.indexOf(x.key) >= 0; }).map(function (x) { return x.label; }).join('、'); } }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">可见范围口径</div><div class="fv">该节点下数据按角色与代理层级投影；越层金额、成交明细不可见。矩阵为只读演示，授权调整由超管在权限配置中操作（Mock）。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.roles;
+      renderChips(); renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评价审核 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>评价审核</h2>
+      <p class="page-desc">五维评价待审 / 通过 / 驳回台账；驳回为终态，不可再改（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">五维 = 信息真实度 / 响应及时性 / 沟通专业度 / 条件合理性 / 配合意愿。驳回为终态，提交后不可再变更；待审条目高亮处理。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索被评主体 / 评价人">
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>标签</label><select id="f-tag"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">评价详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', status: '', tag: '' };
+    var DIM = { truth: '信息真实度', timely: '响应及时性', professional: '沟通专业度', reasonable: '条件合理性', coop: '配合意愿' };
+
+    function fillSelects() {
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var tags = Array.from(new Set(M.list.flatMap(function (x) { return x.tags || []; }))).sort();
+      var t = document.getElementById('f-tag');
+      tags.forEach(function (v) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.tag && (x.tags || []).indexOf(filters.tag) < 0) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.target, x.reviewer, x.reviewNo].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var cards = ['pending', 'approved', 'rejected'].map(function (k) {
+        return { label: M.meta.status[k].label, n: M.list.filter(function (x) { return x.status === k; }).length };
+      });
+      cards.push({ label: '本月评价', n: M.list.filter(function (x) { return x.submittedAt.indexOf('2026-12') === 0; }).length });
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'reviewNo', label: '评价号', width: 100 },
+          { prop: 'target', label: '被评主体', minWidth: 170 },
+          { prop: 'reviewer', label: '评价人', width: 100 },
+          { prop: 'avg', label: '五维均分', width: 110, formatter: function (r) { return FA.stars(r.avg); } },
+          { prop: 'tags', label: '标签', minWidth: 130, formatter: function (r) { return (r.tags || []).map(function (t) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + t + '</span>'; }).join('') || '—'; } },
+          { prop: 'status', label: '状态', width: 90, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'submittedAt', label: '提交时间', width: 148 }
+        ],
+        actions: [
+          { label: '通过', action: 'approve', hide: function (r) { return r.status !== 'pending'; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return r.status !== 'pending'; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'approve') approve(row);
+          if (action === 'reject') reject(row);
+        }
+      });
+    }
+
+    function approve(row) {
+      FA.modal({
+        title: '通过评价',
+        content: '<div class="form-item">确认通过「' + row.reviewNo + '」并对外展示该评价？</div>',
+        confirmText: '通过',
+        onConfirm: function (close) {
+          row.status = 'approved';
+          close(); renderStats(); renderTable(); FA.toast('评价已通过（Mock）', 'success');
+        }
+      });
+    }
+
+    function reject(row) {
+      var body = document.createElement('div');
+      body.innerHTML =
+        '<div class="form-item"><label>驳回原因（必填，终态不可改）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="如：含不当承诺表述 / 含人身指向性表述"></textarea></div>';
+      FA.modal({
+        title: '驳回评价', content: body, confirmText: '驳回', danger: true,
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('请填写驳回原因', 'warning'); return; }
+          row.status = 'rejected'; row.rejectReason = reason;
+          close(); renderStats(); renderTable(); FA.toast('评价已驳回（Mock）', 'danger');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '评价 · ' + row.reviewNo,
+        row: row,
+        fields: [
+          { label: '评价号', prop: 'reviewNo' },
+          { label: '被评主体', prop: 'target' },
+          { label: '评价人', prop: 'reviewer' },
+          { label: '五维均分', formatter: function (r) { return FA.stars(r.avg); } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '提交时间', prop: 'submittedAt' },
+          { label: '评价摘要', prop: 'note', full: true }
+        ],
+        extra: function (body, r) {
+          var dimBox = document.createElement('div'); dimBox.className = 'field full'; dimBox.style.marginTop = '10px';
+          var rowsHtml = Object.keys(DIM).map(function (k) {
+            var v = r.dimensions ? r.dimensions[k] : null;
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #eef1f4">' +
+              '<span>' + DIM[k] + '</span><span>' + FA.stars(v) + '</span></div>';
+          }).join('');
+          dimBox.innerHTML = '<div class="fl" style="margin-bottom:6px">五维评分</div>' + rowsHtml;
+          body.appendChild(dimBox);
+
+          if (r.tags && r.tags.length) {
+            var tagBox = document.createElement('div'); tagBox.className = 'field full';
+            tagBox.innerHTML = '<div class="fl" style="margin-top:10px">标签</div><div class="fv">' + r.tags.map(function (t) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + t + '</span>'; }).join('') + '</div>';
+            body.appendChild(tagBox);
+          }
+
+          if (r.status === 'rejected' && r.rejectReason) {
+            var rj = document.createElement('div'); rj.className = 'field full'; rj.style.marginTop = '10px';
+            rj.style.cssText += ';background:#fbeeee;border:1px solid #f2c9c9;color:#8f4140;border-radius:6px;padding:10px 12px';
+            rj.innerHTML = '<div class="fl">驳回原因</div><div class="fv">' + r.rejectReason + '</div>';
+            body.appendChild(rj);
+          }
+
+          var tl = document.createElement('div'); tl.className = 'field full'; tl.style.marginTop = '10px';
+          var tlItems = [{ node: 'submit', time: r.submittedAt, operator: r.reviewer, note: '提交评价' }];
+          if (r.status === 'approved') tlItems.push({ node: 'done', time: '—', operator: '平台管理', note: '审核通过，对外展示' });
+          if (r.status === 'rejected') tlItems.push({ node: 'reject', time: '—', operator: '平台管理', note: r.rejectReason || '驳回终态' });
+          tl.innerHTML = '<div class="fl" style="margin-bottom:6px">审核时间线</div>' +
+            tlItems.map(function (t) { return '<div class="timeline-item"><div class="ti-time">' + t.time + ' · ' + t.operator + '</div><div class="ti-note">' + t.note + '</div></div>'; }).join('');
+          body.appendChild(tl);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-tag').addEventListener('change', function (e) { filters.tag = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', status: '', tag: '' };
+        ['keyword', 'status', 'tag'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/reviews.json').then(function (data) {
+      M = data;
+      M.list = data.list;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

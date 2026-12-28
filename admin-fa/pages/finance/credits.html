@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>积分管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .chg-plus { color: #2e8b57; font-weight: 600; }
+    .chg-minus { color: #d9534f; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>积分管理</h2>
+      <p class="page-desc">积分账户与发放 / 扣减明细台账，看获取来源、有效期与结余（Mock 演示）</p>
+    </div>
+    <button class="btn btn-sm btn-primary" id="btn-grant">后台赠予</button>
+  </div>
+
+  <div class="note">积分 365 天有效、到期清零；不可提现、不可兑现金、不可转让、不可抵扣规费订阅。后台赠予先进待审记录，不直接入账。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索用户 / 备注">
+        <label>变动类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>来源</label><select id="f-source"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">积分明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', source: '' };
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.changeType).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var s = document.getElementById('f-source');
+      Object.entries(M.meta.creditSource).forEach(function ([v, l]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.changeType !== filters.type) return false;
+        if (filters.source && x.source !== filters.source) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.user, x.note].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var earn = M.list.filter(function (x) { return x.change > 0; }).reduce(function (s, x) { return s + x.change; }, 0);
+      var consume = M.list.filter(function (x) { return x.change < 0; }).reduce(function (s, x) { return s + Math.abs(x.change); }, 0);
+      var balance = M.list.length ? M.list[M.list.length - 1].balance : 0;
+      var expireSoon = M.list.filter(function (x) { return x.validUntil && x.validUntil < '2027-01-10'; }).length;
+      var cards = [
+        { label: '发放总量', n: earn },
+        { label: '消耗总量', n: consume },
+        { label: '当前结余', n: balance },
+        { label: '即将过期', n: expireSoon }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'user', label: '用户', width: 130 },
+          { prop: 'changeType', label: '变动类型', width: 100, formatter: function (r) { return M.meta.changeType[r.changeType]; } },
+          { prop: 'source', label: '来源', width: 100, formatter: function (r) { return M.meta.creditSource[r.source]; } },
+          { prop: 'change', label: '变动积分', width: 100, formatter: function (r) { return '<span class="' + (r.change >= 0 ? 'chg-plus' : 'chg-minus') + '">' + (r.change > 0 ? '+' : '') + r.change + '</span>'; } },
+          { prop: 'balance', label: '结余', width: 90 },
+          { prop: 'validUntil', label: '有效期至', width: 110 },
+          { prop: 'createdAt', label: '时间', width: 148 },
+          { prop: 'operator', label: '操作人', width: 90 }
+        ],
+        actions: [{ label: '查看', action: 'detail' }],
+        onAction: function (action, row) { if (action === 'detail') openDetail(row); },
+        onRow: function (row) { openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '积分明细 · ' + row.user,
+        row: row,
+        fields: [
+          { label: '用户', prop: 'user' },
+          { label: '变动类型', formatter: function (r) { return M.meta.changeType[r.changeType]; } },
+          { label: '来源', formatter: function (r) { return M.meta.creditSource[r.source]; } },
+          { label: '变动积分', formatter: function (r) { return (r.change > 0 ? '+' : '') + r.change; } },
+          { label: '结余', prop: 'balance' },
+          { label: '有效期至', prop: 'validUntil' },
+          { label: '时间', prop: 'createdAt' },
+          { label: '操作人', prop: 'operator' },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body, r) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">来源链路说明</div><div class="fv">该笔积分由「' + M.meta.creditSource[r.source] + '」规则产生；关联业务编号与对账回受控财务流程。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    function openGrant() {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>赠予对象（用户名 / 企业）</label><input id="gt-user" class="fa-input" placeholder="例：周总"></div>' +
+        '<div class="form-item"><label>赠予数量（正整数）</label><input id="gt-points" class="fa-input" type="number" min="1" placeholder="例：80"></div>' +
+        '<div class="form-item"><label>事由</label><textarea id="gt-reason" class="approval-opinion" rows="2" placeholder="例：活动补偿 / 客诉补偿"></textarea></div>' +
+        '<div class="form-item"><label>有效期至（YYYY-MM-DD）</label><input id="gt-until" class="fa-input" placeholder="默认 365 天"></div>';
+      FA.modal({
+        title: '后台赠予积分', content: form, confirmText: '提交待审',
+        onConfirm: function (close) {
+          var u = document.getElementById('gt-user').value.trim();
+          var p = parseInt(document.getElementById('gt-points').value, 10);
+          var reason = document.getElementById('gt-reason').value.trim();
+          var until = document.getElementById('gt-until').value.trim() || '2027-12-29';
+          if (!u || !p || p <= 0) { FA.toast('对象与数量必填且数量为正整数', 'warning'); return; }
+          M.list.unshift({
+            id: 'CF-G' + (M.list.length + 1), user: u, changeType: 'grant', source: 'activity',
+            change: p, balance: '—', validUntil: until, createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+            note: reason + '（待审核入账）', operator: '平台管理'
+          });
+          close(); renderStats(); renderTable(); FA.toast('赠予记录已提交待审，不直接入账（Mock）', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-source').addEventListener('change', function (e) { filters.source = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', source: '' };
+        ['keyword', 'type', 'source'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+      document.getElementById('btn-grant').addEventListener('click', openGrant);
+    }
+
+    FA.load('../../mock/finance.json').then(function (data) {
+      M = data;
+      M.list = data.credits;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

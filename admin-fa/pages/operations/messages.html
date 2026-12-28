@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>消息中心 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>消息中心</h2>
+      <p class="page-desc">站内通知与待办提醒收件箱，区分已读 / 未读（Mock 演示）</p>
+    </div>
+    <button class="btn btn-sm" id="btn-read-all">全部已读</button>
+  </div>
+
+  <div class="note">口径：通知按类别与关联业务归档；客户侧仅见通知级告知，不展示内部归因与成交承诺类话术。</div>
+
+  <div class="stat-row" id="msg-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">通知列表</span>
+      <span style="font-size:12px;color:#7c8a97">审批结果 / 留资提醒 / 素材审核 / 到期提醒 / 系统通知</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索标题 / 关联编号">
+        <label>类别</label><select id="f-category"><option value="">全部</option></select>
+        <label>状态</label><select id="f-read"><option value="">全部</option><option value="unread">未读</option><option value="read">已读</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">通知详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', category: '', read: '' };
+    var JUMP = {
+      '认证审核': 'pages/users/auth-review.html',
+      '客户台账': 'pages/operations/leads.html',
+      '素材库': 'pages/marketing/materials.html',
+      '会员订阅': 'pages/marketing/props.html',
+      '付费 SKU': 'pages/marketing/props.html',
+      '积分充值': 'pages/finance/recharge.html',
+      '注销审核': 'pages/users/close-review.html',
+      '跟进记录': 'pages/operations/follows.html',
+      '年度年审': 'pages/membership/renewal.html'
+    };
+
+    function fillSelects() {
+      var cSel = document.getElementById('f-category');
+      Object.entries(M.meta.category).forEach(function ([v, t]) { cSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.category && x.category !== filters.category) return false;
+        if (filters.read === 'unread' && x.read) return false;
+        if (filters.read === 'read' && !x.read) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.title, x.relatedNo, x.receiver].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = M.list;
+      var cards = [
+        { label: '未读', n: rows.filter(function (x) { return !x.read; }).length },
+        { label: '审批通知', n: rows.filter(function (x) { return x.category === 'approval'; }).length },
+        { label: '留资提醒', n: rows.filter(function (x) { return x.category === 'lead'; }).length },
+        { label: '审核通知', n: rows.filter(function (x) { return x.category === 'material'; }).length },
+        { label: '到期提醒', n: rows.filter(function (x) { return x.category === 'renewal' || x.category === 'quota'; }).length }
+      ];
+      document.getElementById('msg-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'title', label: '通知标题', minWidth: 260, formatter: function (r) {
+            var dot = r.read ? '' : '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--fa-danger);margin-right:8px"></span>';
+            return dot + '<span style="' + (r.read ? 'color:#7c8a97' : 'font-weight:500') + '">' + r.title + '</span>';
+          } },
+          { prop: 'category', label: '类别', width: 100, formatter: function (r) { return M.meta.category[r.category]; } },
+          { prop: 'receiver', label: '接收对象', width: 140 },
+          { prop: 'createdAt', label: '时间', width: 148 },
+          { prop: 'read', label: '状态', width: 88, formatter: function (r) { return r.read ? '<span class="badge badge-default">已读</span>' : '<span class="badge badge-warning">未读</span>'; } }
+        ],
+        actions: [
+          { label: '查看', action: 'view' },
+          { label: '标未读', action: 'unread', hide: function (r) { return r.read; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'view') openDetail(row, true);
+          if (action === 'unread') { row.read = false; renderStats(); renderTable(); }
+        },
+        onRow: function (row) { openDetail(row, true); }
+      });
+    }
+
+    function openDetail(row, markRead) {
+      if (markRead) { row.read = true; renderStats(); renderTable(); }
+      var url = JUMP[row.relatedType];
+      FA.drawer({
+        title: M.meta.category[row.category] + ' · ' + row.relatedNo,
+        row: row,
+        fields: [
+          { label: '标题', prop: 'title', full: true },
+          { label: '接收对象', prop: 'receiver' },
+          { label: '类别', formatter: function (r) { return M.meta.category[r.category]; } },
+          { label: '关联业务', prop: 'relatedType' },
+          { label: '关联编号', prop: 'relatedNo' },
+          { label: '时间', prop: 'createdAt' }
+        ],
+        extra: function (body, r) {
+          var content = document.createElement('div');
+          content.className = 'field full';
+          content.innerHTML = '<div class="fl">通知正文</div><div class="fv" style="line-height:1.7">' + r.content + '</div>';
+          body.appendChild(content);
+          if (url) {
+            var go = document.createElement('div');
+            go.className = 'field full';
+            go.style.marginTop = '12px';
+            go.innerHTML = '<a class="btn btn-sm btn-primary" id="msg-go">前往处理</a>';
+            body.appendChild(go);
+            go.querySelector('#msg-go').addEventListener('click', function () { location.href = '../../' + url; });
+          }
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-category').addEventListener('change', function (e) { filters.category = e.target.value; renderTable(); });
+      document.getElementById('f-read').addEventListener('change', function (e) { filters.read = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', category: '', read: '' };
+        ['keyword', 'category', 'read'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+      document.getElementById('btn-read-all').addEventListener('click', function () {
+        var unread = M.list.filter(function (x) { return !x.read; });
+        if (!unread.length) { FA.toast('当前没有未读消息', 'warning'); return; }
+        FA.modal({
+          title: '全部已读',
+          content: '<div class="form-item">确认将 ' + unread.length + ' 条未读通知全部标记为已读？</div>',
+          confirmText: '确认已读',
+          onConfirm: function (close) {
+            M.list.forEach(function (x) { x.read = true; });
+            renderStats(); renderTable(); close();
+            FA.toast('已全部标记为已读', 'success');
+          }
+        });
+      });
+    }
+
+    FA.load('../../mock/messages.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

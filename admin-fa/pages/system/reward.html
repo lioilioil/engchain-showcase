@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>积分赠予金额 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>积分赠予金额</h2>
+      <p class="page-desc">拉新 / 行为激励积分额度规则（静态配置演示）</p>
+    </div>
+  </div>
+
+  <div class="note">积分 365 天有效，不可提现、兑现金、转让或抵扣规费订阅；激励额度与频次上限后台可配，不与规费抵扣。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">规则详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: M.list,
+        rowKey: 'key',
+        columns: [
+          { prop: 'action', label: '动作', minWidth: 130 },
+          { prop: 'points', label: '积分额度', width: 100, formatter: function (r) { return '<b>' + r.points + '</b> 积分'; } },
+          { prop: 'condition', label: '触发条件', minWidth: 180 },
+          { prop: 'limit', label: '频次上限', width: 120 },
+          { prop: 'note', label: '说明', minWidth: 180 },
+          { prop: 'status', label: '状态', width: 90, formatter: function (r) { return r.status === 'on' ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-default">停用</span>'; } }
+        ],
+        actions: [
+          { label: '编辑', action: 'edit' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'edit') openEdit(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '激励规则 · ' + row.action,
+        row: row,
+        fields: [
+          { label: '动作', prop: 'action' },
+          { label: '积分额度', formatter: function (r) { return r.points + ' 积分'; } },
+          { label: '触发条件', prop: 'condition' },
+          { label: '频次上限', prop: 'limit' },
+          { label: '状态', formatter: function (r) { return r.status === 'on' ? '启用' : '停用'; } },
+          { label: '说明', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">触发链路</div><div class="fv">用户行为达成条件 → 系统校验频次上限 → 积分入账并进入积分余额 → 365 天到期失效；积分仅用于平台内解锁 / 增值服务，不抵扣认证、入驻、订阅等规费。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>积分额度</label><input id="ed-points" class="fa-input" value="' + row.points + '"></div>' +
+        '<div class="form-item"><label>频次上限</label><input id="ed-limit" class="fa-input" value="' + row.limit + '"></div>' +
+        '<div class="form-item"><label>说明</label><textarea id="ed-note" class="approval-opinion" rows="3">' + row.note + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">演示种子；保存后正式参数需超管在配置生效（Mock）。</div>';
+      FA.modal({
+        title: '编辑激励 · ' + row.action, content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          var p = Number(document.getElementById('ed-points').value.trim());
+          if (!isNaN(p) && p >= 0) row.points = p;
+          row.limit = document.getElementById('ed-limit').value.trim() || row.limit;
+          row.note = document.getElementById('ed-note').value.trim() || row.note;
+          close(); renderTable(); FA.toast('规则已保存（演示 Mock）', 'success');
+        }
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.reward;
+      renderTable();
+    });
+  </script>
+</body>
+</html>

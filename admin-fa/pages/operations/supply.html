@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>供需管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>供需管理</h2>
+      <p class="page-desc">平台已发布供需条目台账（供方 / 需方 / 人才），承接跟进、审核与上下架（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary" id="btn-publish">发布供需</button>
+  </div>
+
+  <div class="note">口径：联系方式与完整资质回 App 受控页；条目按认证等级与地区脱敏展示；对外内容先审后发。</div>
+
+  <div class="stat-row" id="supply-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">供需条目</span>
+      <span style="font-size:12px;color:#7c8a97">行为标签来自会话 / 浏览事件，内部归因不进客户可见页</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索标题 / 品类 / 对象">
+        <label>方向</label><select id="f-side"><option value="">全部</option></select>
+        <label>品类</label><select id="f-category"><option value="">全部</option></select>
+        <label>地区</label><select id="f-region"><option value="">全部</option></select>
+        <label>认证</label><select id="f-cert"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">条目详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', side: '', category: '', region: '', cert: '', status: '' };
+
+    function options(sel, values, map) {
+      values.forEach(function (v) { sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + (map ? map[v] : v) + '</option>'); });
+    }
+
+    function fillSelects() {
+      options(document.getElementById('f-side'), Object.keys(M.meta.side), M.meta.side);
+      options(document.getElementById('f-category'), [...new Set(M.list.map(function (x) { return x.category; }))]);
+      options(document.getElementById('f-region'), [...new Set(M.list.map(function (x) { return x.region; }))]);
+      options(document.getElementById('f-cert'), Object.keys(M.meta.certLevel), M.meta.certLevel);
+      options(document.getElementById('f-status'), Object.keys(M.meta.status), function (k) { return M.meta.status[k].label; });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.side && x.side !== filters.side) return false;
+        if (filters.category && x.category !== filters.category) return false;
+        if (filters.region && x.region !== filters.region) return false;
+        if (filters.cert && x.certLevel !== filters.cert) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.title, x.summary, x.category, x.owner].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var groups = ['published', 'following', 'pending_follow', 'off'];
+      var cards = [{ label: '全部', n: rows.length }];
+      groups.forEach(function (g) {
+        cards.push({ label: M.meta.status[g].label, n: rows.filter(function (x) { return x.status === g; }).length });
+      });
+      document.getElementById('supply-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function behaviorTags(row) {
+      return (row.behaviorTags || []).map(function (t) {
+        return '<span class="badge badge-info" style="margin:2px 4px 2px 0">' + (M.meta.behavior[t] || t) + '</span>';
+      }).join('') || '—';
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'title', label: '供需条目', minWidth: 230, formatter: function (r) {
+            return '<div style="font-weight:500">' + r.title + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.summary + '</div>';
+          } },
+          { prop: 'side', label: '方向', width: 80, formatter: function (r) { return M.meta.side[r.side]; } },
+          { prop: 'category', label: '品类', width: 110 },
+          { prop: 'region', label: '地区', width: 76 },
+          { prop: 'workCondition', label: '工况', width: 100 },
+          { prop: 'scale', label: '量级', width: 100 },
+          { prop: 'certLevel', label: '认证', width: 88, formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { prop: 'status', label: '状态', width: 92, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'owner', label: '归属顾问', width: 90 },
+          { prop: 'publishedAt', label: '发布时间', width: 148 }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '下架', action: 'off', hide: function (r) { return r.status === 'off'; } },
+          { label: '上架', action: 'on', hide: function (r) { return r.status !== 'off'; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'off' || action === 'on') toggleShelf(row, action === 'off');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '条目 · ' + row.no,
+        row: row,
+        fields: [
+          { label: '条目标题', prop: 'title', full: true },
+          { label: '摘要', prop: 'summary', full: true },
+          { label: '方向', formatter: function (r) { return M.meta.side[r.side]; } },
+          { label: '品类', prop: 'category' },
+          { label: '地区', prop: 'region' },
+          { label: '工况', prop: 'workCondition' },
+          { label: '量级', prop: 'scale' },
+          { label: '期望交期', prop: 'deadline' },
+          { label: '认证等级', formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { label: '归属顾问', prop: 'owner' },
+          { label: '发布时间', prop: 'publishedAt' }
+        ],
+        extra: function (body, r) {
+          var tags = document.createElement('div');
+          tags.className = 'field full';
+          tags.innerHTML = '<div class="fl">行为标签</div><div class="fv">' + behaviorTags(r) + '</div>';
+          body.appendChild(tags);
+          if (r.rejectReason) {
+            var box = document.createElement('div');
+            box.className = 'field full';
+            box.style.marginTop = '10px';
+            box.innerHTML = '<div style="background:#fbeeee;border:1px solid #f2c9c9;border-radius:4px;padding:10px 12px;color:#8f4140;font-size:12px"><b>下架 / 驳回原因：</b>' + r.rejectReason + '</div>';
+            body.appendChild(box);
+          }
+        }
+      });
+    }
+
+    function toggleShelf(row, off) {
+      FA.modal({
+        title: off ? '下架条目' : '重新上架',
+        content: '<div class="form-item">确认' + (off ? '下架' : '上架') + '条目「' + row.title + '」？' + (off ? '下架后前台不再展示。' : '上架后进入发布状态。') + '</div>',
+        confirmText: off ? '确认下架' : '确认上架',
+        danger: off,
+        onConfirm: function (close) {
+          row.status = off ? 'off' : 'published';
+          row.offShelf = off;
+          if (off) row.rejectReason = row.rejectReason || '人工下架';
+          renderStats(); renderTable(); close();
+          FA.toast(off ? '条目已下架' : '条目已上架', 'success');
+        }
+      });
+    }
+
+    function openPublish() {
+      var content = document.createElement('div');
+      content.innerHTML =
+        '<div class="form-item"><label>方向 *</label><select id="p-side" class="form-control"><option value="">请选择</option><option value="supply">供方</option><option value="demand">需方</option><option value="talent">人才</option></select></div>' +
+        '<div class="form-item"><label>品类 *</label><input id="p-category" class="form-control" placeholder="如 建材供应 / 工程劳务 / 设备租赁"></div>' +
+        '<div class="form-item"><label>地区 *</label><input id="p-region" class="form-control" placeholder="城市"></div>' +
+        '<div class="form-item"><label>工况</label><input id="p-work" class="form-control" placeholder="如 现货仓 / 在建工程"></div>' +
+        '<div class="form-item"><label>量级</label><input id="p-scale" class="form-control" placeholder="如 月度数百吨"></div>' +
+        '<div class="form-item"><label>标题 *</label><input id="p-title" class="form-control" placeholder="供需标题"></div>' +
+        '<div class="form-item"><label>摘要</label><textarea id="p-summary" class="form-control" placeholder="补充说明"></textarea></div>';
+      FA.modal({
+        title: '发布供需',
+        content: content,
+        confirmText: '提交审核',
+        onConfirm: function (close) {
+          var side = content.querySelector('#p-side').value;
+          var category = content.querySelector('#p-category').value.trim();
+          var region = content.querySelector('#p-region').value.trim();
+          var title = content.querySelector('#p-title').value.trim();
+          if (!side || !category || !region || !title) { FA.toast('方向 / 品类 / 地区 / 标题为必填项', 'warning'); return; }
+          M.list.unshift({
+            id: 'S' + (M.list.length + 1), no: 'GY-2026-0' + (M.list.length + 1), title: title,
+            summary: content.querySelector('#p-summary').value.trim() || '—', side: side, category: category, region: region,
+            workCondition: content.querySelector('#p-work').value.trim() || '—', scale: content.querySelector('#p-scale').value.trim() || '—',
+            deadline: '长期有效', certLevel: 'pending', status: 'pending_follow', owner: '待分配',
+            behaviorTags: [], publishedAt: '2026-12-29 18:00', offShelf: false, rejectReason: ''
+          });
+          renderStats(); renderTable(); close();
+          FA.toast('已提交，先审后发，审核通过后对外展示', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['side', 'category', 'region', 'cert', 'status'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', side: '', category: '', region: '', cert: '', status: '' };
+        ['keyword', 'side', 'category', 'region', 'cert', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+      document.getElementById('btn-publish').addEventListener('click', openPublish);
+    }
+
+    FA.load('../../mock/supply.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

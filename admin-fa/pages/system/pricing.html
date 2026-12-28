@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>定价配置 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .tab-chips { display: inline-flex; gap: 4px; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 3px; background: #fff; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-chips button { border: none; background: transparent; padding: 7px 16px; font-size: 12.5px; cursor: pointer; color: var(--fa-text-sub); border-radius: 4px; }
+    .tab-chips button.active { background: var(--fa-primary); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>定价配置</h2>
+      <p class="page-desc">标准价参数表：认证、入驻、解锁、SKU、订阅（静态配置演示）</p>
+    </div>
+  </div>
+
+  <div class="note">入驻 / 认证标准价不分期减免；调价提前 30 天公告；阶段开关不改入驻 / 认证价。本页为演示种子，正式参数由超管在配置生效。</div>
+
+  <div class="tab-chips" id="tab-chips"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">参数详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { groups: [] };
+    var current = '';
+
+    function renderTabs() {
+      var box = document.getElementById('tab-chips');
+      box.innerHTML = '';
+      M.groups.forEach(function (g) {
+        var b = document.createElement('button');
+        b.textContent = g.title;
+        if (g.key === current) b.classList.add('active');
+        b.addEventListener('click', function () { current = g.key; renderTabs(); renderTable(); });
+        box.appendChild(b);
+      });
+    }
+
+    function currentGroup() { return M.groups.find(function (g) { return g.key === current; }) || M.groups[0]; }
+
+    function renderTable() {
+      var g = currentGroup();
+      FA.table({
+        el: '#tbl',
+        data: g.items,
+        rowKey: 'key',
+        columns: [
+          { prop: 'label', label: '项目', minWidth: 180 },
+          { prop: 'value', label: '标准价', width: 120, formatter: function (r) { return '<b>' + r.value + '</b>'; } },
+          { prop: 'unit', label: '单位 / 周期', width: 120 },
+          { prop: 'scope', label: '适用范围', width: 120 },
+          { prop: 'note', label: '说明', minWidth: 220 },
+          { prop: 'updatedAt', label: '更新时间', width: 148 }
+        ],
+        actions: [
+          { label: '编辑', action: 'edit' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'edit') openEdit(row);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '参数 · ' + row.label,
+        row: row,
+        fields: [
+          { label: '参数键', prop: 'key' },
+          { label: '项目', prop: 'label' },
+          { label: '标准价', prop: 'value' },
+          { label: '单位 / 周期', prop: 'unit' },
+          { label: '适用范围', prop: 'scope' },
+          { label: '说明', prop: 'note', full: true },
+          { label: '更新时间', prop: 'updatedAt' }
+        ],
+        extra: function (body) {
+          var tl = document.createElement('div'); tl.className = 'field full'; tl.style.marginTop = '10px';
+          tl.innerHTML = '<div class="fl" style="margin-bottom:6px">历史版本（演示）</div><div class="timeline-item"><div class="ti-time">' + row.updatedAt + ' · 平台管理</div><div class="ti-note">当前生效版本</div></div>';
+          body.appendChild(tl);
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>标准价</label><input id="ed-value" class="fa-input" value="' + row.value + '"></div>' +
+        '<div class="form-item"><label>单位 / 周期</label><input id="ed-unit" class="fa-input" value="' + row.unit + '"></div>' +
+        '<div class="form-item"><label>说明</label><textarea id="ed-note" class="approval-opinion" rows="3">' + row.note + '</textarea></div>' +
+        '<div class="fv" style="font-size:11.5px;color:#7c8a97">演示种子；保存后正式参数需超管在配置生效（Mock）。</div>';
+      FA.modal({
+        title: '编辑参数 · ' + row.label, content: form, confirmText: '保存',
+        onConfirm: function (close) {
+          row.value = document.getElementById('ed-value').value.trim() || row.value;
+          row.unit = document.getElementById('ed-unit').value.trim() || row.unit;
+          row.note = document.getElementById('ed-note').value.trim() || row.note;
+          close(); renderTable(); FA.toast('参数已保存（演示 Mock）', 'success');
+        }
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.groups = data.pricing.groups;
+      current = M.groups[0].key;
+      renderTabs(); renderTable();
+    });
+  </script>
+</body>
+</html>

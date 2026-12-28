@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>素材库 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>素材库</h2>
+      <p class="page-desc">图文 / 海报 / 清单等对外素材统一入库、先审后发；版本、可见范围、有效期与下架状态全程留痕（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary btn-sm" id="btn-add">新增素材</button>
+  </div>
+
+  <div class="note">合规红线：对外素材不含报价明细、私人联系方式、资质证件原文与成交承诺；转载注明出处；未通过审核的素材不可选对外发送。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索名称 / 场景 / 描述">
+        <label>类型</label><select id="f-kind"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>可见范围</label><select id="f-scope"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">素材详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', kind: '', status: '', scope: '' };
+
+    function fillSelects() {
+      var k = document.getElementById('f-kind');
+      Object.entries(M.meta.kind).forEach(function ([v, t]) { k.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var sc = document.getElementById('f-scope');
+      Object.entries(M.meta.scope).forEach(function ([v, t]) { sc.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.kind && x.kind !== filters.kind) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.scope && x.scope !== filters.scope) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.name, x.scene, x.desc].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['approved', 'pending', 'rejected', 'draft'];
+      var counts = { approved: M.list.filter(function (x) { return x.status === 'approved'; }).length, pending: 0, rejected: 0, draft: 0 };
+      groups.forEach(function (g) { counts[g] = M.list.filter(function (x) { return x.status === g; }).length; });
+      var box = document.getElementById('stat-row');
+      var cards = [
+        { label: '素材总数', value: M.list.length },
+        { label: '已通过', value: counts.approved },
+        { label: '待审核', value: counts.pending },
+        { label: '已驳回', value: counts.rejected },
+        { label: '草稿', value: counts.draft }
+      ];
+      box.innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.value + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'name', label: '素材名称', minWidth: 210, formatter: function (r) {
+            var off = r.offShelf ? ' <span class="badge badge-default">已下架</span>' : '';
+            return '<div style="font-weight:500">' + r.name + off + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.desc + '</div>';
+          } },
+          { prop: 'kind', label: '类型', width: 88, formatter: function (r) { return M.meta.kind[r.kind]; } },
+          { prop: 'scene', label: '适用场景', minWidth: 150 },
+          { prop: 'useState', label: '使用方式', width: 104, formatter: function (r) { return M.meta.useState[r.useState]; } },
+          { prop: 'vars', label: '变量占位', minWidth: 150, formatter: function (r) { return r.vars || '—'; } },
+          { prop: 'scope', label: '可见范围', width: 104, formatter: function (r) { return M.meta.scope[r.scope]; } },
+          { prop: 'version', label: '版本', width: 70 },
+          { prop: 'expireAt', label: '有效期', width: 96 },
+          { prop: 'status', label: '状态', width: 88, formatter: function (r) { return FA.badge(r.status, M.meta.status); } }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '引用', action: 'use', hide: function (r) { return r.status !== 'approved' || r.offShelf; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'use') FA.toast('已加入发送面板可选素材；正式发送需在群发 / 会话面板按成员确认后发出（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '素材详情 · ' + row.id,
+        row: row,
+        fields: [
+          { label: '素材名称', prop: 'name', full: true },
+          { label: '类型', formatter: function (r) { return M.meta.kind[r.kind]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '来源', formatter: function (r) { return M.meta.origin[r.origin]; } },
+          { label: '使用方式', formatter: function (r) { return M.meta.useState[r.useState]; } },
+          { label: '可见范围', formatter: function (r) { return M.meta.scope[r.scope]; } },
+          { label: '版本', prop: 'version' },
+          { label: '有效期', prop: 'expireAt' },
+          { label: '对外次数', prop: 'use' },
+          { label: '创建人', prop: 'creator' },
+          { label: '最近更新', prop: 'updatedAt' },
+          { label: '适用场景', prop: 'scene', full: true },
+          { label: '描述', prop: 'desc', full: true },
+          { label: '变量占位', prop: 'vars', full: true }
+        ],
+        extra: function (body, r) {
+          if (r.rejectReason) {
+            var d = document.createElement('div');
+            d.className = 'field full';
+            d.innerHTML = '<div class="fl">驳回原因</div><div class="fv" style="color:#d9534f">' + r.rejectReason + '</div>';
+            body.appendChild(d);
+          }
+          var log = document.createElement('div');
+          log.className = 'field full';
+          log.innerHTML = '<div class="fl">审核记录</div>';
+          var tl = document.createElement('ul');
+          tl.className = 'timeline';
+          if (r.auditLog && r.auditLog.length) {
+            r.auditLog.forEach(function (a) {
+              tl.insertAdjacentHTML('beforeend', '<li><div class="t-node"><span class="badge badge-default">' + a.operator + '</span> <b>' + a.action + '</b></div><div class="t-meta">' + a.time + '</div><div class="fv">' + a.note + '</div></li>');
+            });
+          } else {
+            tl.insertAdjacentHTML('beforeend', '<li><div class="t-node">尚未提交审核</div></li>');
+          }
+          log.appendChild(tl);
+          body.appendChild(log);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-kind').addEventListener('change', function (e) { filters.kind = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-scope').addEventListener('change', function (e) { filters.scope = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', kind: '', status: '', scope: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-kind').value = '';
+        document.getElementById('f-status').value = '';
+        document.getElementById('f-scope').value = '';
+        renderTable();
+      });
+      document.getElementById('btn-add').addEventListener('click', function () { FA.toast('新增素材后进入待审核状态，审核通过前不可对外发送（Mock）', 'warning'); });
+    }
+
+    FA.load('../../mock/materials.json').then(function (data) {
+      M = data;
+      fillSelects();
+      bindFilters();
+      renderStats();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

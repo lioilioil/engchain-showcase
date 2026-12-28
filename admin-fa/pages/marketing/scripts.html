@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>话术库 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>话术库</h2>
+      <p class="page-desc">开场 / 应答 / 异议 / 播报 / 唤醒 / 敏感回流六类话术统一维护；锁定句不可改写，敏感回流话术先审后用（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary btn-sm" id="btn-add">新增话术</button>
+  </div>
+
+  <div class="note">合规边界：话术以引用 / 附言方式使用，不计入对外物料；含成交承诺、报价明细、联系方式引导的话术一律驳回；敏感回流类锁定句禁止改写。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索名称 / 场景 / 话术">
+        <label>类别</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>可见范围</label><select id="f-scope"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">话术详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', status: '', scope: '' };
+    var SENS = { k1: 'K-1 报价/资质', k2: 'K-2 联系方式', k3: 'K-3 交易/签约' };
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.type).forEach(function ([v, label]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + label + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var sc = document.getElementById('f-scope');
+      Object.entries(M.meta.scope).forEach(function ([v, label]) { sc.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.scope && x.scope !== filters.scope) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.name, x.scene, x.text, x.desc].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['approved', 'pending', 'rejected', 'draft'];
+      var counts = {};
+      groups.forEach(function (g) { counts[g] = M.list.filter(function (x) { return x.status === g; }).length; });
+      var box = document.getElementById('stat-row');
+      var cards = [
+        { label: '话术总数', value: M.list.length },
+        { label: '已通过', value: counts.approved },
+        { label: '待审核', value: counts.pending },
+        { label: '已驳回', value: counts.rejected },
+        { label: '草稿', value: counts.draft }
+      ];
+      box.innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.value + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'name', label: '话术名称', minWidth: 200, formatter: function (r) {
+            var sen = r.sensitiveKind ? ' <span class="badge badge-danger">' + SENS[r.sensitiveKind] + '</span>' : '';
+            return '<div style="font-weight:500">' + r.name + sen + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.desc + '</div>';
+          } },
+          { prop: 'type', label: '类别', width: 96, formatter: function (r) { return M.meta.type[r.type]; } },
+          { prop: 'scene', label: '适用场景', minWidth: 150 },
+          { prop: 'useState', label: '使用方式', width: 104, formatter: function (r) { return M.meta.useState[r.useState]; } },
+          { prop: 'vars', label: '变量占位', minWidth: 140, formatter: function (r) { return r.vars || '—'; } },
+          { prop: 'locked', label: '锁定句', minWidth: 180, formatter: function (r) { return r.locked || '—'; } },
+          { prop: 'scope', label: '可见范围', width: 104, formatter: function (r) { return M.meta.scope[r.scope]; } },
+          { prop: 'version', label: '版本', width: 70 },
+          { prop: 'status', label: '状态', width: 88, formatter: function (r) { return FA.badge(r.status, M.meta.status); } }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '引用', action: 'use', hide: function (r) { return r.status !== 'approved' || r.offShelf; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'use') FA.toast('已加入会话 / 发送面板话术；敏感回流话术按锁定句原样引用（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '话术详情 · ' + row.id,
+        row: row,
+        fields: [
+          { label: '话术名称', prop: 'name', full: true },
+          { label: '类别', formatter: function (r) { return M.meta.type[r.type]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { label: '敏感类型', formatter: function (r) { return r.sensitiveKind ? SENS[r.sensitiveKind] : '—'; } },
+          { label: '来源', formatter: function (r) { return M.meta.origin[r.origin]; } },
+          { label: '使用方式', formatter: function (r) { return M.meta.useState[r.useState]; } },
+          { label: '可见范围', formatter: function (r) { return M.meta.scope[r.scope]; } },
+          { label: '版本', prop: 'version' },
+          { label: '创建人', prop: 'creator' },
+          { label: '最近更新', prop: 'updatedAt' },
+          { label: '适用场景', prop: 'scene', full: true },
+          { label: '话术全文', prop: 'text', full: true },
+          { label: '说明', prop: 'desc', full: true },
+          { label: '变量占位', prop: 'vars', full: true }
+        ],
+        extra: function (body, r) {
+          if (r.locked) {
+            var l = document.createElement('div');
+            l.className = 'field full';
+            l.innerHTML = '<div class="fl">锁定句（不可改写）</div><div class="fv" style="color:#8a6a2c">' + r.locked + '</div>';
+            body.appendChild(l);
+          }
+          if (r.rejectReason) {
+            var d = document.createElement('div');
+            d.className = 'field full';
+            d.innerHTML = '<div class="fl">驳回原因</div><div class="fv" style="color:#d9534f">' + r.rejectReason + '</div>';
+            body.appendChild(d);
+          }
+          var log = document.createElement('div');
+          log.className = 'field full';
+          log.innerHTML = '<div class="fl">审核记录</div>';
+          var tl = document.createElement('ul');
+          tl.className = 'timeline';
+          if (r.auditLog && r.auditLog.length) {
+            r.auditLog.forEach(function (a) {
+              tl.insertAdjacentHTML('beforeend', '<li><div class="t-node"><span class="badge badge-default">' + a.operator + '</span> <b>' + a.action + '</b></div><div class="t-meta">' + a.time + '</div><div class="fv">' + a.note + '</div></li>');
+            });
+          } else {
+            tl.insertAdjacentHTML('beforeend', '<li><div class="t-node">尚未提交审核</div></li>');
+          }
+          log.appendChild(tl);
+          body.appendChild(log);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-scope').addEventListener('change', function (e) { filters.scope = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '', scope: '' };
+        document.getElementById('f-keyword').value = '';
+        document.getElementById('f-type').value = '';
+        document.getElementById('f-status').value = '';
+        document.getElementById('f-scope').value = '';
+        renderTable();
+      });
+      document.getElementById('btn-add').addEventListener('click', function () { FA.toast('新增话术进入待审核；锁定句与敏感回流话术需平台审核通过后使用（Mock）', 'warning'); });
+    }
+
+    FA.load('../../mock/scripts.json').then(function (data) {
+      M = data;
+      fillSelects();
+      bindFilters();
+      renderStats();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

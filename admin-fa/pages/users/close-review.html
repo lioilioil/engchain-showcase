@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注销审核 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .reject-box { background: #fbeeee; border: 1px solid #f2c9c9; border-radius: var(--fa-radius); padding: 10px 12px; color: #8f4140; font-size: 12.5px; margin-top: 10px; line-height: 1.6; }
+    .approval-ops { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--fa-border); }
+    .approval-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .approval-done { color: #7c8a97; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>注销审核</h2>
+      <p class="page-desc">账号注销申请核验：确认资产结清后通过；注销不可逆（除申诉恢复），封禁态不可自助注销（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">注销前须核对余额、积分、在途订单；资金明细受控，本视图仅展示结清摘要。资产未结清的件拦截通过，提示先结清；注销归档为终态，可经申诉流程恢复。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索申请号 / 申请人">
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">注销详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+    var STATUS = {
+      pending:     { label: '待审',     type: 'warning' },
+      processing:  { label: '处理中',   type: 'primary' },
+      approved:    { label: '已注销',   type: 'success' },
+      rejected:    { label: '已驳回',   type: 'danger' }
+    };
+    var filters = { keyword: '', status: '' };
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function fillSelects() {
+      var s = document.getElementById('f-status');
+      Object.entries(STATUS).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.applyNo, x.applicant, x.mobile].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'processing', 'approved', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.status === g; }).length + '</div><div class="lbl">' + STATUS[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function badge(x) { return FA.badge(x.status, STATUS); }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'applyNo', label: '申请号', width: 130 },
+          { prop: 'applicant', label: '申请人', minWidth: 150, formatter: function (r) { return '<div style="font-weight:500">' + r.applicant + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.mobile + '</div>'; } },
+          { prop: 'reason', label: '注销原因', minWidth: 160 },
+          { prop: 'assets', label: '资产结清摘要', minWidth: 200 },
+          { prop: 'confirmSettled', label: '结清确认', width: 100, formatter: function (r) { return r.confirmSettled ? '<span class="badge badge-success">已结清</span>' : '<span class="badge badge-warning">未结清</span>'; } },
+          { prop: 'status', label: '状态', width: 96, formatter: badge },
+          { prop: 'submittedAt', label: '提交时间', width: 148 }
+        ],
+        actions: [
+          { label: '通过注销', action: 'approve', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return ['approved', 'rejected'].indexOf(r.status) >= 0; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'approve') doApprove(row);
+          if (action === 'reject') doReject(row);
+        }
+      });
+    }
+
+    function doApprove(row) {
+      if (!row.confirmSettled) {
+        FA.toast('资产未结清，拦截通过：请先结清余额 / 积分 / 在途订单', 'warning');
+        return;
+      }
+      FA.modal({
+        title: '通过注销 · ' + row.applicant,
+        content: '<div class="form-item">确认注销 <b>' + row.applicant + '</b> 的账号？该操作不可逆（除申诉恢复），注销后账号数据按归档规则留存。</div>',
+        confirmText: '确认注销', danger: true,
+        onConfirm: function (close) {
+          row.status = 'approved'; row.reviewedAt = nowStr(); row.operator = '平台管理';
+          row.timeline.push({ node: 'approve', time: nowStr(), operator: '平台管理', note: '资产结清，注销归档' });
+          close(); renderStats(); renderTable(); FA.toast('账号已注销归档（Mock）', 'success');
+        }
+      });
+    }
+
+    function doReject(row) {
+      var op = document.createElement('div');
+      op.innerHTML = '<div class="form-item"><label>驳回原因（必填）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="例：资产结清材料不完整 / 客户撤回申请"></textarea></div>';
+      FA.modal({
+        title: '驳回注销申请 · ' + row.applicant,
+        content: op,
+        confirmText: '确认驳回',
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('驳回原因必填', 'warning'); return; }
+          row.status = 'rejected'; row.reviewedAt = nowStr(); row.operator = '平台管理'; row.note = reason;
+          row.timeline.push({ node: 'reject', time: nowStr(), operator: '平台管理', note: reason });
+          close(); renderStats(); renderTable(); FA.toast('已驳回并留痕（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '注销详情 · ' + row.applyNo,
+        row: row,
+        fields: [
+          { label: '申请号', prop: 'applyNo' },
+          { label: '申请人', prop: 'applicant' },
+          { label: '手机号（掩码）', prop: 'mobile' },
+          { label: '状态', formatter: badge },
+          { label: '提交时间', prop: 'submittedAt' },
+          { label: '审核时间', prop: 'reviewedAt' },
+          { label: '注销原因', prop: 'reason', full: true },
+          { label: '资产结清摘要', prop: 'assets', full: true }
+        ],
+        extra: function (body, r) {
+          var tl = document.createElement('div'); tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">审核时间线</div>';
+          var ul = document.createElement('ul'); ul.className = 'timeline';
+          r.timeline.forEach(function (n) {
+            ul.insertAdjacentHTML('beforeend', '<li><div class="t-node"><b>' + n.operator + '</b></div><div class="t-meta">' + n.time + '</div><div class="fv">' + n.note + '</div></li>');
+          });
+          tl.appendChild(ul); body.appendChild(tl);
+
+          if (r.status === 'rejected') {
+            var rb = document.createElement('div'); rb.className = 'field full';
+            rb.innerHTML = '<div class="fl">驳回原因</div><div class="reject-box">' + r.note + '</div>';
+            body.appendChild(rb);
+          }
+
+          var acts = ['approve', 'reject'].filter(function (a) { return ['approved', 'rejected'].indexOf(r.status) < 0; });
+          var op = document.createElement('div'); op.className = 'field full approval-ops';
+          if (acts.length) {
+            op.innerHTML = '<div class="fl">审核操作</div><div class="approval-btns"></div>';
+            var btns = op.querySelector('.approval-btns');
+            var b1 = document.createElement('button'); b1.type = 'button'; b1.className = 'btn btn-sm btn-primary'; b1.textContent = '通过注销';
+            b1.addEventListener('click', function () { doApprove(r); });
+            var b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'btn btn-sm'; b2.textContent = '驳回';
+            b2.addEventListener('click', function () { doReject(r); });
+            btns.appendChild(b1); btns.appendChild(b2);
+          } else {
+            op.innerHTML = '<div class="fl">审核操作</div><div class="fv approval-done">该申请已归档为终态，不可再流转（Mock 演示）。</div>';
+          }
+          body.appendChild(op);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', status: '' };
+        document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = '';
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/users.json').then(function (data) {
+      M.list = data.close;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>运营周报 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .kpi-item { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px 16px; }
+    .kpi-item .v { font-size: 20px; font-weight: 700; }
+    .kpi-item .l { margin-top: 2px; font-size: 12px; }
+    .kpi-item .s { margin-top: 2px; font-size: 11px; color: var(--fa-text-sub); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .block { background: #fff; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 16px; margin-bottom: 14px; }
+    .block h3 { margin: 0 0 14px; font-size: 14px; }
+    .bar-item { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; }
+    .bar-item:hover .bb { filter: brightness(1.05); }
+    .bar-item .bl { width: 96px; font-size: 12.5px; text-align: right; color: var(--fa-text-sub); }
+    .bar-item .bw { flex: 1; height: 22px; background: #f2f5f8; border-radius: 4px; overflow: hidden; }
+    .bar-item .bb { height: 100%; background: linear-gradient(90deg, var(--fa-primary), #4fa3d8); border-radius: 4px; }
+    .bar-item .bv { width: 44px; font-size: 12.5px; font-weight: 600; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .mini-table th, .mini-table td { padding: 8px 10px; border-bottom: 1px solid #eef1f4; text-align: left; }
+    .mini-table th { color: var(--fa-text-sub); font-weight: 500; }
+    .rank-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px dashed #eef1f4; cursor: pointer; }
+    .rank-row:last-child { border-bottom: none; }
+    .rank-row .rk { width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: #f2f5f8; font-size: 12px; color: var(--fa-text-sub); }
+    .rank-row .nm { flex: 1; }
+    .rank-row .meta { font-size: 11.5px; color: var(--fa-text-sub); }
+    .rank-row .cv { font-weight: 600; width: 64px; text-align: right; }
+    @media (max-width: 992px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>运营周报</h2>
+      <p class="page-desc">周度承接、转化、跟进、品类分布与人员排行摘要（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">会话质量以人工抽检与客诉记录为主，不设敏感词自动命中率、不做自动质检指标；周报为运营参考，阈值由后台配置，前端不写死。</div>
+
+  <div class="filter-bar">
+    <label>周次</label>
+    <select id="f-week">
+      <option value="W52">2026 第 52 周（12.22–12.28）</option>
+      <option value="W51">2026 第 51 周（12.15–12.21）</option>
+      <option value="W50">2026 第 50 周（12.08–12.14）</option>
+    </select>
+  </div>
+
+  <div class="kpi-grid" id="kpi-grid"></div>
+
+  <div class="two-col">
+    <div>
+      <div class="block">
+        <h3>条目品类分布</h3>
+        <div id="by-type"></div>
+      </div>
+      <div class="block">
+        <h3>人员负载</h3>
+        <table class="mini-table" id="workload"></table>
+      </div>
+    </div>
+    <div>
+      <div class="block">
+        <h3>顾问 / 专员排行（本周办结）</h3>
+        <div id="staff-rank"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = {};
+
+    function renderKpis() {
+      document.getElementById('kpi-grid').innerHTML = M.operations.kpis.map(function (k) {
+        return '<div class="kpi-item"><div class="v">' + k.value + '</div><div class="l">' + k.label + '</div><div class="s">' + (k.sub || '') + '</div></div>';
+      }).join('');
+    }
+
+    function renderByType() {
+      var max = Math.max.apply(null, M.operations.byType.map(function (d) { return d.value; }).concat([1]));
+      document.getElementById('by-type').innerHTML = M.operations.byType.map(function (d) {
+        return '<div class="bar-item" data-label="' + d.label + '" data-value="' + d.value + '">' +
+          '<div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.value / max * 100) + '%"></div></div><div class="bv">' + d.value + '</div></div>';
+      }).join('');
+      document.querySelectorAll('#by-type .bar-item').forEach(function (el) {
+        el.addEventListener('click', function () { openType(el.dataset.label, Number(el.dataset.value)); });
+      });
+    }
+
+    function renderWorkload() {
+      var rows = M.operations.workload;
+      var html = '<thead><tr><th>角色</th><th>留资</th><th>跟进</th><th>办结</th></tr></thead><tbody>';
+      rows.forEach(function (w) {
+        html += '<tr><td>' + w.role + '</td><td>' + w.list + '</td><td>' + w.follow + '</td><td>' + w.closed + '</td></tr>';
+      });
+      html += '</tbody>';
+      document.getElementById('workload').innerHTML = html;
+    }
+
+    function renderRank() {
+      document.getElementById('staff-rank').innerHTML = M.operations.staffRank.map(function (s, i) {
+        return '<div class="rank-row" data-name="' + s.name + '" data-closed="' + s.closed + '" data-follow="' + s.followUp + '" data-cv="' + s.conversion + '">' +
+          '<div class="rk">' + (i + 1) + '</div><div class="nm">' + s.name + '<div class="meta">办结 ' + s.closed + ' · 跟进 ' + s.followUp + '</div></div><div class="cv">' + s.conversion + '</div></div>';
+      }).join('');
+      document.querySelectorAll('#staff-rank .rank-row').forEach(function (el) {
+        el.addEventListener('click', function () { openStaff(el.dataset); });
+      });
+    }
+
+    function openType(label, value) {
+      FA.drawer({
+        title: '品类明细 · ' + label,
+        row: {},
+        fields: [
+          { label: '品类', formatter: function () { return label; } },
+          { label: '本周条目数', formatter: function () { return value + ' 条'; } }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">该品类条目清单与跟进记录在「供需信息池」「待跟进客户」台账中查看（Mock 演示，本抽屉不展开明细）。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function openStaff(d) {
+      FA.drawer({
+        title: '员工明细 · ' + d.name,
+        row: {},
+        fields: [
+          { label: '姓名', formatter: function () { return d.name; } },
+          { label: '本周办结', formatter: function () { return d.closed + ' 单'; } },
+          { label: '跟进中', formatter: function () { return d.follow + ' 单'; } },
+          { label: '转化率', formatter: function () { return d.cv; } }
+        ],
+        extra: function (body) {
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">个人跟进记录与客户清单在「客户台账」按接待人筛选查看（Mock 演示）。</div>';
+          body.appendChild(note);
+        }
+      });
+    }
+
+    function bindWeek() {
+      document.getElementById('f-week').addEventListener('change', function (e) {
+        FA.toast('演示周次切换；当前种子数据为本周（Mock）', 'warning');
+      });
+    }
+
+    FA.load('../../mock/analytics.json').then(function (data) {
+      M = data;
+      bindWeek(); renderKpis(); renderByType(); renderWorkload(); renderRank();
+    });
+  </script>
+</body>
+</html>

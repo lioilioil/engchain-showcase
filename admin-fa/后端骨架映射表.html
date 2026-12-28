@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>后台 FastAdmin 后端骨架映射表 · admin-fa</title>
+  <style>
+    :root {
+      --primary: #1c84c6; --border: #e3e8ee; --text: #333f4b; --sub: #7c8a97;
+      --bg: #ecf0f5; --ok: #2e8b57; --warn: #e0a23c; --danger: #d9534f; --info: #5b93b8;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif; font-size: 13px; color: var(--text); background: var(--bg); }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 24px 20px 60px; }
+    h1 { font-size: 22px; margin: 0 0 6px; }
+    .sub { color: var(--sub); font-size: 13px; margin-bottom: 18px; line-height: 1.7; }
+    h2 { font-size: 16px; margin: 28px 0 12px; padding-left: 10px; border-left: 3px solid var(--primary); }
+    .note { background: #f4f8fc; border: 1px solid #d9e9f5; border-radius: 6px; padding: 12px 14px; font-size: 12.5px; color: #46617a; line-height: 1.7; margin-bottom: 14px; }
+    .note.warn { background: #fdf7ec; border-color: #f0dfb8; color: #8a6a2c; }
+    .panel { background: #fff; border: 1px solid var(--border); border-radius: 6px; margin-bottom: 16px; overflow: hidden; }
+    .panel-body { padding: 14px 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: top; }
+    th { background: #f7f9fb; color: var(--sub); font-weight: 600; white-space: nowrap; }
+    td code, p code, li code { background: #f2f5f8; border-radius: 3px; padding: 1px 5px; font-size: 11.5px; }
+    .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; }
+    .b-ok { background: #e8f4ec; color: var(--ok); }
+    .b-warn { background: #fdf3e3; color: var(--warn); }
+    .b-info { background: #eaf3f8; color: var(--info); }
+    .b-default { background: #eef1f4; color: var(--sub); }
+    .b-danger { background: #fbeeee; color: var(--danger); }
+    .mono { font-family: Consolas, "Courier New", monospace; }
+    .field-list { margin: 0; padding-left: 0; list-style: none; }
+    .field-list li { padding: 2px 0; }
+    .tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .small { font-size: 11.5px; color: var(--sub); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>后台 FastAdmin 后端骨架映射表</h1>
+    <p class="sub">本表对应 <code>admin-fa/</code> 静态原型（L1）与未来 ThinkPHP + MySQL 可运行工程（L2，后置）的骨架对照。本期仅交付静态原型与字段 / 路由 / 权限映射，不落地 PHP/MySQL 工程；环境就绪后按本表执行 CRUD 生成与迁移。映射口径与企微侧 CRM、素材 / 话术 / 审批 / 看板种子保持一致。</p>
+
+    <div class="note">
+      <b>分层约定（FastAdmin / ThinkPHP5）：</b>控制器 <code>application/admin/controller/&lt;分组&gt;/&lt;资源&gt;.php</code> 继承 <code>app\common\controller\Backend</code>；模型 <code>application/admin/model/&lt;资源&gt;.php</code>；视图 <code>application/admin/view/&lt;分组&gt;/&lt;资源&gt;/index.html · add.html · edit.html</code>；后台 JS <code>public/assets/js/backend/&lt;分组&gt;/&lt;资源&gt;.js</code>；菜单与权限规则落 <code>admin_rule</code>，节点编码与本表「权限节点」一致。
+    </div>
+    <div class="note warn">
+      <b>L1 / L2 边界：</b>静态原型中的 <code>mock/*.json</code> 为演示种子；手机号、证件号在前端即掩码存储与展示，明文不进入 DOM。金额、成交、对账明细不进后台台账，统一回 App 受控财务流程；审批结果、绑定 / 成交类结论归服务端，原型不派前端结果事件。
+    </div>
+
+    <h2>一、已落地业务域明细映射（B 组）</h2>
+    <div class="panel">
+      <div class="panel-body" style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>业务域 / 页面</th><th>数据表（拟）</th><th>控制器</th><th>模型</th><th>视图 / 后台 JS</th><th>菜单 key · 权限节点</th><th>可见角色</th><th>字段口径与 Mock 标注</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b>私域客户台账</b><br><span class="small">operations/leads.html</span></td>
+              <td class="mono">fa_private_lead</td>
+              <td class="mono">operations/Lead.php<br><span class="small">index / detail / edit / handoff</span></td>
+              <td class="mono">admin/model/Lead.php<br><span class="small">with: owner, tags</span></td>
+              <td class="mono">view/operations/lead/index.html<br>js/backend/operations/lead.js</td>
+              <td>leads<br><span class="mono">operations/leads</span></td>
+              <td>承接顾问 · 运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li>基础：<code>id, lead_no, name, company, mobile_mask, side, region, source, stage, bind, intent, e1, cat</code></li>
+                  <li>画像：<code>work_condition, scale, deadline, behavior_tags, paused, last_wake, bound_uid, app_account</code></li>
+                  <li>归属：<code>owner_id, owner_name, handoff, handoff_note, field_source</code></li>
+                  <li><span class="badge b-info">Mock</span> 种子 11 条；<code>mobile</code> 前端掩码，明文字段 L2 落库后由脱敏中间件输出；行为标签、归属时间线为演示结构。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>跟进记录</b><br><span class="small">operations/follows.html</span></td>
+              <td class="mono">fa_private_follow</td>
+              <td class="mono">operations/Follow.php<br><span class="small">index / add / detail</span></td>
+              <td class="mono">admin/model/Follow.php<br><span class="small">with: lead, owner</span></td>
+              <td class="mono">view/operations/follow/index.html<br>js/backend/operations/follow.js</td>
+              <td>follows<br><span class="mono">operations/follows</span></td>
+              <td>承接顾问 · 运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li><code>id, lead_id, channel, stage, tag, owner_id, owner_name, ts, content, next_step, handoff, handoff_note, wake_result, created_at</code></li>
+                  <li><span class="badge b-info">Mock</span> 种子 11 条；<code>tag</code> 枚举 normal / asleep / paused / wake_return；沉睡、暂停联系为人工标记，L2 不自动定级、不自动转单。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>审批中心</b><br><span class="small">operations/approvals.html</span></td>
+              <td class="mono">fa_approval<br><span class="small">fa_approval_node（节点留痕）</span></td>
+              <td class="mono">operations/Approval.php<br><span class="small">index / accept / reject / resubmit / detail</span></td>
+              <td class="mono">admin/model/Approval.php<br><span class="small">with: applicant, nodes</span></td>
+              <td class="mono">view/operations/approval/index.html · detail.html<br>js/backend/operations/approval.js</td>
+              <td>approvals<br><span class="mono">operations/approvals</span></td>
+              <td>运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li>主表：<code>id, apply_no, type, applicant, applicant_role, submitted_at, node, owner_role, status, notice_version, summary, materials, reject_reason</code></li>
+                  <li>留痕（JSON / 子表）：<code>timeline, resubmits, action_notice, result_notice</code></li>
+                  <li>类型 8 类：<code>draft_confirm / realname / enterprise_auth / enterprise_settle / personal_settle / partner / province_agent / invoice_withdraw</code></li>
+                  <li><span class="badge b-info">Mock</span> 种子 10 条；状态 pending_first / processing / pending_review / approved / rejected / resubmitted；对公发票提现件不展示资金明细。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>素材库管理</b><br><span class="small">marketing/materials.html</span></td>
+              <td class="mono">fa_material<br><span class="small">fa_material_audit（审核记录）</span></td>
+              <td class="mono">marketing/Material.php<br><span class="small">index / add / edit / offshelf / audit</span></td>
+              <td class="mono">admin/model/Material.php</td>
+              <td class="mono">view/marketing/material/index.html · add.html · edit.html<br>js/backend/marketing/material.js</td>
+              <td>materials<br><span class="mono">marketing/materials</span></td>
+              <td>运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li><code>id, name, kind, desc, scene, use_count, status, origin, use_state, stage, vars, version, scope, expire_at, off_shelf, reject_reason, creator, updated_at</code></li>
+                  <li>审核记录 <code>audit_log</code>（JSON / 子表）：<code>time, operator, role, action, note</code></li>
+                  <li><span class="badge b-warn">字典统一</span> 状态英文码 draft / pending / approved / rejected；类型 endorsement / template / checklist / poster / news。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>话术库</b><br><span class="small">marketing/scripts.html</span></td>
+              <td class="mono">fa_script</td>
+              <td class="mono">marketing/Script.php<br><span class="small">index / add / edit / audit</span></td>
+              <td class="mono">admin/model/Script.php</td>
+              <td class="mono">view/marketing/script/index.html · add.html · edit.html<br>js/backend/marketing/script.js</td>
+              <td>scripts<br><span class="mono">marketing/scripts</span></td>
+              <td>运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li><code>id, name, type, scene, sensitive_kind, origin, status, text, desc, use_state, vars, locked, version, scope, off_shelf, reject_reason, creator, updated_at</code></li>
+                  <li>类别 open / reply / objection / broadcast / wake / sensitive；<code>locked</code> 锁定句不可改写；<code>audit_log</code> 同素材。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>群发 / 朋友圈</b><br><span class="small">marketing/broadcast.html</span></td>
+              <td class="mono">fa_broadcast<br>fa_moment</td>
+              <td class="mono">marketing/Broadcast.php<br>marketing/Moment.php<br><span class="small">index / compose / confirm / momentIndex</span></td>
+              <td class="mono">admin/model/Broadcast.php<br>admin/model/Moment.php</td>
+              <td class="mono">view/marketing/broadcast/index.html<br>view/marketing/moment/index.html<br>js/backend/marketing/broadcast.js</td>
+              <td>broadcast<br><span class="mono">marketing/broadcast</span></td>
+              <td>运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li>群发：<code>id, batch_no, audience, content, material_id, mode, status, confirmed_by, confirmed_at, reach_rule, read_note, forward_attr, creator, created_at</code></li>
+                  <li>朋友圈：<code>id, cat, author_id, content, visible_scope, likes, comments, interact_source, forward_attr, created_at</code></li>
+                  <li><span class="badge b-warn">口径</span> 群发须成员确认；仅最后互动成员；无已读承诺；朋友圈分层可见，互动来源 official / manual。</li>
+                </ul>
+              </td>
+            </tr>
+            <tr>
+              <td><b>私域看板</b><br><span class="small">analytics/private-growth.html</span></td>
+              <td class="mono">—（聚合视图）<br><span class="small">来源 lead / follow / approval / material</span></td>
+              <td class="mono">analytics/PrivateGrowth.php<br><span class="small">index（按角色聚合）</span></td>
+              <td class="mono">admin/model/ PrivateLead.php 等聚合读取</td>
+              <td class="mono">view/analytics/private_growth/index.html<br>js/backend/analytics/private_growth.js</td>
+              <td>private-growth<br><span class="mono">analytics/private-growth</span></td>
+              <td>运营 · 平台管理 · 超管</td>
+              <td>
+                <ul class="field-list">
+                  <li>角色投影：service 待办 / 待跟进 / 超时 / 补料；operation 承接 / 转化 / 意向 / 归属；platform 漏斗 / 品类 / 地区 / 渠道。</li>
+                  <li><span class="badge b-danger">边界</span> 无敏感词命中率、无自动质检指标；阈值后台可配置；演示数据非基线；经营数据对内。</li>
+                </ul>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>二、全菜单组 ↔ 控制器 / 模型 / 视图 / 菜单规则（L2 后置）</h2>
+    <div class="panel">
+      <div class="panel-body" style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr><th>菜单组</th><th>菜单 key · 权限节点</th><th>拟控制器 / 资源</th><th>视图 / JS</th><th>落地状态</th></tr>
+          </thead>
+          <tbody id="menu-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>三、角色 ↔ 权限节点映射（admin_rule）</h2>
+    <div class="panel">
+      <div class="panel-body" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>角色编码</th><th>角色名</th><th>数据范围口径</th><th>对应节点范围</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">service</td><td>承接顾问</td><td>仅本人承接客户与待办；不可见团队经营汇总与资金明细</td><td>operations/leads · operations/follows · operations/supply · mediation/requests · mediation/matches · mediation/sellers</td></tr>
+            <tr><td class="mono">operation</td><td>运营</td><td>团队承接、转化、素材 / 话术 / 群发与审核协同；可见团队进度</td><td>上述 + operations/orders · messages · marketing/* · users/* · distribution/overview · team · risk/credit-score · reviews · reports · analytics/*</td></tr>
+            <tr><td class="mono">platform</td><td>平台管理</td><td>核心漏斗、品类 / 地区 / 渠道履约概览；审核与规则复核；金额明细仍回受控财务</td><td>除 system/* 与 finance 配置类外的大部分节点</td></tr>
+            <tr><td class="mono">super</td><td>超管</td><td>全部节点，含 system/* 定价 / 折扣 / 激励 / 角色权限与 finance 配置</td><td>全部 admin_rule 节点</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h2>四、L2 落地后置清单（环境就绪后执行）</h2>
+    <div class="panel">
+      <div class="panel-body">
+        <ol style="margin:0;padding-left:20px;line-height:1.9">
+          <li>按上表建表与字段迁移：字符集 utf8mb4；时间戳 <code>created_at / updated_at</code>；状态、类型、枚举字典落 <code>dict</code> 或常量类，前后端共用同一英文码。</li>
+          <li>CRUD 生成：<code>php think crud -t fa_private_lead -c operations/Lead -u 菜单</code>，依次生成控制器 / 模型 / 视图 / JS / 语言包 / 菜单规则；再按本表调整关联搜索、字段类型与导出列。</li>
+          <li>菜单规则：<code>php think menu</code> 按 <code>admin_rule</code> 规则树生成 11 组节点；权限节点编码与本表「权限节点」一致；角色组按第三节绑定节点。</li>
+          <li>脱敏中间件：手机号、证件号、企业敏感信息在输出层统一掩码；明文仅落库、不在后台列表 / 日志 / 导出中回显。</li>
+          <li>审批流：节点流转、驳回补料重提、对外通知双版本（action 可点击 / notice 纯告知）由服务端状态机驱动；原型中的前端按钮仅为演示。</li>
+          <li>资金 / 分销：钱包、提现、积分、返佣、对账等明细回受控财务与分销流程；后台台账只展示状态与脱敏摘要，不计算、不承诺收益。</li>
+          <li>数据对齐：上线前用 <code>mock/*.json</code> 字段结构校验真实表字段；缺字段先补迁移，再接后台列表与表单。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="note">本表为 L1 静态原型配套骨架映射，不包含真实接口地址、数据库连接与鉴权实现；FastAdmin 真实组件（bootstrap-table、selectpage、表单验证）在 L2 工程中按官方约定接入。</div>
+  </div>
+
+  <script>
+    var MENU = [
+      ['总览', 'todo · todo/todo', 'operations/Todo', 'view/operations/todo/index.html · js/backend/operations/todo.js', '已落地'],
+      ['总览', 'dashboard · dashboard', 'analytics/Dashboard', 'view/analytics/dashboard/index.html · js/backend/analytics/dashboard.js', '已落地'],
+      ['运营中心', 'supply · operations/supply', 'operations/Supply', 'view/operations/supply/index.html · js/backend/operations/supply.js', '已落地'],
+      ['运营中心', 'orders · operations/orders', 'operations/Order', 'view/operations/order/index.html · js/backend/operations/order.js', '已落地'],
+      ['运营中心', 'messages · operations/messages', 'operations/Message', 'view/operations/message/index.html · js/backend/operations/message.js', '已落地'],
+      ['运营中心', 'leads · operations/leads', 'operations/Lead', 'view/operations/lead/index.html · js/backend/operations/lead.js', '已落地'],
+      ['运营中心', 'follows · operations/follows', 'operations/Follow', 'view/operations/follow/index.html · js/backend/operations/follow.js', '已落地'],
+      ['运营中心', 'approvals · operations/approvals', 'operations/Approval', 'view/operations/approval/index.html · js/backend/operations/approval.js', '已落地'],
+      ['营销中心', 'props · marketing/props', 'marketing/Prop', 'view/marketing/prop/index.html · js/backend/marketing/prop.js', '已落地'],
+      ['营销中心', 'materials · marketing/materials', 'marketing/Material', 'view/marketing/material/index.html · js/backend/marketing/material.js', '已落地'],
+      ['营销中心', 'scripts · marketing/scripts', 'marketing/Script', 'view/marketing/script/index.html · js/backend/marketing/script.js', '已落地'],
+      ['营销中心', 'broadcast · marketing/broadcast', 'marketing/Broadcast', 'view/marketing/broadcast/index.html · js/backend/marketing/broadcast.js', '已落地'],
+      ['营销中心', 'home-feed · marketing/home-feed', 'marketing/HomeFeed', 'view/marketing/homefeed/index.html · js/backend/marketing/homefeed.js', '已落地'],
+      ['撮合中心', 'requests · mediation/requests', 'mediation/Request', 'view/mediation/request/index.html · js/backend/mediation/request.js', '已落地'],
+      ['撮合中心', 'matches · mediation/matches', 'mediation/Match', 'view/mediation/match/index.html · js/backend/mediation/match.js', '已落地'],
+      ['撮合中心', 'mediation-orders · mediation/orders', 'mediation/Order', 'view/mediation/order/index.html · js/backend/mediation/order.js', '已落地'],
+      ['撮合中心', 'sellers · mediation/sellers', 'mediation/Seller', 'view/mediation/seller/index.html · js/backend/mediation/seller.js', '已落地'],
+      ['用户与认证', 'users · users/users', 'user/User', 'view/user/user/index.html · js/backend/user/user.js', '已落地'],
+      ['用户与认证', 'auth-review · users/auth-review', 'user/AuthReview', 'view/user/authreview/index.html · js/backend/user/authreview.js', '已落地'],
+      ['用户与认证', 'entry-review · users/entry-review', 'user/EntryReview', 'view/user/entryreview/index.html · js/backend/user/entryreview.js', '已落地'],
+      ['用户与认证', 'close-review · users/close-review', 'user/CloseReview', 'view/user/closereview/index.html · js/backend/user/closereview.js', '已落地'],
+      ['用户与认证', 'owner-review · users/owner-review', 'user/OwnerReview', 'view/user/ownerreview/index.html · js/backend/user/ownerreview.js', '已落地'],
+      ['用户与认证', 'agent · users/agent', 'user/Agent', 'view/user/agent/index.html · js/backend/user/agent.js', '已落地'],
+      ['用户与认证', 'province · agents/province', 'agent/Province', 'view/agent/province/index.html · js/backend/agent/province.js', '已落地'],
+      ['用户与认证', 'funnel · users/funnel', 'user/Funnel', 'view/user/funnel/index.html · js/backend/user/funnel.js', '已落地'],
+      ['用户与认证', 'user-detail · users/detail', 'user/Detail', 'view/user/detail/index.html · js/backend/user/detail.js', '已落地'],
+      ['会员中心', 'renewal · membership/renewal', 'membership/Renewal', 'view/membership/renewal/index.html · js/backend/membership/renewal.js', '已落地'],
+      ['资金中心', 'wallet · finance/wallet', 'finance/Wallet', 'view/finance/wallet/index.html · js/backend/finance/wallet.js', '已落地'],
+      ['资金中心', 'recharge · finance/recharge', 'finance/Recharge', 'view/finance/recharge/index.html · js/backend/finance/recharge.js', '已落地'],
+      ['资金中心', 'withdraw · finance/withdraw', 'finance/Withdraw', 'view/finance/withdraw/index.html · js/backend/finance/withdraw.js', '已落地'],
+      ['资金中心', 'credits · finance/credits', 'finance/Credit', 'view/finance/credit/index.html · js/backend/finance/credit.js', '已落地'],
+      ['资金中心', 'points-dashboard · finance/points-dashboard', 'finance/PointsDashboard', 'view/finance/pointsdashboard/index.html · js/backend/finance/pointsdashboard.js', '已落地'],
+      ['资金中心', 'invoice · finance/invoice', 'finance/Invoice', 'view/finance/invoice/index.html · js/backend/finance/invoice.js', '已落地'],
+      ['资金中心', 'revenue · finance/revenue', 'finance/Revenue', 'view/finance/revenue/index.html · js/backend/finance/revenue.js', '已落地'],
+      ['分销中心', 'overview · distribution/overview', 'distribution/Overview', 'view/distribution/overview/index.html · js/backend/distribution/overview.js', '已落地'],
+      ['分销中心', 'ledger · distribution/ledger', 'distribution/Ledger', 'view/distribution/ledger/index.html · js/backend/distribution/ledger.js', '已落地'],
+      ['分销中心', 'team · distribution/team', 'distribution/Team', 'view/distribution/team/index.html · js/backend/distribution/team.js', '已落地'],
+      ['分销中心', 'payout · distribution/payout', 'distribution/Payout', 'view/distribution/payout/index.html · js/backend/distribution/payout.js', '已落地'],
+      ['风控合规', 'audit · risk/audit', 'risk/Audit', 'view/risk/audit/index.html · js/backend/risk/audit.js', '已落地'],
+      ['风控合规', 'compliance · risk/compliance', 'risk/Compliance', 'view/risk/compliance/index.html · js/backend/risk/compliance.js', '已落地'],
+      ['风控合规', 'credit-score · risk/credit-score', 'risk/CreditScore', 'view/risk/creditscore/index.html · js/backend/risk/creditscore.js', '已落地'],
+      ['风控合规', 'reviews · risk/reviews', 'risk/Review', 'view/risk/review/index.html · js/backend/risk/review.js', '已落地'],
+      ['风控合规', 'reports · risk/reports', 'risk/Report', 'view/risk/report/index.html · js/backend/risk/report.js', '已落地'],
+      ['风控合规', 'logs · risk/logs', 'risk/Log', 'view/risk/log/index.html · js/backend/risk/log.js', '已落地'],
+      ['数据分析', 'operations · analytics/operations', 'analytics/Operations', 'view/analytics/operations/index.html · js/backend/analytics/operations.js', '已落地'],
+      ['数据分析', 'growth · analytics/growth', 'analytics/Growth', 'view/analytics/growth/index.html · js/backend/analytics/growth.js', '已落地'],
+      ['数据分析', 'private-growth · analytics/private-growth', 'analytics/PrivateGrowth', 'view/analytics/private_growth/index.html · js/backend/analytics/private_growth.js', '已落地'],
+      ['系统设置', 'pricing · system/pricing', 'system/Pricing', 'view/system/pricing/index.html · js/backend/system/pricing.js', '已落地'],
+      ['系统设置', 'discount · system/discount', 'system/Discount', 'view/system/discount/index.html · js/backend/system/discount.js', '已落地'],
+      ['系统设置', 'reward · system/reward', 'system/Reward', 'view/system/reward/index.html · js/backend/system/reward.js', '已落地'],
+      ['系统设置', 'incentive · system/incentive', 'system/Incentive', 'view/system/incentive/index.html · js/backend/system/incentive.js', '已落地'],
+      ['系统设置', 'grant · system/grant', 'system/Grant', 'view/system/grant/index.html · js/backend/system/grant.js', '已落地'],
+      ['系统设置', 'rebate · system/rebate', 'system/Rebate', 'view/system/rebate/index.html · js/backend/system/rebate.js', '已落地'],
+      ['系统设置', 'referral · system/referral', 'system/Referral', 'view/system/referral/index.html · js/backend/system/referral.js', '已落地'],
+      ['系统设置', 'phase · system/phase', 'system/Phase', 'view/system/phase/index.html · js/backend/system/phase.js', '已落地'],
+      ['系统设置', 'roles · system/roles', 'system/Role', 'view/system/role/index.html · js/backend/system/role.js', '已落地'],
+      ['系统设置', 'phrases · settings/phrases', 'settings/Phrase', 'view/settings/phrase/index.html · js/backend/settings/phrase.js', '已落地']
+    ];
+    var badgeMap = { '已落地': 'b-ok' };
+    document.getElementById('menu-rows').innerHTML = MENU.map(function (r) {
+      var b = badgeMap[r[4]] || 'b-default';
+      return '<tr><td>' + r[0] + '</td><td class="mono">' + r[1] + '</td><td class="mono">' + r[2] + '</td><td class="mono">' + r[3] + '</td><td><span class="badge ' + b + '">' + r[4] + '</span></td></tr>';
+    }).join('');
+  </script>
+</body>
+</html>

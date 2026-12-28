@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>撮合订单 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>撮合订单</h2>
+      <p class="page-desc">委托 / 服务方 / 招商 / 转让撮合订单台账，看承接状态与信息解锁费（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：平台仅收信息解锁费；合同款、服务费由双方线下结算，不在本页展开。台账只读，不做真实承接与结算。</div>
+
+  <div class="stat-row" id="mo-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">撮合订单</span>
+      <span style="font-size:12px;color:#7c8a97">等待承接 → 已承接 → 已完成 / 已终止 / 已驳回</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索订单号 / 对接方">
+        <label>类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">订单详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', status: '' };
+    var TYPE = { agency: '委托服务', qual: '资质招商', transfer: '建企买卖', talent: '人才对接' };
+
+    function fillSelects() {
+      var tSel = document.getElementById('f-type');
+      Object.entries(TYPE).forEach(function ([v, t]) { tSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var sSel = document.getElementById('f-status');
+      Object.entries(M.meta.medOrderStatus).forEach(function ([v, t]) { sSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.type !== filters.type) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.orderNo, x.party, x.provider].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var groups = ['waiting', 'accepted', 'rejected', 'done'];
+      var cards = groups.map(function (g) {
+        return { label: M.meta.medOrderStatus[g], n: rows.filter(function (x) { return x.status === g; }).length };
+      });
+      document.getElementById('mo-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'orderNo', label: '订单号', width: 120 },
+          { prop: 'type', label: '类型', width: 90, formatter: function (r) { return TYPE[r.type]; } },
+          { prop: 'party', label: '对接方', minWidth: 150 },
+          { prop: 'provider', label: '承接方', minWidth: 150 },
+          { prop: 'unlockFee', label: '信息解锁费', width: 100 },
+          { prop: 'status', label: '状态', width: 92, formatter: function (r) { return FA.badge(r.status, M.meta.medOrderStatus); } },
+          { prop: 'createdAt', label: '创建时间', width: 148 },
+          { prop: 'finishedAt', label: '完成时间', width: 148 }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '重新提交', action: 'resubmit', hide: function (r) { return r.status !== 'rejected'; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'resubmit') FA.toast('已支付前提下重提不重复收费；演示回到等待承接', 'warning');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '撮合订单 · ' + row.orderNo,
+        row: row,
+        fields: [
+          { label: '订单号', prop: 'orderNo' },
+          { label: '类型', formatter: function (r) { return TYPE[r.type]; } },
+          { label: '对接方', prop: 'party' },
+          { label: '承接方', prop: 'provider' },
+          { label: '信息解锁费', prop: 'unlockFee' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.medOrderStatus); } },
+          { label: '归属顾问', prop: 'owner' },
+          { label: '创建时间', prop: 'createdAt' },
+          { label: '完成时间', prop: 'finishedAt' }
+        ],
+        extra: function (body, r) {
+          var tl = document.createElement('div');
+          tl.className = 'field full';
+          tl.innerHTML = '<div class="fl">订单链路</div><ul class="timeline">' +
+            '<li><div class="t-node">订单创建</div><div class="t-meta">' + r.createdAt + '</div><div class="fv">' + r.note + '</div></li>' +
+            (r.finishedAt !== '—' ? '<li><div class="t-node">订单结束</div><div class="t-meta">' + r.finishedAt + '</div></li>' : '') +
+            '</ul>';
+          body.appendChild(tl);
+          if (r.status === 'rejected') {
+            var box = document.createElement('div');
+            box.className = 'field full';
+            box.style.marginTop = '10px';
+            box.innerHTML = '<div style="background:#fbeeee;border:1px solid #f2c9c9;border-radius:4px;padding:10px 12px;color:#8f4140;font-size:12px"><b>驳回原因：</b>' + r.note + '；补全材料后可重新提交。</div>';
+            body.appendChild(box);
+          }
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['type', 'status'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '' };
+        ['keyword', 'type', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+    }
+
+    FA.load('../../mock/mediation.json').then(function (data) {
+      M.list = data.orders; M.meta = data.meta;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

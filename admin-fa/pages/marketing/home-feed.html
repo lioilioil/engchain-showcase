@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>首页动态 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>首页动态</h2>
+      <p class="page-desc">首页播报 / 动态条目编排与上下架管理（供需 / 企业 / 资讯 / 活动），按受众分层可见（Mock 演示）</p>
+    </div>
+    <button class="btn btn-primary" id="btn-new">新建动态</button>
+  </div>
+
+  <div class="note">口径：动态按分层可见；先审后发；客户可见内容不放内部归因字段；联系方式与成交条件回受控页。</div>
+
+  <div class="stat-row" id="feed-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">动态条目</span>
+      <span style="font-size:12px;color:#7c8a97">待审条目通过后上架；下架条目置灰不再前台展示</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索标题 / 批次">
+        <label>来源</label><select id="f-source"><option value="">全部</option></select>
+        <label>分层</label><select id="f-audience"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">动态详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', source: '', audience: '', status: '' };
+
+    function options(sel, values, map) {
+      values.forEach(function (v) { sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + (map ? map[v] : v) + '</option>'); });
+    }
+
+    function fillSelects() {
+      options(document.getElementById('f-source'), Object.keys(M.meta.source), M.meta.source);
+      options(document.getElementById('f-audience'), Object.keys(M.meta.audience), M.meta.audience);
+      options(document.getElementById('f-status'), Object.keys(M.meta.status), function (k) { return M.meta.status[k].label; });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.source && x.source !== filters.source) return false;
+        if (filters.audience && x.audience !== filters.audience) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.title, x.summary, x.batch].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var groups = ['on', 'pending', 'off'];
+      var cards = [{ label: '全部', n: rows.length }];
+      groups.forEach(function (g) { cards.push({ label: M.meta.status[g].label, n: rows.filter(function (x) { return x.status === g; }).length }); });
+      document.getElementById('feed-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'title', label: '动态标题', minWidth: 250, formatter: function (r) {
+            return '<div style="font-weight:500">' + r.title + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.summary + '</div>';
+          } },
+          { prop: 'batch', label: '批次', width: 110 },
+          { prop: 'source', label: '来源', width: 88, formatter: function (r) { return M.meta.source[r.source]; } },
+          { prop: 'audience', label: '受众分层', width: 96, formatter: function (r) { return M.meta.audience[r.audience]; } },
+          { prop: 'status', label: '状态', width: 88, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'publisher', label: '发布人', width: 90 },
+          { prop: 'publishedAt', label: '发布时间', width: 148 }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '下架', action: 'off', hide: function (r) { return r.status !== 'on'; } },
+          { label: '上架', action: 'on', hide: function (r) { return r.status !== 'off'; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'off' || action === 'on') toggle(row, action === 'off');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '动态 · ' + row.no,
+        row: row,
+        fields: [
+          { label: '标题', prop: 'title', full: true },
+          { label: '摘要', prop: 'summary', full: true },
+          { label: '批次', prop: 'batch' },
+          { label: '来源', formatter: function (r) { return M.meta.source[r.source]; } },
+          { label: '受众分层', formatter: function (r) { return M.meta.audience[r.audience]; } },
+          { label: '发布人', prop: 'publisher' },
+          { label: '发布时间', prop: 'publishedAt' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.status); } }
+        ],
+        extra: function (body, r) {
+          var content = document.createElement('div');
+          content.className = 'field full';
+          content.innerHTML = '<div class="fl">正文</div><div class="fv" style="line-height:1.7">' + r.content + '</div>';
+          body.appendChild(content);
+          if (r.rejectReason) {
+            var box = document.createElement('div');
+            box.className = 'field full';
+            box.style.marginTop = '10px';
+            box.innerHTML = '<div style="background:#fbeeee;border:1px solid #f2c9c9;border-radius:4px;padding:10px 12px;color:#8f4140;font-size:12px"><b>下架原因：</b>' + r.rejectReason + '</div>';
+            body.appendChild(box);
+          }
+        }
+      });
+    }
+
+    function toggle(row, off) {
+      FA.modal({
+        title: off ? '下架动态' : '重新上架',
+        content: '<div class="form-item">确认' + (off ? '下架' : '上架') + '「' + row.title + '」？' + (off ? '下架后对应分层不再展示。' : '上架后按分层可见。') + '</div>',
+        confirmText: off ? '确认下架' : '确认上架',
+        danger: off,
+        onConfirm: function (close) {
+          row.status = off ? 'off' : 'on';
+          if (off) row.rejectReason = row.rejectReason || '人工下架';
+          renderStats(); renderTable(); close();
+          FA.toast(off ? '动态已下架' : '动态已上架', 'success');
+        }
+      });
+    }
+
+    function openNew() {
+      var content = document.createElement('div');
+      content.innerHTML =
+        '<div class="form-item"><label>标题 *</label><input id="n-title" class="form-control" placeholder="动态标题"></div>' +
+        '<div class="form-item"><label>来源 *</label><select id="n-source" class="form-control"><option value="">请选择</option><option value="supply">供需</option><option value="enterprise">企业</option><option value="news">资讯</option><option value="activity">活动</option></select></div>' +
+        '<div class="form-item"><label>受众分层 *</label><select id="n-audience" class="form-control"><option value="">请选择</option><option value="all">全量</option><option value="supply">供方</option><option value="demand">需方</option><option value="region">地区定向</option><option value="vip">会员</option></select></div>' +
+        '<div class="form-item"><label>摘要</label><input id="n-summary" class="form-control" placeholder="一句话摘要"></div>' +
+        '<div class="form-item"><label>正文</label><textarea id="n-content" class="form-control" placeholder="动态正文"></textarea></div>';
+      FA.modal({
+        title: '新建动态',
+        content: content,
+        confirmText: '提交审核',
+        onConfirm: function (close) {
+          var title = content.querySelector('#n-title').value.trim();
+          var source = content.querySelector('#n-source').value;
+          var audience = content.querySelector('#n-audience').value;
+          if (!title || !source || !audience) { FA.toast('标题 / 来源 / 分层为必填项', 'warning'); return; }
+          M.list.unshift({
+            id: 'HF' + (M.list.length + 1), no: 'HF-0' + (M.list.length + 1), title: title,
+            batch: 'B2026-12-02', source: source, audience: audience,
+            summary: content.querySelector('#n-summary').value.trim() || '—', status: 'pending',
+            publisher: '当前操作人', publishedAt: '2026-12-29 18:00',
+            content: content.querySelector('#n-content').value.trim() || '—', rejectReason: ''
+          });
+          renderStats(); renderTable(); close();
+          FA.toast('已提交，先审后发，通过后上架', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['source', 'audience', 'status'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', source: '', audience: '', status: '' };
+        ['keyword', 'source', 'audience', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+      document.getElementById('btn-new').addEventListener('click', openNew);
+    }
+
+    FA.load('../../mock/home-feed.json').then(function (data) {
+      M = data;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发布激励 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>发布激励</h2>
+      <p class="page-desc">发布 / 行为激励规则：额度、周期、频次上限与灰度预算（静态配置演示）</p>
+    </div>
+  </div>
+
+  <div class="note">激励活动按周期灰度运行；预算耗尽即停；注册后 24h 内不触发浏览激励。本页为演示种子，正式参数由超管在配置生效。</div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">规则详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [] };
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: M.list,
+        rowKey: 'key',
+        columns: [
+          { prop: 'scene', label: '场景', minWidth: 140 },
+          { prop: 'reward', label: '激励', minWidth: 170 },
+          { prop: 'period', label: '周期', width: 90 },
+          { prop: 'limit', label: '频次上限', width: 150 },
+          { prop: 'budget', label: '灰度预算', minWidth: 170 },
+          { prop: 'status', label: '状态', width: 90, formatter: function (r) { return r.status === 'on' ? '<span class="badge badge-success">启用</span>' : '<span class="badge badge-default">停用</span>'; } }
+        ],
+        actions: [
+          { label: '启停', action: 'toggle' },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'toggle') toggle(row);
+        }
+      });
+    }
+
+    function toggle(row) {
+      var next = row.status === 'on' ? 'off' : 'on';
+      FA.modal({
+        title: next === 'on' ? '启用激励' : '停用激励',
+        content: '<div class="form-item">确认' + (next === 'on' ? '启用' : '停用') + '「' + row.scene + '」？</div>',
+        confirmText: '确认',
+        onConfirm: function (close) {
+          row.status = next;
+          close(); renderTable(); FA.toast(next === 'on' ? '激励已启用（Mock）' : '激励已停用（Mock）', 'success');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '激励规则 · ' + row.scene,
+        row: row,
+        fields: [
+          { label: '场景', prop: 'scene' },
+          { label: '激励', prop: 'reward' },
+          { label: '周期', prop: 'period' },
+          { label: '频次上限', prop: 'limit' },
+          { label: '灰度预算', prop: 'budget' },
+          { label: '状态', formatter: function (r) { return r.status === 'on' ? '启用' : '停用'; } },
+          { label: '说明', prop: 'note', full: true }
+        ]
+      });
+    }
+
+    FA.load('../../mock/system.json').then(function (data) {
+      M.list = data.incentive;
+      renderTable();
+    });
+  </script>
+</body>
+</html>

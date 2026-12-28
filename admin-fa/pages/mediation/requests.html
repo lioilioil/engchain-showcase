@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>供需信息池 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>供需信息池</h2>
+      <p class="page-desc">可撮合供需池，承接顾问 / 运营浏览画像并发起匹配；联系方式与完整资质受控（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">口径：条目按认证等级与地区脱敏展示；联系方式回 App 受控页查看；本池为只读台账，不直接编辑条目。</div>
+
+  <div class="stat-row" id="req-stats"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-heading">
+      <span class="ph-title">待撮合条目</span>
+      <span style="font-size:12px;color:#7c8a97">意向热度反映近期咨询 / 浏览行为</span>
+    </div>
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索标题 / 品类">
+        <label>方向</label><select id="f-side"><option value="">全部</option></select>
+        <label>品类</label><select id="f-category"><option value="">全部</option></select>
+        <label>地区</label><select id="f-region"><option value="">全部</option></select>
+        <label>认证</label><select id="f-cert"><option value="">全部</option></select>
+        <label>意向</label><select id="f-intent"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">撮合画像</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', side: '', category: '', region: '', cert: '', intent: '' };
+    var INTENT_BADGE = { hot: ['热意向', 'danger'], mid: ['温意向', 'warning'], cold: ['冷意向', 'default'] };
+
+    function options(sel, values, map) {
+      values.forEach(function (v) { sel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + (map ? map[v] : v) + '</option>'); });
+    }
+
+    function fillSelects() {
+      options(document.getElementById('f-side'), Object.keys(M.meta.side), M.meta.side);
+      options(document.getElementById('f-category'), [...new Set(M.list.map(function (x) { return x.category; }))]);
+      options(document.getElementById('f-region'), [...new Set(M.list.map(function (x) { return x.region; }))]);
+      options(document.getElementById('f-cert'), Object.keys(M.meta.certLevel), M.meta.certLevel);
+      options(document.getElementById('f-intent'), Object.keys(M.meta.intent), M.meta.intent);
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.side && x.side !== filters.side) return false;
+        if (filters.category && x.category !== filters.category) return false;
+        if (filters.region && x.region !== filters.region) return false;
+        if (filters.cert && x.certLevel !== filters.cert) return false;
+        if (filters.intent && x.intent !== filters.intent) return false;
+        if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.title, x.category, x.summary].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = filtered();
+      var cards = [
+        { label: '供方', n: rows.filter(function (x) { return x.side === 'supply'; }).length },
+        { label: '需方', n: rows.filter(function (x) { return x.side === 'demand'; }).length },
+        { label: '人才', n: rows.filter(function (x) { return x.side === 'talent'; }).length },
+        { label: '高意向', n: rows.filter(function (x) { return x.intent === 'hot'; }).length }
+      ];
+      document.getElementById('req-stats').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      var rows = filtered();
+      FA.table({
+        el: '#tbl',
+        data: rows,
+        columns: [
+          { prop: 'title', label: '供需条目', minWidth: 220, formatter: function (r) {
+            return '<div style="font-weight:500">' + r.title + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.summary + '</div>';
+          } },
+          { prop: 'side', label: '方向', width: 80, formatter: function (r) { return M.meta.side[r.side]; } },
+          { prop: 'category', label: '品类', width: 110 },
+          { prop: 'region', label: '地区', width: 76 },
+          { prop: 'workCondition', label: '工况', width: 100 },
+          { prop: 'certLevel', label: '认证', width: 88, formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { prop: 'intent', label: '意向', width: 88, formatter: function (r) { var b = INTENT_BADGE[r.intent]; return '<span class="badge badge-' + b[1] + '">' + b[0] + '</span>'; } },
+          { prop: 'publishedAt', label: '发布时间', width: 148 }
+        ],
+        actions: [
+          { label: '画像', action: 'detail' },
+          { label: '发起匹配', action: 'match' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') openDetail(row);
+          if (action === 'match') location.href = 'matches.html?req=' + encodeURIComponent(row.id);
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '撮合画像 · ' + row.title,
+        row: row,
+        fields: [
+          { label: '条目标题', prop: 'title', full: true },
+          { label: '摘要', prop: 'summary', full: true },
+          { label: '方向', formatter: function (r) { return M.meta.side[r.side]; } },
+          { label: '品类', prop: 'category' },
+          { label: '地区', prop: 'region' },
+          { label: '工况', prop: 'workCondition' },
+          { label: '量级', prop: 'scale' },
+          { label: '认证等级', formatter: function (r) { return M.meta.certLevel[r.certLevel]; } },
+          { label: '意向热度', formatter: function (r) { var b = INTENT_BADGE[r.intent]; return '<span class="badge badge-' + b[1] + '">' + b[0] + '</span>'; } },
+          { label: '归属顾问', prop: 'owner' },
+          { label: '发布时间', prop: 'publishedAt' }
+        ],
+        extra: function (body) {
+          var ctrl = document.createElement('div');
+          ctrl.className = 'field full';
+          ctrl.innerHTML = '<div class="fl">联系方式</div><div class="fv" style="font-size:12px;color:#7c8a97">联系方式与完整资质在 App 受控页查看，信息池不展示明文。</div>';
+          body.appendChild(ctrl);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderStats(); renderTable(); });
+      ['side', 'category', 'region', 'cert', 'intent'].forEach(function (k) {
+        document.getElementById('f-' + k).addEventListener('change', function (e) { filters[k] = e.target.value; renderStats(); renderTable(); });
+      });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', side: '', category: '', region: '', cert: '', intent: '' };
+        ['keyword', 'side', 'category', 'region', 'cert', 'intent'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderStats(); renderTable();
+      });
+    }
+
+    FA.load('../../mock/mediation.json').then(function (data) {
+      M.list = data.requests; M.meta = data.meta;
+      fillSelects();
+      renderStats();
+      bindFilters();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

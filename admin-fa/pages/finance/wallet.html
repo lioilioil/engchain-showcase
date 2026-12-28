@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>钱包总览 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .panel-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); background: #fff; padding: 16px; }
+    .panel-card h3 { margin: 0 0 12px; font-size: 13px; }
+    .account-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--fa-border); font-size: 13px; cursor: pointer; }
+    .account-row:last-child { border-bottom: none; }
+    .flow-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .flow-row .fl-label { width: 84px; flex: none; font-size: 12px; }
+    .flow-row .fl-bar-wrap { flex: 1; height: 16px; background: #eef2f6; border-radius: 8px; overflow: hidden; }
+    .flow-row .fl-bar { height: 100%; background: var(--fa-primary); border-radius: 8px; }
+    .flow-row .fl-val { width: 130px; flex: none; font-size: 12px; text-align: right; }
+    @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>钱包总览</h2>
+      <p class="page-desc">平台账户聚合概览：余额（可用 / 在途 / 冻结）、积分总量与各类型账户流水分类（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">冻结仅来自提现在途与风控冻结；积分不可提现、不可兑现金、不可转让、不可抵扣规费订阅；线下合同款不进本视图。只读概览，不做充值 / 提现操作。</div>
+
+  <div class="stat-row" id="kpis"></div>
+
+  <div class="two-col">
+    <div class="panel-card">
+      <h3>账户概览</h3>
+      <div id="accounts"></div>
+    </div>
+    <div class="panel-card">
+      <h3>流水分类概览</h3>
+      <div id="flows"></div>
+    </div>
+  </div>
+
+  <div class="panel-card" style="margin-top:16px">
+    <h3>近期流水摘要（脱敏）</h3>
+    <div id="recent"></div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">明细摘要</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var W = { wallet: {} };
+    var JUMP = {
+      '充值': '../../pages/finance/recharge.html',
+      '扣费': '../../pages/operations/orders.html',
+      '退费': '../../pages/operations/orders.html',
+      '提现': '../../pages/finance/withdraw.html',
+      '返佣': '../../pages/distribution/ledger.html',
+      '后台赠予': '../../pages/system/grant.html'
+    };
+
+    function renderKpis() {
+      var b = W.wallet.balance, c = W.wallet.credit;
+      var cards = [
+        { label: '可用余额', value: '¥' + b.available.toLocaleString('zh-CN', { minimumFractionDigits: 2 }) },
+        { label: '在途 / 冻结', value: '¥' + (b.pending + b.frozen).toLocaleString('zh-CN', { minimumFractionDigits: 2 }) },
+        { label: '积分总量', value: c.total + '（可用 ' + c.available + '）' },
+        { label: '待结算返佣', value: W.wallet.accounts[1] ? W.wallet.accounts[1].amount : '—' }
+      ];
+      document.getElementById('kpis').innerHTML = cards.map(function (x) {
+        return '<div class="stat-card"><div class="num" style="font-size:20px">' + x.value + '</div><div class="lbl">' + x.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderAccounts() {
+      var box = document.getElementById('accounts');
+      box.innerHTML = '';
+      W.wallet.accounts.forEach(function (a) {
+        var row = document.createElement('div'); row.className = 'account-row';
+        row.innerHTML = '<span>' + a.type + '</span><span style="font-weight:600">' + a.amount + '</span>';
+        row.addEventListener('click', function () { openAccount(a); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderFlows() {
+      var flows = W.wallet.flowSummary;
+      var max = Math.max.apply(null, flows.map(function (x) { return parseFloat(x.amount.replace(/[¥,]/g, '')); }));
+      var box = document.getElementById('flows');
+      box.innerHTML = '';
+      flows.forEach(function (f) {
+        var amt = parseFloat(f.amount.replace(/[¥,]/g, ''));
+        var row = document.createElement('div'); row.className = 'flow-row';
+        row.innerHTML = '<div class="fl-label">' + f.label + '</div><div class="fl-bar-wrap"><div class="fl-bar" style="width:' + (amt / max * 100) + '%"></div></div><div class="fl-val">' + f.amount + ' · ' + f.count + ' 笔</div>';
+        row.addEventListener('click', function () { openFlow(f); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderRecent() {
+      var box = document.getElementById('recent');
+      FA.table({
+        el: '#recent',
+        data: W.wallet.recent,
+        columns: [
+          { prop: 'id', label: '流水号', width: 100 },
+          { prop: 'type', label: '类型', width: 100 },
+          { prop: 'party', label: '对象（脱敏）', minWidth: 160 },
+          { prop: 'amount', label: '金额', width: 110 },
+          { prop: 'note', label: '摘要', minWidth: 200 },
+          { prop: 'time', label: '时间', width: 148 }
+        ],
+        onRow: function (row) { openFlow({ label: row.type, count: 1, amount: row.amount }); }
+      });
+    }
+
+    function openAccount(a) {
+      FA.drawer({
+        title: a.type,
+        row: a,
+        fields: [{ label: '账户余额', prop: 'amount' }],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">口径说明</div><div class="fv">该账户为平台内受控账户汇总；明细与对账回受控财务流程，线下合同款不计入。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    function openFlow(f) {
+      var url = JUMP[f.label];
+      FA.drawer({
+        title: '流水分类 · ' + f.label,
+        row: f,
+        fields: [
+          { label: '笔数', prop: 'count' },
+          { label: '金额', prop: 'amount' }
+        ],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">口径说明</div><div class="fv">分类汇总为演示种子；交易明细、对账与成交金额回受控财务流程。</div>';
+          body.appendChild(d);
+          if (url) {
+            var go = document.createElement('div'); go.className = 'field full'; go.style.marginTop = '10px';
+            go.innerHTML = '<a class="btn btn-sm btn-primary" id="go">前往台账</a>';
+            body.appendChild(go);
+            go.querySelector('#go').addEventListener('click', function () { location.href = url; });
+          }
+        }
+      });
+    }
+
+    FA.load('../../mock/finance.json').then(function (data) {
+      W = data;
+      renderKpis(); renderAccounts(); renderFlows(); renderRecent();
+    });
+  </script>
+</body>
+</html>

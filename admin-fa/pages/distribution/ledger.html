@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>分账台账 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>分账台账</h2>
+      <p class="page-desc">佣金计提明细台账：档位、上下级关系、计提基数、比例与佣金金额、结算状态（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">计提基数不含充值、免费积分、认证 / 年审 / 入驻规费、退款冲减与线下款；省代 7 天冻结；冲减记录只读展示。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索明细号 / 分销员">
+        <label>档位</label><select id="f-tier"><option value="">全部</option></select>
+        <label>级别</label><select id="f-level"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">计提明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', tier: '', level: '', status: '' };
+
+    function fillSelects() {
+      var t = document.getElementById('f-tier');
+      Object.entries(M.meta.tier).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var l = document.getElementById('f-level');
+      Object.entries(M.meta.level).forEach(function ([v, l2]) { l.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l2 + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.ledgerStatus).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.tier && x.tier !== filters.tier) return false;
+        if (filters.level && x.level !== filters.level) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.commissionNo, x.member, x.parent].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'frozen', 'settled', 'rejected'];
+      document.getElementById('stat-row').innerHTML = groups.map(function (g) {
+        return '<div class="stat-card"><div class="num">' + M.list.filter(function (x) { return x.status === g; }).length + '</div><div class="lbl">' + M.meta.ledgerStatus[g].label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'commissionNo', label: '明细号', width: 110 },
+          { prop: 'member', label: '分销员', width: 120 },
+          { prop: 'tier', label: '档位', width: 100, formatter: function (r) { return M.meta.tier[r.tier]; } },
+          { prop: 'parent', label: '上级', width: 120 },
+          { prop: 'level', label: '级别', width: 80, formatter: function (r) { return M.meta.level[r.level]; } },
+          { prop: 'base', label: '计提基数', width: 100 },
+          { prop: 'rate', label: '比例', width: 80 },
+          { prop: 'commission', label: '佣金', width: 100 },
+          { prop: 'status', label: '状态', width: 100, formatter: function (r) { return FA.badge(r.status, M.meta.ledgerStatus); } },
+          { prop: 'frozenUntil', label: '冻结到期', width: 110 }
+        ],
+        actions: [{ label: '查看', action: 'detail' }],
+        onAction: function (action, row) { if (action === 'detail') openDetail(row); },
+        onRow: function (row) { openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '计提明细 · ' + row.commissionNo,
+        row: row,
+        fields: [
+          { label: '明细号', prop: 'commissionNo' },
+          { label: '分销员', prop: 'member' },
+          { label: '档位', formatter: function (r) { return M.meta.tier[r.tier]; } },
+          { label: '上级', prop: 'parent' },
+          { label: '级别', formatter: function (r) { return M.meta.level[r.level]; } },
+          { label: '计提基数', prop: 'base' },
+          { label: '比例', prop: 'rate' },
+          { label: '佣金', prop: 'commission' },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.ledgerStatus); } },
+          { label: '冻结到期', prop: 'frozenUntil' },
+          { label: '基数构成', prop: 'baseDetail', full: true },
+          { label: '备注', prop: 'note', full: true }
+        ],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">不计入基数项</div><div class="fv">充值款、免费积分、认证 / 年审 / 入驻规费、退款冲减、线下合同款均不计入分账基数。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-tier').addEventListener('change', function (e) { filters.tier = e.target.value; renderTable(); });
+      document.getElementById('f-level').addEventListener('change', function (e) { filters.level = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', tier: '', level: '', status: '' };
+        ['keyword', 'tier', 'level', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/distribution.json').then(function (data) {
+      M = data;
+      M.list = data.ledger;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

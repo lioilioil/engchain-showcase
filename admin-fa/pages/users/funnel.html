@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>转化漏斗 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .funnel-wrap { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+    .funnel-row { display: flex; align-items: center; gap: 14px; }
+    .funnel-row .fr-label { width: 96px; flex: none; font-size: 12.5px; color: var(--fa-text); }
+    .funnel-row .fr-bar-wrap { flex: 1; }
+    .funnel-bar { height: 38px; border-radius: var(--fa-radius); background: linear-gradient(90deg, var(--fa-primary), #4aa3d6); display: flex; align-items: center; padding: 0 12px; color: #fff; font-size: 12.5px; min-width: 64px; }
+    .funnel-row .fr-meta { width: 190px; flex: none; font-size: 12px; color: var(--fa-text-sub); line-height: 1.6; }
+    .dist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 18px; }
+    .dist-card { border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 14px; }
+    .dist-card h3 { margin: 0 0 12px; font-size: 13px; }
+    .dist-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; cursor: pointer; }
+    .dist-row .dr-label { width: 110px; flex: none; font-size: 12px; }
+    .dist-row .dr-bar-wrap { flex: 1; height: 14px; background: #eef2f6; border-radius: 7px; overflow: hidden; }
+    .dist-row .dr-bar { height: 100%; background: #7fb8dd; border-radius: 7px; }
+    .dist-row .dr-val { width: 56px; flex: none; font-size: 12px; text-align: right; }
+    .role-chips { display: flex; gap: 8px; margin-top: 10px; }
+    .role-chip { padding: 5px 14px; border: 1px solid var(--fa-border); border-radius: 14px; font-size: 12px; cursor: pointer; background: #fff; color: var(--fa-text-sub); }
+    .role-chip.active { background: var(--fa-primary); border-color: var(--fa-primary); color: #fff; }
+    @media (max-width: 900px) { .dist-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>转化漏斗</h2>
+      <p class="page-desc">用户旅程漏斗：留资 → 建档 → 跟进 → 回流 → 认证 → 入驻，看环节人数与转化率（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">漏斗阈值后台可配；行为标签只进漏斗、不直接定级。环节转化率为本环节相对上一环节，累计转化率为相对首环节；成交与对账金额回受控财务流程。</div>
+
+  <div class="role-chips" id="role-chips"></div>
+
+  <div class="panel panel-intro" style="margin-top:14px">
+    <div class="panel-heading"><span class="ph-title">旅程转化漏斗</span><span style="font-size:12px;color:#7c8a97">点击环节查看对象清单摘要</span></div>
+    <div class="panel-body">
+      <div class="funnel-wrap" id="funnel"></div>
+    </div>
+  </div>
+
+  <div class="dist-grid">
+    <div class="dist-card">
+      <h3>分渠道分布</h3>
+      <div id="dist-channel"></div>
+    </div>
+    <div class="dist-card">
+      <h3>分地区分布</h3>
+      <div id="dist-region"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">分组明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var GROWTH = {}, REGION = [], USERS = [];
+    var roles = [{ key: 'service', title: '承接顾问' }, { key: 'operation', title: '运营' }, { key: 'platform', title: '平台管理' }];
+    var activeRole = 'operation';
+
+    function roleChip() {
+      var box = document.getElementById('role-chips');
+      box.innerHTML = '';
+      roles.forEach(function (r) {
+        var c = document.createElement('span');
+        c.className = 'role-chip' + (r.key === activeRole ? ' active' : '');
+        c.textContent = r.title;
+        c.addEventListener('click', function () { activeRole = r.key; roleChip(); });
+        box.appendChild(c);
+      });
+    }
+
+    function renderFunnel() {
+      var funnel = GROWTH.funnel;
+      var max = funnel[0].count;
+      var box = document.getElementById('funnel');
+      box.innerHTML = '';
+      funnel.forEach(function (s, i) {
+        var prev = i > 0 ? funnel[i - 1].count : s.count;
+        var stepRate = prev ? (s.count / prev * 100).toFixed(1) : '100.0';
+        var width = Math.max(12, s.count / max * 100);
+        var row = document.createElement('div'); row.className = 'funnel-row';
+        row.innerHTML =
+          '<div class="fr-label">' + s.stage + '</div>' +
+          '<div class="fr-bar-wrap"><div class="funnel-bar" style="width:' + width + '%">' + s.count + '</div></div>' +
+          '<div class="fr-meta">累计 ' + s.rate + '% · 环节 ' + stepRate + '%</div>';
+        row.querySelector('.funnel-bar').addEventListener('click', function () { openStage(s, i); });
+        box.appendChild(row);
+      });
+    }
+
+    function renderDist() {
+      var ch = GROWTH.channels;
+      var chMax = Math.max.apply(null, ch.map(function (x) { return x.register; }));
+      var chBox = document.getElementById('dist-channel');
+      chBox.innerHTML = '';
+      ch.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.register / chMax * 100) + '%"></div></div><div class="dr-val">' + x.register + '</div>';
+        row.addEventListener('click', function () { openChannel(x); });
+        chBox.appendChild(row);
+      });
+
+      var rgMax = Math.max.apply(null, REGION.map(function (x) { return x.value; }));
+      var rgBox = document.getElementById('dist-region');
+      rgBox.innerHTML = '';
+      REGION.forEach(function (x) {
+        var row = document.createElement('div'); row.className = 'dist-row';
+        row.innerHTML = '<div class="dr-label">' + x.label + '</div><div class="dr-bar-wrap"><div class="dr-bar" style="width:' + (x.value / rgMax * 100) + '%"></div></div><div class="dr-val">' + x.value + '</div>';
+        row.addEventListener('click', function () { openRegion(x); });
+        rgBox.appendChild(row);
+      });
+    }
+
+    function userChips(list) {
+      return list.map(function (u) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + u.name + (u.company ? ' · ' + u.company : '') + '</span>'; }).join('');
+    }
+
+    function openStage(s, i) {
+      var samples = USERS.slice(0, 6);
+      FA.drawer({
+        title: '环节 · ' + s.stage,
+        row: s,
+        fields: [
+          { label: '环节人数', formatter: function () { return s.count; } },
+          { label: '累计转化率', formatter: function () { return s.rate + '%'; } },
+          { label: '角色投影', formatter: function () { return roles.find(function (r) { return r.key === activeRole; }).title; } }
+        ],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">本环节典型对象（Mock 摘要）</div><div class="fv">' + (samples.length ? userChips(samples) : '暂无对象') + '</div>';
+          body.appendChild(d);
+          var go = document.createElement('div'); go.className = 'field full'; go.style.marginTop = '10px';
+          go.innerHTML = '<a class="btn btn-sm btn-primary" id="go-list">前往用户台账</a>';
+          body.appendChild(go);
+          go.querySelector('#go-list').addEventListener('click', function () { location.href = '../../pages/users/users.html'; });
+        }
+      });
+    }
+
+    function openChannel(x) {
+      FA.drawer({
+        title: '渠道 · ' + x.label,
+        row: x,
+        fields: [
+          { label: '注册', formatter: function () { return x.register; } },
+          { label: '认证', formatter: function () { return x.certified; } },
+          { label: '对接', formatter: function () { return x.deal; } }
+        ],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">渠道转化明细（Mock）</div><div class="fv">认证率 ' + (x.register ? (x.certified / x.register * 100).toFixed(1) : '0') + '% · 对接率 ' + (x.register ? (x.deal / x.register * 100).toFixed(1) : '0') + '%</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    function openRegion(x) {
+      FA.drawer({
+        title: '地区 · ' + x.label,
+        row: x,
+        fields: [{ label: '环节人数', formatter: function () { return x.value; } }],
+        extra: function (body) {
+          var d = document.createElement('div'); d.className = 'field full';
+          d.innerHTML = '<div class="fl">地区分布说明（Mock）</div><div class="fv">该地区本期进入漏斗的对象规模为 ' + x.value + '，明细可在用户台账按地区筛选。</div>';
+          body.appendChild(d);
+        }
+      });
+    }
+
+    Promise.all([
+      FA.load('../../mock/analytics.json'),
+      FA.load('../../mock/dashboard.json'),
+      FA.load('../../mock/users.json')
+    ]).then(function (res) {
+      GROWTH = res[0].growth;
+      REGION = res[1].byRegion;
+      USERS = res[2].list;
+      roleChip(); renderFunnel(); renderDist();
+    });
+  </script>
+</body>
+</html>

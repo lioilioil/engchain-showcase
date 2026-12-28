@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>举报处理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>举报处理</h2>
+      <p class="page-desc">举报工单台账：举报对象、类型、理由、证据与处理结论（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">举报工单归档留痕；处理结论对内可见，不对外公开举报人信息。工单状态：待处理 → 处理中 → 已处理；证据不足可驳回（终态）。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索对象 / 工单">
+        <label>类型</label><select id="f-type"><option value="">全部</option></select>
+        <label>状态</label><select id="f-status"><option value="">全部</option></select>
+        <label>处理人</label><select id="f-handler"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">工单详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', type: '', status: '', handler: '' };
+
+    function submitTime(r) { return (r.timeline && r.timeline[0]) ? r.timeline[0].time : '—'; }
+
+    function fillSelects() {
+      var t = document.getElementById('f-type');
+      Object.entries(M.meta.reportType).forEach(function ([v, l]) { t.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + l + '</option>'); });
+      var s = document.getElementById('f-status');
+      Object.entries(M.meta.reportStatus).forEach(function ([v, o]) { s.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+      var h = document.getElementById('f-handler');
+      Array.from(new Set(M.list.map(function (x) { return x.handler; }).filter(function (v) { return v && v !== '—'; }))).sort().forEach(function (v) { h.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.type && x.reportType !== filters.type) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.handler && x.handler !== filters.handler) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.target, x.ticketNo, x.reason].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var cards = ['pending', 'processing', 'done', 'rejected'].map(function (k) {
+        return { label: M.meta.reportStatus[k].label, n: M.list.filter(function (x) { return x.status === k; }).length };
+      });
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'ticketNo', label: '工单号', width: 100 },
+          { prop: 'target', label: '被举报对象', minWidth: 160 },
+          { prop: 'reportType', label: '举报类型', width: 100, formatter: function (r) { return M.meta.reportType[r.reportType]; } },
+          { prop: 'reason', label: '理由摘要', minWidth: 200 },
+          { prop: 'evidence', label: '证据数', width: 80, formatter: function (r) { return (r.evidence || []).length + ' 份'; } },
+          { prop: 'status', label: '状态', width: 96, formatter: function (r) { return FA.badge(r.status, M.meta.reportStatus); } },
+          { prop: 'handler', label: '处理人', width: 90 },
+          { prop: 'id', label: '提交时间', width: 148, formatter: function (r) { return submitTime(r); } }
+        ],
+        actions: [
+          { label: '受理/办结', action: 'process', hide: function (r) { return r.status === 'done' || r.status === 'rejected'; } },
+          { label: '驳回', action: 'reject', hide: function (r) { return r.status === 'done' || r.status === 'rejected'; } },
+          { label: '查看', action: 'detail' }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') { openDetail(row); return; }
+          if (action === 'process') process(row);
+          if (action === 'reject') reject(row);
+        }
+      });
+    }
+
+    function nowStr() {
+      var d = new Date(); var p = function (n) { return String(n).padStart(2, '0'); };
+      return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+
+    function process(row) {
+      var next = row.status === 'pending' ? 'processing' : 'done';
+      var label = next === 'processing' ? '受理工单' : '办结工单';
+      var body = document.createElement('div');
+      body.innerHTML =
+        '<div class="form-item"><label>处理结论（办结时填写）</label><textarea id="ps-conclusion" class="approval-opinion" rows="3" placeholder="核实处理结论，如：条目已更正、列入观察、限制私信等">' + (row.conclusion || '') + '</textarea></div>';
+      FA.modal({
+        title: label, content: body, confirmText: label,
+        onConfirm: function (close) {
+          var conclusion = document.getElementById('ps-conclusion').value.trim();
+          if (next === 'done' && !conclusion) { FA.toast('办结需填写处理结论', 'warning'); return; }
+          row.status = next;
+          row.handler = '平台管理';
+          row.handledAt = next === 'processing' ? '—' : nowStr();
+          if (conclusion) row.conclusion = conclusion;
+          row.timeline.push({ node: next, time: nowStr(), operator: '平台管理', note: next === 'processing' ? '受理核实' : conclusion });
+          close(); renderStats(); renderTable(); FA.toast(label + '成功（Mock）', 'success');
+        }
+      });
+    }
+
+    function reject(row) {
+      var body = document.createElement('div');
+      body.innerHTML =
+        '<div class="form-item"><label>驳回原因（必填，终态）</label><textarea id="rj-reason" class="approval-opinion" rows="3" placeholder="如：证据不足，驳回"></textarea></div>';
+      FA.modal({
+        title: '驳回工单', content: body, confirmText: '驳回', danger: true,
+        onConfirm: function (close) {
+          var reason = document.getElementById('rj-reason').value.trim();
+          if (!reason) { FA.toast('请填写驳回原因', 'warning'); return; }
+          row.status = 'rejected'; row.handler = '平台管理'; row.handledAt = nowStr(); row.conclusion = reason;
+          row.timeline.push({ node: 'reject', time: nowStr(), operator: '平台管理', note: reason });
+          close(); renderStats(); renderTable(); FA.toast('工单已驳回（Mock）', 'danger');
+        }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '工单 · ' + row.ticketNo,
+        row: row,
+        fields: [
+          { label: '工单号', prop: 'ticketNo' },
+          { label: '被举报对象', prop: 'target' },
+          { label: '举报类型', formatter: function (r) { return M.meta.reportType[r.reportType]; } },
+          { label: '状态', formatter: function (r) { return FA.badge(r.status, M.meta.reportStatus); } },
+          { label: '处理人', prop: 'handler' },
+          { label: '处理时间', prop: 'handledAt' },
+          { label: '举报理由', prop: 'reason', full: true },
+          { label: '处理结论', prop: 'conclusion', full: true }
+        ],
+        extra: function (body, r) {
+          var ev = document.createElement('div'); ev.className = 'field full'; ev.style.marginTop = '10px';
+          ev.innerHTML = '<div class="fl">证据摘要</div><div class="fv">' + (r.evidence || []).map(function (e) { return '<span class="badge badge-default" style="margin:2px 4px 2px 0">' + e + '</span>'; }).join('') + '</div>';
+          body.appendChild(ev);
+
+          var tl = document.createElement('div'); tl.className = 'field full'; tl.style.marginTop = '10px';
+          tl.innerHTML = '<div class="fl" style="margin-bottom:6px">处理过程时间线</div>' +
+            (r.timeline || []).map(function (t) { return '<div class="timeline-item"><div class="ti-time">' + t.time + ' · ' + t.operator + '</div><div class="ti-note">' + t.note + '</div></div>'; }).join('');
+          body.appendChild(tl);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-type').addEventListener('change', function (e) { filters.type = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-handler').addEventListener('change', function (e) { filters.handler = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', type: '', status: '', handler: '' };
+        ['keyword', 'type', 'status', 'handler'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/risk.json').then(function (data) {
+      M = data;
+      M.list = data.reports;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>

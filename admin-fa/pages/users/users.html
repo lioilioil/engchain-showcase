@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <style>
+    .u-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--fa-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: none; }
+    .u-cell { display: flex; align-items: center; gap: 10px; }
+    .u-meta { font-size: 11.5px; color: #7c8a97; }
+    .tag-chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; background: #eef4f9; color: #3c6f96; }
+    .fa-input, .approval-opinion { width: 100%; border: 1px solid var(--fa-border); border-radius: var(--fa-radius); padding: 8px 10px; font-size: 12.5px; font-family: inherit; background: #fff; color: var(--fa-text); }
+    .fa-input:disabled { background: #f5f7f9; color: var(--fa-text-sub); }
+  </style>
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>用户管理</h2>
+      <p class="page-desc">全平台用户主档台账：身份标签、认证 / 入驻进度、绑定状态与账号状态（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">身份等级由资质材料派生；证件号、手机号、对公账户等敏感信息在后台统一掩码展示；内部归因标签仅对内可见，不进入客户可见落地页。封禁期间资金冻结、可申诉解封，终审结论以服务端为准。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索姓名 / 企业 / 账号">
+        <label>类型</label><select id="f-side"><option value="">全部</option></select>
+        <label>身份标签</label><select id="f-identity"><option value="">全部</option></select>
+        <label>地区</label><select id="f-region"><option value="">全部</option></select>
+        <label>绑定</label><select id="f-bind"><option value="">全部</option></select>
+        <label>账号状态</label><select id="f-status"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">用户详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var filters = { keyword: '', side: '', identity: '', region: '', bind: '', status: '' };
+
+    function fillSelects() {
+      var side = document.getElementById('f-side');
+      Object.entries(M.meta.side).forEach(function ([v, t]) { side.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var id = document.getElementById('f-identity');
+      Object.entries(M.meta.identity).forEach(function ([v, t]) { id.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var rg = document.getElementById('f-region');
+      Array.from(new Set(M.list.map(function (x) { return x.region; }))).sort().forEach(function (r) { rg.insertAdjacentHTML('beforeend', '<option value="' + r + '">' + r + '</option>'); });
+      var bd = document.getElementById('f-bind');
+      Object.entries(M.meta.bind).forEach(function ([v, t]) { bd.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var st = document.getElementById('f-status');
+      Object.entries(M.meta.status).forEach(function ([v, o]) { st.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + o.label + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.side && x.side !== filters.side) return false;
+        if (filters.identity && x.identity !== filters.identity) return false;
+        if (filters.region && x.region !== filters.region) return false;
+        if (filters.bind && x.bind !== filters.bind) return false;
+        if (filters.status && x.status !== filters.status) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.name, x.company, x.mobile, x.owner].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var rows = M.list;
+      var cards = [
+        { label: '正常账号', n: rows.filter(function (x) { return x.status === 'normal'; }).length },
+        { label: '已封禁', n: rows.filter(function (x) { return x.status === 'banned'; }).length },
+        { label: '已认证', n: rows.filter(function (x) { return ['enterprise', 'realname', 'personal_entry'].indexOf(x.identity) >= 0; }).length },
+        { label: '已入驻', n: rows.filter(function (x) { return x.identity === 'resident' || x.e1 === '4'; }).length },
+        { label: '待绑定', n: rows.filter(function (x) { return x.bind !== 'bound'; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function behaviorTags(x) {
+      return (x.behaviorTags || []).map(function (t) {
+        return '<span class="tag-chip" style="margin:2px 4px 2px 0">' + M.meta.behavior[t] + '</span>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'name', label: '用户', minWidth: 210, formatter: function (r) {
+            return '<div class="u-cell"><span class="u-avatar">' + (r.name || '·').slice(0, 1) + '</span><div><div style="font-weight:500">' + r.name + '</div><div class="u-meta">' + (r.company || '个人用户') + '</div></div></div>';
+          } },
+          { prop: 'side', label: '类型', width: 88, formatter: function (r) { return M.meta.side[r.side]; } },
+          { prop: 'tag', label: '身份标签', width: 116, formatter: function (r) { return M.meta.identity[r.identity] || r.tag; } },
+          { prop: 'region', label: '地区', width: 76 },
+          { prop: 'e1', label: '旅程阶段', width: 104, formatter: function (r) { return M.meta.e1[r.e1]; } },
+          { prop: 'bind', label: '绑定', width: 88, formatter: function (r) { return M.meta.bind[r.bind]; } },
+          { prop: 'status', label: '账号状态', width: 92, formatter: function (r) { return FA.badge(r.status, M.meta.status); } },
+          { prop: 'lastActive', label: '最近活跃', width: 148 },
+          { prop: 'owner', label: '负责顾问', width: 96 }
+        ],
+        actions: [
+          { label: '详情', action: 'detail' },
+          { label: '跟进', action: 'follows' },
+          { label: '编辑', action: 'edit' },
+          { label: '封禁', action: 'ban', hide: function (r) { return r.status === 'banned'; } },
+          { label: '解封', action: 'unban', hide: function (r) { return r.status !== 'banned'; } }
+        ],
+        onAction: function (action, row) {
+          if (action === 'detail') location.href = '../../pages/users/detail.html?id=' + row.id;
+          if (action === 'follows') location.href = '../../pages/operations/follows.html?uid=' + row.id;
+          if (action === 'edit') openEdit(row);
+          if (action === 'ban') confirmBan(row);
+          if (action === 'unban') confirmUnban(row);
+        },
+        onRow: function (row) { location.href = '../../pages/users/detail.html?id=' + row.id; }
+      });
+    }
+
+    function confirmBan(row) {
+      FA.modal({
+        title: '封禁账号 · ' + row.name,
+        content: '<div class="form-item"><label>封禁原因（必填）</label><textarea id="ban-reason" class="approval-opinion" rows="3" placeholder="例：违规营销 / 发布不实信息，需在后台留痕"></textarea></div>' +
+          '<div class="fv" style="margin-top:8px;color:#7c8a97;font-size:12px">封禁期间账号资金冻结、不可自助注销；用户可在受控页申诉，复核通过后可解封。</div>',
+        confirmText: '确认封禁', danger: true,
+        onConfirm: function (close) {
+          var reason = document.getElementById('ban-reason').value.trim();
+          if (!reason) { FA.toast('封禁原因必填', 'warning'); return; }
+          row.status = 'banned';
+          row.note = reason + '（封禁留痕）';
+          close();
+          renderStats(); renderTable();
+          FA.toast('账号已封禁，资金已冻结（Mock）', 'success');
+        }
+      });
+    }
+
+    function confirmUnban(row) {
+      FA.modal({
+        title: '解封账号 · ' + row.name,
+        content: '<div class="form-item">确认解除对 <b>' + row.name + '</b> 的封禁？解冻冻结资金，恢复正常使用状态。</div>',
+        confirmText: '确认解封',
+        onConfirm: function (close) {
+          row.status = 'normal';
+          close();
+          renderStats(); renderTable();
+          FA.toast('账号已解封，资金解冻（Mock）', 'success');
+        }
+      });
+    }
+
+    function openEdit(row) {
+      var form = document.createElement('div');
+      form.innerHTML =
+        '<div class="form-item"><label>姓名</label><input class="fa-input" value="' + row.name + '" disabled style="background:#f5f7f9"></div>' +
+        '<div class="form-item"><label>身份标签（只读 · 资质派生）</label><input class="fa-input" value="' + (M.meta.identity[row.identity] || row.tag) + '" disabled style="background:#f5f7f9"></div>' +
+        '<div class="form-item"><label>所在地区</label><input id="ed-region" class="fa-input" value="' + row.region + '"></div>' +
+        '<div class="form-item"><label>负责顾问</label><input id="ed-owner" class="fa-input" value="' + row.owner + '"></div>' +
+        '<div class="form-item"><label>备注</label><textarea id="ed-note" class="approval-opinion" rows="2">' + row.note + '</textarea></div>';
+      FA.modal({
+        title: '编辑资料 · ' + row.name,
+        content: form,
+        confirmText: '保存',
+        onConfirm: function (close) {
+          row.region = document.getElementById('ed-region').value.trim() || row.region;
+          row.owner = document.getElementById('ed-owner').value.trim() || row.owner;
+          row.note = document.getElementById('ed-note').value.trim();
+          close(); renderTable();
+          FA.toast('资料已更新（Mock · 身份字段不可改写）', 'success');
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-side').addEventListener('change', function (e) { filters.side = e.target.value; renderTable(); });
+      document.getElementById('f-identity').addEventListener('change', function (e) { filters.identity = e.target.value; renderTable(); });
+      document.getElementById('f-region').addEventListener('change', function (e) { filters.region = e.target.value; renderTable(); });
+      document.getElementById('f-bind').addEventListener('change', function (e) { filters.bind = e.target.value; renderTable(); });
+      document.getElementById('f-status').addEventListener('change', function (e) { filters.status = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', side: '', identity: '', region: '', bind: '', status: '' };
+        ['keyword', 'side', 'identity', 'region', 'bind', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/users.json').then(function (data) {
+      M = data;
+      fillSelects();
+      bindFilters();
+      renderStats();
+      renderTable();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>诚信分管理 · 后台</title>
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+</head>
+<body>
+  <div class="page-head">
+    <div>
+      <h2>诚信分管理</h2>
+      <p class="page-desc">主体信用分台账：五维均分归一后的分值、等级与评价样本数（Mock 演示）</p>
+    </div>
+  </div>
+
+  <div class="note">信用分 = 平台内已提交评价均分归一 0–100；无评价不出分；履约 / 订单闭环未接入，恒不计权。观察等级橙色标注。</div>
+
+  <div class="stat-row" id="stat-row"></div>
+
+  <div class="panel panel-intro">
+    <div class="panel-body">
+      <div class="filter-bar">
+        <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索主体 / 品类">
+        <label>等级</label><select id="f-level"><option value="">全部</option></select>
+        <label>品类</label><select id="f-category"><option value="">全部</option></select>
+        <button class="btn btn-sm" id="f-reset">重置</button>
+      </div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">信用分详情</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
+  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script>
+    var M = { list: [], meta: {} };
+    var LEVEL_TYPE = { gold: 'success', silver: 'primary', bronze: 'default', watch: 'warning' };
+    var filters = { keyword: '', level: '', category: '' };
+    var DIM = { truth: '信息真实度', timely: '响应及时性', professional: '沟通专业度', reasonable: '条件合理性', coop: '配合意愿' };
+
+    function levelBadge(level) {
+      var label = M.meta.creditLevel[level] || level;
+      return '<span class="badge badge-' + LEVEL_TYPE[level] + '">' + label + '</span>';
+    }
+    function dimAvg(d) {
+      if (!d) return null;
+      var vals = Object.keys(d).map(function (k) { return d[k]; }).filter(function (v) { return v !== null && v !== undefined; });
+      if (!vals.length) return null;
+      return vals.reduce(function (a, b) { return a + b; }, 0) / vals.length;
+    }
+
+    function fillSelects() {
+      var l = document.getElementById('f-level');
+      Object.entries(M.meta.creditLevel).forEach(function ([v, t]) { l.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      var c = document.getElementById('f-category');
+      Array.from(new Set(M.list.map(function (x) { return x.category; }))).sort().forEach(function (v) { c.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + v + '</option>'); });
+    }
+
+    function filtered() {
+      return M.list.filter(function (x) {
+        if (filters.level && x.level !== filters.level) return false;
+        if (filters.category && x.category !== filters.category) return false;
+        if (filters.keyword) {
+          var kw = filters.keyword.toLowerCase();
+          if ([x.subject, x.category].join(' ').toLowerCase().indexOf(kw) < 0) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderStats() {
+      var scored = M.list.filter(function (x) { return x.score !== null; });
+      var tiered = scored.filter(function (x) { return x.level !== 'watch'; }).length;
+      var cards = [
+        { label: '有评分主体', n: scored.length },
+        { label: '金银铜等级', n: tiered },
+        { label: '观察', n: M.list.filter(function (x) { return x.level === 'watch'; }).length },
+        { label: '无评价样本', n: M.list.filter(function (x) { return x.score === null; }).length }
+      ];
+      document.getElementById('stat-row').innerHTML = cards.map(function (c) {
+        return '<div class="stat-card"><div class="num">' + c.n + '</div><div class="lbl">' + c.label + '</div></div>';
+      }).join('');
+    }
+
+    function renderTable() {
+      FA.table({
+        el: '#tbl',
+        data: filtered(),
+        rowKey: 'id',
+        columns: [
+          { prop: 'subject', label: '主体', minWidth: 180 },
+          { prop: 'category', label: '品类', width: 120 },
+          { prop: 'score', label: '信用分', width: 170, formatter: function (r) { return FA.scoreBar(r.score); } },
+          { prop: 'level', label: '等级', width: 90, formatter: function (r) { return levelBadge(r.level); } },
+          { prop: 'reviewCount', label: '评价样本数', width: 100, formatter: function (r) { return r.reviewCount + ' 条'; } },
+          { prop: 'dimensions', label: '五维均分', width: 110, formatter: function (r) { return FA.stars(dimAvg(r.dimensions)); } },
+          { prop: 'updatedAt', label: '更新时间', width: 148 }
+        ],
+        actions: [{ label: '查看', action: 'detail' }],
+        onAction: function (action, row) { if (action === 'detail') openDetail(row); }
+      });
+    }
+
+    function openDetail(row) {
+      FA.drawer({
+        title: '信用分 · ' + row.subject,
+        row: row,
+        fields: [
+          { label: '主体', prop: 'subject' },
+          { label: '品类', prop: 'category' },
+          { label: '信用分', formatter: function (r) { return FA.scoreBar(r.score); } },
+          { label: '等级', formatter: function (r) { return levelBadge(r.level); } },
+          { label: '评价样本数', formatter: function (r) { return r.reviewCount + ' 条'; } },
+          { label: '更新时间', prop: 'updatedAt' }
+        ],
+        extra: function (body, r) {
+          var dimBox = document.createElement('div'); dimBox.className = 'field full'; dimBox.style.marginTop = '10px';
+          var rowsHtml = Object.keys(DIM).map(function (k) {
+            var v = r.dimensions ? r.dimensions[k] : null;
+            return '<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #eef1f4">' +
+              '<span>' + DIM[k] + '</span><span>' + FA.stars(v) + '</span></div>';
+          }).join('');
+          dimBox.innerHTML = '<div class="fl" style="margin-bottom:6px">五维评分</div>' + rowsHtml;
+          body.appendChild(dimBox);
+
+          var note = document.createElement('div'); note.className = 'field full';
+          note.innerHTML = '<div class="fl" style="margin-top:10px">分值构成说明</div><div class="fv">信用分由平台内已提交的五维评价均分归一得到；履约闭环未接入不计权；样本数不足时等级仅供参考。</div>';
+          body.appendChild(note);
+
+          var link = document.createElement('div'); link.className = 'field full'; link.style.marginTop = '10px';
+          link.innerHTML = '<a href="reviews.html" style="color:#2f6feb">查看原始评价 →</a>';
+          body.appendChild(link);
+        }
+      });
+    }
+
+    function bindFilters() {
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTable(); });
+      document.getElementById('f-level').addEventListener('change', function (e) { filters.level = e.target.value; renderTable(); });
+      document.getElementById('f-category').addEventListener('change', function (e) { filters.category = e.target.value; renderTable(); });
+      document.getElementById('f-reset').addEventListener('click', function () {
+        filters = { keyword: '', level: '', category: '' };
+        ['keyword', 'level', 'category'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
+        renderTable();
+      });
+    }
+
+    FA.load('../../mock/risk.json').then(function (data) {
+      M = data;
+      M.list = data.credit;
+      fillSelects(); bindFilters(); renderStats(); renderTable();
+    });
+  </script>
+</body>
+</html>
