@@ -4990,6 +4990,15 @@
   function markBtns(){
     Object.keys(btns).forEach(function(k){ btns[k].classList.toggle('on', k === currentKey); });
   }
+  function playAudio(){
+    var p = audio.play();
+    if(p && typeof p.catch === 'function'){
+      p.catch(function(){
+        setIcon(false);
+        hintEl.textContent = '播放被浏览器拦截，请再次点击喇叭重试';
+      });
+    }
+  }
   function togglePlay(key){
     if(currentKey !== key){
       audio.src = AUDIO[key].f;
@@ -5001,9 +5010,9 @@
       var fd = AUDIO[key].d || 0;
       seekEl.max = fd > 0 ? fd : 100;
       paintSeek(0, fd);
-      audio.play();
+      playAudio();
     } else {
-      if(audio.paused){ audio.play(); } else { audio.pause(); }
+      if(audio.paused){ playAudio(); } else { audio.pause(); }
     }
     player.hidden = false;
     markBtns();
@@ -5011,7 +5020,7 @@
 
   toggleBtn.addEventListener('click', function(){
     if(!currentKey) return;
-    if(audio.paused){ audio.play(); } else { audio.pause(); }
+    if(audio.paused){ playAudio(); } else { audio.pause(); }
   });
   stopBtn.addEventListener('click', function(){
     audio.pause();
