@@ -334,8 +334,8 @@ function toggleTodo(i) {
           <div class="bind-ops">
             <button v-if="!boundUser" class="btn-ghost" type="button" @click="openBind">＋ 关联后台账号</button>
             <template v-else>
-              <button class="btn-ghost" type="button" @click="openBind">更换</button>
-              <button class="btn-ghost danger" type="button" @click="confirmUnbind">解绑</button>
+              <button class="btn-ghost sm" type="button" @click="openBind">更换</button>
+              <button class="btn-ghost danger sm" type="button" @click="confirmUnbind">解绑</button>
             </template>
           </div>
         </div>
@@ -376,12 +376,8 @@ function toggleTodo(i) {
           </div>
         </div>
         <div class="board-note">演示数据 · 指标口径以正式埋点回写为准。</div>
-        <div class="contact-row">
-          <WecomContactEntry :lead="lead" panel-mode />
-        </div>
         <div class="edit-row">
-          <button class="btn-ghost" type="button" @click="openEdit">编辑客户资料</button>
-          <button class="btn-ghost" type="button" @click="openTransfer">转交专人 / 交接</button>
+          <button class="btn-ghost sm" type="button" @click="openTransfer">转交专人 / 交接</button>
         </div>
       </div>
 
@@ -421,9 +417,6 @@ function toggleTodo(i) {
             </div>
             <div class="sm-bound">越级跳变在前端即拦截、不下发；可流转集合为演示口径，真实状态机以服务端为准，App 同源状态私域不改写。</div>
           </div>
-          <div class="follow-tools">
-            <button class="btn-ghost" type="button" @click="openFollow">＋ 新增跟进</button>
-          </div>
           <div class="todo-list">
             <div v-for="(t, i) in extra.todos" :key="i" class="todo" :class="{ done: t.done }" @click="toggleTodo(i)">
               <span class="td-check"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13l4 4L19 7" /></svg></span>
@@ -460,6 +453,13 @@ function toggleTodo(i) {
         <div class="ce-title">应用助手 / 无绑定客户会话</div>
         <div class="ce-desc">该会话为平台助手通知或尚未挂接外部客户，右侧不展示客户档案；客户留资、归属与画像在挂接后由后台回写。</div>
       </div>
+    </div>
+
+    <!-- 底部固定操作条：核心高频动作固定在工具栏底部，不随档案滚动；仅 1v1 客户态显示 -->
+    <div v-if="lead && !isGroup" class="crm-action-bar">
+      <button class="btn-primary ab-main" type="button" @click="openFollow">新增跟进</button>
+      <button class="btn-ghost ab-side" type="button" @click="openEdit">编辑资料</button>
+      <WecomContactEntry :lead="lead" panel-mode size="sm" class="ab-contact" />
     </div>
 
     <WecomModal title="新增跟进" scope="panel" :visible="followOpen" @close="followOpen = false">
@@ -624,8 +624,23 @@ function toggleTodo(i) {
 .step.cur .dot { border-color: $wm-blue; background: $wm-blue-soft; }
 .step.done { color: $color-text-regular; }
 
-.follow-tools { margin: 14px 0; }
-.btn-ghost { border: 1px solid $wm-blue; color: $wm-blue; background: #fff; border-radius: 9px; padding: 7px 11px; font-size: 12.5px; cursor: pointer; }
+.btn-ghost { border: 1px solid $wm-blue; color: $wm-blue; background: #fff; border-radius: $wm-radius-control; padding: 7px 11px; font-size: 12.5px; cursor: pointer; }
+/* 原位低频 / 危险操作：小号按钮 */
+.btn-ghost.sm { padding: 6px 10px; font-size: 12px; border-radius: $wm-radius-control; }
+
+/* 底部固定操作条：吸附工具栏可视底部，不随档案内容滚动 */
+.crm-action-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-top: 1px solid $color-border-light; }
+.crm-action-bar .ab-main,
+.crm-action-bar .ab-side,
+.crm-action-bar .ab-contact { flex: 1 1 0; min-width: 0; }
+.crm-action-bar .ab-main { padding: 9px 12px; font-size: 13px; border-radius: $wm-radius-control; }
+.crm-action-bar .ab-side { padding: 9px 12px; font-size: 12.5px; border-radius: $wm-radius-control; }
+.crm-action-bar :deep(.wce-primary),
+.crm-action-bar :deep(.wce-ghost) { width: 100%; padding: 9px 10px; font-size: 12.5px; border-radius: $wm-radius-control; }
+.crm-action-bar :deep(.wce-row) { gap: 6px; }
+.crm-action-bar :deep(.wce-row .wce-ghost),
+.crm-action-bar :deep(.wce-row .wce-primary) { flex: 1; padding: 9px 6px; font-size: 12px; }
+.crm-action-bar :deep(.wce-primary svg) { display: none; }
 
 .todo-list, .tl { display: flex; flex-direction: column; gap: 12px; }
 .todo { display: flex; gap: 10px; cursor: pointer; }
@@ -705,6 +720,4 @@ function toggleTodo(i) {
 .sm-row label { width: 62px; flex: none; font-size: 12.5px; color: $color-text-regular; }
 .sm-row .fm-input { flex: 1; padding: 7px 10px; font-size: 12.5px; }
 .sm-bound { font-size: 12px; color: $color-text-placeholder; background: $wm-bg-subtle; border-radius: 9px; padding: 9px 12px; line-height: 1.6; }
-
-.contact-row { margin-top: 12px; }
 </style>
