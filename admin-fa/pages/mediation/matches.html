@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>撮合匹配 · 后台</title>
-  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229c">
 </head>
 <body>
   <div class="page-head">
@@ -31,6 +31,7 @@
         <label>归属</label><select id="f-owner"><option value="">全部</option></select>
         <button class="btn btn-sm" id="f-reset">重置</button>
       </div>
+      <div id="link-chip"></div>
       <div id="tbl"></div>
     </div>
   </div>
@@ -41,10 +42,12 @@
     <div class="fa-drawer-body" id="fa-drawer-body"></div>
   </div>
 
-  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script src="../../assets/js/fa.page.js?v=20261229c"></script>
   <script>
     var M = { list: [], meta: {} };
     var filters = { keyword: '', status: '', level: '', owner: '' };
+    var q = FA.params();
+    var linkReq = q.get('req') || '';
     var RESULT_OPTS = ['已对接', '无意向', '待回访'];
 
     function fillSelects() {
@@ -58,12 +61,20 @@
 
     function filtered() {
       return M.list.filter(function (x) {
+        if (linkReq && x.req !== linkReq) return false;
         if (filters.status && x.status !== filters.status) return false;
         if (filters.level && x.level !== filters.level) return false;
         if (filters.owner && x.owner !== filters.owner) return false;
         if (filters.keyword) { var kw = filters.keyword.toLowerCase(); if ([x.req, x.supl, x.result].join(' ').toLowerCase().indexOf(kw) < 0) return false; }
         return true;
       });
+    }
+
+    function renderLinkChip() {
+      var box = document.getElementById('link-chip');
+      if (!linkReq) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span class="badge badge-primary" style="margin:0 8px 10px 0">定位：需求 ' + linkReq + '</span><a href="javascript:void(0)" id="chip-clear">查看全部匹配</a>';
+      document.getElementById('chip-clear').addEventListener('click', function () { location.href = location.pathname; });
     }
 
     function renderStats() {
@@ -177,6 +188,7 @@
     FA.load('../../mock/mediation.json').then(function (data) {
       M.list = data.matches; M.meta = data.meta;
       fillSelects();
+      renderLinkChip();
       renderStats();
       bindFilters();
       renderTable();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>评价审核 · 后台</title>
-  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229c">
 </head>
 <body>
   <div class="page-head">
@@ -26,6 +26,7 @@
         <label>标签</label><select id="f-tag"><option value="">全部</option></select>
         <button class="btn btn-sm" id="f-reset">重置</button>
       </div>
+      <div id="link-chip"></div>
       <div id="tbl"></div>
     </div>
   </div>
@@ -36,10 +37,13 @@
     <div class="fa-drawer-body" id="fa-drawer-body"></div>
   </div>
 
-  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script src="../../assets/js/fa.page.js?v=20261229c"></script>
   <script>
     var M = { list: [], meta: {} };
     var filters = { keyword: '', status: '', tag: '' };
+    var q = FA.params();
+    var linkName = q.get('name') || '';
+    var linkUid = q.get('uid') || '';
     var DIM = { truth: '信息真实度', timely: '响应及时性', professional: '沟通专业度', reasonable: '条件合理性', coop: '配合意愿' };
 
     function fillSelects() {
@@ -52,6 +56,7 @@
 
     function filtered() {
       return M.list.filter(function (x) {
+        if (linkName && x.reviewer !== linkName && x.target !== linkName) return false;
         if (filters.status && x.status !== filters.status) return false;
         if (filters.tag && (x.tags || []).indexOf(filters.tag) < 0) return false;
         if (filters.keyword) {
@@ -60,6 +65,13 @@
         }
         return true;
       });
+    }
+
+    function renderLinkChip() {
+      var box = document.getElementById('link-chip');
+      if (!linkName) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span class="badge badge-primary" style="margin:0 8px 10px 0">定位：评价人 / 被评方 ' + linkName + '</span><a href="javascript:void(0)" id="chip-clear">查看全部评价</a>';
+      document.getElementById('chip-clear').addEventListener('click', function () { location.href = location.pathname; });
     }
 
     function renderStats() {
@@ -187,7 +199,7 @@
     FA.load('../../mock/reviews.json').then(function (data) {
       M = data;
       M.list = data.list;
-      fillSelects(); bindFilters(); renderStats(); renderTable();
+      fillSelects(); renderLinkChip(); bindFilters(); renderStats(); renderTable();
     });
   </script>
 </body>

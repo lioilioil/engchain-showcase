@@ -88,7 +88,7 @@
     if (state.activeKey === key) {
       var next = state.tabs[idx] || state.tabs[idx - 1];
       if (next) activateTab(next.key);
-      else { state.activeKey = null; document.getElementById('fa-frame').src = 'about:blank'; document.getElementById('fa-ribbon-cur').textContent = '首页'; }
+      else { state.activeKey = null; document.getElementById('fa-frame').src = 'about:blank'; var bc = document.getElementById('fa-breadcrumb'); if (bc) bc.innerHTML = '<li>首页</li>'; }
     }
     renderTabs();
   }

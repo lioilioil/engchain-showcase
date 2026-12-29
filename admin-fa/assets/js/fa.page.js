@@ -50,61 +50,89 @@ window.FA = (function () {
 
   /**
    * 渲染轻量表格
-   * opts: { el, columns, data, rowKey, actions:[{label,action,hide?(row)}], onAction(action,row), onRow(row) }
+   * opts: { el, columns, data, rowKey, pageSize(>0 启用本地切片分页), emptyText,
+   *         emptyAction:{label,onClick}, actions:[{label,action,hide?(row)}],
+   *         onAction(action,row), onRow(row) }
    */
   function table(opts) {
     var box = typeof opts.el === 'string' ? document.querySelector(opts.el) : opts.el;
     if (!box) return;
-    box.innerHTML = '';
-    var wrap = el('div', 'table-wrap');
-    var tbl = el('table', 'table');
-    var thead = el('thead');
-    var hr = el('tr');
-    opts.columns.forEach(function (c) {
-      var th = el('th');
-      th.textContent = c.label;
-      if (c.width) th.style.width = c.width;
-      hr.appendChild(th);
-    });
-    if (opts.actions && opts.actions.length) hr.appendChild(el('th', '', '操作'));
-    thead.appendChild(hr);
-    tbl.appendChild(thead);
+    var size = opts.pageSize || 10;
+    var all = opts.data || [];
+    var pages = size > 0 ? Math.max(1, Math.ceil(all.length / size)) : 1;
+    var page = box._faPage || 1;
+    if (page > pages) page = pages;
 
-    var tbody = el('tbody');
-    if (!opts.data || !opts.data.length) {
-      var tr = el('tr');
-      tr.appendChild(el('td', 'empty', '暂无符合条件的数据'));
-      tr.querySelector('td').colSpan = opts.columns.length + (opts.actions ? 1 : 0);
-      tbody.appendChild(tr);
-    } else {
-      opts.data.forEach(function (row) {
-        var tr = el('tr');
-        opts.columns.forEach(function (c) {
-          var td = el('td');
-          td.innerHTML = fmt(row, c);
-          tr.appendChild(td);
-        });
-        if (opts.actions && opts.actions.length) {
-          var tdOp = el('td', 'operate');
-          opts.actions.forEach(function (a) {
-            if (a.hide && a.hide(row)) return;
-            var link = el('a');
-            link.textContent = a.label;
-            link.addEventListener('click', function (ev) {
-              ev.stopPropagation();
-              if (opts.onAction) opts.onAction(a.action, row);
-            });
-            tdOp.appendChild(link);
-          });
-          tr.appendChild(tdOp);
-        }
-        if (opts.onRow) tr.addEventListener('click', function () { opts.onRow(row); });
-        tbody.appendChild(tr);
+    function render() {
+      box.innerHTML = '';
+      var wrap = el('div', 'table-wrap');
+      var tbl = el('table', 'table');
+      var thead = el('thead');
+      var hr = el('tr');
+      opts.columns.forEach(function (c) {
+        var th = el('th');
+        th.textContent = c.label;
+        if (c.width) th.style.width = c.width;
+        hr.appendChild(th);
       });
+      if (opts.actions && opts.actions.length) hr.appendChild(el('th', '', '操作'));
+      thead.appendChild(hr);
+      tbl.appendChild(thead);
+
+      var tbody = el('tbody');
+      var view = size > 0 ? all.slice((page - 1) * size, page * size) : all;
+      if (!all.length) {
+        var tr = el('tr');
+        var td = el('td', 'empty');
+        td.colSpan = opts.columns.length + (opts.actions ? 1 : 0);
+        td.innerHTML = '<div class="empty">' + (opts.emptyText || '暂无符合条件的数据') + '</div>';
+        if (opts.emptyAction) {
+          var btn = el('button', 'btn btn-sm btn-primary');
+          btn.textContent = opts.emptyAction.label;
+          btn.addEventListener('click', function () { if (opts.emptyAction.onClick) opts.emptyAction.onClick(); });
+          td.appendChild(btn);
+        }
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+      } else {
+        view.forEach(function (row) {
+          var tr = el('tr');
+          opts.columns.forEach(function (c) {
+            var td = el('td');
+            td.innerHTML = fmt(row, c);
+            tr.appendChild(td);
+          });
+          if (opts.actions && opts.actions.length) {
+            var tdOp = el('td', 'operate');
+            opts.actions.forEach(function (a) {
+              if (a.hide && a.hide(row)) return;
+              var link = el('a');
+              link.textContent = a.label;
+              link.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                if (opts.onAction) opts.onAction(a.action, row);
+              });
+              tdOp.appendChild(link);
+            });
+            tr.appendChild(tdOp);
+          }
+          if (opts.onRow) tr.addEventListener('click', function () { opts.onRow(row); });
+          tbody.appendChild(tr);
+        });
+      }
+      tbl.appendChild(tbody);
+      wrap.appendChild(tbl);
+      box.appendChild(wrap);
+
+      if (size > 0 && all.length > size) {
+        var pagerBox = el('div', 'pager');
+        box.appendChild(pagerBox);
+        pager({ el: pagerBox, total: all.length, page: page, pageSize: size, onChange: function (n) {
+          box._faPage = n; page = n; render();
+        } });
+      }
     }
-    tbl.appendChild(tbody);
-    wrap.appendChild(tbl);
-    box.appendChild(wrap);
+    render();
   }
 
   /** 抽屉：fields: [{label, prop, formatter, full}] */
@@ -279,6 +307,43 @@ window.FA = (function () {
     return await res.json();
   }
 
+  /** 读取 mock JSON，失败时在容器内渲染错误兜底 + 重试 */
+  async function loadSafe(url, box, onError) {
+    var target = typeof box === 'string' ? document.querySelector(box) : box;
+    try {
+      return await load(url);
+    } catch (err) {
+      if (target) {
+        target.innerHTML = '<div class="empty"><div style="margin-bottom:10px">数据加载失败（Mock 演示）</div></div>';
+        var rb = el('button', 'btn btn-sm');
+        rb.textContent = '重试';
+        rb.addEventListener('click', function () { location.reload(); });
+        target.appendChild(rb);
+      }
+      if (onError) onError(err);
+      return null;
+    }
+  }
+
+  /** 读取当前 URL 查询参数 */
+  function params() {
+    return new URLSearchParams(location.search);
+  }
+
+  /** 无权限只读兜底块（G9-3）：box 容器，opts { title, desc } */
+  function permBlock(box, opts) {
+    var target = typeof box === 'string' ? document.querySelector(box) : box;
+    if (!target) return;
+    opts = opts || {};
+    target.innerHTML =
+      '<div class="perm-block">' +
+        '<div class="perm-code">403</div>' +
+        '<div class="perm-title">' + (opts.title || '当前角色无访问权限') + '</div>' +
+        '<div class="perm-desc">' + (opts.desc || '该节点为受限功能，本视图仅作只读兜底展示；如需操作请切换对应角色（静态原型，不做真实鉴权）。') + '</div>' +
+      '</div>';
+  }
+
   return { table: table, drawer: drawer, closeDrawer: closeDrawer, toast: toast, maskPhone: maskPhone, badge: badge, load: load,
-    modal: modal, pager: pager, scoreBar: scoreBar, stars: stars, skeleton: skeleton };
+    modal: modal, pager: pager, scoreBar: scoreBar, stars: stars, skeleton: skeleton,
+    loadSafe: loadSafe, params: params, permBlock: permBlock };
 })();

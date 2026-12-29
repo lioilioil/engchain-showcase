@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>订单管理 · 后台</title>
-  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229a">
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229c">
 </head>
 <body>
   <div class="page-head">
@@ -32,6 +32,7 @@
         <label>状态</label><select id="f-status"><option value="">全部</option></select>
         <button class="btn btn-sm" id="f-reset">重置</button>
       </div>
+      <div id="link-chip"></div>
       <div id="tbl"></div>
     </div>
   </div>
@@ -42,10 +43,13 @@
     <div class="fa-drawer-body" id="fa-drawer-body"></div>
   </div>
 
-  <script src="../../assets/js/fa.page.js?v=20261229a"></script>
+  <script src="../../assets/js/fa.page.js?v=20261229c"></script>
   <script>
     var M = { list: [], meta: {} };
     var filters = { keyword: '', type: '', channel: '', status: '' };
+    var q = FA.params();
+    var linkName = q.get('name') || '';
+    var linkUid = q.get('uid') || '';
 
     function fillSelects() {
       var tSel = document.getElementById('f-type');
@@ -58,6 +62,7 @@
 
     function filtered() {
       return M.list.filter(function (x) {
+        if (linkName && x.party !== linkName) return false;
         if (filters.type && x.type !== filters.type) return false;
         if (filters.channel && x.channel !== filters.channel) return false;
         if (filters.status && x.status !== filters.status) return false;
@@ -67,6 +72,13 @@
         }
         return true;
       });
+    }
+
+    function renderLinkChip() {
+      var box = document.getElementById('link-chip');
+      if (!linkName) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span class="badge badge-primary" style="margin:0 8px 10px 0">定位：对接方 ' + linkName + '</span><a href="javascript:void(0)" id="chip-clear">查看全部订单</a>';
+      document.getElementById('chip-clear').addEventListener('click', function () { location.href = location.pathname; });
     }
 
     function renderStats() {
@@ -160,6 +172,7 @@
     FA.load('../../mock/orders.json').then(function (data) {
       M = data;
       fillSelects();
+      renderLinkChip();
       renderStats();
       bindFilters();
       renderTable();

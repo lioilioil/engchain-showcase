@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>跟进记录 · 后台</title>
-  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261228b">
+  <link rel="stylesheet" href="../../assets/css/fa.css?v=20261229c">
 </head>
 <body>
   <div class="page-head">
@@ -22,6 +22,7 @@
       <button class="btn btn-primary btn-sm" id="btn-add">登记跟进</button>
     </div>
     <div class="panel-body">
+      <div class="stat-row" id="stat-row"></div>
       <div class="filter-bar">
         <label>关键词</label><input type="text" id="f-keyword" placeholder="搜索客户 / 要点 / 下一步">
         <label>方式</label><select id="f-channel"><option value="">全部</option></select>
@@ -29,6 +30,7 @@
         <label>标记</label><select id="f-tag"><option value="">全部</option></select>
         <button class="btn btn-sm" id="f-reset">重置</button>
       </div>
+      <div id="link-chip"></div>
       <div id="tbl"></div>
     </div>
   </div>
@@ -39,11 +41,12 @@
     <div class="fa-drawer-body" id="fa-drawer-body"></div>
   </div>
 
-  <script src="../../assets/js/fa.page.js?v=20261228b"></script>
+  <script src="../../assets/js/fa.page.js?v=20261229c"></script>
   <script>
     var M = { list: [], meta: {} };
-    var params = new URLSearchParams(location.search);
-    var leadFilter = params.get('lead') || '';
+    var q = FA.params();
+    var leadFilter = q.get('lead') || q.get('uid') || '';
+    var linkName = q.get('name') || '';
     var filters = { keyword: '', channel: '', stage: '', tag: '' };
 
     function fillSelects() {
@@ -58,6 +61,7 @@
     function filtered() {
       return M.list.filter(function (x) {
         if (leadFilter && x.leadId !== leadFilter) return false;
+        if (linkName && x.leadName !== linkName) return false;
         if (filters.channel && x.channel !== filters.channel) return false;
         if (filters.stage && x.stage !== filters.stage) return false;
         if (filters.tag && x.tag !== filters.tag) return false;
@@ -76,7 +80,24 @@
       return '<span class="badge badge-' + it[1] + '">' + it[0] + '</span>';
     }
 
+    function renderLinkChip() {
+      var box = document.getElementById('link-chip');
+      if (!linkName) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span class="badge badge-primary" style="margin:0 8px 10px 0">定位：客户 ' + linkName + '</span><a href="javascript:void(0)" id="chip-clear">查看全部跟进</a>';
+      document.getElementById('chip-clear').addEventListener('click', function () { location.href = location.pathname; });
+    }
+
+    function renderStats() {
+      var groups = ['pending', 'following', 'hot', 'asleep'];
+      var box = document.getElementById('stat-row');
+      box.innerHTML = groups.map(function (g) {
+        var n = filtered().filter(function (x) { return x.stage === g; }).length;
+        return '<div class="stat-card"><div class="num">' + n + '</div><div class="lbl">' + M.meta.stage[g].label + '</div></div>';
+      }).join('');
+    }
+
     function renderTable() {
+      renderStats();
       FA.table({
         el: '#tbl',
         data: filtered(),
@@ -151,6 +172,7 @@
     FA.load('../../mock/follows.json').then(function (data) {
       M = data;
       fillSelects();
+      renderLinkChip();
       bindFilters();
       renderTable();
     });
