@@ -459,7 +459,9 @@ function toggleTodo(i) {
     <div v-if="lead && !isGroup" class="crm-action-bar">
       <button class="btn-primary ab-main" type="button" @click="openFollow">新增跟进</button>
       <button class="btn-ghost ab-side" type="button" @click="openEdit">编辑资料</button>
-      <WecomContactEntry :lead="lead" panel-mode size="sm" class="ab-contact" />
+      <div class="ab-contact">
+        <WecomContactEntry :lead="lead" panel-mode size="sm" />
+      </div>
     </div>
 
     <WecomModal title="新增跟进" scope="panel" :visible="followOpen" @close="followOpen = false">
@@ -629,14 +631,19 @@ function toggleTodo(i) {
 .btn-ghost.sm { padding: 6px 10px; font-size: 12px; border-radius: $wm-radius-control; }
 
 /* 底部固定操作条：吸附工具栏可视底部，不随档案内容滚动 */
-.crm-action-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-top: 1px solid $color-border-light; }
+.crm-action-bar { position: sticky; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 8px; padding: 10px 14px; background: #fff; border-top: 1px solid $color-border-light; }
 .crm-action-bar .ab-main,
 .crm-action-bar .ab-side,
-.crm-action-bar .ab-contact { flex: 1 1 0; min-width: 0; }
-.crm-action-bar .ab-main { padding: 9px 12px; font-size: 13px; border-radius: $wm-radius-control; }
-.crm-action-bar .ab-side { padding: 9px 12px; font-size: 12.5px; border-radius: $wm-radius-control; }
+.crm-action-bar .ab-contact { min-width: 0; }
+.crm-action-bar :deep(.wce.is-sm) { width: 100%; }
+.crm-action-bar .ab-main,
+.crm-action-bar .ab-side,
 .crm-action-bar :deep(.wce-primary),
-.crm-action-bar :deep(.wce-ghost) { width: 100%; padding: 9px 10px; font-size: 12.5px; border-radius: $wm-radius-control; }
+.crm-action-bar :deep(.wce-ghost) { height: 36px; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.crm-action-bar .ab-main { padding: 0 12px; font-size: 13px; border-radius: $wm-radius-control; }
+.crm-action-bar .ab-side { padding: 0 12px; font-size: 12.5px; border-radius: $wm-radius-control; }
+.crm-action-bar :deep(.wce-primary),
+.crm-action-bar :deep(.wce-ghost) { padding: 0 10px; font-size: 12.5px; border-radius: $wm-radius-control; }
 .crm-action-bar :deep(.wce-row) { gap: 6px; }
 .crm-action-bar :deep(.wce-row .wce-ghost),
 .crm-action-bar :deep(.wce-row .wce-primary) { flex: 1; padding: 9px 6px; font-size: 12px; }

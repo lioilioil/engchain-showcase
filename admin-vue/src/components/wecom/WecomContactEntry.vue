@@ -139,8 +139,9 @@ const qrCells = computed(() => {
       <p v-if="size === 'block'" class="wce-hint">尚未建立企微 / 个微直达通道，可发送「联系我」二维码或复制邀请话术。</p>
     </template>
 
-    <!-- 企微私信演示预览 -->
-    <div v-if="previewOpen" class="wx-pop-mask" :class="panelMode ? 'is-panel' : ''" @click.self="previewOpen = false">
+    <!-- 企微私信演示预览：panel 模式 teleport 到工具栏容器，避免被 sticky 底部条等定位祖先困住包含块 -->
+    <Teleport :to="'.chat-toolbar'" :disabled="!panelMode">
+      <div v-if="previewOpen" class="wx-pop-mask" :class="panelMode ? 'is-panel' : ''" @click.self="previewOpen = false">
       <div class="wx-pop">
         <div class="wx-pop-head">
           <div class="wx-pop-avatar">{{ displayName.slice(0, 1) }}</div>
@@ -162,6 +163,7 @@ const qrCells = computed(() => {
         </div>
       </div>
     </div>
+    </Teleport>
 
     <!-- 邀请加企微 -->
     <WecomModal title="邀请添加企业微信" :scope="panelMode ? 'panel' : 'global'" :visible="inviteOpen" @close="inviteOpen = false">
