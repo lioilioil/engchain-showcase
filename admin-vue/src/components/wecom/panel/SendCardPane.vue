@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { CARD_TYPE, SOURCE, CATEGORY_TREE, CERT, CARD_SCENE, SIDE_RECOMMEND } from '@/api/mock/wecom'
 import WecomCard from '../WecomCard.vue'
+import WecomModal from '../WecomModal.vue'
 
 const props = defineProps({
   // toolbar-single：1v1 单聊工具栏，目标锁定当前客户；toolbar-group：外部群工具栏，目标=当前群；workbench：工作台群发，无默认对象、必选
@@ -170,7 +171,7 @@ function icoText(type) {
 
 function pick(card) {
   if (card.status === '待审核') {
-    ElMessage.warning('该素材待合规审核，先审后发，暂不可选择发送')
+    ElMessage.warning('该卡片待合规审核，先审后发，暂不可选择发送')
     return
   }
   if (card.oneOnOne && !isSingle.value) {
@@ -192,42 +193,72 @@ const paneTitle = computed(() => {
   return '群发助手 · 选择目标客户 / 客户群'
 })
 
-function send() {
-  if (!selected.value) return
-  if (selected.value.status !== '已审核') {
-    ElMessage.warning('待审核卡片不可发送，请先完成合规审核')
-    return
-  }
+// 入口校验：待审核 / 代录确认卡上下文 / 工作台未选目标 / 暂停联系，不通过就地提示并拦截
+function guardEntry() {
+  const card = selected.value
+  if (!card) return false
+  if (card.status !== '已审核') { ElMessage.warning('待审核卡片不可发送，请先完成合规审核'); return false }
+  if (card.oneOnOne && !isSingle.value) { ElMessage.warning('代录确认卡仅一对一发送，不进群发、不发外部群'); return false }
   const lead = currentLead.value
   const group = currentGroup.value
-  // 工作台群发：无默认对象，必须先选客户或客户群
-  if (isWorkbench.value && !lead && !group) {
-    ElMessage.warning('请先选择要发送的目标客户或客户群，未选对象不可群发')
-    return
-  }
-  if (lead?.paused) {
-    ElMessage.warning('该客户已标记暂停联系，不纳入营销群发，仅可按事务需要低频沟通')
-    return
-  }
+  if (isWorkbench.value && !lead && !group) { ElMessage.warning('请先选择要发送的目标客户或客户群，未选对象不可群发'); return false }
+  if (lead?.paused) { ElMessage.warning('该客户已标记暂停联系，不纳入营销群发，仅可按事务需要低频沟通'); return false }
+  return true
+}
+
+// 最终校验：对接卡片附言非必填，预留扩展
+function guardFinal() {
+  return true
+}
+
+// 主按钮是否可点（未选 / 待审核 / 未选目标 / 暂停联系置灰）
+const sendDisabled = computed(() => {
+  const card = selected.value
+  if (!card) return true
+  if (card.status !== '已审核') return true
+  if (isWorkbench.value && !currentLead.value && !currentGroup.value) return true
+  if (currentLead.value?.paused) return true
+  return false
+})
+
+// 二次确认弹窗：入口校验通过后打开，弹窗内核对卡片 / 对象 / 附言
+const confirmVisible = ref(false)
+function openConfirm() {
+  if (!guardEntry()) return
+  confirmVisible.value = true
+}
+function closeConfirm() {
+  confirmVisible.value = false
+}
+
+function confirmSend() {
+  if (!guardEntry() || !guardFinal()) return
+  const card = selected.value
+  const lead = currentLead.value
+  const group = currentGroup.value
   const targetName = currentTargetName.value
   // 客户群群发：演示态创建群群发任务，待成员确认后发出；不直接误入当前会话流
   if (isWorkbench.value && group) {
     store.currentExtra.arch.unshift({
-      name: `已创建群群发任务：${CARD_TYPE[selected.value.type].label}卡片`,
-      meta: `${selected.value.title} · 落地：${selected.value.target} · 目标群：${targetName} · 待成员确认后发出（Mock，真实群发走企微群发模板与成员确认）`,
-      tag: SOURCE[selected.value.src]
+      name: `已创建群群发任务：${CARD_TYPE[card.type].label}卡片`,
+      meta: `${card.title} · 落地：${card.target} · 目标群：${targetName} · 待成员确认后发出（Mock，真实群发走企微群发模板与成员确认）`,
+      tag: SOURCE[card.src]
     })
     ElMessage.success(`群群发任务已创建，待成员确认后发出（Mock 演示；目标群：${targetName}）`)
+    confirmVisible.value = false
+    note.value = ''
     return
   }
-  store.pushOutgoing({ who: 'me', kind: 'card', card: selected.value })
-  store.markSent(lead?.id, selected.value.id)
+  store.pushOutgoing({ who: 'me', kind: 'card', card })
+  store.markSent(lead?.id, card.id)
   store.currentExtra.arch.unshift({
-    name: `已发：${CARD_TYPE[selected.value.type].label}卡片`,
-    meta: `${selected.value.title} · 落地：${selected.value.target} · 发送给 ${targetName}`,
-    tag: SOURCE[selected.value.src]
+    name: `已发：${CARD_TYPE[card.type].label}卡片`,
+    meta: `${card.title} · 落地：${card.target} · 发送给 ${targetName}${note.value.trim() ? ' · 附言：' + note.value.trim() : ''}`,
+    tag: SOURCE[card.src]
   })
-  ElMessage.success(`已发送「${CARD_TYPE[selected.value.type].label}卡片」给 ${targetName}（Mock 演示）`)
+  ElMessage.success(`已发送「${CARD_TYPE[card.type].label}卡片」给 ${targetName}（Mock 演示）`)
+  confirmVisible.value = false
+  note.value = ''
 }
 </script>
 
@@ -323,10 +354,15 @@ function send() {
       </div>
 
       <div class="send-preview">
-        <div v-if="!selected" class="panel-empty">从左侧选择一张卡片<br>预览并附言发送</div>
+        <div v-if="!selected" class="panel-empty">从左侧选择一张卡片<br>预览后发送给客户</div>
         <template v-else>
           <div class="sp-label">卡片预览</div>
           <WecomCard :card="selected" />
+
+          <div class="mp-fb">
+            <span class="fb-note">核对无误后发送，附言在确认弹窗内补充</span>
+            <button class="card-send" :disabled="sendDisabled" @click="openConfirm">发送</button>
+          </div>
 
           <div class="sp-confirm">
             <!-- 1v1 单聊：目标锁定当前客户，只读 -->
@@ -353,18 +389,47 @@ function send() {
             <div class="cf-reason"><span class="cf-k">推荐依据</span><span>{{ selected.reason }}</span></div>
           </div>
 
-          <div class="sp-label">附言（可选）</div>
-          <textarea v-model="note" class="send-note" rows="2" placeholder="随卡片一并发送给客户的补充说明"></textarea>
-          <div class="send-actions">
-            <button class="btn-primary" @click="send">
+          <div class="send-action-bar">
+            <button class="btn-primary bar-main" :disabled="sendDisabled" @click="openConfirm">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
               发送到{{ isSingle ? '当前会话' : isGroup ? '当前群' : '所选对象' }}
             </button>
-            <span class="hint">Mock 演示 · 不推送真实消息</span>
+            <span class="bar-hint" v-if="selected.status !== '已审核'">先审后发：审核通过后方可发送</span>
+            <span class="bar-hint" v-else>核对卡片与对象，弹窗内确认发送</span>
           </div>
         </template>
       </div>
     </div>
+
+    <WecomModal :scope="isWorkbench ? 'global' : 'panel'" :visible="confirmVisible" title="确认发送卡片" @close="closeConfirm">
+      <div v-if="selected" class="cf-box">
+        <div class="cf-tip">核对卡片与发送对象，确认后送入会话；调用成功仅代表已发送，不代表客户已读。</div>
+        <div class="cf-confirm-mat">
+          <div class="cm-cover" :style="{ background: icoColor(selected.type), color: icoText(selected.type) }">{{ selected.big }}</div>
+          <div class="cm-main">
+            <div class="cm-name">{{ selected.title }}</div>
+            <div class="cm-meta">
+              <span class="us-tag">{{ CARD_TYPE[selected.type].label }}</span>
+              <span class="cm-scene">{{ selected.target }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">发送对象</label>
+          <div v-if="isSingle" class="obj-readonly">{{ currentLead?.name || '当前客户' }}（当前会话）</div>
+          <div v-else-if="isGroup" class="obj-readonly">{{ currentConvName }}（当前群）</div>
+          <div v-else class="obj-readonly">{{ currentLead?.name || currentGroup?.name || '未选择目标' }}</div>
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">附言（可选）</label>
+          <textarea v-model="note" class="cf-input" rows="2" placeholder="随卡片一并发送给客户的补充说明"></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="fb-cancel" @click="closeConfirm">取消</button>
+        <button type="button" class="fb-submit" @click="confirmSend">确认发送</button>
+      </template>
+    </WecomModal>
   </div>
 </template>
 
@@ -419,15 +484,41 @@ function send() {
 .cf-v.ok { color: $wm-green; }
 .cf-v.warn { color: $wm-orange; }
 .cf-reason { display: flex; gap: 10px; font-size: 12.5px; color: $color-text-regular; line-height: 1.5; }
-.send-select, .send-note { width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; }
+.send-select { width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; }
 .seg-wrap { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .seg { display: inline-flex; gap: 4px; background: $wm-bg-soft; border-radius: $wm-radius-control; padding: 3px; width: fit-content; }
 .seg button { border: none; background: transparent; font-size: 12px; padding: 5px 12px; border-radius: 6px; color: $color-text-regular; cursor: pointer; font-family: inherit; }
 .seg button.active { background: #fff; color: $wm-blue; font-weight: 600; box-shadow: 0 1px 3px rgba(20,40,70,.08); }
-.send-note { resize: vertical; }
-.send-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 .btn-primary { display: inline-flex; align-items: center; gap: 7px; background: $wm-blue; color: #fff; border: none; border-radius: $wm-radius-control; padding: 9px 15px; font-size: 13px; cursor: pointer; }
 .btn-primary svg { width: 15px; height: 15px; }
-.hint { font-size: 12px; color: $color-text-placeholder; }
+.btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 卡内快捷按钮 */
+.mp-fb { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+.fb-note { font-size: 11.5px; color: $color-text-placeholder; }
+.card-send { flex: none; border: none; background: $wm-blue; color: #fff; border-radius: $wm-radius-control; padding: 6px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit; }
+.card-send:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 底部固定操作条：吸附预览区可视底部，不随内容滚动 */
+.send-action-bar { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 0 2px; background: #fff; border-top: 1px solid $color-border-light; }
+.bar-main { flex: 1; justify-content: center; }
+.bar-hint { font-size: 11.5px; color: $color-text-placeholder; }
+
+/* 确认弹窗摘要 */
+.cf-box { display: flex; flex-direction: column; gap: 10px; }
+.cf-tip { font-size: 11.5px; color: $wm-blue; background: $wm-blue-soft; border-radius: $wm-radius-control; padding: 8px 10px; line-height: 1.5; }
+.cf-confirm-mat { display: flex; gap: 10px; align-items: center; border: 1px solid $color-border-light; border-radius: $wm-radius-card; padding: 10px; }
+.cm-cover { width: 44px; height: 44px; border-radius: $wm-radius-control; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; }
+.cm-main { flex: 1; min-width: 0; }
+.cm-name { font-size: 13px; font-weight: 600; color: $color-text-primary; }
+.cm-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.cm-scene { font-size: 11.5px; color: $color-text-placeholder; }
+.us-tag { font-size: 10.5px; border-radius: 4px; padding: 1px 7px; white-space: nowrap; background: $wm-bg-soft; color: $color-text-regular; }
+.cf-field { display: flex; flex-direction: column; gap: 5px; }
+.cf-label { font-size: 12.5px; color: $color-text-regular; }
+.cf-input { width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 8px 11px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; resize: vertical; }
+.obj-readonly { border: 1px dashed $color-border; background: $wm-bg-soft; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; color: $color-text-regular; }
+.fb-cancel { border: 1px solid $color-border; background: #fff; border-radius: $wm-radius-control; padding: 8px 15px; font-size: 13px; color: $color-text-regular; cursor: pointer; }
+.fb-submit { background: $wm-blue; color: #fff; border: none; border-radius: $wm-radius-control; padding: 8px 16px; font-size: 13px; cursor: pointer; }
 .panel-empty { padding: 60px 20px; text-align: center; color: $color-text-placeholder; font-size: 13px; }
 </style>

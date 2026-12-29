@@ -202,49 +202,70 @@ function pick(m) {
   if (m.status !== '已审核') ElMessage.warning('该素材待审核，审核通过后方可发送（先审后发）')
 }
 
-function send() {
-  if (!selected.value) return
-  if (selected.value.status !== '已审核') {
-    ElMessage.warning('该素材待审核，审核通过后方可发送（先审后发）')
-    return
-  }
-  if (selected.value.useState === 'copy') {
-    ElMessage.warning('该素材为统一口径内容，仅可复制引用，不可直接发送')
-    return
-  }
-  if (selected.value.useState === 'var' && !note.value.trim()) {
-    ElMessage.warning(`该素材需先补全变量：${selected.value.vars || '客户信息'}`)
-    return
-  }
-  if (isWorkbench.value && !currentLead.value) {
-    ElMessage.warning('请先选择要发送的目标客户，未选对象不可发送')
-    return
-  }
+// 入口校验：待审核 / 仅复制 / 未选目标 / 暂停联系，不通过就地提示并拦截
+function guardEntry() {
+  const m = selected.value
+  if (!m) return false
+  if (m.status !== '已审核') { ElMessage.warning('该素材待审核，审核通过后方可发送（先审后发）'); return false }
+  if (m.useState === 'copy') { ElMessage.warning('该素材为统一口径内容，仅可复制引用，不可直接发送'); return false }
+  if (isWorkbench.value && !currentLead.value) { ElMessage.warning('请先选择要发送的目标客户，未选对象不可发送'); return false }
+  if (currentLead.value?.paused) { ElMessage.warning('该客户已标记暂停联系，不纳入营销素材发送，仅可按事务需要低频沟通'); return false }
+  return true
+}
+
+// 确认时校验：var 素材须在弹窗内补全变量后再落发
+function guardFinal() {
+  const m = selected.value
+  if (m.useState === 'var' && !note.value.trim()) { ElMessage.warning(`该素材需先补全变量：${m.vars || '客户信息'}`); return false }
+  return true
+}
+
+// 主按钮是否可点（待审核 / 仅复制 / 未选目标 / 暂停联系置灰）
+const sendDisabled = computed(() => {
+  const m = selected.value
+  if (!m) return true
+  if (m.status !== '已审核' || m.useState === 'copy') return true
+  if (isWorkbench.value && !currentLead.value) return true
+  if (currentLead.value?.paused) return true
+  return false
+})
+
+// 二次确认弹窗：入口校验通过后打开，弹窗内核对素材 / 对象 / 变量补充或附言
+const confirmVisible = ref(false)
+function openConfirm() {
+  if (!guardEntry()) return
+  confirmVisible.value = true
+}
+function closeConfirm() {
+  confirmVisible.value = false
+}
+
+function confirmSend() {
+  if (!guardEntry() || !guardFinal()) return
+  const m = selected.value
   const lead = currentLead.value
-  if (lead?.paused) {
-    ElMessage.warning('该客户已标记暂停联系，不纳入营销素材发送，仅可按事务需要低频沟通')
-    return
-  }
   const targetName = lead?.name || (isGroup.value ? currentConvName : '客户')
   // 视频素材走视频气泡（封面 + 时长角标）；其余素材走素材消息气泡
-  const isVideo = selected.value.kind === 'video'
+  const isVideo = m.kind === 'video'
   store.pushOutgoing({
     who: 'me',
     kind: isVideo ? 'video' : 'mat',
-    material: selected.value.id,
-    thumb: kindColor(selected.value.kind),
-    name: selected.value.name,
-    meta: selected.value.scene,
-    ...(isVideo ? { src: selected.value.src, dur: selected.value.dur } : {})
+    material: m.id,
+    thumb: kindColor(m.kind),
+    name: m.name,
+    meta: m.scene,
+    ...(isVideo ? { src: m.src, dur: m.dur } : {})
   })
   // 存档留痕：调用成功仅代表送入会话，不代表客户已读
   store.currentExtra.arch.unshift({
-    name: `已发素材：${kindLabel(selected.value.kind, selected.value.kindLabel)}`,
-    meta: `${selected.value.name} · ${convCtx.value} · 发送给 ${targetName} · 调用成功不代表客户已读`,
+    name: `已发素材：${kindLabel(m.kind, m.kindLabel)}`,
+    meta: `${m.name} · ${convCtx.value} · 发送给 ${targetName} · 调用成功不代表客户已读`,
     tag: '内容留痕'
   })
-  selected.value.use += 1
-  ElMessage.success(`已发送素材「${selected.value.name}」给 ${targetName}（Mock 演示 · 调用成功不代表已读）`)
+  m.use += 1
+  ElMessage.success(`已发送素材「${m.name}」给 ${targetName}（Mock 演示 · 调用成功不代表已读）`)
+  confirmVisible.value = false
+  note.value = ''
 }
 
 // ========== 运营自建素材 / 话术（免审批、本人专用、演示态本地保存） ==========
@@ -440,7 +461,10 @@ function submitCreate() {
               <div class="mp-meta"><span>内容来源：{{ ORIGIN[selected.origin] }}</span></div>
               <div v-if="selected.vars" class="mp-vars">需补变量：{{ selected.vars }}（一线仅可替换允许变量，统一口径句不可改写）</div>
               <div class="mp-meta"><span>审核状态：{{ selected.status }}</span><span class="mp-use">累计发送 {{ selected.use }} 次</span></div>
-              <div class="mp-fb"><button type="button" class="fb-link" @click="openFeedback('material', selected)">反馈此素材</button></div>
+              <div class="mp-fb">
+                <button type="button" class="fb-link" @click="openFeedback('material', selected)">反馈此素材</button>
+                <button type="button" class="card-send" :disabled="sendDisabled" @click="openConfirm">发送</button>
+              </div>
             </div>
           </div>
 
@@ -451,15 +475,13 @@ function submitCreate() {
             <option value="" disabled>请选择目标客户</option>
             <option v-for="l in store.leads" :key="l.id" :value="l.id">{{ l.name }} · {{ l.region }} · {{ l.cat }}{{ l.paused ? ' · 暂停联系' : '' }}</option>
           </select>
-          <div class="sp-label">附言（可选）</div>
-          <textarea v-model="note" class="send-note" rows="2" placeholder="随素材一并发送给客户的补充说明"></textarea>
-          <div class="send-actions">
-            <button class="btn-primary" :disabled="selected.status !== '已审核'" @click="send">
+          <div class="send-action-bar">
+            <button class="btn-primary bar-main" :disabled="sendDisabled" @click="openConfirm">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" /></svg>
               发送到会话
             </button>
-            <span class="hint" v-if="selected.status !== '已审核'" style="color:var(--wm-orange-warn)">先审后发：审核通过后方可发送</span>
-            <span class="hint" v-else>Mock 演示 · 不推送真实消息</span>
+            <span class="bar-hint" v-if="selected.status !== '已审核'">先审后发：审核通过后方可发送</span>
+            <span class="bar-hint" v-else>核对素材与对象，弹窗内确认发送</span>
           </div>
         </template>
       </div>
@@ -520,6 +542,47 @@ function submitCreate() {
       <template #footer>
         <button type="button" class="fb-cancel" @click="closeFeedback">取消</button>
         <button type="button" class="fb-submit" @click="submitFeedback">提交反馈</button>
+      </template>
+    </WecomModal>
+
+    <WecomModal :scope="isWorkbench ? 'global' : 'panel'" :visible="confirmVisible" title="确认发送素材" @close="closeConfirm">
+      <div v-if="selected" class="cf-box">
+        <div class="cf-tip">核对素材与发送对象，确认后送入会话；调用成功仅代表已发送，不代表客户已读。</div>
+        <div class="cf-confirm-mat">
+          <div class="cm-cover" :class="kindColor(selected.kind)">
+            <img v-if="selected.kind === 'video' && selected.src" :src="selected.src" :alt="selected.name" />
+            <template v-else>{{ kindLabel(selected.kind, selected.kindLabel).slice(0, 1) }}</template>
+          </div>
+          <div class="cm-main">
+            <div class="cm-name">
+              {{ selected.name }}
+              <span v-if="selected.mine" class="mine-tag">自建</span>
+            </div>
+            <div class="cm-meta">
+              <span class="us-tag" :class="USE_STATE[selected.useState]?.cls">{{ USE_STATE[selected.useState]?.label }}</span>
+              <span class="cm-scene">{{ selected.scene }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">发送对象</label>
+          <div v-if="isSingle" class="obj-readonly">{{ currentLead?.name || '当前客户' }}（当前会话）</div>
+          <div v-else-if="isGroup" class="obj-readonly">{{ currentConvName }}（当前群）</div>
+          <div v-else class="obj-readonly">{{ currentLead?.name || '未选择目标客户' }}</div>
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">{{ selected.useState === 'var' ? '变量补充（必填）' : '附言（可选）' }}</label>
+          <textarea
+            v-model="note"
+            class="cf-input"
+            rows="2"
+            :placeholder="selected.useState === 'var' ? `补全变量：${selected.vars || '客户信息'}` : '随素材一并发送给客户的补充说明'"
+          ></textarea>
+        </div>
+      </div>
+      <template #footer>
+        <button type="button" class="fb-cancel" @click="closeConfirm">取消</button>
+        <button type="button" class="fb-submit" @click="confirmSend">确认发送</button>
       </template>
     </WecomModal>
 
@@ -681,14 +744,36 @@ function submitCreate() {
 .mp-desc { font-size: 12.5px; color: $color-text-regular; line-height: 1.5; }
 .mp-meta { display: flex; justify-content: space-between; font-size: 12px; color: $color-text-placeholder; }
 .mp-use { color: $color-text-placeholder; }
-.send-select, .send-note { width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; }
+.send-select { width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; }
 .obj-readonly { border: 1px dashed $color-border; background: $wm-bg-soft; border-radius: $wm-radius-control; padding: 9px 12px; font-size: 13px; color: $color-text-regular; }
-.send-note { resize: vertical; }
-.send-actions { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+
+/* 卡内快捷发送按钮 */
+.mp-fb { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.card-send {
+  flex: none; border: none; background: $wm-blue; color: #fff; border-radius: $wm-radius-control;
+  padding: 6px 13px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+}
+.card-send:disabled { opacity: .5; cursor: not-allowed; }
+
+/* 底部固定操作条：吸附预览区可视底部，不随内容滚动 */
+.send-action-bar {
+  position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; gap: 10px;
+  margin-top: 14px; padding: 10px 0 2px; background: #fff; border-top: 1px solid $color-border-light;
+}
+.bar-main { flex: 1; justify-content: center; }
+.bar-hint { font-size: 11.5px; color: $color-text-placeholder; }
 .btn-primary { display: inline-flex; align-items: center; gap: 7px; background: $wm-blue; color: #fff; border: none; border-radius: $wm-radius-control; padding: 9px 15px; font-size: 13px; cursor: pointer; }
 .btn-primary svg { width: 15px; height: 15px; }
 .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
-.hint { font-size: 12px; color: $color-text-placeholder; }
+
+/* 确认弹窗素材摘要 */
+.cf-confirm-mat { display: flex; gap: 10px; align-items: center; border: 1px solid $color-border-light; border-radius: $wm-radius-card; padding: 10px; }
+.cm-cover { width: 44px; height: 44px; border-radius: $wm-radius-control; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; overflow: hidden; }
+.cm-cover img { width: 100%; height: 100%; object-fit: cover; }
+.cm-main { flex: 1; min-width: 0; }
+.cm-name { font-size: 13px; font-weight: 600; color: $color-text-primary; }
+.cm-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.cm-scene { font-size: 11.5px; color: $color-text-placeholder; }
 .panel-empty { padding: 60px 20px; text-align: center; color: $color-text-placeholder; font-size: 13px; }
 
 /* 素材 / 话术 分段切换 */

@@ -12,8 +12,13 @@ export function openLanding(card) {
 
   // 代录确认卡：跳小程序静态确认页（C-03），仅一对一链路
   if (card.type === 'draft-confirm') {
+    const d = card.draft || {}
     const q = new URLSearchParams({
-      card: card.id || '', conv_id: convId, lead_id: leadId, title, meta
+      card: card.id || '', conv_id: convId, lead_id: leadId, title, meta,
+      ptype: d.ptype || '', ptypeLabel: d.ptypeLabel || '',
+      region: d.region || '', cat: d.cat || '', work: d.work || '',
+      scale: d.scale || '', deadline: d.deadline || '', note: d.note || '',
+      dt: d.title || ''
     })
     const url = `../pages/mp/draft-confirm.html?${q.toString()}`
     window.open(url, '_blank', 'width=412,height=866,noopener,menubar=no,toolbar=no')

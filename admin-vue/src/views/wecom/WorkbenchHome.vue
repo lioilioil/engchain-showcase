@@ -9,6 +9,7 @@ import MaterialPane from '@/components/wecom/panel/MaterialPane.vue'
 import BoardPane from '@/components/wecom/panel/BoardPane.vue'
 import ChannelPane from '@/components/wecom/panel/ChannelPane.vue'
 import SendCardPane from '@/components/wecom/panel/SendCardPane.vue'
+import PublishPane from '@/components/wecom/panel/PublishPane.vue'
 import AcqPane from '@/components/wecom/panel/AcqPane.vue'
 import CardPane from '@/components/wecom/panel/CardPane.vue'
 
@@ -22,6 +23,7 @@ const PANE_MAP = {
   board: BoardPane,
   channel: ChannelPane,
   send: SendCardPane,
+  publish: PublishPane,
   acq: AcqPane,
   card: CardPane
 }

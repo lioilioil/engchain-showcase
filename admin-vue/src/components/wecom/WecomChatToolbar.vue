@@ -7,6 +7,7 @@ import MaterialPane from './panel/MaterialPane.vue'
 import SendCardPane from './panel/SendCardPane.vue'
 import LeadsPane from './panel/LeadsPane.vue'
 import CardPane from './panel/CardPane.vue'
+import PublishPane from './panel/PublishPane.vue'
 
 const store = useWecomStore()
 const emit = defineEmits(['fill-script'])
@@ -67,6 +68,7 @@ const tabs = [
   { key: 'detail',  label: '客户详情', icon: 'detail' },
   { key: 'material', label: '素材库',   icon: 'material' },
   { key: 'send',    label: '对接卡片', icon: 'send' },
+  { key: 'publish', label: '代发布',   icon: 'publish' },
   { key: 'card',    label: '名片',     icon: 'card' },
   { key: 'leads',   label: '客资台账', icon: 'leads' }
 ]
@@ -75,6 +77,7 @@ const PANE_MAP = {
   detail: WecomCrmRail,
   material: MaterialPane,
   send: SendCardPane,
+  publish: PublishPane,
   card: CardPane,
   leads: LeadsPane
 }
@@ -107,6 +110,7 @@ const CurrentPane = computed(() => PANE_MAP[store.toolbarApp] || null)
             <template v-if="t.icon === 'detail'"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c.9-3 3.1-4.5 6.5-4.5s5.6 1.5 6.5 4.5" /></template>
             <template v-else-if="t.icon === 'material'"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></template>
             <template v-else-if="t.icon === 'send'"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 10h18" /></template>
+            <template v-else-if="t.icon === 'publish'"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></template>
             <template v-else-if="t.icon === 'card'"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M6 10h6M6 14h4" /></template>
             <template v-else><path d="M8 6h13M8 12h13M8 18h13" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></template>
           </svg>
@@ -193,6 +197,7 @@ const CurrentPane = computed(() => PANE_MAP[store.toolbarApp] || null)
 /* 窄栏内复用 Pane：统一页边距与密度、双栏堆叠为单列；仅作用于聊天工具栏，不影响工作台宽面板 */
 .tb-body :deep(.material-pane),
 .tb-body :deep(.send-pane),
+.tb-body :deep(.publish-pane),
 .tb-body :deep(.leads-pane) { height: auto; padding: 12px 12px 20px; gap: 12px; }
 
 .tb-body :deep(.panel-head) { flex-wrap: wrap; gap: 8px 9px; }
@@ -238,9 +243,9 @@ const CurrentPane = computed(() => PANE_MAP[store.toolbarApp] || null)
 .tb-body :deep(.sp-confirm) { margin-top: 10px; padding: 11px; gap: 8px; border-radius: 10px; }
 
 /* 发送操作区：按钮不折字，说明文字空间不足时落到下一行 */
-.tb-body :deep(.send-actions) { flex-wrap: wrap; row-gap: 6px; }
-.tb-body :deep(.send-actions .btn-primary) { white-space: nowrap; }
-.tb-body :deep(.send-actions .hint) { flex-basis: 100%; }
+.tb-body :deep(.send-action-bar) { flex-wrap: wrap; row-gap: 6px; }
+.tb-body :deep(.send-action-bar .btn-primary) { white-space: nowrap; }
+.tb-body :deep(.send-action-bar .bar-hint) { flex-basis: 100%; }
 
 /* 客户详情：窄栏改为整栏自然滚动，分区标签吸顶；
    避免资料区按内容撑高、把跟进/存档区与标签推出可视范围 */

@@ -849,6 +849,7 @@ export const APP_LIST = [
   { key: 'crm',    name: '客户联系', desc: '客户 / 客户群 / 朋友圈', group: '客户联系',   icon: '客', color: '#267EF0', pane: '' },
   { key: 'leads',    name: '客资台账', desc: '接待跟进与客户台账',   group: '客户联系',   icon: '台', color: '#267EF0', pane: 'leads' },
   { key: 'send',     name: '群发助手', desc: '批量选客发送卡片素材', group: '客户联系',   icon: '群', color: '#5B8DEF', pane: 'send' },
+  { key: 'publish',  name: '代录发布', desc: '代客户起草供需信息待本人确认', group: '客户联系', icon: '录', color: '#9A86C9', pane: 'publish' },
   { key: 'material', name: '素材库',   desc: '资质案例与话术素材',   group: '渠道与素材', icon: '素', color: '#57B97C', pane: 'material' },
   { key: 'channel',  name: '渠道入口', desc: '渠道码、海报与落地页', group: '渠道与素材', icon: '码', color: '#E8811F', pane: 'channel' },
   { key: 'board',    name: '私域看板', desc: '互动数据与转化概览',   group: '内部管理',   icon: '板', color: '#6E84A8', pane: 'board' },
