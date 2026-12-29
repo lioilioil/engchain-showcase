@@ -8,6 +8,8 @@ import { RECEIPT_TYPE, RECEIPT_LS_KEY } from '@/api/mock/wecom'
  */
 const BIND_LS_KEY = 'engchain-wecom-bind'
 const OWNER_LS_KEY = 'engchain-wecom-owner'
+// 运营自建素材/话术（免审批、本人专用；演示态本地闭环，不接后端审核流）
+const MINE_LS_KEY = 'engchain-wecom-mine-content'
 
 function readBindLS() {
   try {
@@ -43,6 +45,19 @@ function readReceiptsLS() {
 }
 function writeReceiptsLS(arr) {
   try { localStorage.setItem(RECEIPT_LS_KEY, JSON.stringify(arr.slice(-50))) } catch { /* 忽略写入失败 */ }
+}
+function readMineLS() {
+  try {
+    const raw = localStorage.getItem(MINE_LS_KEY)
+    const obj = raw ? JSON.parse(raw) : { materials: [], scripts: [] }
+    return {
+      materials: Array.isArray(obj.materials) ? obj.materials : [],
+      scripts: Array.isArray(obj.scripts) ? obj.scripts : []
+    }
+  } catch { return { materials: [], scripts: [] } }
+}
+function writeMineLS(mine) {
+  try { localStorage.setItem(MINE_LS_KEY, JSON.stringify(mine)) } catch { /* 忽略写入失败 */ }
 }
 export const useWecomStore = defineStore('wecom', {
   state: () => ({
@@ -154,8 +169,10 @@ export const useWecomStore = defineStore('wecom', {
           }
         })
       }
-      this.materials = materials
-      this.scripts = scripts
+      // 运营自建素材/话术（免审批）并入种子，演示态本地持久化；真实归属与审核归后端
+      const mineLS = readMineLS()
+      this.materials = [...materials, ...mineLS.materials]
+      this.scripts = [...scripts, ...mineLS.scripts]
       this.cards = cards
       this.conversations = conversations
       this.channels = channels
@@ -349,6 +366,27 @@ export const useWecomStore = defineStore('wecom', {
         })
       }
       return rec
+    },
+    // 运营自建素材/话术：免审批直接入库（演示态本地闭环），与平台种子内容同列表展示并打「自建」标记
+    addMineContent(type, item) {
+      const mine = readMineLS()
+      const entry = {
+        ...item,
+        id: 'MINE-' + Date.now().toString(36),
+        status: '已审核',
+        origin: 'original',
+        use: 0,
+        mine: true
+      }
+      if (type === 'script') {
+        this.scripts.push(entry)
+        mine.scripts.push(entry)
+      } else {
+        this.materials.push(entry)
+        mine.materials.push(entry)
+      }
+      writeMineLS(mine)
+      return entry
     },
     // 互动指标累加（演示态，仅本地计数，不产生真实埋点事件）
     recordInteraction(leadId, metric) {

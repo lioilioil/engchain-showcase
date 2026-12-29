@@ -28,15 +28,13 @@ const USE_STATE = {
   var:    { label: '需补变量', cls: 'us-var' },
   copy:   { label: '仅可复制', cls: 'us-copy' }
 }
-const STAGE_OPTIONS = ['全部', '破冰', '背书', '异议', '资料补录', '播报', '唤醒']
-
-const CATS = computed(() => [
-  { k: 'all', label: '全部' },
-  ...Object.entries(MATERIAL_KIND).map(([k, v]) => ({ k, label: v.label }))
-])
+const USE_OPTIONS = [
+  { k: 'direct', label: '可直接发' },
+  { k: 'var', label: '需补变量' },
+  { k: 'copy', label: '仅可复制' }
+]
 
 const activeKind = ref('all')
-const activeStage = ref('全部')
 const kw = ref('')
 const selected = ref(null)
 // 工作台群发：无默认对象，必须先选客户；工具栏上下文目标由会话锁定
@@ -91,22 +89,86 @@ function logUsage(name, action) {
   })
 }
 
-// 话术按定稿类别分组，仅展示已审核话术；关键词叠加过滤
-const scriptGroups = computed(() => {
+// ========== 分类分层 ==========
+// 分组键：种子回退到内置 kind / script_type；自建自定义分类前缀 mine:
+const matGroupKey = m => m.groupKey || m.kind
+const scGroupKey = s => s.groupKey || s.script_type
+
+// 素材类型筛选 chips（内置类型 + 全部）
+const CATS = computed(() => [
+  { k: 'all', label: '全部' },
+  ...Object.entries(MATERIAL_KIND).map(([k, v]) => ({ k, label: v.label }))
+])
+
+const filteredMaterials = computed(() => {
+  let list = store.materials
+  if (activeKind.value !== 'all') list = list.filter(m => matGroupKey(m) === activeKind.value)
   const k = kw.value.trim().toLowerCase()
-  return Object.entries(SCRIPT_TYPE)
-    .map(([type, v]) => ({
-      type,
-      label: v.label,
-      desc: v.desc,
+  if (k) list = list.filter(m => (m.name + m.desc + m.scene).toLowerCase().includes(k))
+  return list
+})
+
+// 素材分组：先内置类型，后追加自建分类
+const matGroups = computed(() => {
+  const builtin = Object.keys(MATERIAL_KIND)
+  const mineKeys = [...new Set(store.materials.map(matGroupKey).filter(k => k.startsWith('mine:')))]
+  return [...builtin, ...mineKeys].map(key => {
+    const isMine = key.startsWith('mine:')
+    return {
+      key,
+      isMine,
+      label: isMine ? key.slice(5) : MATERIAL_KIND[key].label,
+      items: filteredMaterials.value.filter(m => matGroupKey(m) === key)
+    }
+  }).filter(g => g.items.length)
+})
+
+// 话术分组：先内置类别，后追加自建分类；仅展示已审核话术，关键词叠加过滤
+const scriptGroups = computed(() => {
+  const builtin = Object.keys(SCRIPT_TYPE)
+  const mineKeys = [...new Set(store.scripts.map(scGroupKey).filter(k => k.startsWith('mine:')))]
+  const k = kw.value.trim().toLowerCase()
+  return [...builtin, ...mineKeys].map(key => {
+    const isMine = key.startsWith('mine:')
+    return {
+      key,
+      isMine,
+      label: isMine ? key.slice(5) : SCRIPT_TYPE[key].label,
+      desc: isMine ? '我的自建分类' : SCRIPT_TYPE[key].desc,
       items: store.scripts.filter(s => {
-        if (s.script_type !== type || s.status !== '已审核') return false
+        if (scGroupKey(s) !== key || s.status !== '已审核') return false
         if (!k) return true
         return (s.name + s.text + s.desc).toLowerCase().includes(k)
       })
-    }))
-    .filter(g => g.items.length)
+    }
+  }).filter(g => g.items.length)
 })
+
+// 分组折叠状态
+const collapsed = ref({})
+function toggleGroup(key) {
+  collapsed.value = { ...collapsed.value, [key]: !collapsed.value[key] }
+}
+
+const KIND_COLOR = {
+  poster: 'c-poster',
+  template: 'c-template',
+  checklist: 'c-checklist',
+  endorsement: 'c-endorsement',
+  news: 'c-news',
+  video: 'c-video'
+}
+function kindColor(kind) {
+  return KIND_COLOR[kind] || 'c-poster'
+}
+function groupIco(g) {
+  if (g.isMine) return 'c-endorsement'
+  const first = g.items[0]
+  return first ? kindColor(first.kind) : 'c-poster'
+}
+function kindLabel(kind, fallback) {
+  return MATERIAL_KIND[kind]?.label || fallback || ''
+}
 
 async function copyText(text) {
   try {
@@ -135,32 +197,8 @@ function onScriptClick(s) {
   copyText(s.text)
 }
 
-const filtered = computed(() => {
-  let list = store.materials
-  if (activeKind.value !== 'all') list = list.filter(m => m.kind === activeKind.value)
-  if (activeStage.value !== '全部') list = list.filter(m => m.stage === activeStage.value)
-  const k = kw.value.trim().toLowerCase()
-  if (k) list = list.filter(m => (m.name + m.desc + m.scene).toLowerCase().includes(k))
-  return list
-})
-
-const KIND_COLOR = {
-  poster: 'c-poster',
-  template: 'c-template',
-  checklist: 'c-checklist',
-  endorsement: 'c-endorsement',
-  news: 'c-news',
-  video: 'c-video'
-}
-function kindColor(kind) {
-  return KIND_COLOR[kind] || 'c-poster'
-}
-function kindLabel(kind, fallback) {
-  return MATERIAL_KIND[kind]?.label || fallback || ''
-}
-
 function pick(m) {
- selected.value = m
+  selected.value = m
   if (m.status !== '已审核') ElMessage.warning('该素材待审核，审核通过后方可发送（先审后发）')
 }
 
@@ -208,6 +246,103 @@ function send() {
   selected.value.use += 1
   ElMessage.success(`已发送素材「${selected.value.name}」给 ${targetName}（Mock 演示 · 调用成功不代表已读）`)
 }
+
+// ========== 运营自建素材 / 话术（免审批、本人专用、演示态本地保存） ==========
+const createVisible = ref(false)
+const createError = ref('')
+const createForm = ref(emptyForm())
+
+function emptyForm() {
+  return {
+    name: '',
+    groupKey: '',
+    newGroup: '',
+    scene: '',
+    useState: 'direct',
+    vars: '',
+    desc: '',
+    text: '',
+    locked: '',
+    src: '',
+    dur: ''
+  }
+}
+
+// 平台内置分类选项
+const groupOptions = computed(() => {
+  const dict = mode.value === 'material' ? MATERIAL_KIND : SCRIPT_TYPE
+  return Object.entries(dict).map(([k, v]) => ({ key: k, label: v.label }))
+})
+
+// 已有的我的自建分类
+const mineGroupOptions = computed(() => {
+  const keys = mode.value === 'material'
+    ? [...new Set(store.materials.map(matGroupKey).filter(k => k.startsWith('mine:')))]
+    : [...new Set(store.scripts.map(scGroupKey).filter(k => k.startsWith('mine:')))]
+  return keys.map(k => ({ key: k, label: k.slice(5) }))
+})
+
+const createGroupNew = computed(() => createForm.value.groupKey === '__new')
+
+function openCreate() {
+  createError.value = ''
+  createForm.value = emptyForm()
+  const first = groupOptions.value[0]
+  createForm.value.groupKey = first ? first.key : '__new'
+  createVisible.value = true
+}
+function closeCreate() {
+  createVisible.value = false
+}
+
+function submitCreate() {
+  const f = createForm.value
+  const name = f.name.trim()
+  if (!name) { createError.value = '请填写名称'; return }
+
+  let groupKey = f.groupKey
+  if (groupKey === '__new') {
+    const nm = f.newGroup.trim()
+    if (!nm) { createError.value = '请填写新分类名称'; return }
+    groupKey = 'mine:' + nm
+  }
+  const isMineGroup = groupKey.startsWith('mine:')
+
+  if (mode.value === 'material') {
+    if (!f.desc.trim()) { createError.value = '请填写内容描述'; return }
+    const kind = isMineGroup ? 'custom' : groupKey
+    const entry = {
+      kind,
+      kindLabel: isMineGroup ? groupKey.slice(5) : MATERIAL_KIND[groupKey].label,
+      name,
+      desc: f.desc.trim(),
+      scene: f.scene.trim() || '自建素材',
+      stage: '自建',
+      useState: f.useState,
+      vars: f.vars.trim(),
+      groupKey,
+      ...(kind === 'video' ? { src: f.src.trim(), dur: f.dur.trim() } : {})
+    }
+    store.addMineContent('material', entry)
+  } else {
+    if (!f.text.trim()) { createError.value = '请填写话术正文'; return }
+    const type = isMineGroup ? 'custom' : groupKey
+    const entry = {
+      script_type: type,
+      name,
+      scene: f.scene.trim() || '自建话术',
+      desc: f.desc.trim(),
+      text: f.text.trim(),
+      useState: f.useState,
+      vars: f.vars.trim(),
+      locked: f.locked.trim(),
+      groupKey
+    }
+    store.addMineContent('script', entry)
+  }
+  ElMessage.success('已保存为我的自建内容，免审批可直接取用（演示态本地保存）')
+  closeCreate()
+}
 </script>
 
 <template>
@@ -226,6 +361,10 @@ function send() {
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input v-model="kw" class="kw-input" :placeholder="mode === 'material' ? '搜索素材名称 / 描述 / 场景' : '搜索话术内容'" />
         </div>
+        <button type="button" class="create-btn" @click="openCreate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+          {{ mode === 'material' ? '新建素材' : '新建话术' }}
+        </button>
       </div>
     </div>
 
@@ -239,31 +378,43 @@ function send() {
         <div class="send-cats">
           <button v-for="c in CATS" :key="c.k" class="chip" :class="{ active: activeKind === c.k }" @click="activeKind = c.k">{{ c.label }}</button>
         </div>
-        <div class="stage-cats">
-          <button v-for="s in STAGE_OPTIONS" :key="s" class="chip sm" :class="{ active: activeStage === s }" @click="activeStage = s">{{ s }}</button>
-        </div>
         <div class="mat-list">
-          <div
-            v-for="m in filtered"
-            :key="m.id"
-            class="mat-item"
-            :class="{ 'm-pending': m.status !== '已审核', active: selected?.id === m.id }"
-            @click="pick(m)"
-          >
-            <div class="mi-ico" :class="kindColor(m.kind)">{{ kindLabel(m.kind, m.kindLabel).slice(0, 1) }}</div>
-            <div class="mi-main">
-              <div class="mi-name">{{ m.name }}</div>
-              <div class="mi-meta">{{ m.scene }} · {{ ORIGIN[m.origin] }}</div>
-              <div class="mi-tags">
-                <span class="us-tag" :class="USE_STATE[m.useState]?.cls">{{ USE_STATE[m.useState]?.label }}</span>
-                <span v-if="m.vars" class="mi-vars">变量：{{ m.vars }}</span>
+          <div v-for="g in matGroups" :key="g.key" class="m-group">
+            <button type="button" class="group-head" @click="toggleGroup(g.key)">
+              <span class="gh-ico" :class="groupIco(g)">{{ g.label.slice(0, 1) }}</span>
+              <span class="gh-label">{{ g.label }}</span>
+              <span v-if="g.isMine" class="mine-badge">我的</span>
+              <span class="gh-count">{{ g.items.length }}</span>
+              <svg class="gh-arrow" :class="{ open: !collapsed[g.key] }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+            </button>
+            <div v-show="!collapsed[g.key]" class="group-body">
+              <div
+                v-for="m in g.items"
+                :key="m.id"
+                class="mat-item"
+                :class="{ 'm-pending': m.status !== '已审核', active: selected?.id === m.id }"
+                @click="pick(m)"
+              >
+                <div class="mi-ico" :class="kindColor(m.kind)">{{ kindLabel(m.kind, m.kindLabel).slice(0, 1) }}</div>
+                <div class="mi-main">
+                  <div class="mi-name">
+                    {{ m.name }}
+                    <span v-if="m.mine" class="mine-tag">自建</span>
+                  </div>
+                  <div class="mi-meta">{{ m.scene }} · {{ ORIGIN[m.origin] }}</div>
+                  <div class="mi-tags">
+                    <span class="us-tag" :class="USE_STATE[m.useState]?.cls">{{ USE_STATE[m.useState]?.label }}</span>
+                    <span v-if="m.vars" class="mi-vars">变量：{{ m.vars }}</span>
+                  </div>
+                </div>
+                <div class="mi-side">
+                  <span class="mi-status" :class="{ pending: m.status !== '已审核' }">{{ m.status }}</span>
+                  <span class="mi-use">已发 {{ m.use }} 次</span>
+                </div>
               </div>
             </div>
-            <div class="mi-side">
-              <span class="mi-status" :class="{ pending: m.status !== '已审核' }">{{ m.status }}</span>
-              <span class="mi-use">已发 {{ m.use }} 次</span>
-            </div>
           </div>
+          <div v-if="!matGroups.length" class="panel-empty">无匹配素材</div>
         </div>
       </div>
 
@@ -272,14 +423,17 @@ function send() {
         <template v-else>
           <div class="sp-label">素材预览</div>
           <div class="mp-card" :class="{ 'm-pending-card': selected.status !== '已审核' }">
-            <div v-if="selected.kind === 'video'" class="mp-cover mp-cover-video">
+            <div v-if="selected.kind === 'video' && selected.src" class="mp-cover mp-cover-video">
               <img :src="selected.src" :alt="selected.name" />
               <span class="mp-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg></span>
               <span v-if="selected.dur" class="mp-dur">{{ selected.dur }}</span>
             </div>
             <div v-else class="mp-cover" :class="kindColor(selected.kind)">{{ kindLabel(selected.kind, selected.kindLabel) }}</div>
             <div class="mp-body">
-              <div class="mp-name">{{ selected.name }}</div>
+              <div class="mp-name">
+                {{ selected.name }}
+                <span v-if="selected.mine" class="mine-tag">自建</span>
+              </div>
               <div class="mp-desc">{{ selected.desc }}</div>
               <div class="mp-meta"><span>可用态：<span class="us-tag" :class="USE_STATE[selected.useState]?.cls">{{ USE_STATE[selected.useState]?.label }}</span></span><span>阶段：{{ selected.stage }}</span></div>
               <div class="mp-meta"><span>适用场景：{{ selected.scene }}</span></div>
@@ -312,26 +466,34 @@ function send() {
     </div>
 
     <div v-else class="script-layout">
-      <div v-for="g in scriptGroups" :key="g.type" class="sc-group">
-        <div class="sc-head">
+      <div v-for="g in scriptGroups" :key="g.key" class="sc-group">
+        <button type="button" class="sc-head" @click="toggleGroup(g.key)">
           <span class="sc-label">{{ g.label }}</span>
+          <span v-if="g.isMine" class="mine-badge">我的</span>
           <span class="sc-desc">{{ g.desc }}</span>
-        </div>
-        <button v-for="s in g.items" :key="s.id" type="button" class="sc-item" @click="onScriptClick(s)">
-          <div class="sc-name">
-            <span class="sc-title">{{ s.name }}</span>
-            <span class="sc-tags">
-              <span v-if="s.sensitiveKind" class="us-tag" :class="'sk-' + s.sensitiveKind">{{ { k1: '报价/资质', k2: '联系方式', k3: '交易/签约' }[s.sensitiveKind] }}</span>
-              <span class="us-tag" :class="USE_STATE[s.useState]?.cls">{{ USE_STATE[s.useState]?.label }}</span>
-              <span class="sc-action">{{ fillable ? '填入输入框' : '复制话术' }}</span>
-              <span class="sc-fb" title="反馈此话术" @click.stop="openFeedback('script', s)">反馈</span>
-            </span>
-          </div>
-          <div class="sc-text">{{ s.text }}</div>
-          <div class="sc-desc-item">{{ s.desc }}</div>
-          <div v-if="s.vars" class="sc-vars">需补变量：{{ s.vars }}</div>
-          <div v-if="s.locked" class="sc-locked">锁定句不可改写：{{ s.locked }}</div>
+          <span class="gh-count">{{ g.items.length }}</span>
+          <svg class="gh-arrow" :class="{ open: !collapsed[g.key] }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
+        <div v-show="!collapsed[g.key]" class="group-body">
+          <button v-for="s in g.items" :key="s.id" type="button" class="sc-item" @click="onScriptClick(s)">
+            <div class="sc-name">
+              <span class="sc-title">
+                {{ s.name }}
+                <span v-if="s.mine" class="mine-tag">自建</span>
+              </span>
+              <span class="sc-tags">
+                <span v-if="s.sensitiveKind" class="us-tag" :class="'sk-' + s.sensitiveKind">{{ { k1: '报价/资质', k2: '联系方式', k3: '交易/签约' }[s.sensitiveKind] }}</span>
+                <span class="us-tag" :class="USE_STATE[s.useState]?.cls">{{ USE_STATE[s.useState]?.label }}</span>
+                <span class="sc-action">{{ fillable ? '填入输入框' : '复制话术' }}</span>
+                <span class="sc-fb" title="反馈此话术" @click.stop="openFeedback('script', s)">反馈</span>
+              </span>
+            </div>
+            <div class="sc-text">{{ s.text }}</div>
+            <div class="sc-desc-item">{{ s.desc }}</div>
+            <div v-if="s.vars" class="sc-vars">需补变量：{{ s.vars }}</div>
+            <div v-if="s.locked" class="sc-locked">锁定句不可改写：{{ s.locked }}</div>
+          </button>
+        </div>
       </div>
       <div v-if="!scriptGroups.length" class="panel-empty">暂无可用话术</div>
     </div>
@@ -360,6 +522,67 @@ function send() {
         <button type="button" class="fb-submit" @click="submitFeedback">提交反馈</button>
       </template>
     </WecomModal>
+
+    <WecomModal :scope="isWorkbench ? 'global' : 'panel'" :visible="createVisible" :title="mode === 'material' ? '新建素材' : '新建话术'" @close="closeCreate">
+      <div class="cf-box">
+        <div class="cf-tip">自建内容免审批、仅本人专用，演示态保存在本地；保存后可直接取用 / 发送。</div>
+        <div class="cf-field">
+          <label class="cf-label">名称</label>
+          <input v-model="createForm.name" class="cf-input" placeholder="给素材 / 话术起个简短名称" />
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">所属分类</label>
+          <select v-model="createForm.groupKey" class="cf-input">
+            <optgroup label="平台分类">
+              <option v-for="o in groupOptions" :key="o.key" :value="o.key">{{ o.label }}</option>
+            </optgroup>
+            <optgroup v-if="mineGroupOptions.length" label="我的分类">
+              <option v-for="o in mineGroupOptions" :key="o.key" :value="o.key">{{ o.label }}</option>
+            </optgroup>
+            <option value="__new">＋ 新建我的分类</option>
+          </select>
+        </div>
+        <div v-if="createGroupNew" class="cf-field">
+          <label class="cf-label">新分类名称</label>
+          <input v-model="createForm.newGroup" class="cf-input" placeholder="如：本地供方常问" />
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">适用场景</label>
+          <input v-model="createForm.scene" class="cf-input" placeholder="如：新客首接待 / 异议处理" />
+        </div>
+        <div class="cf-field">
+          <label class="cf-label">可用态</label>
+          <select v-model="createForm.useState" class="cf-input">
+            <option v-for="u in USE_OPTIONS" :key="u.k" :value="u.k">{{ u.label }}</option>
+          </select>
+        </div>
+        <div v-if="mode === 'material'" class="cf-field">
+          <label class="cf-label">内容描述</label>
+          <textarea v-model="createForm.desc" class="cf-input" rows="2" placeholder="素材内容说明与适用边界"></textarea>
+        </div>
+        <div v-else class="cf-field">
+          <label class="cf-label">话术正文</label>
+          <textarea v-model="createForm.text" class="cf-input" rows="3" placeholder="要发送 / 填入会话的话术内容"></textarea>
+        </div>
+        <div v-if="mode === 'material'" class="cf-field">
+          <label class="cf-label">封面 / 链接（可选）</label>
+          <input v-model="createForm.src" class="cf-input" placeholder="演示态可留空，用色块预览" />
+        </div>
+        <div v-if="createForm.useState === 'var'" class="cf-field">
+          <label class="cf-label">需补变量</label>
+          <input v-model="createForm.vars" class="cf-input" placeholder="如：客户称呼 / 意向品类" />
+        </div>
+        <div v-if="mode === 'script'" class="cf-field">
+          <label class="cf-label">锁定句（可选）</label>
+          <input v-model="createForm.locked" class="cf-input" placeholder="不可改写的统一口径句" />
+        </div>
+        <div v-if="createError" class="cf-error">{{ createError }}</div>
+      </div>
+      <template #footer>
+        <button type="button" class="fb-cancel" @click="closeCreate">取消</button>
+        <button type="button" class="fb-submit" @click="submitCreate">保存</button>
+      </template>
+    </WecomModal>
   </div>
 </template>
 
@@ -374,9 +597,14 @@ function send() {
 .p-search svg { width: 14px; height: 14px; flex: none; }
 .kw-input { flex: 1; min-width: 0; width: 100%; border: none; background: transparent; outline: none; font-size: 12.5px; font-family: inherit; color: $color-text-primary; }
 .kw-input::placeholder { color: $color-text-placeholder; }
+.create-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid $wm-blue; background: #fff; color: $wm-blue;
+  border-radius: $wm-radius-control; padding: 7px 11px; font-size: 12.5px; cursor: pointer; font-family: inherit;
+}
+.create-btn svg { width: 13px; height: 13px; }
+.create-btn:hover { background: $wm-blue-soft; }
 
-.stage-cats { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
 .us-tag { font-size: 10.5px; border-radius: 4px; padding: 1px 7px; white-space: nowrap; }
 .us-direct { background: $wm-green-soft; color: $wm-green; }
 .us-var { background: $wm-orange-soft; color: $wm-orange; }
@@ -390,12 +618,36 @@ function send() {
 .sc-tags { display: flex; align-items: center; gap: 8px; }
 .sc-locked { color: $wm-orange; }
 
+/* 自建标记 */
+.mine-tag {
+  font-size: 10px; color: $wm-purple; background: $wm-purple-soft;
+  border-radius: 4px; padding: 1px 6px; margin-left: 5px; vertical-align: 1px;
+}
+.mine-badge {
+  flex: none; font-size: 10px; color: $wm-purple; background: $wm-purple-soft;
+  border-radius: $wm-radius-chip; padding: 1px 8px;
+}
+
 .mat-layout { display: flex; gap: 16px; flex: 1; min-height: 0; }
 .mat-left { width: 260px; flex: none; display: flex; flex-direction: column; gap: 12px; }
 .send-cats { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { border: 1px solid $color-border; background: #fff; border-radius: $wm-radius-control; padding: 7px 12px; font-size: 13px; color: $color-text-regular; cursor: pointer; }
 .chip.active { background: $wm-blue-soft; border-color: $wm-blue; color: $wm-blue; }
-.mat-list { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.mat-list { display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+
+/* 分组手风琴 */
+.m-group { display: flex; flex-direction: column; gap: 8px; }
+.group-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  border: none; background: transparent; padding: 2px 0; cursor: pointer; font-family: inherit;
+}
+.gh-ico { width: 26px; height: 26px; border-radius: $wm-radius-control; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; flex: none; }
+.gh-label { font-size: 13px; font-weight: 600; color: $color-text-primary; }
+.gh-count { font-size: 11px; color: $color-text-placeholder; background: $color-info-bg; border-radius: 10px; padding: 0 8px; }
+.gh-arrow { width: 15px; height: 15px; margin-left: auto; color: $color-text-placeholder; transition: transform .15s ease; }
+.gh-arrow.open { transform: rotate(180deg); }
+.group-body { display: flex; flex-direction: column; gap: 10px; }
+
 .mat-item { border: 1px solid $color-border-light; border-radius: $wm-radius-card; background: #fff; padding: 11px 12px; display: flex; gap: 11px; cursor: pointer; }
 .mat-item.active { border-color: $wm-blue; background: $wm-blue-soft; }
 .m-pending { opacity: .75; }
@@ -477,7 +729,7 @@ function send() {
   padding-right: 2px;
 }
 .sc-group { display: flex; flex-direction: column; gap: 8px; }
-.sc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.sc-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; border: none; background: transparent; padding: 0; cursor: pointer; font-family: inherit; }
 .sc-label { font-size: 13px; font-weight: 600; color: $color-text-primary; }
 .sc-desc { font-size: 11.5px; color: $color-text-placeholder; }
 .sc-item {
@@ -542,4 +794,19 @@ function send() {
 .fb-bound { font-size: 11.5px; color: $color-text-placeholder; line-height: 1.5; }
 .fb-cancel { border: 1px solid $color-border; background: #fff; border-radius: $wm-radius-control; padding: 8px 15px; font-size: 13px; color: $color-text-regular; cursor: pointer; }
 .fb-submit { background: $wm-blue; color: #fff; border: none; border-radius: $wm-radius-control; padding: 8px 16px; font-size: 13px; cursor: pointer; }
+
+/* 新建素材 / 话术表单 */
+.cf-box { display: flex; flex-direction: column; gap: 10px; }
+.cf-tip {
+  font-size: 11.5px; color: $wm-blue; background: $wm-blue-soft;
+  border-radius: $wm-radius-control; padding: 8px 10px; line-height: 1.5;
+}
+.cf-field { display: flex; flex-direction: column; gap: 5px; }
+.cf-label { font-size: 12.5px; color: $color-text-regular; }
+.cf-input {
+  width: 100%; border: 1px solid $color-border; border-radius: $wm-radius-control; padding: 8px 11px;
+  font-size: 13px; font-family: inherit; background: #fff; color: $color-text-primary; outline: none; resize: vertical;
+}
+.cf-input:focus { border-color: $wm-blue; }
+.cf-error { font-size: 12px; color: $wm-orange-warn; }
 </style>
