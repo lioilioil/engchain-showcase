@@ -12,6 +12,8 @@
       <h2>话术库</h2>
       <p class="page-desc">开场 / 应答 / 异议 / 播报 / 唤醒 / 敏感回流六类话术统一维护；锁定句不可改写，敏感回流话术先审后用（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
+    <button class="btn btn-sm btn-danger" id="btn-batch-del" disabled>批量删除</button>
     <button class="btn btn-primary btn-sm" id="btn-add">新增话术</button>
   </div>
 
@@ -88,6 +90,14 @@
         el: '#tbl',
         data: filtered(),
         rowKey: 'id',
+        selectable: true,
+        filteredOut: M.list.length > 0 && filtered().length === 0,
+        emptyAction: { label: '重置筛选', onClick: function () { document.getElementById('f-reset').click(); } },
+        onSelectionChange: function (rows) {
+          var btn = document.getElementById('btn-batch-del');
+          btn.disabled = !rows.length;
+          btn.textContent = rows.length ? '批量删除（' + rows.length + '）' : '批量删除';
+        },
         columns: [
           { prop: 'name', label: '话术名称', minWidth: 200, formatter: function (r) {
             var sen = r.sensitiveKind ? ' <span class="badge badge-danger">' + SENS[r.sensitiveKind] + '</span>' : '';
@@ -178,8 +188,38 @@
         renderTable();
       });
       document.getElementById('btn-add').addEventListener('click', function () { FA.toast('新增话术进入待审核；锁定句与敏感回流话术需平台审核通过后使用（Mock）', 'warning'); });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            name: r.name, type: M.meta.type[r.type] || r.type, scene: r.scene,
+            scope: M.meta.scope[r.scope] || r.scope, version: r.version,
+            status: (M.meta.status[r.status] || {}).label || r.status
+          };
+        });
+        FA.exportCsv('话术台账.csv', rows, [
+          { prop: 'name', label: '话术名称' }, { prop: 'type', label: '类别' }, { prop: 'scene', label: '适用场景' },
+          { prop: 'scope', label: '可见范围' }, { prop: 'version', label: '版本' }, { prop: 'status', label: '状态' }
+        ]);
+      });
+      document.getElementById('btn-batch-del').addEventListener('click', function () {
+        var box = document.querySelector('#tbl');
+        var keys = Object.keys((box && box._faSelected) || {});
+        if (!keys.length) { FA.toast('请先勾选要删除的话术', 'warning'); return; }
+        FA.modal({
+          title: '批量删除话术', danger: true, confirmText: '删除',
+          content: '<div class="fv">将删除选中的 ' + keys.length + ' 条话术（演示 Mock，不影响真实数据）；已通过审核并对外引用的话术建议先下架处理。</div>',
+          onConfirm: function (close) {
+            var sel = (box && box._faSelected) || {};
+            M.list = M.list.filter(function (x) { return !sel[x.id]; });
+            box._faSelected = {};
+            close(); renderStats(); renderTable();
+            FA.toast('已删除选中话术（演示 Mock）', 'success');
+          }
+        });
+      });
     }
 
+    FA.skeleton('#tbl', 6);
     FA.load('../../mock/scripts.json').then(function (data) {
       M = data;
       fillSelects();

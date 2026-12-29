@@ -67,6 +67,12 @@
     <p id="self-note"></p>
   </div>
 
+  <div class="fa-drawer-mask" id="fa-drawer-mask"></div>
+  <div class="fa-drawer" id="fa-drawer">
+    <div class="fa-drawer-head"><span class="t" id="fa-drawer-title">分组明细</span><button class="fa-drawer-close">×</button></div>
+    <div class="fa-drawer-body" id="fa-drawer-body"></div>
+  </div>
+
   <script src="../../assets/js/fa.page.js?v=20261229c"></script>
   <script>
     var M = { roles: {}, caliber: {}, enterpriseSelf: {} };
@@ -93,9 +99,31 @@
     function renderDist(role) {
       document.getElementById('dist-title').textContent = role.distTitle;
       var max = Math.max.apply(null, role.dist.map(function (d) { return d.count; }).concat([1]));
-      document.getElementById('dist-list').innerHTML = role.dist.map(function (d) {
-        return '<div class="bar-item"><div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.count / max * 100) + '%"></div></div><div class="bv">' + d.count + '</div></div>';
+      var total = role.dist.reduce(function (s, d) { return s + d.count; }, 0);
+      var box = document.getElementById('dist-list');
+      box.innerHTML = role.dist.map(function (d) {
+        return '<div class="bar-item" data-label="' + d.label + '" data-count="' + d.count + '" style="cursor:pointer"><div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.count / max * 100) + '%"></div></div><div class="bv">' + d.count + '</div></div>';
       }).join('');
+      box.querySelectorAll('.bar-item').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var items = role.dist.map(function (d) {
+            return { label: d.label, count: d.count, pct: total ? Math.round(d.count / total * 100) + '%' : '—' };
+          });
+          FA.drawer({
+            title: role.distTitle + ' · ' + el.dataset.label,
+            row: {},
+            fields: [
+              { label: '分组', formatter: function () { return el.dataset.label; } },
+              { label: '数量', formatter: function () { return el.dataset.count; } }
+            ],
+            extra: function (body) {
+              FA.drawerList(body, role.distTitle + '构成明细', items, [
+                { prop: 'label', label: '分组' }, { prop: 'count', label: '数量' }, { prop: 'pct', label: '占比' }
+              ]);
+            }
+          });
+        });
+      });
     }
 
     function renderFunnel(role) {
@@ -107,8 +135,30 @@
       list.innerHTML = role.funnel.map(function (f, i) {
         var rate = Math.round(f.count / base * 100);
         var step = i === 0 ? 100 : Math.round(f.count / role.funnel[i - 1].count * 100);
-        return '<div class="funnel-item"><div class="fl">' + f.stage + '</div><div class="fw"><div class="fb" style="width:' + rate + '%"></div></div><div class="fv">' + f.count + ' · ' + rate + '%（环节 ' + step + '%）</div></div>';
+        return '<div class="funnel-item" data-stage="' + f.stage + '" data-count="' + f.count + '" data-rate="' + rate + '" data-step="' + step + '" style="cursor:pointer"><div class="fl">' + f.stage + '</div><div class="fw"><div class="fb" style="width:' + rate + '%"></div></div><div class="fv">' + f.count + ' · ' + rate + '%（环节 ' + step + '%）</div></div>';
       }).join('');
+      list.querySelectorAll('.funnel-item').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var idx = role.funnel.findIndex(function (f) { return f.stage === el.dataset.stage; });
+          var items = role.funnel.slice(Math.max(0, idx - 1), idx + 1).map(function (f) {
+            return { stage: f.stage, count: f.count + ' 人', rate: Math.round(f.count / base * 100) + '%' };
+          });
+          FA.drawer({
+            title: '漏斗环节 · ' + el.dataset.stage,
+            row: {},
+            fields: [
+              { label: '环节', formatter: function () { return el.dataset.stage; } },
+              { label: '人数', formatter: function () { return el.dataset.count + ' 人'; } },
+              { label: '占基数', formatter: function () { return el.dataset.rate + '%'; } }
+            ],
+            extra: function (body) {
+              FA.drawerList(body, '环节对照明细', items, [
+                { prop: 'stage', label: '环节' }, { prop: 'count', label: '人数' }, { prop: 'rate', label: '占基数' }
+              ]);
+            }
+          });
+        });
+      });
     }
 
     function render() {

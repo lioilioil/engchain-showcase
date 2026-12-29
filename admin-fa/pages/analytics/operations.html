@@ -120,6 +120,10 @@
     }
 
     function openType(label, value) {
+      var total = M.operations.byType.reduce(function (s, d) { return s + d.value; }, 0);
+      var items = M.operations.byType.map(function (d) {
+        return { label: d.label, value: d.value, pct: total ? Math.round(d.value / total * 100) + '%' : '—' };
+      });
       FA.drawer({
         title: '品类明细 · ' + label,
         row: {},
@@ -128,14 +132,22 @@
           { label: '本周条目数', formatter: function () { return value + ' 条'; } }
         ],
         extra: function (body) {
+          FA.drawerList(body, '品类构成明细', items, [
+            { prop: 'label', label: '品类' }, { prop: 'value', label: '条目数' }, { prop: 'pct', label: '占比' }
+          ]);
           var note = document.createElement('div'); note.className = 'field full';
-          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">该品类条目清单与跟进记录在「供需信息池」「待跟进客户」台账中查看（Mock 演示，本抽屉不展开明细）。</div>';
+          note.innerHTML = '<div class="fv" style="margin-top:10px">该品类条目清单与跟进记录在「供需信息池」「待跟进客户」台账中按品类筛选查看（Mock 演示）。</div>';
           body.appendChild(note);
         }
       });
     }
 
     function openStaff(d) {
+      var items = [
+        { item: '本周办结', num: d.closed + ' 单' },
+        { item: '跟进中', num: d.follow + ' 单' },
+        { item: '转化率', num: d.cv }
+      ];
       FA.drawer({
         title: '员工明细 · ' + d.name,
         row: {},
@@ -146,8 +158,11 @@
           { label: '转化率', formatter: function () { return d.cv; } }
         ],
         extra: function (body) {
+          FA.drawerList(body, '个人负载明细', items, [
+            { prop: 'item', label: '指标' }, { prop: 'num', label: '数值' }
+          ]);
           var note = document.createElement('div'); note.className = 'field full';
-          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">个人跟进记录与客户清单在「客户台账」按接待人筛选查看（Mock 演示）。</div>';
+          note.innerHTML = '<div class="fv" style="margin-top:10px">个人跟进记录与客户清单在「客户台账」按接待人筛选查看（Mock 演示）。</div>';
           body.appendChild(note);
         }
       });

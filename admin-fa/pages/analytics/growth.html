@@ -119,6 +119,13 @@
     }
 
     function openChannel(d) {
+      var certRate = d.register ? Math.round(d.cert / d.register * 100) : 0;
+      var dealRate = d.register ? Math.round(d.deal / d.register * 100) : 0;
+      var items = [
+        { stage: '本月注册', num: d.register + ' 人', conv: '—' },
+        { stage: '认证通过', num: d.cert + ' 人', conv: certRate + '%' },
+        { stage: '达成对接', num: d.deal + ' 单', conv: dealRate + '%' }
+      ];
       FA.drawer({
         title: '渠道 · ' + d.label,
         row: {},
@@ -129,14 +136,21 @@
           { label: '达成对接', formatter: function () { return d.deal + ' 单'; } }
         ],
         extra: function (body) {
+          FA.drawerList(body, '渠道转化明细', items, [
+            { prop: 'stage', label: '阶段' }, { prop: 'num', label: '数量' }, { prop: 'conv', label: '阶段转化率' }
+          ]);
           var note = document.createElement('div'); note.className = 'field full';
-          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">渠道注册明细在「客户台账」按来源渠道筛选查看；小程序渠道卡片点击与落地事件单独采集（Mock 演示）。</div>';
+          note.innerHTML = '<div class="fv" style="margin-top:10px">渠道注册明细在「客户台账」按来源渠道筛选查看；小程序渠道卡片点击与落地事件单独采集（Mock 演示）。</div>';
           body.appendChild(note);
         }
       });
     }
 
     function openFunnel(d) {
+      var idx = M.growth.funnel.findIndex(function (f) { return f.stage === d.stage; });
+      var items = M.growth.funnel.slice(Math.max(0, idx - 1), idx + 1).map(function (f) {
+        return { stage: f.stage, count: f.count + ' 人', rate: f.rate + '%', step: f.stepRate + '%' };
+      });
       FA.drawer({
         title: '漏斗环节 · ' + d.stage,
         row: {},
@@ -147,8 +161,12 @@
           { label: '上一环节转化', formatter: function () { return d.step + '%'; } }
         ],
         extra: function (body) {
+          FA.drawerList(body, '环节对照明细', items, [
+            { prop: 'stage', label: '环节' }, { prop: 'count', label: '人数' },
+            { prop: 'rate', label: '占基数' }, { prop: 'step', label: '环节转化' }
+          ]);
           var note = document.createElement('div'); note.className = 'field full';
-          note.innerHTML = '<div class="fl" style="margin-top:10px">说明</div><div class="fv">环节明细可在「转化漏斗」与「客户台账」对应阶段筛选查看（Mock 演示）。</div>';
+          note.innerHTML = '<div class="fv" style="margin-top:10px">环节明细可在「转化漏斗」与「客户台账」对应阶段筛选查看（Mock 演示）。</div>';
           body.appendChild(note);
         }
       });

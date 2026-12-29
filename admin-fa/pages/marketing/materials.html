@@ -12,6 +12,8 @@
       <h2>素材库</h2>
       <p class="page-desc">图文 / 海报 / 清单等对外素材统一入库、先审后发；版本、可见范围、有效期与下架状态全程留痕（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
+    <button class="btn btn-sm btn-danger" id="btn-batch-del" disabled>批量删除</button>
     <button class="btn btn-primary btn-sm" id="btn-add">新增素材</button>
   </div>
 
@@ -87,6 +89,14 @@
         el: '#tbl',
         data: filtered(),
         rowKey: 'id',
+        selectable: true,
+        filteredOut: M.list.length > 0 && filtered().length === 0,
+        emptyAction: { label: '重置筛选', onClick: function () { document.getElementById('f-reset').click(); } },
+        onSelectionChange: function (rows) {
+          var btn = document.getElementById('btn-batch-del');
+          btn.disabled = !rows.length;
+          btn.textContent = rows.length ? '批量删除（' + rows.length + '）' : '批量删除';
+        },
         columns: [
           { prop: 'name', label: '素材名称', minWidth: 210, formatter: function (r) {
             var off = r.offShelf ? ' <span class="badge badge-default">已下架</span>' : '';
@@ -171,8 +181,39 @@
         renderTable();
       });
       document.getElementById('btn-add').addEventListener('click', function () { FA.toast('新增素材后进入待审核状态，审核通过前不可对外发送（Mock）', 'warning'); });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            name: r.name, kind: M.meta.kind[r.kind] || r.kind, scene: r.scene,
+            scope: M.meta.scope[r.scope] || r.scope, version: r.version,
+            expireAt: r.expireAt, status: (M.meta.status[r.status] || {}).label || r.status
+          };
+        });
+        FA.exportCsv('素材台账.csv', rows, [
+          { prop: 'name', label: '素材名称' }, { prop: 'kind', label: '类型' }, { prop: 'scene', label: '适用场景' },
+          { prop: 'scope', label: '可见范围' }, { prop: 'version', label: '版本' }, { prop: 'expireAt', label: '有效期' },
+          { prop: 'status', label: '状态' }
+        ]);
+      });
+      document.getElementById('btn-batch-del').addEventListener('click', function () {
+        var box = document.querySelector('#tbl');
+        var keys = Object.keys((box && box._faSelected) || {});
+        if (!keys.length) { FA.toast('请先勾选要删除的素材', 'warning'); return; }
+        FA.modal({
+          title: '批量删除素材', danger: true, confirmText: '删除',
+          content: '<div class="fv">将删除选中的 ' + keys.length + ' 条素材（演示 Mock，不影响真实数据）；已通过审核并对外引用的素材建议先下架处理。</div>',
+          onConfirm: function (close) {
+            var sel = (box && box._faSelected) || {};
+            M.list = M.list.filter(function (x) { return !sel[x.id]; });
+            box._faSelected = {};
+            close(); renderStats(); renderTable();
+            FA.toast('已删除选中素材（演示 Mock）', 'success');
+          }
+        });
+      });
     }
 
+    FA.skeleton('#tbl', 6);
     FA.load('../../mock/materials.json').then(function (data) {
       M = data;
       fillSelects();

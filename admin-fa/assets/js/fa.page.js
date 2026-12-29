@@ -59,9 +59,14 @@ window.FA = (function () {
     if (!box) return;
     var size = opts.pageSize || 10;
     var all = opts.data || [];
+    var rowKey = opts.rowKey || 'id';
     var pages = size > 0 ? Math.max(1, Math.ceil(all.length / size)) : 1;
     var page = box._faPage || 1;
     if (page > pages) page = pages;
+    if (!box._faSelected) box._faSelected = {};
+    var selected = box._faSelected;
+
+    function selectedRows() { return all.filter(function (r) { return selected[r[rowKey]]; }); }
 
     function render() {
       box.innerHTML = '';
@@ -69,6 +74,20 @@ window.FA = (function () {
       var tbl = el('table', 'table');
       var thead = el('thead');
       var hr = el('tr');
+      if (opts.selectable) {
+        var thChk = el('th', '', '');
+        thChk.style.width = '36px';
+        var headChk = el('input');
+        headChk.type = 'checkbox';
+        headChk.addEventListener('change', function () {
+          var view = size > 0 ? all.slice((page - 1) * size, page * size) : all;
+          view.forEach(function (r) { selected[r[rowKey]] = headChk.checked; });
+          render();
+          if (opts.onSelectionChange) opts.onSelectionChange(selectedRows(), all);
+        });
+        thChk.appendChild(headChk);
+        hr.appendChild(thChk);
+      }
       opts.columns.forEach(function (c) {
         var th = el('th');
         th.textContent = c.label;
@@ -81,15 +100,19 @@ window.FA = (function () {
 
       var tbody = el('tbody');
       var view = size > 0 ? all.slice((page - 1) * size, page * size) : all;
-      if (!all.length) {
+      var noData = all.length === 0;
+      var filteredOut = !noData && opts.filteredOut;
+      if (noData || !view.length) {
         var tr = el('tr');
         var td = el('td', 'empty');
-        td.colSpan = opts.columns.length + (opts.actions ? 1 : 0);
-        td.innerHTML = '<div class="empty">' + (opts.emptyText || '暂无符合条件的数据') + '</div>';
-        if (opts.emptyAction) {
-          var btn = el('button', 'btn btn-sm btn-primary');
-          btn.textContent = opts.emptyAction.label;
-          btn.addEventListener('click', function () { if (opts.emptyAction.onClick) opts.emptyAction.onClick(); });
+        td.colSpan = opts.columns.length + (opts.actions ? 1 : 0) + (opts.selectable ? 1 : 0);
+        var emptyText = filteredOut ? (opts.emptyFilterText || '暂无符合条件的数据，试试调整筛选条件') : (opts.emptyText || '暂无业务数据');
+        td.innerHTML = '<div class="empty">' + emptyText + '</div>';
+        var guide = noData ? opts.emptyGuide : opts.emptyAction;
+        if (guide) {
+          var btn = el('button', 'btn btn-sm ' + (noData ? 'btn-primary' : ''));
+          btn.textContent = guide.label;
+          btn.addEventListener('click', function () { if (guide.onClick) guide.onClick(); });
           td.appendChild(btn);
         }
         tr.appendChild(td);
@@ -97,6 +120,18 @@ window.FA = (function () {
       } else {
         view.forEach(function (row) {
           var tr = el('tr');
+          if (opts.selectable) {
+            var tdChk = el('td');
+            var chk = el('input');
+            chk.type = 'checkbox';
+            chk.checked = !!selected[row[rowKey]];
+            chk.addEventListener('change', function () {
+              if (chk.checked) selected[row[rowKey]] = true; else delete selected[row[rowKey]];
+              if (opts.onSelectionChange) opts.onSelectionChange(selectedRows(), all);
+            });
+            tdChk.appendChild(chk);
+            tr.appendChild(tdChk);
+          }
           opts.columns.forEach(function (c) {
             var td = el('td');
             td.innerHTML = fmt(row, c);
@@ -133,6 +168,7 @@ window.FA = (function () {
       }
     }
     render();
+    if (opts.onSelectionChange) opts.onSelectionChange(selectedRows(), all);
   }
 
   /** 抽屉：fields: [{label, prop, formatter, full}] */
@@ -343,7 +379,78 @@ window.FA = (function () {
       '</div>';
   }
 
+  /** 读取壳当前角色（iframe 内同源访问 parent） */
+  function currentRole() {
+    try { return (window.parent && window.parent.FA_ROLE) || window.FA_ROLE || 'platform'; }
+    catch (e) { return 'platform'; }
+  }
+  function isSuper() { return currentRole() === 'super'; }
+
+  /** 超管专属页防御：非超管在容器内渲染兜底块，返回 true 表示已拦截 */
+  function requireSuper(box, opts) {
+    if (isSuper()) return false;
+    permBlock(box, opts || { title: '该配置仅超管可操作', desc: '当前角色无此节点权限，本视图仅作只读兜底展示；切换为超管角色后可见完整配置（静态原型，不做真实鉴权）。' });
+    return true;
+  }
+
+  function csvCell(s) {
+    s = (s === undefined || s === null) ? '' : String(s);
+    s = s.replace(/"/g, '""');
+    return /[",\r\n]/.test(s) ? '"' + s + '"' : s;
+  }
+
+  /** 导出当前行为 CSV（前端生成，带 BOM 防中文乱码）；columns: [{prop,label}] */
+  function exportCsv(filename, rows, columns) {
+    if (!rows || !rows.length) { toast('当前没有可导出的数据', 'warning'); return; }
+    var head = columns.map(function (c) { return csvCell(c.label); }).join(',');
+    var lines = rows.map(function (r) {
+      return columns.map(function (c) {
+        var v = r[c.prop];
+        return csvCell(v === undefined || v === null ? '' : v);
+      }).join(',');
+    });
+    var csv = '﻿' + [head].concat(lines).join('\r\n');
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = el('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+    toast('已导出 ' + rows.length + ' 条记录（演示文件）', 'success');
+  }
+
+  /** 抽屉内下钻明细小列表：items 行数组，cols [{prop,label,formatter}] */
+  function drawerList(body, title, items, cols) {
+    var wrap = el('div', 'field full');
+    var head = el('div', 'fl');
+    head.textContent = title;
+    wrap.appendChild(head);
+    if (!items || !items.length) {
+      var empty = el('div', 'fv');
+      empty.style.cssText = 'color:#7c8a97;margin-top:4px';
+      empty.textContent = '暂无明细';
+      wrap.appendChild(empty);
+      body.appendChild(wrap);
+      return;
+    }
+    var list = el('div', 'drill-list');
+    items.forEach(function (it) {
+      var row = el('div', 'drill-row');
+      cols.forEach(function (c) {
+        var v = c.formatter ? c.formatter(it) : (it[c.prop] === undefined || it[c.prop] === null ? '—' : it[c.prop]);
+        row.insertAdjacentHTML('beforeend', '<div class="drill-col">' + v + '</div>');
+      });
+      list.appendChild(row);
+    });
+    wrap.appendChild(list);
+    body.appendChild(wrap);
+  }
+
   return { table: table, drawer: drawer, closeDrawer: closeDrawer, toast: toast, maskPhone: maskPhone, badge: badge, load: load,
     modal: modal, pager: pager, scoreBar: scoreBar, stars: stars, skeleton: skeleton,
-    loadSafe: loadSafe, params: params, permBlock: permBlock };
+    loadSafe: loadSafe, params: params, permBlock: permBlock, currentRole: currentRole, isSuper: isSuper,
+    requireSuper: requireSuper, exportCsv: exportCsv, drawerList: drawerList };
 })();

@@ -142,19 +142,28 @@
 
     function barList(elId, list, groupTitle) {
       var max = Math.max.apply(null, list.map(function (d) { return d.value; }).concat([1]));
+      var total = list.reduce(function (s, d) { return s + d.value; }, 0);
       document.getElementById(elId).innerHTML = list.map(function (d) {
         return '<div class="bar-item" data-label="' + d.label + '" data-value="' + d.value + '"><div class="bl">' + d.label + '</div><div class="bw"><div class="bb" style="width:' + Math.round(d.value / max * 100) + '%"></div></div><div class="bv">' + d.value + '</div></div>';
       }).join('');
       document.querySelectorAll('#' + elId + ' .bar-item').forEach(function (el) {
         el.addEventListener('click', function () {
+          var items = list.map(function (d) {
+            return { label: d.label, value: d.value, pct: total ? Math.round(d.value / total * 100) + '%' : '—' };
+          });
           FA.drawer({
             title: groupTitle + ' · ' + el.dataset.label,
             row: { label: el.dataset.label, value: el.dataset.value },
             fields: [
               { label: '分组', prop: 'label' },
               { label: '条目 / 规模', prop: 'value' },
-              { label: '口径', formatter: function () { return '按当前演示种子统计；对象明细受控页查看。'; } }
-            ]
+              { label: '口径', formatter: function () { return '按当前演示种子统计；对象明细回受控台账查看。'; } }
+            ],
+            extra: function (body) {
+              FA.drawerList(body, groupTitle + '构成明细', items, [
+                { prop: 'label', label: groupTitle }, { prop: 'value', label: '规模' }, { prop: 'pct', label: '占比' }
+              ]);
+            }
           });
         });
       });

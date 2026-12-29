@@ -19,6 +19,8 @@
     var menuBox = document.getElementById('fa-menu');
     menuBox.innerHTML = '';
     menu.groups.forEach(function (g, gi) {
+      var visible = g.children.filter(function (c) { return !c.roles || c.roles.indexOf(state.currentRole) >= 0; });
+      if (!visible.length) return;
       var li = el('li');
       var group = el('div', 'menu-group');
       group.innerHTML = '<span class="fa-ico">' + g.icon + '</span><span class="g-label">' + g.title + '</span><span class="arrow">▶</span>';
@@ -27,7 +29,7 @@
         li.classList.toggle('open', state.openGroups[g.key]);
       });
       var sub = el('ul', 'fa-submenu');
-      g.children.forEach(function (c) {
+      visible.forEach(function (c) {
         var sLi = el('li');
         var a = el('a');
         a.href = c.url;
@@ -43,7 +45,7 @@
       li.appendChild(group);
       li.appendChild(sub);
       menuBox.appendChild(li);
-      if (gi === 0) { state.openGroups[g.key] = true; li.classList.add('open'); }
+      if (gi === 0 || state.openGroups[g.key]) { state.openGroups[g.key] = true; li.classList.add('open'); }
     });
   }
 
@@ -139,15 +141,18 @@
     sw.querySelectorAll('button').forEach(function (b) {
       b.addEventListener('click', function () {
         state.currentRole = b.dataset.role;
+        window.FA_ROLE = state.currentRole;
         sw.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b); });
-        // 静态原型：角色可见范围仅在菜单项标题后标注，不做真实鉴权
+        // 静态原型：角色可见范围按 roles 过滤菜单；数据范围投影在看板页内完成
         document.getElementById('fa-role-name').textContent = b.textContent;
+        renderMenu(menuData);
       });
     });
   }
 
   async function init() {
     menuData = await loadMenu();
+    window.FA_ROLE = state.currentRole;
     renderMenu(menuData);
     bindSearch();
     bindSidebarToggle();

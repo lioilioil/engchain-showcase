@@ -12,6 +12,8 @@
       <h2>首页动态</h2>
       <p class="page-desc">首页播报 / 动态条目编排与上下架管理（供需 / 企业 / 资讯 / 活动），按受众分层可见（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
+    <button class="btn btn-sm btn-danger" id="btn-batch-del" disabled>批量删除</button>
     <button class="btn btn-primary" id="btn-new">新建动态</button>
   </div>
 
@@ -85,6 +87,15 @@
       FA.table({
         el: '#tbl',
         data: rows,
+        rowKey: 'id',
+        selectable: true,
+        filteredOut: M.list.length > 0 && rows.length === 0,
+        emptyAction: { label: '重置筛选', onClick: function () { document.getElementById('f-reset').click(); } },
+        onSelectionChange: function (selRows) {
+          var btn = document.getElementById('btn-batch-del');
+          btn.disabled = !selRows.length;
+          btn.textContent = selRows.length ? '批量删除（' + selRows.length + '）' : '批量删除';
+        },
         columns: [
           { prop: 'title', label: '动态标题', minWidth: 250, formatter: function (r) {
             return '<div style="font-weight:500">' + r.title + '</div><div style="font-size:11.5px;color:#7c8a97">' + r.summary + '</div>';
@@ -194,8 +205,40 @@
         renderStats(); renderTable();
       });
       document.getElementById('btn-new').addEventListener('click', openNew);
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            title: r.title, batch: r.batch, source: M.meta.source[r.source] || r.source,
+            audience: M.meta.audience[r.audience] || r.audience,
+            status: (M.meta.status[r.status] || {}).label || r.status,
+            publisher: r.publisher, publishedAt: r.publishedAt
+          };
+        });
+        FA.exportCsv('首页动态.csv', rows, [
+          { prop: 'title', label: '动态标题' }, { prop: 'batch', label: '批次' }, { prop: 'source', label: '来源' },
+          { prop: 'audience', label: '受众分层' }, { prop: 'status', label: '状态' }, { prop: 'publisher', label: '发布人' },
+          { prop: 'publishedAt', label: '发布时间' }
+        ]);
+      });
+      document.getElementById('btn-batch-del').addEventListener('click', function () {
+        var box = document.querySelector('#tbl');
+        var keys = Object.keys((box && box._faSelected) || {});
+        if (!keys.length) { FA.toast('请先勾选要删除的动态', 'warning'); return; }
+        FA.modal({
+          title: '批量删除动态', danger: true, confirmText: '删除',
+          content: '<div class="fv">将删除选中的 ' + keys.length + ' 条动态（演示 Mock，不影响真实数据）；仍在上架的动态建议先下架处理。</div>',
+          onConfirm: function (close) {
+            var sel = (box && box._faSelected) || {};
+            M.list = M.list.filter(function (x) { return !sel[x.id]; });
+            box._faSelected = {};
+            close(); renderStats(); renderTable();
+            FA.toast('已删除选中动态（演示 Mock）', 'success');
+          }
+        });
+      });
     }
 
+    FA.skeleton('#tbl', 6);
     FA.load('../../mock/home-feed.json').then(function (data) {
       M = data;
       fillSelects();

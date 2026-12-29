@@ -101,6 +101,8 @@
       FA.table({
         el: '#tbl',
         data: rows,
+        filteredOut: M.list.length > 0 && rows.length === 0,
+        emptyAction: { label: '重置筛选', onClick: function () { document.getElementById('f-reset').click(); } },
         columns: [
           { prop: 'orderNo', label: '订单号', width: 140 },
           { prop: 'type', label: '类型', width: 100, formatter: function (r) { return M.meta.type[r.type]; } },
@@ -165,10 +167,27 @@
         renderStats(); renderTable();
       });
       document.getElementById('btn-export').addEventListener('click', function () {
-        FA.toast('演示导出：按当前筛选范围与脱敏口径生成台账（Mock，不真实下载）', 'warning');
+        var rows = filtered().map(function (r) {
+          return {
+            orderNo: r.orderNo,
+            type: M.meta.type[r.type] || r.type,
+            party: r.party,
+            channel: M.meta.channel[r.channel] || r.channel,
+            amount: r.amount,
+            status: (M.meta.status[r.status] || {}).label || r.status,
+            createdAt: r.createdAt,
+            finishedAt: r.finishedAt
+          };
+        });
+        FA.exportCsv('订单台账.csv', rows, [
+          { prop: 'orderNo', label: '订单号' }, { prop: 'type', label: '类型' }, { prop: 'party', label: '对接方' },
+          { prop: 'channel', label: '通道' }, { prop: 'amount', label: '金额口径' }, { prop: 'status', label: '状态' },
+          { prop: 'createdAt', label: '创建时间' }, { prop: 'finishedAt', label: '完成时间' }
+        ]);
       });
     }
 
+    FA.skeleton('#tbl', 6);
     FA.load('../../mock/orders.json').then(function (data) {
       M = data;
       fillSelects();

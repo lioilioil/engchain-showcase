@@ -12,6 +12,8 @@
       <h2>快捷短语</h2>
       <p class="page-desc">顾问 / 客服快捷短语库：分组、内容、启用状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
+    <button class="btn btn-sm btn-danger" id="btn-batch-del" disabled>批量删除</button>
     <button class="btn btn-primary" id="btn-add">新增短语</button>
   </div>
 
@@ -76,6 +78,15 @@
         el: '#tbl',
         data: filtered(),
         rowKey: 'id',
+        selectable: true,
+        filteredOut: M.list.length > 0 && filtered().length === 0,
+        emptyAction: { label: '重置筛选', onClick: function () { document.getElementById('f-reset').click(); } },
+        onSelectionChange: function (rows) {
+          var btn = document.getElementById('btn-batch-del');
+          var delable = rows.filter(function (r) { return !r.locked; });
+          btn.disabled = !delable.length;
+          btn.textContent = delable.length ? '批量删除（' + delable.length + '）' : '批量删除';
+        },
         columns: [
           { prop: 'content', label: '短语内容', minWidth: 280 },
           { prop: 'group', label: '分组', width: 110 },
@@ -184,7 +195,40 @@
     }
 
     document.getElementById('btn-add').addEventListener('click', openAdd);
+    document.getElementById('btn-export').addEventListener('click', function () {
+      var rows = filtered().map(function (r) {
+        return {
+          content: r.content, group: r.group, scene: r.scene,
+          locked: r.locked ? '锁定' : '可编辑', enabled: r.enabled ? '启用' : '停用',
+          updatedBy: r.updatedBy, updatedAt: r.updatedAt
+        };
+      });
+      FA.exportCsv('快捷短语.csv', rows, [
+        { prop: 'content', label: '短语内容' }, { prop: 'group', label: '分组' }, { prop: 'scene', label: '场景' },
+        { prop: 'locked', label: '锁定句' }, { prop: 'enabled', label: '状态' }, { prop: 'updatedBy', label: '更新人' },
+        { prop: 'updatedAt', label: '更新时间' }
+      ]);
+    });
+    document.getElementById('btn-batch-del').addEventListener('click', function () {
+      var box = document.querySelector('#tbl');
+      var sel = (box && box._faSelected) || {};
+      var delable = M.list.filter(function (x) { return sel[x.id] && !x.locked; });
+      if (!delable.length) { FA.toast('选中项均为锁定句或未勾选，锁定句不可删除', 'warning'); return; }
+      FA.modal({
+        title: '批量删除短语', danger: true, confirmText: '删除',
+        content: '<div class="fv">将删除选中的 ' + delable.length + ' 条非锁定短语（演示 Mock，不影响真实数据）；锁定句不参与删除。</div>',
+        onConfirm: function (close) {
+          var ids = {};
+          delable.forEach(function (x) { ids[x.id] = true; });
+          M.list = M.list.filter(function (x) { return !ids[x.id]; });
+          box._faSelected = {};
+          close(); renderStats(); renderTable();
+          FA.toast('已删除选中短语（演示 Mock）', 'success');
+        }
+      });
+    });
 
+    FA.skeleton('#tbl', 6);
     FA.load('../../mock/system.json').then(function (data) {
       M.list = data.phrases;
       fillSelects(); bindFilters(); renderStats(); renderTable();

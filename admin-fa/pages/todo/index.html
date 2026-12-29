@@ -123,7 +123,14 @@
       var rows = filtered();
       var box = document.getElementById('todo-list');
       if (!rows.length) {
-        box.innerHTML = '<div class="empty-guide"><div class="eg-title">今日暂无待办，跟进节奏良好</div><div>可前往私域客户台账查看客户跟进情况</div></div>';
+        var allEmpty = M.list.length === 0;
+        box.innerHTML = '<div class="empty-guide">' +
+          '<div class="eg-title">' + (allEmpty ? '今日暂无待办，跟进节奏良好' : '暂无符合筛选的待办') + '</div>' +
+          '<div>' + (allEmpty ? '可前往私域客户台账查看客户跟进情况' : '试试调整筛选条件') + '</div>' +
+          '<button class="btn btn-sm btn-primary" id="todo-empty-goto" style="margin-top:10px">' + (allEmpty ? '前往客户台账' : '重置筛选') + '</button></div>';
+        document.getElementById('todo-empty-goto').addEventListener('click', function () {
+          if (allEmpty) { jump('pages/operations/leads.html'); } else { document.getElementById('f-reset').click(); }
+        });
         return;
       }
       box.innerHTML = rows.map(cardHtml).join('');
