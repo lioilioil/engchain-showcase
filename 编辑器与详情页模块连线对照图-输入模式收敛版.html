@@ -599,7 +599,7 @@ html,body{background:var(--paper);color:var(--ink);font-family:-apple-system,Bli
               <div class="ico">址</div>
               <div class="body">
                 <div class="t">城市 · 区域 <span class="req">必填</span> <span class="badge s2">② 档案带出 · 只读</span></div>
-                <div class="d">企业供应类只读同步企业注册地址（省/市/区），本条不可改；个人类需选择填写。属档案只读兜底项，不参与模块库拼接连线（详情页展示连线保留）。</div>
+                <div class="d">企业供应类只读同步企业注册地址（省/市/区），本条不可改；个人类需在地区下拉中选择填写。属档案只读兜底 + 个人可填的半只读边界，参与模块库连线。</div>
                 <div class="keys"><span class="kv">city</span><span class="kv">location</span></div>
               </div>
             </div>
@@ -2736,6 +2736,7 @@ html,body{background:var(--paper);color:var(--ink);font-family:-apple-system,Bli
   var MODULE_GROUPS=[
     { g:'通用录入', items:[
       { id:'catalog', name:'类型选择', ico:'类', required:'编辑器必选位 · 参与排序 · 不可删位；取值受控、不可自由手填。', use:'类型 → 子类 → 品类三级受控选择，共同决定专业分页与详情渲染器。', src:[['s1','① 本条可改'],['s3','③ 规则词库']], params:'level1 类型 select；level2 子类品名（受控建议，可标自定义）；level3 品类九宫格；optionDict 词库引用；pending 待审核挂起', sample:'{level1:"material", level2:"商品混凝土", level3:"material"}' },
+      { id:'city', name:'城市 · 区域', ico:'址', required:'必填 · 档案只读兜底，个人类需选择填写。', use:'信息归属地（省 / 市 / 区）；企业供应类由企业注册地址只读同步、本条不可改；个人类需在地区选择中填写。', boundary:'半只读半录入：企业类档案只读带出，个人类开放地区下拉选择。', src:[['s2','② 档案只读'],['s1','① 个人可填']], params:'city/location 省市区受控选择；企业类 source=archive 只读带出；个人类可下拉选择；与机构注册地一致时只读锁定', sample:'{source:"archive", level:"city", value:"四川省 · 成都市 · 青白江区"}' },
       { id:'text-input', name:'文本输入', ico:'文', use:'单值自由录入：单行文本框 / 多行文本框 / 数值+单位（数量 / 规模）。', src:[['s1','① 本条可改']], params:'multiline 单行/多行；valueType text/number；number 变体带 unitOptions 单位枚举、可自输；maxLength 字数；voice 语音；validation 校验；readonly 档案兜底；counter 计数', sample:'{multiline:false, valueType:"number", unitOptions:["吨","方","台"], maxLength:30, validation:"number"}' },
       { id:'tag-select', name:'标签选择', ico:'选', use:'枚举 / 自由 / 混合 / 级联选择，单选多选，胶囊 / 下拉 / 圆点 / 勾选。', boundary:'半只读半录入：总部资质只读回显，开放城市多选（招商专属 d-franchise）。', src:[['s1','① 本条可改'],['s2','② 档案只读']], params:'source 来源；mode 单选多选；style 样式；allowCustom 自输；maxCount 上限；optionDict 字典；readonlyNote 备注', sample:'{source:"enum", mode:"multi", style:"chip", allowCustom:false, maxCount:12}' },
       { id:'table-list', name:'结构化列表', ico:'表', use:'键值表 / 表格行 / 单行字段组 / 有序阶段（带比例金额）；可挂可选附件位。', src:[['s1','① 本条可改']], params:'columns 列定义；rows fixed/addable；fixedKey；ordered 有序；defaultRows；stageAmount 阶段金额；attachments 附件上传可选开关', sample:'{rows:"addable", ordered:false, attachments:false, columns:[{name:"字段名",type:"text",required:true}]}' },
@@ -2751,8 +2752,8 @@ html,body{background:var(--paper);color:var(--ink);font-family:-apple-system,Bli
       { id:'price-field', name:'价格字段', ico:'价', use:'双组价格：主价格 + 附加价格；每组自定义/面议、单值/区间 + 单位；附加组可关，启用组内必填。', src:[['s1','① 本条可改']], params:'groups 主/附加两组；groupLabel 组标签后台可配、非必填（留空回落默认名）；secondaryClosable 附加组可关闭；启用组内必填（两组启用时均必填）；mode custom/negotiable；valueType single/range；unitOptions；negotiableTag', sample:'{groups:[{label:"主价格",required:true,mode:"custom",valueType:"range"},{label:"附加价格",enabled:false,required:true}], requireEnabled:true}' }
     ]},
     { g:'非录入态', items:[
-      { id:'readonly', name:'只读回显', ico:'读', entry:false, use:'② 主体档案来源，账号级只读带出，无录入组件。', src:[['s2','② 档案只读']], params:'source: archive', sample:'source:"archive"' },
-      { id:'derived', name:'系统派生', ico:'衍', entry:false, use:'③ 规则 / 状态 / 算法生成，无录入组件。', src:[['s3','③ 系统生成']], params:'source: system', sample:'source:"system"' }
+      { id:'readonly', name:'只读回显', ico:'读', entry:false, use:'② 主体档案来源，账号级只读带出，无录入组件。覆盖机构档案字段：企业名 / 头像 / 行业 / 主营 / 注册地 / 信用代码 / 法人 / 注册资本 / 成立年份 / 证书清单 / 认证编号 / 强调资质，以及机构认证卡、平台配置的费用说明卡片。', src:[['s2','② 档案只读']], params:'source: archive；字段随档案变更自动更新；本条编辑器不可改；档案缺失则隐藏对应行，不留假值', sample:'source:"archive"' },
+      { id:'derived', name:'系统派生', ico:'衍', entry:false, use:'③ 规则 / 状态 / 算法生成，无录入组件。覆盖审核 / 上下架状态块、口碑聚合、平台保障文案、同类推荐、AI 速览标签、免责声明、未解锁预览抽屉、收藏与匹配推荐等。', src:[['s3','③ 系统生成']], params:'source: system；由规则 / 状态 / 算法据本条材料与全局数据生成，编辑器不采集、不可手填', sample:'source:"system"' }
     ]},
     { g:'发布身份 · 联系发布（固定布局）', items:[
       { id:'contact-pub', name:'联系信息', ico:'联', role:{cls:'must', text:'必选布局项'}, use:'发布联系人与联系方式，落解锁区联系信息；联系人 / 手机号必填，微信号 / 联系地址选填，实名 / 账号档案自动带入可改。', src:[['s1','① 本条可改'],['s2','② 档案兜底']], wires:'d-contact,b-contact', params:'fields name / phone / wechat / address；phone 非本人或非本企业关联号码需短信 6 位核验；wechat 6-20 位字母开头；fallback 档案兜底，缺省隐藏对应行不留假号；mask 解锁后同帧原地还原', sample:'{fields:["name","phone","wechat","address"], required:["name","phone"], fallback:"archive"}' },
@@ -2770,6 +2771,10 @@ html,body{background:var(--paper);color:var(--ink);font-family:-apple-system,Bli
       '<div class="pv-lab">类型（必选 · 受控）</div><div class="pv-select">请选择类型<span class="pv-arrow">▾</span></div>'+
       '<div class="pv-lab">子类品名（受控建议）</div><div class="pv-input">子类 / 品名占位</div>'+
       '<div class="pv-lab">品类九宫格</div><div class="pv-cells"><div class="pv-gcell on">品类 A</div><div class="pv-gcell">品类 B</div><div class="pv-gcell">品类 C</div></div></div>',
+    'city':
+      '<div class="pv"><div class="pv-lab">省 / 市 / 区（必填）</div>'+
+      '<div class="pv-ro"><span class="lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>企业类：注册地址只读带出 · 四川省 · 成都市 · 青白江区</div>'+
+      '<div class="pv-lab">个人类主体：地区下拉选择（可填）</div><div class="pv-select">选择省 / 市 / 区<span class="pv-arrow">▾</span></div></div>',
     'text-input':
       '<div class="pv"><div class="pv-lab">单行文本框 <span class="req">*</span></div><div class="pv-input">单行输入框 · 占位提示</div>'+
       '<div class="pv-lab">多行文本框</div><div class="pv-ta">多行文本框 · 段落内容…</div>'+
@@ -2892,18 +2897,20 @@ html,body{background:var(--paper);color:var(--ink);font-family:-apple-system,Bli
   var MODE_OF_PAIR={
     /* 类型选择（编辑器必选位，三级受控） */
     'd-cat':'catalog','b-cat':'catalog',
+    /* 地区选择（档案只读兜底 / 个人可填） */
+    'd-city':'city',
     /* 文本输入 */
-    'd-title':'text-input','d-intro':'text-input','d-qty':'text-input','d-delivery':'text-input','d-per-jobdesc':'text-input','d-per-apply':'text-input','b-title':'text-input','b-intro':'text-input',
+    'd-title':'text-input','d-intro':'text-input','d-qty':'text-input','d-spec':'text-input','d-delivery':'text-input','d-per-jobdesc':'text-input','d-per-apply':'text-input','b-title':'text-input','b-intro':'text-input',
     /* 标签选择 */
     'd-qual':'tag-select','d-tags':'tag-select','d-mat-qual':'tag-select','d-quals':'tag-select','d-tra-qual':'tag-select','d-fr-benefits':'tag-select','d-fr-pdf':'tag-select','d-per-benefits':'tag-select','d-ag-cats':'tag-select','d-ag-orgqual':'tag-select','d-expire':'tag-select','d-unlock-limit':'tag-select','d-agree':'tag-select','d-franchise':'tag-select','b-expire':'tag-select',
     /* 结构化列表 */
-    'd-mat-spec':'table-list','d-mat-basis':'table-list','d-mat-trade':'table-list','d-mat-delivery':'table-list','d-lab-overview':'table-list','d-lab-workforce':'table-list','d-lab-wage':'table-list','d-lab-trade':'table-list','d-lab-compliance':'table-list','d-lab-foreman':'table-list','d-lab-promise':'table-list','d-specs':'table-list','d-fee':'table-list','d-trade':'table-list','d-promise':'table-list','d-tra-fleet':'table-list','d-tra-vehicles':'table-list','d-tra-pricing':'table-list','d-tra-settle':'table-list','d-tra-guarantee':'table-list','d-fr-company':'table-list','d-fr-coop':'table-list','d-fr-fee':'table-list','d-fr-staff':'table-list','d-fr-cases':'table-list','d-tr-overview':'table-list','d-tr-staff':'table-list','d-tr-qual':'table-list','d-tr-deal':'table-list','d-tr-fin':'table-list','d-tr-litig':'table-list','d-tr-rev':'table-list','d-tr-buy':'table-list','d-per-cert':'table-list','d-per-salary':'table-list','d-per-jobmeta':'table-list','d-per-project':'table-list','d-per-reg':'table-list','d-per-strength':'table-list','d-ag-meta':'table-list','d-ag-quote':'table-list','d-ag-materials':'table-list','d-ag-staff':'table-list','d-ag-cases':'table-list','d-ag-refund':'table-list','d-ag-overdue':'table-list',
+    'd-mat-spec':'table-list','d-mat-basis':'table-list','d-mat-trade':'table-list','d-mat-delivery':'table-list','d-lab-overview':'table-list','d-lab-workforce':'table-list','d-lab-wage':'table-list','d-lab-trade':'table-list','d-lab-compliance':'table-list','d-lab-foreman':'table-list','d-lab-promise':'table-list','d-specs':'table-list','d-fee':'table-list','d-trade':'table-list','d-promise':'table-list','d-tra-fleet':'table-list','d-tra-vehicles':'table-list','d-tra-pricing':'table-list','d-tra-settle':'table-list','d-tra-guarantee':'table-list','d-fr-company':'table-list','d-fr-coop':'table-list','d-fr-fee':'table-list','d-fr-staff':'table-list','d-fr-cases':'table-list','d-tr-overview':'table-list','d-tr-staff':'table-list','d-tr-qual':'table-list','d-tr-deal':'table-list','d-tr-fin':'table-list','d-tr-radar':'table-list','d-tr-litig':'table-list','d-tr-rev':'table-list','d-tr-buy':'table-list','d-per-cert':'table-list','d-per-salary':'table-list','d-per-jobmeta':'table-list','d-per-project':'table-list','d-per-reg':'table-list','d-per-strength':'table-list','d-ag-meta':'table-list','d-ag-quote':'table-list','d-ag-materials':'table-list','d-ag-staff':'table-list','d-ag-cases':'table-list','d-ag-refund':'table-list','d-ag-overdue':'table-list',
     /* 步骤条 */
     'd-mat-flow':'step-flow','d-lab-flow':'step-flow','d-history':'step-flow','d-flow':'step-flow','d-tra-flow':'step-flow','d-fr-flow':'step-flow','d-per-process':'step-flow','d-ag-process':'step-flow',
     /* 专用复合 / 价格 / 非录入 */
-    'd-blocks':'media-blocks','d-files':'file-group','d-tr-dd':'file-group','b-file':'file-group','d-cover':'cover-group','b-cover':'cover-group','d-contact':'contact-group','b-contact':'contact-group','d-price':'price-field','d-spec':'readonly','d-tr-radar':'derived','b-preview':'derived'
+    'd-blocks':'media-blocks','d-files':'file-group','d-tr-dd':'file-group','b-file':'file-group','d-cover':'cover-group','b-cover':'cover-group','d-contact':'contact-group','b-contact':'contact-group','d-price':'price-field','b-preview':'derived'
   };
-  var SKIP_MODULE_PAIRS={'d-city':1}; // 档案只读兜底，不与模块库卡连线
+  var SKIP_MODULE_PAIRS={}; // 无跳过：档案兜底项也进入模块库连线
   function attachModeKeys(cmpId){
     var cmp=document.getElementById(cmpId); if(!cmp) return;
     cmp.querySelectorAll('.col-l .node').forEach(function(node){
