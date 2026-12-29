@@ -18,6 +18,7 @@
       <h2>企业主验证审核</h2>
       <p class="page-desc">企业主 / 法定代表人核验件，确认申报人与企业归属关系；材料脱敏，验证结果与权限派生联动（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">企业主核验材料在后台脱敏留存；通过后权限与身份等级按归属关系派生。驳回可补料重提，重提重新进审；终态归档不可再流转。</div>
@@ -196,11 +197,26 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, applicant: r.applicant, company: r.company, relation: r.relation,
+            materials: (r.materials || []).join(' · '),
+            status: (STATUS[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('企业主核验台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'applicant', label: '申请人' }, { prop: 'company', label: '所属企业' },
+          { prop: 'relation', label: '归属关系' }, { prop: 'materials', label: '材料摘要' }, { prop: 'status', label: '状态' },
+          { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/users.json').then(function (data) {
+    FA.loadSafe('../../mock/users.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.owner;
       fillSelects(); bindFilters(); renderStats(); renderTable();
     });

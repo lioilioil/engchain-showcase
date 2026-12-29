@@ -12,6 +12,7 @@
       <h2>撮合匹配</h2>
       <p class="page-desc">需求—供方 / 人才匹配对跟踪，记录推荐状态与跟进结果（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：匹配度为演示算法结果；对接进度与联系方式受控；跟进结果由顾问回传，原型内存更新。</div>
@@ -185,11 +186,25 @@
         ['keyword', 'status', 'level', 'owner'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderStats(); renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            req: r.req, supl: r.supl, score: r.score, level: M.meta.matchLevel[r.level] || r.level,
+            status: M.meta.matchStatus[r.status] || r.status, result: r.result || '—', matchedAt: r.matchedAt
+          };
+        });
+        FA.exportCsv('撮合匹配台账.csv', rows, [
+          { prop: 'req', label: '需求条目' }, { prop: 'supl', label: '匹配对象' }, { prop: 'score', label: '匹配度' },
+          { prop: 'level', label: '档位' }, { prop: 'status', label: '状态' }, { prop: 'result', label: '跟进结果' },
+          { prop: 'matchedAt', label: '匹配时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/mediation.json').then(function (data) {
+    FA.loadSafe('../../mock/mediation.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.matches; M.meta = data.meta;
       fillSelects();
       renderLinkChip();

@@ -31,6 +31,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .rv-row .rr-d{font-size:var(--fs-xs);color:var(--text-3);margin-top:2px;}
   .rv-row .rr-state{font-size:var(--fs-xs);font-weight:600;color:var(--text-3);}
   .rv-note{margin:14px 2px 0;padding:13px 14px;border-radius:var(--r-m);background:var(--warning-soft);border:1px solid color-mix(in srgb,var(--warning) 24%,transparent);font-size:var(--fs-xs);color:var(--text-2);line-height:1.7;}
+  .rv-note.ok{background:var(--success-soft);border-color:color-mix(in srgb,var(--success) 24%,transparent);}
   .demo-tip{margin:12px 2px 0;font-size:11px;color:var(--text-3);line-height:1.6;text-align:center;}
 </style>
 </head>
@@ -75,13 +76,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="mp-cta-bar" id="mp-cta-bar"></div>
 </div>
 
-<script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/mp-visitor.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261228b"></script>
+<script src="../../js/mp-visitor.js?v=20261229d"></script>
 <script>
 (function(){
   var V = window.MpVisitor;
   var qBind = new URLSearchParams(location.search).get('bind');
-  var mode = (qBind === 'manual' || (V && V.account && V.account.bind === 'manual')) ? 'manual' : 'pending';
+  var accountBind = V && V.account ? V.account.bind : '';
+  var mode = qBind || accountBind || 'pending';
+  if(['pending','manual','bound'].indexOf(mode) === -1) mode = 'pending';
 
   var meta = {
     pending: {
@@ -97,6 +100,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
       note: '人工核实结果将由平台顾问同步给你；如信息有误会诊，可直接联系顾问补充说明。',
       icColor: 'var(--warning-soft)', icText: 'var(--warning-ink)',
       ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><circle cx="12" cy="16.5" r="1.1" fill="currentColor" stroke="none"/><path d="M10.3 3.8 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0Z"/></svg>'
+    },
+    bound: {
+      title: '已对接顾问',
+      desc: '你的身份已与 App 账号关联，认证等级与权益沿用 App 侧，顾问将持续为你跟进。',
+      note: '本页面仅展示对接状态；账号内部匹配记录、归属与关联细节不对外公开，完整信息以 App 受控页为准。',
+      icColor: 'var(--success-soft)', icText: 'var(--success)',
+      ic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
     }
   }[mode];
 
@@ -104,15 +114,22 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   ic.style.background = meta.icColor; ic.style.color = meta.icText; ic.innerHTML = meta.ic;
   document.getElementById('rv-title').textContent = meta.title;
   document.getElementById('rv-desc').textContent = meta.desc;
-  document.getElementById('rv-note').textContent = meta.note;
+  var noteBox = document.getElementById('rv-note');
+  noteBox.textContent = meta.note;
+  noteBox.classList.toggle('ok', mode === 'bound');
 
   var masked = (V && V.account) ? V.maskPhone(V.account.phone) : '未登记';
   document.getElementById('rv-phone-mask').textContent = masked;
-  document.getElementById('rv-phone-state').textContent = mode === 'manual' ? '待核实' : '待匹配';
+
+  /* 客户侧只读口径：状态标签轻量对外；内部 ID、账号、绑定来源与承接人不进本页 */
+  var stateLabel = { pending: '待匹配', manual: '待核实', bound: '已核验' }[mode];
+  var wxState = { pending: '待关联', manual: '待核实', bound: '已对接' }[mode];
+  document.getElementById('rv-phone-state').textContent = stateLabel;
+  document.getElementById('source-list').querySelector('.rv-row .rr-state').textContent = wxState;
 
   document.getElementById('mp-cta-bar').innerHTML =
     '<button type="button" class="btn btn-primary btn-lg btn-block" onclick="openKefu()">联系平台顾问</button>' +
-    '<a class="btn btn-ghost btn-block" href="../../home.html?mp=1">返回首页</a>';
+    '<a class="btn btn-ghost btn-block" href="home/index.html">返回首页</a>';
 })();
 </script>
 </body>

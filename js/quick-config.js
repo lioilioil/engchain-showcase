@@ -15,6 +15,13 @@
 
   var KEY = 'engchain-quick-tools';
 
+  /* 小程序副本内暂不复制的重操作/代理/后台模块（B 档）：仅在 mp 环境从常用网格剔除，母版环境保持原样 */
+  var MP_HIDE = {
+    'wallet': 1, 'invoice': 1, 'refund': 1, 'credits': 1, 'pay-method': 1, 'member': 1,
+    'my-applies': 1, 'my-jobs': 1, 'complaint': 1, 'partner-wb': 1, 'uni-workbench': 1,
+    'general': 1, 'guide': 1, 'help': 1, 'platform-dash': 1
+  };
+
   /* ------------------------------------------------------------
    * 全量入口元数据
    *  id      唯一标识（与 all-functions GROUPS 一致）
@@ -199,6 +206,7 @@
     if (isStaff()) t1.push('platform-dash');
 
     pushAll(t1); pushAll(t2); pushAll(t3);
+    if (window.__mpEnv) out = out.filter(function (id) { return !MP_HIDE[id]; });
     return out;
   }
 

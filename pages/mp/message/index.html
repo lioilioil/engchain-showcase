@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/message/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>消息 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../../css/state.css">
+<link rel="stylesheet" href="../../../css/liquid-dock.css">
+</head>
+<body data-tab="message">
+<div class="phone">
+  <div class="page-header" style="padding-top:10px;">
+    <div class="topbar">
+      <div class="topbar-left"><div class="app-eyebrow">ENGCHAIN</div></div>
+      <div class="topbar-title">消息</div>
+      <div class="topbar-right"><button type="button" class="icon-btn" id="msg-search-btn" aria-label="搜索通知" title="搜索"><svg class="ic"><use href="#i-search"/></svg></button></div>
+    </div>
+    <div class="msg-search" id="msg-search" style="display:none;">
+      <div class="msg-search-box">
+        <svg class="ic msg-search-ic"><use href="#i-search"/></svg>
+        <input class="msg-search-input" id="msg-search-input" type="search" placeholder="搜索通知" autocomplete="off">
+        <button type="button" class="msg-search-clear" id="msg-search-clear" aria-label="清空">×</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scroll" style="padding-top:6px;">
+    <div id="pane-notice">
+      <div class="notice-bar-row">
+        <div class="notice-subbar" id="notice-subbar">
+          <button type="button" class="nsub active" data-cat="全部">全部</button>
+          <button type="button" class="nsub" data-cat="公告">公告</button>
+          <button type="button" class="nsub" data-cat="订单">订单</button>
+          <button type="button" class="nsub" data-cat="资金">资金</button>
+          <button type="button" class="nsub" data-cat="认证">认证</button>
+          <button type="button" class="nsub" data-cat="系统">系统</button>
+          <button type="button" class="nsub" data-cat="风控">风控</button>
+          <button type="button" class="nsub" data-cat="活动">活动</button>
+          <button type="button" class="nsub" data-cat="邀请">邀请</button>
+          <button type="button" class="nsub" data-cat="代理">代理</button>
+          <button type="button" class="nsub" data-cat="推荐">推荐</button>
+        </div>
+      </div>
+      <div id="notice-list"></div>
+    </div>
+    <div id="msg-search-res" style="display:none;"></div>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/orgs.js?v=20261128c"></script>
+<script src="../../../js/agent-store.js"></script>
+<script src="../../../js/agent-demo.js?v=20261125"></script>
+<script src="../../../js/preview-sheet.js"></script>
+<script>
+(function () {
+  window.__ROOT__ = '../../../';
+
+  /* ================= S4-D 遗留① warmup：冷启动内建 demo 默认数据播种 =================
+     无 engchain-v3-demo-state-v1（全新浏览器直接打开本页）时，播种 province active 口径种子。
+     已有 state（任意视角）一律不覆盖——尊重用户已进入的视角。与省代工作台同源 localStorage 键。 */
+  var V3_WARMUP_SEED = {
+    mode: "province", theme: "light", role: "boss", scenario: "active", behavior: [],
+    province: {
+      profile: { agentName: "四川润锦工程服务有限公司", province: "四川省", status: "active", used: 1, cap: 21, authNo: "RJ-PA-2026-SC-018", validTill: "2027-09-30" },
+      financeBase: { gross: 10000 },
+      agentCodes: [ { id: "ag-1", code: "AG-7KQ2TZ", status: "active", createdAt: "2026-08-10", voidInfo: null }, { id: "ag-0", code: "AG-3MN9WP", status: "void", createdAt: "2026-05-02", voidInfo: { reason: "换发新码", at: "2026-08-09" } } ],
+      channels: [
+        { id: "ch-1", code: "CH-P-8KQ2TV", ownerType: "province", ownerName: "本公司总码", tpl: "tpl1", src: "wechat", status: "active", createdAt: "2026-10-01", voidInfo: null },
+        { id: "ch-2", code: "CH-P-4HN7MW", ownerType: "province", ownerName: "线下展会码", tpl: "tpl2", src: "offline", status: "active", createdAt: "2026-10-12", voidInfo: null },
+        { id: "ch-3", code: "CH-E-2QP6ZK", ownerType: "staff", ownerName: "员工·王敏", tpl: "tpl1", src: "wechat", status: "active", createdAt: "2026-10-05", voidInfo: null },
+        { id: "ch-0", code: "CH-P-9WT1XC", ownerType: "province", ownerName: "旧版总码", tpl: "tpl1", src: "wechat", status: "void", createdAt: "2026-09-01", voidInfo: { reason: "版本更换", at: "2026-09-30" } }
+      ],
+      leads: [
+        { id: "ld-1", name: "张*", phone: "138****2210", stage: "repaid", channelCode: "CH-P-8KQ2TV", viaUserReinvite: false, paidAmount: 3600, src: "wechat", nextFollowAt: "", idleDays: 2, createdAt: "2026-10-06", follows: [{ at: "2026-10-12", text: "已解锁会员+增值包，复购一次", by: "boss" }] },
+        { id: "ld-2", name: "刘**", phone: "139****8834", stage: "paid", channelCode: "CH-P-8KQ2TV", viaUserReinvite: false, paidAmount: 2800, src: "wechat", nextFollowAt: "2026-10-26", idleDays: 4, createdAt: "2026-10-09", follows: [] },
+        { id: "ld-3", name: "陈工", phone: "137****5120", stage: "paid", channelCode: "CH-E-2QP6ZK", viaUserReinvite: false, paidAmount: 1980, src: "wechat", nextFollowAt: "", idleDays: 9, createdAt: "2026-10-08", follows: [] },
+        { id: "ld-4", name: "王*", phone: "186****3077", stage: "onboarded", channelCode: "CH-P-4HN7MW", viaUserReinvite: false, paidAmount: 0, src: "offline", nextFollowAt: "2026-10-25", idleDays: 3, createdAt: "2026-10-15", follows: [] },
+        { id: "ld-5", name: "赵*", phone: "135****9921", stage: "onboarded", channelCode: "CH-P-8KQ2TV", viaUserReinvite: false, paidAmount: 0, src: "wechat", nextFollowAt: "", idleDays: 31, createdAt: "2026-09-20", follows: [] },
+        { id: "ld-6", name: "孙**", phone: "158****0456", stage: "registered", channelCode: "CH-P-4HN7MW", viaUserReinvite: false, paidAmount: 0, src: "offline", nextFollowAt: "2026-10-24", idleDays: 1, createdAt: "2026-10-20", follows: [] },
+        { id: "ld-7", name: "周*", phone: "177****6630", stage: "registered", channelCode: "CH-E-2QP6ZK", viaUserReinvite: false, paidAmount: 0, src: "wechat", nextFollowAt: "", idleDays: 6, createdAt: "2026-10-18", follows: [] },
+        { id: "ld-8", name: "吴*", phone: "152****7788", stage: "lost", channelCode: "CH-P-8KQ2TV", viaUserReinvite: false, paidAmount: 0, src: "wechat", nextFollowAt: "", idleDays: 40, createdAt: "2026-09-10", follows: [] },
+        { id: "ld-x", name: "（他人邀请）钱*", phone: "131****0000", stage: "onboarded", channelCode: "—", viaUserReinvite: true, paidAmount: 0, src: "—", nextFollowAt: "", idleDays: 0, createdAt: "2026-10-17", follows: [] }
+      ],
+      calc1: [ { id: "c1-l1", month: "2026-10", level: 1, counterparty: "平台 · 润锦工程链", calcAmount: 5000, issuedAt: "2026-10-31", dueLabel: "每月 25 日出账，次月 5 日账期截止" }, { id: "c0-l1", month: "2026-09", level: 1, counterparty: "平台 · 润锦工程链", calcAmount: 4600, issuedAt: "2026-09-30", dueLabel: "2026-09 账期" } ],
+      payRegs1: [
+        { id: "r1-l1", calcId: "c1-l1", amount: 4760, method: "bank", date: "2026-11-03", vouchers: [{ name: "对公转账回单-1103.jpg", kind: "image" }], registeredBy: "boss", status: "confirmed", createdAt: "2026-11-03", voidInfo: null },
+        { id: "r0-l1", calcId: "c0-l1", amount: 4600, method: "bank", date: "2026-10-09", vouchers: [{ name: "9月对公转款回单.jpg", kind: "image" }], registeredBy: "boss", status: "confirmed", confirmedAt: "2026-10-10", signMethod: "record", createdAt: "2026-10-09", voidInfo: null }
+      ],
+      alerts: [
+        { type: "info", icon: "⏱", title: "T+7 冻结 ¥3,000", desc: "本月在途冻结金额，到期后入下月总盘。" },
+        { type: "warn", icon: "🔔", title: "1 条线索 31 天未跟进", desc: "赵* 已超沉寂阈值，建议回收或重新分配。", to: "#/invite" }
+      ]
+    }
+  };
+  function warmupV3DemoState() {
+    try { if (localStorage.getItem('engchain-v3-demo-state-v1')) return;
+      localStorage.setItem('engchain-v3-demo-state-v1', JSON.stringify(V3_WARMUP_SEED)); } catch (e) {}
+  }
+  warmupV3DemoState();
+
+  var TYPE_STYLE = { '公告': 'gold', '系统': 'info', '风控': 'danger', '活动': 'warn', '订单': 'info', '资金': 'success', '认证': 'accent', '邀请': 'gold', '代理': 'gold', '推荐': 'accent' };
+  function fmtTs(ts) {
+    if (!ts) return '';
+    var d = new Date(String(ts).indexOf('-') === 0 ? ts : (String(ts).length === 10 ? ts + 'T00:00:00' : ts));
+    if (isNaN(d)) return String(ts);
+    var m = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'][d.getMonth()];
+    return m + d.getDate() + '日';
+  }
+
+  /* ---- 运营消息（同源 engchain-messages：后台消息中心发布 → App 实时可见） ---- */
+  var MSG_READ_KEY = 'engchain-msg-read';
+  function readMsgIds() { try { return JSON.parse(localStorage.getItem(MSG_READ_KEY) || '[]'); } catch (e) { return []; } }
+  function writeMsgIds(ids) { try { localStorage.setItem(MSG_READ_KEY, JSON.stringify(ids)); } catch (e) {} }
+  function isMsgRead(id) { return readMsgIds().indexOf(id) >= 0; }
+  function markMsgRead(id) { var ids = readMsgIds(); if (ids.indexOf(id) < 0) { ids.push(id); writeMsgIds(ids); } }
+  function markAllMsgRead() { var ids = readMsgs().map(function(m){return m.id;}); writeMsgIds(ids); }
+  function readMsgs() {
+    try {
+      var all = (window.DataBus && DataBus.messages()) || [];
+      /* 定向消息（企业邀请/移交通知等）仅本人可见；广播消息（无 targetUid）所有人可见 */
+      var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      if (!me) return all;
+      return all.filter(function (m) { return !m.targetUid || m.targetUid === me.id; });
+    } catch (e) { return []; }
+  }
+  /* ================= 消息页 v2：通知分页合并 + 搜索 =================
+     消息类型真实枚举（经数据源核实）：
+     - 运营消息 type = { 公告, 系统, 风控, 活动 }；定向系统消息(direct:true) type='系统'
+     - 原 system.html 静态消息主题 = { 订单, 资金, 认证, 公告 }（无独立"交易"类型，交易相关归入订单/资金）
+     - 独立消息流：企业邀请（engchain-orgs）、匹配推荐（engchain-matches）
+     分类子 bar：全部 / 公告 / 订单 / 资金 / 认证 / 系统 / 风控 / 活动 / 邀请 / 代理 / 推荐
+     （仅作视觉选中态，不参与列表筛选；列表恒展示全部通知） */
+  var searchMode = false;
+
+  /* 系统消息已读（独立键，避免与运营消息 engchain-msg-read 混用） */
+  var SYS_READ_KEY = 'engchain-sys-read';
+  function readSysIds() { try { return JSON.parse(localStorage.getItem(SYS_READ_KEY) || '[]'); } catch (e) { return []; } }
+  function writeSysIds(ids) { try { localStorage.setItem(SYS_READ_KEY, JSON.stringify(ids)); } catch (e) {} }
+  function isSysRead(id) { return readSysIds().indexOf(id) >= 0; }
+  function markSysRead(id) { var ids = readSysIds(); if (ids.indexOf(id) < 0) { ids.push(id); writeSysIds(ids); } }
+
+  /* biz 路已读（新增专属键；既有四键只追加不改名不清空） */
+  var BIZ_READ_KEY = 'engchain-biz-read';
+  function readBizIds() { try { return JSON.parse(localStorage.getItem(BIZ_READ_KEY) || '[]'); } catch (e) { return []; } }
+  function writeBizIds(ids) { try { localStorage.setItem(BIZ_READ_KEY, JSON.stringify(ids)); } catch (e) {} }
+  function isBizRead(id) { return readBizIds().indexOf(id) >= 0; }
+  function markBizRead(id) { var ids = readBizIds(); if (ids.indexOf(id) < 0) { ids.push(id); writeBizIds(ids); } }
+
+  /* ================= 身份自动消息体系（规则矩阵落地） =================
+     resolveIdentity → gateVisible → buildNoticeItem 工厂 → mergeDedup → P0-P3 排序。
+     门控 denyReason 枚举：guest / not_self / org_role / agent_level / banned。 */
+  function v3State() { try { return JSON.parse(localStorage.getItem('engchain-v3-demo-state-v1') || 'null'); } catch (e) { return null; } }
+
+  /* 代理层级证据（fail-closed）：
+     ① 优先 AgentStore 本人省代记录（listProvinces 中 uid 严格匹配当前账号）；
+     ② 其次 v3 演示态档案：必须 mode 匹配且 profile.agentName 与当前账号企业名严格相等；
+     ③ 无任何可确认证据 → level 留空，不进省代分支，宁可不发也不猜层级。 */
+  var PA_LEVEL_OK = ['active', 'suspended'];
+  function agentEvidence(me0) {
+    var ev = { level: '', paRec: null, v3: v3State(), bits: {} };
+    if (!me0) return ev;
+    try { ev.bits = (window.AgentStore && AgentStore.bitsFor) ? (AgentStore.bitsFor(me0.id) || {}) : {}; } catch (e0) { ev.bits = {}; }
+    try {
+      (window.AgentStore ? (AgentStore.listProvinces() || []) : []).forEach(function (r) { if (r.uid === me0.id) ev.paRec = r; });
+    } catch (e1) {}
+    var v3PaName = ev.v3 && ev.v3.province && ev.v3.province.profile && ev.v3.province.profile.agentName;
+    var v3Pa = !!(ev.v3 && ev.v3.mode === 'province' && v3PaName && v3PaName === me0.company);
+    var paOk = ev.bits.isProvinceAgent || (ev.paRec && PA_LEVEL_OK.indexOf(ev.paRec.status) >= 0) || v3Pa;
+    /* AgentStore 本人记录优先；v3 兜底仅在企业名严格匹配本人时生效。 */
+    if (paOk) ev.level = 'province';
+    else if (v3Pa) ev.level = 'province';
+    return ev;
+  }
+
+  function resolveIdentity() {
+    var ctx = {
+      guest: true, me: null, uid: '',
+      registered: false, realname: false, pro: false, partner: false,
+      enterprise: false, residentConstruction: false, residentAgency: false,
+      org: null, province: null, banned: false
+    };
+    var me = null;
+    try { me = (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) {}
+    if (!me) return ctx;
+    ctx.me = me; ctx.uid = me.id;
+    var isGuest = false;
+    try { isGuest = !!(window.DataBus && DataBus.isGuest && DataBus.isGuest()); } catch (e) {}
+    if (isGuest || me.status === 'guest') return ctx;
+    ctx.guest = false;
+    var idy = me.identity || {};
+    ctx.status = me.status || '';
+    ctx.identity = idy;
+    ctx.auth = me.auth || {};
+    ctx.registered = true;
+    ctx.realname = idy.personal === 'verified' || !!(me.auth && me.auth.realname && me.auth.realname.ok);
+    ctx.pro = idy.personal === 'professional' || !!(me.auth && me.auth.personalEntry && me.auth.personalEntry.ok);
+    ctx.partner = !!(me.auth && me.auth.partner && me.auth.partner.ok) || idy.personal === 'partner';
+    ctx.enterprise = idy.enterprise === 'verified';
+    ctx.residentConstruction = idy.enterprise === 'resident' && (idy.entryTypes || []).indexOf('construction') >= 0;
+    ctx.residentAgency = idy.enterprise === 'resident' && (idy.entryTypes || []).indexOf('agency') >= 0;
+    try { ctx.banned = !!(window.DataBus && DataBus.isBanned && DataBus.isBanned(me.id)); } catch (e) {}
+    /* 组织角色（owner / admin / member） */
+    try {
+      if (window.OrgsStore && typeof OrgsStore.orgsOf === 'function') {
+        var orgs = OrgsStore.orgsOf(me.id) || [];
+        if (orgs.length) {
+          var m0 = orgs[0];
+          ctx.org = { orgId: m0.org.orgId, role: m0.role, orgName: m0.org.shortName || m0.org.co };
+          ctx.orgList = orgs.map(function (m) { return { orgId: m.org.orgId, role: m.role, orgName: m.org.shortName || m.org.co }; });
+        }
+      }
+    } catch (e) {}
+    /* 代理层级 fail-closed：AgentStore 本人记录优先；v3 演示态仅在企业名严格匹配本人时兜底；
+       无记录、层级不明（AgentStore 空 / v3 无对应域 / 企业名不匹配）一律不进代理分支。 */
+    var ev = agentEvidence(me);
+    if (ev.level === 'province') {
+      var paStatus = ev.bits.status || (ev.paRec ? ev.paRec.status : '') ||
+        (ev.v3 && ev.v3.province && ev.v3.province.profile && ev.v3.province.profile.status) || 'active';
+      ctx.province = { status: paStatus, province: ev.bits.agentProvince || (ev.paRec ? ev.paRec.province : '') || '' };
+    }
+    ctx.agentRecord = { pa: ev.paRec };
+    ctx.agent = {
+      isProvinceAgent: !!ctx.province,
+      provinceStatus: ctx.province ? ctx.province.status : ''
+    };
+    return ctx;
+  }
+
+  function isTerminalStatus(s) { return s === 'done' || s === 'rejected' || s === 'closed'; }
+
+  /* 统一消息工厂：保留旧字段兼容，新增 dedupKey/actionType/priority/eventStatus/audience/source/gating */
+  function buildNoticeItem(o) {
+    o = o || {};
+    var eventStatus = o.eventStatus || (isTerminalStatus(o.status) ? 'done' : 'open');
+    var _acts = (o.actions || []).slice();
+    if (window.__mpEnv) {
+      _acts = _acts.filter(function (a) {
+        var h = String((a && a.href) || '');
+        return !/wallet\/|refund\/|partner\/workbench|province-agent|my-applies|my-jobs|message\/complaint|general-setting|guide\/index|help\/index|platform\/dashboard|delegate-detail|pay-password/.test(h);
+      });
+    }
+    return {
+      kind: o.kind || 'sys',
+      cat: o.cat || '系统',
+      id: String(o.id == null ? '' : o.id),
+      dedupKey: o.dedupKey || ((o.source || o.kind || 'sys') + ':' + o.id),
+      title: o.title || '',
+      body: o.body || '',
+      time: o.time || '',
+      ts: Number(o.ts) || 0,
+      unread: !!o.unread,
+      actions: _acts,
+      detail: o.detail || o.body || '',
+      invite: o.invite || null,
+      match: o.match || null,
+      actionType: o.actionType || ((o.actions && o.actions.length) ? 'cta' : 'view'),
+      priority: o.priority || 'P2',
+      eventStatus: eventStatus,
+      audience: o.audience || 'public',
+      source: o.source || o.kind || 'sys',
+      gating: o.gating || null
+    };
+  }
+
+  /* 门控：游客广播 → 定向归属 → 组织角色 → 代理层级 → 业务状态 */
+  function gateVisible(item, idn) {
+    if (idn.guest) {
+      /* 游客：广播与分组文案可见（CTA 由 displayActions 替换为登录引导）；定向本人条目与
+         无归属的通用个人事务条目（personal）一并否决，登录后再呈现。 */
+      if (item.audience === 'self' || item.audience === 'personal') return { visible: false, denyReason: 'guest' };
+      return { visible: true };
+    }
+    var g = item.gating;
+    /* audience=self 但无归属 gating 时不视为本人条目，避免无 uid 的遗留种子跨账号可见 */
+    if (item.audience === 'self' && !g) return { visible: false, denyReason: 'not_self' };
+    if (!g) return { visible: true };
+    if (g.uid && g.uid !== idn.uid) return { visible: false, denyReason: 'not_self' };
+    if (g.roles && g.roles.length) {
+      var inOrg = true, myRole = idn.org ? idn.org.role : '';
+      if (g.orgId) {
+        inOrg = false; myRole = '';
+        if (idn.org && idn.org.orgId === g.orgId) { inOrg = true; myRole = idn.org.role; }
+        else if (idn.orgList) {
+          for (var i = 0; i < idn.orgList.length; i++) {
+            if (idn.orgList[i].orgId === g.orgId) { inOrg = true; myRole = idn.orgList[i].role; break; }
+          }
+        }
+      }
+      if (!inOrg || g.roles.indexOf(myRole) < 0) return { visible: false, denyReason: 'org_role' };
+    }
+    if (g.level === 'province' && !idn.province) return { visible: false, denyReason: 'agent_level' };
+    if (idn.banned && g.allowBanned !== true) return { visible: false, denyReason: 'banned' };
+    return { visible: true };
+  }
+
+  /* 去重：同一事件 ID 只保留一条；终态版本覆盖挂起操作版 */
+  function mergeDedup(items) {
+    var byKey = {};
+    var fallback = 0;
+    items.forEach(function (it) {
+      var k = it.dedupKey || ('x' + (++fallback) + ':' + it.id);
+      var prev = byKey[k];
+      if (!prev) { byKey[k] = it; return; }
+      /* 终态版本覆盖挂起版；未读取逻辑或；保留 ts 最新者 */
+      var terminalWins = isTerminalStatus(it.eventStatus) && !isTerminalStatus(prev.eventStatus);
+      var latestWins = it.ts > prev.ts;
+      if (terminalWins || latestWins) {
+        it.unread = it.unread || prev.unread;
+        byKey[k] = it;
+      } else {
+        prev.unread = prev.unread || it.unread;
+      }
+    });
+    return Object.keys(byKey).map(function (k) { return byKey[k]; });
+  }
+
+  var PRIORITY_RANK = { P0: 0, P1: 1, P2: 2, P3: 3 };
+  /* 排序：P0＞P1＞P2＞P3；同层待办按期限临近度（ts 升序），其余按时间倒序，未读优先 */
+  function extractAmount(x) {
+    var m = /¥\s*([\d,]+(?:\.\d+)?)/.exec((x.body || '') + ' ' + (x.title || ''));
+    if (!m) return 0;
+    return parseFloat(m[1].replace(/,/g, '')) || 0;
+  }
+  function sortNoticeItems(a, b) {
+    var pa = PRIORITY_RANK[a.priority] == null ? 3 : PRIORITY_RANK[a.priority];
+    var pb = PRIORITY_RANK[b.priority] == null ? 3 : PRIORITY_RANK[b.priority];
+    if (pa !== pb) return pa - pb;
+    if (a.eventStatus === 'open' && b.eventStatus === 'open' && a.ts !== b.ts) return a.ts - b.ts;
+    var aa = extractAmount(a), ab = extractAmount(b);
+    if (aa !== ab) return ab - aa;
+    if (b.ts !== a.ts) return b.ts - a.ts;
+    if (a.unread !== b.unread) return a.unread ? -1 : 1;
+    return 0;
+  }
+
+  function tsNum(t) { if (!t) return 0; var d = new Date(String(t).length === 10 ? t + 'T00:00:00' : t); return isNaN(d) ? 0 : d.getTime(); }
+
+  /* 类型标签配色（沿用 TYPE_STYLE 视觉语言） */
+  function catStyle(cat) {
+    var map = {
+      '公告': { c: 'var(--primary)', b: 'rgba(176, 138, 60, .15)' },
+      '订单': { c: 'var(--primary-dim)', b: 'color-mix(in srgb, var(--blue) 8%, transparent)' },
+      '资金': { c: 'var(--success)', b: 'color-mix(in srgb, var(--success) 12%, transparent)' },
+      '认证': { c: 'var(--purple)', b: 'color-mix(in srgb, var(--purple) 14%, transparent)' },
+      '系统': { c: 'var(--primary-dim)', b: 'color-mix(in srgb, var(--blue) 8%, transparent)' },
+      '风控': { c: 'var(--error)', b: 'color-mix(in srgb, var(--error) 12%, transparent)' },
+      '活动': { c: 'var(--warning-ink)', b: 'color-mix(in srgb, var(--warning) 10%, transparent)' },
+      '邀请': { c: 'var(--primary-dim)', b: 'rgba(176, 138, 60, .13)' },
+      '代理': { c: 'var(--primary-dim)', b: 'rgba(176, 138, 60, .13)' },
+      '推荐': { c: 'var(--purple)', b: 'color-mix(in srgb, var(--purple) 14%, transparent)' }
+    };
+    var st = map[cat] || map['系统'];
+    return 'color:' + st.c + ';background:' + st.b;
+  }
+
+  /* 系统消息主题 → 类型（标题关键词映射；"交易"无独立类型，归入订单/资金） */
+  function catOfSys(m) {
+    var t = (m.title || '') + (m.text || '') + (m.desc || '');
+    if (/公告/.test(m.title || '')) return '公告';
+    if (/订单|解锁/.test(t)) return '订单';
+    if (/提现|到账|转账|佣金|结算|入账|余额|钱包|资金/.test(t)) return '资金';
+    if (/认证|资质|审核/.test(t)) return '认证';
+    return '公告';
+  }
+
+  /* M-1 本地代理事件队列：派生自 AgentStore 状态变更（本地存储事件，非真实推送） */
+  var AGENT_READ_KEY = 'engchain-agent-notice-read';
+  function agentReadIds() { try { return JSON.parse(localStorage.getItem(AGENT_READ_KEY) || '[]'); } catch (e) { return []; } }
+  function agentMarkRead(id) { var ids = agentReadIds(); if (ids.indexOf(id) < 0) { ids.push(id); try { localStorage.setItem(AGENT_READ_KEY, JSON.stringify(ids)); } catch (e) {} } }
+  var AGENT_STATUS_TXT = { active: '已开通', pending: '待审核', approved: '已通过', suspended: '已暂停', rejected: '已驳回', terminated: '已终止', revoked: '资质已撤销', removed: '已解除' };
+  function agentStatusTxt(s) { return AGENT_STATUS_TXT[s] || '状态未知'; }
+  function agentNoticeItems() {
+    var out = [];
+    try {
+      var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      if (!me || !window.AgentStore) return out;
+      var read = agentReadIds();
+      /* 工作台入口必须与账号资格一致（2026-11-02 决策 3T2）：只有省代 active/suspended
+         才给工作台链接；其余状态（待审/驳回/终止/撤销）落到「我的」查看详情，避免把无权限账号送进工作台。 */
+      var bits = {};
+      try { bits = AgentStore.bitsFor(me.id) || {}; } catch (e2) { bits = {}; }
+      var PROFILE_HREF = '../profile/index.html';
+      function agentCta(preferred, label) {
+        if (bits.isProvinceAgent) return { href: UI.workbenchHref(), label: label };
+        return { href: PROFILE_HREF, label: '查看详情' };
+      }
+      function push(id, title, body, ts, href, label) {
+        if (href && typeof href === 'object') { label = label || href.label; href = href.href; }
+        if (out.some(function (x) { return x.id === id; })) return;
+        out.push({ kind: 'agent', cat: '代理', id: id, title: title, body: body,
+          time: fmtTs(ts), ts: tsNum(ts), unread: read.indexOf(id) < 0,
+          actions: [{ label: label || '查看', href: href }] });
+      }
+      /* 本人省代记录状态变更（审核通过/驳回/暂停/终止） */
+      (AgentStore.listProvinces() || []).forEach(function (pa) {
+        if (pa.uid !== me.id) return;
+        (pa.statusLog || []).forEach(function (lg, i) {
+          push('pa-' + pa.id + '-' + i, '省代申请状态：' + agentStatusTxt(lg.toStatus),
+            lg.reason ? lg.reason : ('由 ' + agentStatusTxt(lg.fromStatus) + ' 变更为 ' + agentStatusTxt(lg.toStatus)),
+            lg.at, agentCta('province', '进入工作台'));
+        });
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  /* E4 数据桥：省代工作台消息 → 会话列表「通知」条目（kind 'pa'）。
+     数据源 = V3.store 持久化 localStorage 键 engchain-v3-demo-state-v1（与 pages/province-agent
+     同 origin 共享；直接读原始 JSON，不引入 store.js 避免副作用）。已读键独立 engchain-pa-todo-read；
+     条目契约复用现有 n-item 渲染（cat/title/body/time/ts/unread/actions）。 */
+  var PA_TODO_READ_KEY = 'engchain-pa-todo-read';
+  function paTodoReadIds() { try { return JSON.parse(localStorage.getItem(PA_TODO_READ_KEY) || '[]'); } catch (e) { return []; } }
+  function paMarkRead(id) { var ids = paTodoReadIds(); if (ids.indexOf(id) < 0) { ids.push(id); try { localStorage.setItem(PA_TODO_READ_KEY, JSON.stringify(ids)); } catch (e) {} } }
+  /* 省代工作台同源桥接：读取 v3 持久化 state（engchain-v3-demo-state-v1，与工作台 store 同一键），
+     将工作台「消息中心」内容并入会话列表：
+       ① 待办 todos[role]（按当前身份分组）；② 暂停封条 + msgLog 业务通知 + sysMsgs 平台公告。
+     团队成员已并入省代单盘，不另设二级申请/对账口径。 */
+  function paCat(tag) {
+    if (tag === '付款' || tag === '账目') return '资金';
+    if (tag === '合伙人') return '代理';
+    if (tag === '公告') return '公告';
+    return '系统';
+  }
+  function paTodoNoticeItems() {
+    var out = [];
+    try {
+      var st = JSON.parse(localStorage.getItem('engchain-v3-demo-state-v1') || 'null');
+      if (!st || st.mode !== 'province') return out;
+      var d = st.state || {};
+      var role = st.role || 'admin';
+      var staffLike = role === 'staff' || role === 'partner';
+      var selfName = role === 'partner' ? (st.partnerSelfName || '') : (st.roleStaffName || '王敏');
+
+      /* 层级/演示态门控：AgentStore 已登记身份优先；演示态仅 u11 或企业名严格匹配本人时兜底，
+         普通入驻/会员账号即便读到演示态也整组隐藏。白名单：active/suspended。 */
+      var me0 = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      var bits0 = {};
+      try { bits0 = (me0 && window.AgentStore) ? (AgentStore.bitsFor(me0.id) || {}) : {}; } catch (e0) { bits0 = {}; }
+      var paRec = null;
+      try { (AgentStore.listProvinces() || []).forEach(function (r) { if (r.uid === me0.id) paRec = r; }); } catch (e1) {}
+      var v3PaName = d.profile && d.profile.agentName;
+      var demoPersona = !!me0 && (me0.id === 'u11' ||
+        (v3PaName && v3PaName === me0.company));
+      var V3_OK_PA = ['active', 'suspended'];
+      var v3Ok = !!d.profile && V3_OK_PA.indexOf(d.profile.status) >= 0;
+      /* 演示上下文兜底：工作台 v3 壳不经过 DataBus 播种，current 为 null / 游客快照时，
+         以 v3 持久化状态作为演示代理身份放行；普通会员登录态（me0 非游客）不进入此兜底，
+         仍走 AgentStore 登记或企业名严格匹配，避免演示数据跨账号可见。 */
+      var demoContext = !me0 || me0.status === 'guest';
+      var gateOk = bits0.isProvinceAgent ||
+        (!paRec && demoPersona) ||
+        (demoContext && v3Ok);
+      if (!gateOk) return out;
+
+      var read = paTodoReadIds();
+      function unreadOf(id) { return read.indexOf(id) < 0; }
+      var PAGES = '../province-agent/uni/pages/';
+      function pageHref(to) { if (!to || to === '#/home' || to === '#') return ''; return PAGES + to; }
+      var seq = 0;
+      function push(cfg) {
+        seq++;
+        var ts = cfg.ts || (Date.now() - seq * 60e3);
+        out.push(buildNoticeItem({
+          kind: 'pa', cat: cfg.cat || '代理', id: cfg.id, dedupKey: 'pa:' + cfg.id,
+          title: cfg.title, body: cfg.body || '', detail: cfg.detail || '',
+          time: cfg.time || fmtTs(ts), ts: ts,
+          unread: cfg.unread != null ? cfg.unread : unreadOf(cfg.id),
+          priority: cfg.priority || 'P2', eventStatus: cfg.eventStatus || 'open',
+          actionType: cfg.actionType, audience: 'agent', source: 'pa',
+          actions: cfg.actions || []
+        }));
+      }
+
+      /* ① 待办：按当前身份分组，点击回落工作台对应查看页 */
+      var todos = (d.todos && d.todos[role]) || [];
+      todos.forEach(function (t) {
+        var to = pageHref(t.to);
+        push({
+          id: 'pa-todo-' + t.key, cat: '代理', title: t.t, body: t.s,
+          priority: t.type === 'warn' ? 'P1' : 'P2', ts: Date.now(),
+          actions: to ? [{ label: '查看', href: to }] : []
+        });
+      });
+
+      /* ② 暂停封条 */
+      if (d.profile && d.profile.status === 'suspended') {
+        push({ id: 'pa-state-suspended', cat: '系统', title: '账号已暂停（仅可查看）',
+          body: '全部经营动作锁定，请联系平台或上级处理', priority: 'P1', ts: Date.now() });
+      }
+
+      /* ③ 业务通知 msgLog：员工/合伙人不下发付款、账目这类企业级金额通知 */
+      (d.msgLog || []).forEach(function (m) {
+        if (staffLike && (m.tag === '付款' || m.tag === '账目')) return;
+        var to = pageHref(m.to);
+        push({ id: 'pa-log-' + m.id, cat: paCat(m.tag), title: m.title, body: m.desc, detail: m.body,
+          time: m.time, ts: tsNum(m.time), priority: (m.type === 'warn' || m.type === 'danger') ? 'P1' : 'P2',
+          actions: to ? [{ label: '查看', href: to }] : [] });
+      });
+
+      /* ④ 平台公告 sysMsgs：口径同上，时间字段为 at */
+      (d.sysMsgs || []).forEach(function (m) {
+        if (staffLike && (m.tag === '付款' || m.tag === '账目')) return;
+        var to = pageHref(m.to);
+        push({ id: 'pa-sys-' + m.id, cat: paCat(m.tag), title: m.title, body: m.desc, detail: m.body,
+          time: m.at, ts: tsNum(m.at), priority: m.type === 'danger' ? 'P1' : 'P2',
+          actions: to ? [{ label: '查看', href: to }] : [] });
+      });
+    } catch (e) {}
+    return out;
+  }
+
+  /* ========== biz 路：读真实 Store（订单 / 提现 / 余额流水 / 发票 / 违规 / 组织申请与主更），不硬编码演示假数据 ========== */
+  function bizNoticeItems(idn) {
+    var out = [];
+    if (!idn || idn.guest || !idn.uid) return out;
+    var me = idn.uid;
+    /* ---- 认证 / 入驻 / 实名引导（读当前账号 auth 快照） ---- */
+    try {
+      var au = idn.auth || {};
+      if (idn.status === 'registered' && !idn.realname) {
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'realname-guide-' + me, dedupKey: 'realname-guide:' + me,
+          title: '完成实名认证，解锁联系洽谈与发布能力',
+          body: '实名后可发布供需、查看联系方式并获得实名标识；二要素 + 活体核验即时通过。',
+          time: '', ts: 0, unread: !isBizRead('realname-guide-' + me), priority: 'P1', eventStatus: 'open',
+          actionType: 'action', audience: 'self', gating: { uid: me }, source: 'biz:auth',
+          actions: [{ label: '去实名认证', href: '../profile/auth.html' }]
+        }));
+      }
+      var ent = au.enterprise || {};
+      if (ent.status === 'pending' && !ent.ok) {
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'ent-pending-' + me, dedupKey: 'ent-cert-pending:' + me,
+          title: '企业认证申请审核中',
+          body: (ent.co || '企业') + ' 的企业认证材料已提交，平台将在 1-3 个工作日内完成审核，结果将通过本通知告知。',
+          time: fmtTs(ent.submittedAt), ts: tsNum(ent.submittedAt), unread: true,
+          priority: 'P2', eventStatus: 'open', actionType: 'notice',
+          audience: 'self', gating: { uid: me }, source: 'biz:auth',
+          actions: [{ label: '查看认证进度', href: '../profile/auth-enterprise.html' }]
+        }));
+      }
+      if (ent.status === 'rejected') {
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'ent-reject-' + me, dedupKey: 'ent-cert-reject:' + me,
+          title: '企业认证未通过',
+          body: '驳回原因：' + (ent.note || '资质材料不齐全') + '；已缴认证费按规则退回钱包余额，补齐材料后可重新提交。',
+          time: fmtTs(ent.lastReviewAt || ent.submittedAt), ts: tsNum(ent.lastReviewAt || ent.submittedAt),
+          unread: !isBizRead('ent-reject-' + me), priority: 'P1', eventStatus: 'rejected',
+          actionType: 'action', audience: 'self', gating: { uid: me }, source: 'biz:auth',
+          actions: [{ label: '修改并重新提交', href: '../profile/auth-enterprise.html' }]
+        }));
+      }
+      var pe = au.personalEntry || {};
+      if (pe.status === 'rejected') {
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'qual-reject-' + me, dedupKey: 'auth-reject:qual:' + me,
+          title: '持证个人入驻申请未通过',
+          body: '驳回原因：' + (pe.note || '资质材料不完整，补齐后可重新提交') + '；补齐材料后可再次提交审核。',
+          time: fmtTs(pe.submittedAt), ts: tsNum(pe.submittedAt),
+          unread: !isBizRead('qual-reject-' + me), priority: 'P1', eventStatus: 'rejected',
+          actionType: 'action', audience: 'self', gating: { uid: me }, source: 'biz:auth',
+          actions: [{ label: '修改并重新提交', href: '../profile/auth-personal.html' }]
+        }));
+      }
+      if (pe.ok && pe.status === 'approved') {
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'qual-pass-' + me, dedupKey: 'auth-approve:qual:' + me,
+          title: '您的资质已通过人工审核',
+          body: '资质已通过审核，可在发布或接单时对外展示。',
+          time: fmtTs(pe.approvedAt || pe.submittedAt), ts: tsNum(pe.approvedAt || pe.submittedAt),
+          unread: !isBizRead('qual-pass-' + me), priority: 'P2', eventStatus: 'done',
+          actionType: 'notice', audience: 'self', gating: { uid: me }, source: 'biz:auth',
+          actions: [{ label: '查看我的认证', href: '../profile/auth.html' }]
+        }));
+      }
+    } catch (e) {}
+    /* ---- 订单：owner / 成交对方本人；履约/待确认操作版，终态出知晓版 ---- */
+    try {
+      (DataBus.orders() || []).forEach(function (o) {
+        var mine = o.owner === me || o.counterpartyId === me;
+        if (!mine) return;
+        var st = (o.type === 'unlock' && DataBus.unlockOrderState) ? DataBus.unlockOrderState(o) : o.status;
+        var terminal = ['settled', 'completed', 'cancelled', 'refunded', 'expired', 'terminated'].indexOf(st) >= 0;
+        var rejected = st === 'cancelled' || st === 'refunded' || st === 'terminated';
+        var statusTxt = { settled: '已成交', completed: '已完成', cancelled: '已取消', refunded: '已退款', serving: '履约中', pending: '待确认', await_accept: '待接受', active: '服务中', expired: '已过期', terminated: '已终止' }[st] || st;
+        var amt = o.amount ? '¥' + Number(o.amount).toLocaleString() : '';
+        var href = '../order/index.html';
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '订单', id: 'order-' + o.id, dedupKey: 'biz:order:' + o.id,
+          title: (terminal ? '订单' : '订单进行中：') + (o.title || ''),
+          body: (o.counterparty ? '对方：' + o.counterparty + ' · ' : '') + amt + ' · ' + statusTxt,
+          time: fmtTs(o.ts), ts: tsNum(o.ts),
+          unread: !isBizRead('order-' + o.id),
+          priority: terminal ? 'P3' : 'P1',
+          eventStatus: rejected ? 'closed' : (terminal ? 'done' : 'open'),
+          actionType: terminal ? 'notice' : 'action',
+          audience: 'self', gating: { uid: me }, source: 'biz:order',
+          actions: [{ label: terminal ? '查看订单' : '查看并处理', href: href }],
+          detail: o.note || o.title || ''
+        }));
+      });
+    } catch (e) {}
+    /* ---- 提现：pending/first_ok 知晓版 P2；paid 到账知晓；rejected 驳回保留重新提交链接；cancelled 撤销 ---- */
+    try {
+      (DataBus.withdrawals() || []).forEach(function (w) {
+        if (w.uid !== me) return;
+        var open = w.status === 'pending' || w.status === 'first_ok';
+        var rejected = w.status === 'rejected';
+        var closed = w.status === 'cancelled';
+        var done = w.status === 'paid';
+        var statusTxt = { pending: '待初审', first_ok: '初审通过·待终审', paid: '已到账', rejected: '未通过', cancelled: '已撤销' }[w.status] || w.status;
+        var actHref = rejected ? '../wallet/withdraw.html' : '../wallet/withdraw.html';
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '资金', id: 'wd-' + w.id, dedupKey: 'biz:withdrawal:' + w.id,
+          title: open ? '提现申请审核中：¥' + Number(w.amount).toLocaleString()
+            : ('提现' + statusTxt + '：¥' + Number(w.amount).toLocaleString()),
+          body: (w.bank || '') + ' · ' + statusTxt + (w.note ? ' · ' + w.note : ''),
+          time: fmtTs(w.appliedAt), ts: tsNum(w.appliedAt),
+          unread: !isBizRead('wd-' + w.id),
+          priority: rejected ? 'P1' : (open ? 'P2' : 'P2'),
+          eventStatus: rejected ? 'rejected' : (closed ? 'closed' : (done ? 'done' : 'open')),
+          actionType: rejected ? 'action' : 'notice',
+          audience: 'self', gating: { uid: me }, source: 'biz:withdrawal',
+          actions: [{ label: rejected ? '重新提现' : '查看提现记录', href: actHref }]
+        }));
+      });
+    } catch (e) {}
+    /* ---- 余额入账 / 退款 / 返佣：纯知晓版；返佣指向分销收益 ---- */
+    try {
+      if (window.BalanceStore) {
+        var logs = (BalanceStore.read().logs || []).slice(0, 6);
+        logs.forEach(function (l) {
+          if (['recharge', 'in', 'rebate', 'refund'].indexOf(l.type) < 0) return;
+          var amt = Number(l.amount) || 0;
+          var isRebate = l.type === 'rebate';
+          if (isRebate && !idn.partner) return;
+          out.push(buildNoticeItem({
+            kind: 'biz', cat: '资金', id: 'bal-' + (l.id || l.ts), dedupKey: 'biz:balance:' + (l.id || l.ts),
+            title: isRebate ? ('分销返佣 ¥' + Math.abs(amt).toLocaleString() + ' 已计入余额') : (l.reason || '余额变动'),
+            body: (amt >= 0 ? '入账 +¥' : '¥') + Math.abs(amt).toLocaleString() + (l.note ? ' · ' + l.note : ''),
+            time: fmtTs(l.ts), ts: tsNum(l.ts),
+            unread: false, priority: 'P2', eventStatus: 'done', actionType: 'notice',
+            audience: 'self', source: 'biz:balance',
+            actions: [{ label: isRebate ? '查看收益' : '查看明细', href: isRebate ? '../distribution/earnings.html' : '../wallet/index.html' }]
+          }));
+        });
+      }
+    } catch (e) {}
+    /* ---- 发票：pending 待审核；issued 已开具知晓；rejected 驳回保留重新申请链接 ---- */
+    try {
+      var invList = [];
+      if (window.DataBus && DataBus.invoices) invList = DataBus.invoices() || [];
+      else if (window.InvoiceStore) invList = InvoiceStore.list() || [];
+      invList.forEach(function (iv) {
+        /* §3.3：发票按抬头所属账号归属；种子无 uid 字段时无法证明归属本人，不下发（避免跨账号可见） */
+        if (!iv.uid) return;
+        var open = iv.status === 'pending';
+        var rejected = iv.status === 'rejected';
+        var done = iv.status === 'issued';
+        var gate = { uid: iv.uid };
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '认证', id: 'inv-' + iv.id, dedupKey: 'biz:invoice:' + iv.id,
+          title: open ? '发票申请待审核：' + (iv.title || '') : '发票' + (done ? '已开具' : rejected ? '已驳回' : '') + '：' + (iv.title || ''),
+          body: '¥' + Number(iv.amount || 0).toLocaleString() + (done && iv.invoiceNo ? ' · 发票号码 ' + iv.invoiceNo : '') + (rejected && iv.rejectNote ? ' · ' + iv.rejectNote : ''),
+          time: fmtTs(iv.ts), ts: tsNum(iv.ts),
+          unread: !isBizRead('inv-' + iv.id),
+          priority: rejected ? 'P1' : 'P2',
+          eventStatus: rejected ? 'rejected' : (done ? 'done' : 'open'),
+          actionType: rejected ? 'action' : 'notice',
+          audience: 'self', gating: gate, source: 'biz:invoice',
+          actions: [{ label: rejected ? '重新申请' : '查看发票', href: '../wallet/invoice.html' }]
+        }));
+      });
+    } catch (e) {}
+    /* ---- 违规风控：本人记录；open 为 P0，已处理降 P3 知晓版 ---- */
+    try {
+      var banned = false;
+      try { banned = !!(window.DataBus && DataBus.isBanned && DataBus.isBanned(me)); } catch (e0) {}
+      (DataBus.violations() || []).forEach(function (v) {
+        if (v.uid !== me) return;
+        var done = v.status === 'done';
+        out.push(buildNoticeItem({
+          kind: 'biz', cat: '风控', id: 'vio-' + v.id, dedupKey: 'biz:violation:' + v.id,
+          title: done ? '违规记录已处理' : (v.level === 'serious' ? '严重违规提醒' : '风控提醒：撮合后疑似绕开平台线下交易'),
+          body: v.desc + (v.note ? ' · ' + v.note : ''),
+          time: fmtTs(v.ts), ts: tsNum(v.ts),
+          unread: !isBizRead('vio-' + v.id),
+          priority: done ? 'P3' : 'P0',
+          eventStatus: done ? 'done' : 'open',
+          actionType: done ? 'notice' : 'action',
+          audience: 'self', gating: { uid: me }, source: 'biz:violation',
+          actions: [banned ? { label: '查看封禁说明', href: '../auth/banned.html' } : { label: '查看合规记录' }]
+        }));
+      });
+    } catch (e) {}
+    /* ---- 组织：加入申请（owner/admin）；主更/移交按接收人 vs 当前 owner 拆分；本人认领 ---- */
+    try {
+      if (window.OrgsStore) {
+        var allOrgs = (typeof OrgsStore.list === 'function') ? (OrgsStore.list() || []) : (OrgsStore.orgsOf(me) || []).map(function (m) { return m.org; });
+        var myRoles = {};
+        (OrgsStore.orgsOf(me) || []).forEach(function (m) { myRoles[m.org.orgId] = m.role; });
+        allOrgs.forEach(function (org) {
+          var role = myRoles[org.orgId] || '';
+          (org.joins || []).forEach(function (j) {
+            if (j.status !== 'pending') return;
+            if (role !== 'owner' && role !== 'admin') return;
+            out.push(buildNoticeItem({
+              kind: 'biz', cat: '邀请', id: 'join-' + (j.joinId || ''), dedupKey: 'biz:join:' + (j.joinId || ''),
+              title: '成员加入申请：' + (j.name || ''),
+              body: (org.shortName || org.co) + (j.note ? ' · ' + j.note : ''),
+              time: fmtTs(j.createdAt), ts: tsNum(j.createdAt),
+              unread: !isBizRead('join-' + (j.joinId || '')),
+              priority: 'P1', eventStatus: 'open', actionType: 'action',
+              audience: 'org', gating: { orgId: org.orgId, roles: ['owner', 'admin'] }, source: 'biz:join',
+              actions: [{ label: '去成员管理', href: '../profile/org-members.html' }]
+            }));
+          });
+          function ownerChangeNotice(c, cid, dedup, who) {
+            if (who === 'recipient') {
+              out.push(buildNoticeItem({
+                kind: 'biz', cat: '邀请', id: cid, dedupKey: dedup,
+                title: (org.shortName || org.co) + ' 申请将企业主身份移交给您',
+                body: (c.reason || '请完成企业主身份验证，后台审核通过后正式生效。'),
+                time: fmtTs(c.createdAt || c.updatedAt), ts: tsNum(c.createdAt || c.updatedAt),
+                unread: !isBizRead(cid), priority: 'P1', eventStatus: 'open', actionType: 'action',
+                audience: 'self', gating: { uid: me }, source: 'biz:ownerchange',
+                actions: [{ label: '去完成验证', href: '../profile/org-members.html' }]
+              }));
+            } else if (role === 'owner') {
+              out.push(buildNoticeItem({
+                kind: 'biz', cat: '系统', id: cid, dedupKey: dedup,
+                title: '管理员申请将企业主身份移交给新成员',
+                body: '请在企业成员管理中确认移交申请；确认后需接收人完成身份验证。',
+                time: fmtTs(c.createdAt || c.updatedAt), ts: tsNum(c.createdAt || c.updatedAt),
+                unread: !isBizRead(cid), priority: 'P1', eventStatus: 'open', actionType: 'action',
+                audience: 'org', gating: { orgId: org.orgId, roles: ['owner'] }, source: 'biz:ownerchange',
+                actions: [{ label: '查看成员管理', href: '../profile/org-members.html' }]
+              }));
+            }
+          }
+          (org.ownerChanges || []).forEach(function (c) {
+            if (c.status !== 'pending') return;
+            ownerChangeNotice(c, 'oc-' + c.id, 'biz:ownerchange:' + c.id, c.targetUid === me ? 'recipient' : 'owner');
+          });
+          (org.transfers || []).forEach(function (t) {
+            if (t.status !== 'owner-confirm' && t.status !== 'verify-pending') return;
+            ownerChangeNotice(t, 'tr-' + t.id, 'biz:transfer:' + t.id, t.toUid === me ? 'recipient' : 'owner');
+          });
+          (org.ownerClaims || []).forEach(function (c) {
+            if (c.uid !== me || c.status !== 'pending') return;
+            out.push(buildNoticeItem({
+              kind: 'biz', cat: '邀请', id: 'claim-' + c.id, dedupKey: 'biz:ownerclaim:' + c.id,
+              title: '企业主认领审核中：' + (org.shortName || org.co),
+              body: '您提交的实际控制人声明正在等待后台审核，结果将通过本通知告知。',
+              time: fmtTs(c.createdAt), ts: tsNum(c.createdAt),
+              unread: !isBizRead('claim-' + c.id), priority: 'P2', eventStatus: 'open', actionType: 'notice',
+              audience: 'self', gating: { uid: me }, source: 'biz:ownerclaim',
+              actions: [{ label: '查看成员管理', href: '../profile/org-members.html' }]
+            }));
+          });
+        });
+      }
+    } catch (e) {}
+    /* ---- E-FIN-01 企业对公入账：仅当前企业 owner 可见，admin/member 一票否决 ---- */
+    try {
+      if (window.CorpPay) {
+        (CorpPay.list() || []).forEach(function (p) {
+          if (p.status === 'rejected') return;
+          out.push(buildNoticeItem({
+            kind: 'biz', cat: '资金', id: 'corp-' + p.id, dedupKey: 'biz:corppay:' + p.id,
+            title: p.status === 'approved' ? '企业对公入账 ¥' + Number(p.amount || 0).toLocaleString() : '对公转账待确认：¥' + Number(p.amount || 0).toLocaleString(),
+            body: (p.payNo ? '付款编号 ' + p.payNo + ' · ' : '') + (p.remark || '对公账户到账，回单已归档') + '；本通知仅企业主可见。',
+            time: fmtTs(p.createdAt), ts: tsNum(p.createdAt),
+            unread: !isBizRead('corp-' + p.id), priority: 'P2',
+            eventStatus: p.status === 'approved' ? 'done' : 'open', actionType: 'notice',
+            audience: 'org', gating: { roles: ['owner'] }, source: 'biz:corppay',
+            actions: [{ label: '查看对公明细', href: '../wallet/index.html' }]
+          }));
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  /* 既有各路条目补规则元数据（不改变原渲染字段） */
+  function normalizeExisting(a, meta) {
+    return buildNoticeItem(Object.assign({}, meta, a, {
+      actions: a.actions || [], invite: a.invite || null, match: a.match || null
+    }));
+  }
+
+  /* 合并全部通知项：收集 → 门控 → 去重 → P0-P3 分层排序；分类子栏仍只做视觉选中态 */
+  function buildNoticeItems() {
+    var idn = resolveIdentity();
+    var raw = [];
+
+    readMsgs().slice().sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); }).forEach(function (m) {
+      var cat = TYPE_STYLE[m.type] ? m.type : '系统';
+      var _guess = guessAction(m.title || '', m.body || '');
+      var isBroadcast = !m.targetUid && (m.target === '全部用户' || !m.target);
+      raw.push(buildNoticeItem({
+        kind: 'msg', cat: cat, id: m.id, title: m.title || '',
+        body: (m.body || '') + (m.target ? ' · ' + (m.direct ? '仅本人' : m.target) : ''),
+        time: fmtTs(m.ts), ts: tsNum(m.ts), unread: !isMsgRead(m.id),
+        actions: m.action ? [m.action] : (_guess ? [_guess] : []),
+        detail: m.detail || m.body || '',
+        audience: m.targetUid ? 'self' : (isBroadcast ? 'public' : 'group'),
+        gating: m.targetUid ? { uid: m.targetUid } : null,
+        priority: /活动/.test(m.type || '') ? 'P3' : 'P2',
+        eventStatus: 'open', source: 'msg'
+      }));
+    });
+    ((window.MOCK && MOCK.systemMessages) || []).forEach(function (m, i) {
+      var sysText = (m.title || '') + (m.text || m.desc || '');
+      var sysPersonal = /您|解锁|到账|申请|待处理|待审核|资质/.test(sysText);
+      raw.push(buildNoticeItem({
+        kind: 'sys', cat: catOfSys(m), id: m.id, title: m.title || '',
+        body: m.text || m.desc || '', time: m.time || '',
+        ts: Date.now() - (i + 1) * 3600e3, unread: !isSysRead(m.id),
+        actions: (m.actions && m.actions.length) ? m.actions.slice(0, 2) : (m.action ? [m.action] : []),
+        detail: m.body ? String(m.body).replace(/<[^>]*>/g, ' ') : (m.text || m.desc || ''),
+        audience: sysPersonal ? 'self' : 'public', priority: 'P2', eventStatus: 'open', source: 'sys'
+      }));
+    });
+    try {
+      var me0 = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      if (me0 && window.OrgsStore) {
+        OrgsStore.inviteNoticesFor(me0.id).slice(0, 20).forEach(function (item) {
+          var org = item.org, iv = item.invite;
+          var rl = { owner: '企业主', admin: '管理员', member: '成员' }[iv.role] || '成员';
+          var terminal = iv.status === 'accepted' || iv.status === 'rejected';
+          raw.push(buildNoticeItem({
+            kind: 'inv', cat: '邀请', id: iv.inviteId,
+            title: (org.shortName || org.co) + ' 邀请您加入企业团队担任' + rl,
+            body: iv.name ? '（' + esc(iv.name) + '）' : '',
+            time: fmtInvTime(iv.updatedAt || iv.createdAt), ts: tsNum(iv.updatedAt || iv.createdAt || 0),
+            unread: iv.status === 'pending', invite: iv,
+            audience: 'self', gating: { uid: iv.targetUid },
+            priority: iv.status === 'pending' ? 'P1' : 'P3',
+            eventStatus: iv.status === 'accepted' ? 'done' : (iv.status === 'rejected' ? 'rejected' : 'open'),
+            source: 'inv'
+          }));
+        });
+      }
+    } catch (e) {}
+    try {
+      /* P-MATCH-01：推荐流限实名及以上身份；注册会员 / 游客不展示 */
+      var matchOk = idn.realname || idn.pro || idn.partner || idn.enterprise ||
+        idn.residentConstruction || idn.residentAgency;
+      var feed = matchOk ? ((MatchStore.read && MatchStore.read().feed) || []) : [];
+      feed.forEach(function (x) {
+        raw.push(buildNoticeItem({
+          kind: 'match', cat: '推荐', id: x.sourceId || x.id, title: x.title || '',
+          body: (x.type === 'supply' ? '供应' : '需求') + ' · ' + (x.cat || '') + (x.location ? ' · ' + x.location : ''),
+          time: '', ts: 0, unread: !x.read, match: x,
+          audience: 'personal', priority: 'P3', eventStatus: 'done', source: 'match'
+        }));
+      });
+    } catch (e) {}
+    /* M-1：本地代理事件队列（审核结果/状态变更） */
+    try { agentNoticeItems().forEach(function (a) { raw.push(normalizeExisting(a, { audience: 'agent', priority: 'P2', source: 'agent' })); }); } catch (e) {}
+    /* E4：省代工作台待办桥（v3 store localStorage 派生） */
+    try { paTodoNoticeItems().forEach(function (a) { raw.push(normalizeExisting(a, { audience: 'agent', priority: 'P1', source: 'pa' })); }); } catch (e) {}
+    /* biz 路：真实 Store 派生 */
+    try { bizNoticeItems(idn).forEach(function (x) { raw.push(x); }); } catch (e) {}
+    /* G-01：游客登录 / 注册引导兜底条目（不落已读键） */
+    if (idn.guest) {
+      raw.push(buildNoticeItem({
+        kind: 'sys', cat: '系统', id: 'guest-login-prompt', dedupKey: 'guest-login-prompt',
+        title: '登录后查看您的消息与待办',
+        body: '当前为游客浏览状态，您的订单、资金、企业邀请与代理待办需登录后可见；登录后可接收定向通知。',
+        time: '', ts: 0, unread: false, priority: 'P2', eventStatus: 'open', actionType: 'action',
+        audience: 'public', source: 'guest',
+        actions: [
+          { label: '登录 / 注册', href: '../auth/login.html' }
+        ]
+      }));
+    }
+    /* 会话与聊天窗口已从本页移除：通知条目内指向 chat.html 的动作一并过滤，避免死链 */
+    raw.forEach(function (x) {
+      if (x.actions && x.actions.length) {
+        x.actions = x.actions.filter(function (a) { return !a.href || String(a.href).indexOf('chat.html') < 0; });
+      }
+    });
+    /* 门控 → 去重 → 分层排序 */
+    var items = raw.filter(function (x) { return gateVisible(x, idn).visible; });
+    items = mergeDedup(items);
+    return items.sort(sortNoticeItems);
+  }
+
+  /* 角标：仅 P0/P1 计红色未读点；P2 列表内浅圆点；P3 / 终态无角标 */
+  function dotOf(x) {
+    if (!x.unread || isTerminalStatus(x.eventStatus)) return '';
+    if (x.priority === 'P0') return '<span class="n-dot hot"></span>';
+    if (x.priority === 'P1') return '<span class="n-dot"></span>';
+    if (x.priority === 'P2') return '<span class="n-dot soft"></span>';
+    return '';
+  }
+  /* 终态（done/rejected/closed）消退操作按钮，只留状态标签 */
+  function terminalChip(x) {
+    var map = { done: '已完成', rejected: '已驳回', closed: '已关闭' };
+    var txt = map[x.eventStatus];
+    if (!txt) return '';
+    var cls = x.eventStatus === 'rejected' ? 'no' : 'done';
+    return '<span class="inv-act-state ' + cls + '">' + txt + '</span>';
+  }
+  /* 游客：不可达深链一律替换为登录引导，文案说明登录后可操作；
+     终态 done/closed 消退操作按钮；rejected 保留一条重新提交次级链接，不挂主待办按钮 */
+  function displayActions(x, idn) {
+    if (isTerminalStatus(x.eventStatus)) {
+      if (x.eventStatus === 'rejected') {
+        return (x.actions || []).map(function (a) { return { label: a.label, href: a.href, muted: true }; });
+      }
+      return [];
+    }
+    var acts = (x.actions || []).filter(Boolean);
+    if (idn.guest) {
+      acts = acts.map(function (a) {
+        var h = a.href || '';
+        if (h.indexOf('../auth/login.html') < 0) {
+          return { label: '登录后查看', href: '../auth/login.html' };
+        }
+        return a;
+      });
+    }
+    return acts;
+  }
+
+  /* 条目卡片 HTML（列表与搜索结果复用） */
+  function itemCardHtml(x, idn) {
+    var dot = dotOf(x);
+    var click = '';
+    if (x.kind === 'msg') click = ' onclick="openNotice(\'' + esc(x.id) + '\',\'msg\')"';
+    if (x.kind === 'sys') click = ' onclick="openNotice(\'' + esc(x.id) + '\',\'sys\')"';
+    if (x.kind === 'agent') click = ' onclick="openNotice(\'' + esc(x.id) + '\',\'agent\')"';
+    if (x.kind === 'pa') click = ' onclick="openNotice(\'' + esc(x.id) + '\',\'pa\')"';
+    if (x.kind === 'biz') click = ' onclick="openNotice(\'' + esc(x.id) + '\',\'biz\')"';
+    if (x.kind === 'match') click = ' onclick="showMatchFeed();return false;"';
+    var acts = '';
+    if (x.kind === 'inv') {
+      acts = x.invite.status === 'pending'
+        ? '<div class="inv-act-row">' +
+            '<button class="inv-act ok" onclick="omInviteAct(\'' + x.invite.inviteId + '\',\'accept\',this)">确认加入</button>' +
+            '<button class="inv-act no" onclick="omInviteAct(\'' + x.invite.inviteId + '\',\'reject\',this)">拒绝</button>' +
+          '</div>'
+        : '<span class="inv-act-state ' + (x.invite.status === 'accepted' ? 'done' : 'no') + '">' + (x.invite.status === 'accepted' ? '已加入' : '已拒绝') + '</span>';
+    } else if (x.kind !== 'match' && isTerminalStatus(x.eventStatus) && x.eventStatus !== 'rejected') {
+      acts = terminalChip(x);
+    } else {
+      var list = displayActions(x, idn);
+      if (list.length) {
+        var needAct = /待处理|待确认|尽快|逾期|待办|待审核|待初审/.test((x.title || '') + (x.body || ''));
+        acts += '<div class="n-acts">' + list.map(function (a, ai) {
+          var href = esc(a.href || '#');
+          /* 条目内动作只走预览弹窗：先记已读，再由捕获阶段的站内跳转拦截统一开 sheet；
+             return false 兜底取消 <a> 默认跳转，避免弹窗被整页刷新顶掉。
+             无落点的动作（href 为空/#）改为打开通知详情 sheet，不留死按钮 */
+          var on = (a.href && a.href !== '#')
+            ? 'event.stopPropagation();readNotice(\'' + esc(x.id) + '\',\'' + x.kind + '\');return false;'
+            : 'event.stopPropagation();openNotice(\'' + esc(x.id) + '\',\'' + x.kind + '\');return false;';
+          var label = esc(a.label || '查看详情');
+          if (a.muted) return '<a class="n-link muted" href="' + href + '" onclick="' + on + '">' + label + '</a>';
+          if (ai === 0) {
+            if (needAct) return '<a class="n-btn primary" href="' + href + '" onclick="' + on + '">' + label + '</a>';
+            return '<a class="n-link" href="' + href + '" onclick="' + on + '">' + label + ' ›</a>';
+          }
+          return '<a class="n-link muted" href="' + href + '" onclick="' + on + '">' + label + '</a>';
+        }).join('') + '</div>';
+      }
+    }
+    return '<div class="n-item" data-kind="' + x.kind + '"' + click + '>' +
+      '<div class="n-head"><span class="n-cat" style="' + catStyle(x.cat) + '">' + esc(x.cat) + '</span>' +
+      '<span class="n-title">' + esc(x.title) + '</span>' +
+      (x.time ? '<span class="n-time">' + esc(x.time) + '</span>' : '') + '</div>' +
+      '<div class="n-body">' + (x.body ? esc(x.body) : '') + '</div>' +
+      acts + dot + '</div>';
+  }
+
+  /* 入口角标口径：仅 P0/P1 未读且非终态计入；P2/P3/终态不计。
+     写入 engchain-msg-badge 供底部 tabbar 与侧边栏读取，并就地同步现有 badge 元素。 */
+  function badgeCountOf(items) {
+    return items.filter(function (x) {
+      return x.unread && (x.priority === 'P0' || x.priority === 'P1') && !isTerminalStatus(x.eventStatus);
+    }).length;
+  }
+  function syncMessageBadge(count) {
+    var label = count > 99 ? '99+' : String(count);
+    [['.app-tab[data-key="message"]', 'badge'], ['.ps-tab[data-key="message"]', 'ps-badge']].forEach(function (cfg) {
+      var tab = document.querySelector(cfg[0]);
+      if (!tab) return;
+      var el = tab.querySelector('.' + cfg[1]);
+      if (count > 0) {
+        if (!el) { el = document.createElement('span'); el.className = cfg[1]; tab.appendChild(el); }
+        el.textContent = label;
+      } else if (el) { el.parentNode.removeChild(el); }
+    });
+  }
+  /* 统一通知列表渲染（恒展示全部通知；分类子 bar 仅保留视觉选中态） */
+  function renderNoticeList() {
+    var box = document.getElementById('notice-list');
+    if (!box) return;
+    var idn = resolveIdentity();
+    var items = buildNoticeItems();
+    var badgeCount = badgeCountOf(items);
+    try { localStorage.setItem('engchain-msg-badge', String(badgeCount)); } catch (e) {}
+    syncMessageBadge(badgeCount);
+    if (!items.length) {
+      box.innerHTML = '<div class="n-empty">暂无通知</div>';
+      return;
+    }
+    box.innerHTML = items.map(function (x) { return itemCardHtml(x, idn); }).join('');
+  }
+  /* ---- 消息交互：业务动作跳转 + 详情 sheet + 关键词兜底 ---- */
+  function guessAction(title, body) {
+    var t = title + ' ' + body;
+    if (/成员已加入|已接受邀请|加入企业|企业主|移交/.test(t)) return { label: '查看成员', href: '../profile/org-members.html' };
+    if (/认证|资质/.test(t)) return { label: '查看我的认证', href: '../profile/auth.html' };
+    if (!window.__mpEnv && /提现|到账|转账|佣金|入账|余额|钱包/.test(t)) return { label: '查看资金明细', href: '../wallet/index.html' };
+    return null;
+  }
+  function noticeItemById(id, kind) {
+    var list = buildNoticeItems();
+    for (var i = 0; i < list.length; i++) if (list[i].kind === kind && String(list[i].id) === String(id)) return list[i];
+    return null;
+  }
+  window.openNotice = function (id, kind) {
+    try { if (resolveIdentity().guest) return; } catch (e0) {}
+    if (kind === 'msg' && !isMsgRead(id)) { markMsgRead(id); refreshAll(); }
+    else if (kind === 'sys' && !isSysRead(id)) { markSysRead(id); refreshAll(); }
+    else if (kind === 'agent') { agentMarkRead(id); refreshAll(); }
+    else if (kind === 'pa') { paMarkRead(id); refreshAll(); }
+    else if (kind === 'biz' && !isBizRead(id)) { markBizRead(id); refreshAll(); }
+    var it = noticeItemById(id, kind);
+    if (!it) return;
+    /* 终态事件不再挂操作入口 */
+    if (isTerminalStatus(it.eventStatus)) { showNoticeDetail(it); return; }
+    /* 有明确业务落点：直接进入主操作 */
+    if (it.actions && it.actions.length && it.actions[0].href && it.actions[0].href !== '#') {
+      openNoticePreview(it.actions[0].href, it.actions[0].label || '页面预览');
+      return;
+    }
+    showNoticeDetail(it);
+  };
+  function showNoticeDetail(it) {
+    var head = '<div class="nd-head"><span class="n-cat" style="' + catStyle(it.cat) + '">' + esc(it.cat) + '</span>' +
+      '<span class="nd-time">' + esc(it.time || '') + '</span></div>' +
+      '<div class="nd-title">' + esc(it.title) + '</div>' +
+      '<div class="nd-body">' + esc(it.detail || it.body || '') + '</div>';
+    var foot = '';
+    if (!isTerminalStatus(it.eventStatus) && it.actions && it.actions.length) {
+      foot = '<div class="nd-acts">' + it.actions.map(function (a, ai) {
+        return '<a class="n-btn ' + (ai === 0 ? 'primary' : 'ghost') + '" href="' + esc(a.href || '#') + '">' + esc(a.label || '查看详情') + '</a>';
+      }).join('') + '</div>';
+    }
+    var sh = UI.sheet(); sh.setText('通知详情'); sh.html('<div class="nd">' + head + foot + '</div>'); sh.show();
+  }
+  window.readNotice = function (id, kind) {
+    try { if (resolveIdentity().guest) return; } catch (e0) {}
+    if (kind === 'msg' && !isMsgRead(id)) { markMsgRead(id); refreshAll(); }
+    else if (kind === 'sys' && !isSysRead(id)) { markSysRead(id); refreshAll(); }
+    else if (kind === 'agent') { agentMarkRead(id); refreshAll(); }
+    else if (kind === 'pa') { paMarkRead(id); refreshAll(); }
+    else if (kind === 'biz' && !isBizRead(id)) { markBizRead(id); refreshAll(); }
+  };
+  function bindSubbar() {
+    var bar = document.getElementById('notice-subbar');
+    if (!bar) return;
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('.nsub') : null;
+      if (!b) return;
+      /* 仅视觉选中态：高亮跟随点击，列表恒展示全部通知，不做筛选 */
+      var all = bar.querySelectorAll('.nsub');
+      for (var i = 0; i < all.length; i++) all[i].classList.toggle('active', all[i] === b);
+    });
+  }
+
+  /* ========== 搜索：通知过滤 ========== */
+  /* 顶栏右上入口双态复用同一按钮：常态为搜索图标（R2 形态 A .icon-btn），
+     进入搜索态后换成文字「取消」（R2 形态 B .nav-text-btn），行内不再另放取消链接 */
+  var SEARCH_ICON_HTML = '<svg class="ic"><use href="#i-search"/></svg>';
+  function syncSearchBtn(on) {
+    var btn = document.getElementById('msg-search-btn');
+    if (!btn) return;
+    btn.className = on ? 'nav-text-btn' : 'icon-btn';
+    btn.innerHTML = on ? '取消' : SEARCH_ICON_HTML;
+    btn.setAttribute('aria-label', on ? '退出搜索' : '搜索通知');
+    btn.title = on ? '取消搜索' : '搜索';
+  }
+  function setSearchMode(on) {
+    searchMode = on;
+    syncSearchBtn(on);
+    document.getElementById('msg-search').style.display = on ? 'flex' : 'none';
+    document.getElementById('msg-search-res').style.display = on ? '' : 'none';
+    document.getElementById('pane-notice').style.display = on ? 'none' : '';
+    if (on) {
+      var inp = document.getElementById('msg-search-input');
+      inp.value = ''; renderSearch('');
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    } else {
+      renderNoticeList();
+    }
+  }
+  function renderSearch(kw) {
+    var box = document.getElementById('msg-search-res');
+    if (!box) return;
+    kw = (kw || '').trim();
+    if (!kw) { box.innerHTML = '<div class="n-empty">输入关键词搜索通知</div>'; return; }
+    var low = kw.toLowerCase();
+    var hits = [];
+    buildNoticeItems().forEach(function (x) {
+      if ((x.title || '').toLowerCase().indexOf(low) >= 0 || (x.body || '').toLowerCase().indexOf(low) >= 0) hits.push(x);
+    });
+    if (!hits.length) {
+      box.innerHTML = '<div class="n-empty">未找到与「' + esc(kw) + '」相关的通知</div>';
+      return;
+    }
+    var idnS = resolveIdentity();
+    box.innerHTML = '<div class="sr-hint">共 ' + hits.length + ' 条结果</div>' + hits.map(function (x) {
+      return itemCardHtml(x, idnS);
+    }).join('');
+  }
+  function bindSearch() {
+    var btn = document.getElementById('msg-search-btn');
+    var clear = document.getElementById('msg-search-clear');
+    var input = document.getElementById('msg-search-input');
+    /* 同一按钮承担进入/退出：图标态点击进入搜索，文字「取消」态点击返回列表 */
+    if (btn) btn.addEventListener('click', function () { setSearchMode(!searchMode); });
+    if (clear) clear.addEventListener('click', function () { input.value = ''; renderSearch(''); try { input.focus(); } catch (e) {} });
+    if (input) input.addEventListener('input', function () { renderSearch(input.value); });
+  }
+
+  function esc(s) { return window.UI && UI.esc ? UI.esc(s) : String(s); }
+
+  /* ---- 企业邀请通知：邀请公司团队成员入驻 → 通知栏目确认/解决 ---- */
+  function fmtInvTime(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+  function renderInviteNotices() {
+    var box = document.getElementById('invite-notices');
+    if (!box) return;
+    var list = [];
+    try {
+      var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      if (me && window.OrgsStore) list = OrgsStore.inviteNoticesFor(me.id);
+    } catch (e) {}
+    if (!list.length) { box.innerHTML = ''; return; }
+    var roleTxt = { owner: '企业主', admin: '管理员', member: '成员' };
+    box.innerHTML =
+      '<div class="inv-sec-head">企业邀请</div>' +
+      list.slice(0, 6).map(function (item) {
+        var org = item.org, iv = item.invite;
+        var rl = roleTxt[iv.role] || '成员';
+        var pending = iv.status === 'pending';
+        var acts = pending
+          ? '<div class="inv-act-row">' +
+              '<button class="inv-act ok" onclick="omInviteAct(\'' + iv.inviteId + '\',\'accept\',this)">确认加入</button>' +
+              '<button class="inv-act no" onclick="omInviteAct(\'' + iv.inviteId + '\',\'reject\',this)">拒绝</button>' +
+            '</div>'
+          : '<span class="inv-act-state ' + (iv.status === 'accepted' ? 'done' : 'no') + '">' + (iv.status === 'accepted' ? '已加入' : '已拒绝') + '</span>';
+        return '<div class="inv-notice" data-status="' + iv.status + '">' +
+          '<div class="inv-n-head"><span class="inv-type">企业邀请</span><span class="inv-time">' + fmtInvTime(iv.updatedAt || iv.createdAt) + '</span></div>' +
+          '<div class="inv-n-body">' + esc(org.shortName || org.co) + ' 邀请您加入企业团队担任<b>' + rl + '</b>' + (iv.name ? '（' + esc(iv.name) + '）' : '') + '</div>' +
+          acts +
+        '</div>';
+      }).join('');
+  }
+  window.omInviteAct = function (inviteId, action, btn) {
+    if (!window.OrgsStore) return;
+    var doAct = function () {
+      var r;
+      if (action === 'accept') {
+        r = OrgsStore.acceptInvite(inviteId);
+        if (r && r.error) { UI.toast.err(r.error); return; }
+        UI.toast.ok('已确认加入，企业身份已生效');
+      } else {
+        r = OrgsStore.rejectInvite(inviteId);
+        if (r && r.error) { UI.toast.err(r.error); return; }
+        UI.toast('已拒绝该邀请');
+      }
+      refreshAll();
+      if (searchMode) { var _si = document.getElementById('msg-search-input'); if (_si) renderSearch(_si.value); }
+    };
+    if (action === 'accept') {
+      UI.dialog({ title: '确认加入企业', text: '确认接受该邀请并加入企业团队吗？加入后将叠加该企业的发布与招聘身份。', ok: '确认加入', cancel: '取消', onOk: doAct });
+    } else {
+      UI.dialog({ title: '拒绝邀请', text: '确定拒绝该企业邀请吗？', ok: '拒绝', cancel: '取消', danger: true, onOk: doAct });
+    }
+  };
+
+  /* 通知列表统一渲染 */
+  renderNoticeList(); bindSubbar(); bindSearch();
+  window.addEventListener('storage', function (e) { if (e.key === 'engchain-messages' || e.key === SYS_READ_KEY || e.key === PA_TODO_READ_KEY || e.key === BIZ_READ_KEY) refreshAll(); });
+  window.addEventListener('engchain:messages', function () { refreshAll(); });
+
+  /* [FEAT 9.2-3] 进入消息中心时生成/更新匹配推荐 */
+  try { MatchStore.generate(); } catch(e) {}
+  /* 匹配推荐未读角标：列表始终可见，未读数按未读条目累计 */
+  function renderMatchUnread() {
+    var unread = 0;
+    try { unread = MatchStore.listUnread().length; } catch(e) {}
+    var badge = document.getElementById("match-unread");
+    if (badge) { badge.textContent = unread; badge.style.display = unread ? "" : "none"; }
+  }
+  renderMatchUnread();
+  window.showMatchFeed = function () {
+    var feed = [];
+    try { feed = MatchStore.read().feed || []; } catch(e) {}
+    if (!feed.length) { UI.toast('暂无推荐，请先设置匹配偏好', 'info'); return; }
+    var rows = '<div class="mf-list">'+feed.slice(0, 5).map(function(f){
+      var tp = f.type==='supply' ? 'supply' : 'demand';
+      var tpTxt = f.type==='supply' ? '供应' : '需求';
+      var href = '../supply/detail.html?id=' + (f.sourceId || f.id);
+      return '<a class="mf-card" href="'+href+'">'
+        + '<div class="mf-top"><span class="mf-badge '+tp+'">'+tpTxt+'</span></div>'
+        + '<div class="mf-title">'+(f.title||'')+'</div>'
+        + '<div class="mf-meta">'+(f.cat||'')+' · '+(f.location||'')+'</div>'
+        + '</a>';
+    }).join('') + '</div>';
+    feed.forEach(function(f){ try { MatchStore.markRead(f.id); } catch(e) {} });
+    renderMatchUnread();
+    var foot = '<div class="mf-foot"><a class="mf-cta" href="../supply/list.html">去供需页看全部推荐</a><a class="mf-set" href="../match/preferences.html">调整匹配偏好</a></div>';
+    var sh = UI.sheet(); sh.setText('匹配推荐'); sh.html(rows + foot); sh.show();
+  };
+
+  /* [FIX] 登录/退出/入驻后通知列表刷新 */
+  function refreshAll() { renderNoticeList(); }
+  window.addEventListener('engchain:auth', refreshAll);
+  window.addEventListener('engchain:entry', refreshAll);
+  /* 通知列表与匹配推荐卡片内的站内跳转统一走预览弹窗。
+     用捕获阶段拦截：列表操作按钮的 onclick 含 stopPropagation，冒泡阶段监听收不到。 */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var href = a.getAttribute('href');
+    if (!href || href === '#' || /^(https?:|javascript?:|mailto:|tel:)/i.test(href)) return;
+    var scope = a.closest('.mf-card, .mf-foot, .n-acts, .nd-acts');
+    if (!scope) return;
+    e.preventDefault();
+    var label = (a.textContent || '').replace(/›/g, '').trim() || '页面预览';
+    openNoticePreview(href, label);
+  }, true);
+  window.addEventListener('engchain:org', refreshAll);
+  window.addEventListener('storage', function (e) {
+    if (e.key === 'engchain-messages' || e.key === 'engchain-orgs' || e.key === PA_TODO_READ_KEY || e.key === 'engchain-v3-demo-state-v1'
+      || e.key === 'engchain-withdrawals' || e.key === 'engchain-orders' || e.key === 'engchain-balance'
+      || e.key === 'engchain-invoices' || e.key === 'engchain-violations' || e.key === BIZ_READ_KEY
+      || e.key === 'engchain-province-agents') refreshAll();
+  });
+})();
+</script>
+<style>
+  /* 本页为普通 .scroll（已提供 16px 页面边距），清零 .sys-entry 自带的水平外边距，避免双重缩进 */
+  .sys-entry { margin-left: 0; margin-right: 0; }
+  /* 匹配推荐弹窗卡片 */
+  .mf-list{display:flex;flex-direction:column;gap:10px;padding:2px 0 4px;}
+  .mf-card{display:block;background:var(--bg-card-2);border:1px solid var(--line);border-radius:14px;padding:12px 13px;text-decoration:none;color:inherit;transition:transform .12s ease,border-color .12s ease;}
+  .mf-card:active{transform:scale(.98);border-color:var(--accent-line);}
+  .mf-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+  .mf-badge{font-size:10px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:6px;}
+  .mf-badge.supply{background:rgba(34,139,90,.12);color:#1f9d63;}
+  .mf-badge.demand{background:rgba(217,119,6,.12);color:#d97706;}
+  .mf-title{font-size:13.5px;font-weight:600;line-height:1.4;color:var(--text-1);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .mf-meta{font-size:11px;color:var(--text-3);margin-top:7px;display:flex;align-items:center;gap:5px;}
+  .mf-foot{margin-top:14px;}
+  .mf-cta{display:block;height:44px;line-height:44px;text-align:center;background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);border-radius:11px;font-size:14px;font-weight:600;box-shadow:var(--btn-lift);}
+  .mf-set{display:block;text-align:center;margin-top:10px;font-size:12px;color:var(--primary-dim);}
+
+  /* ---- 消息页 v2：搜索 + 通知分页合并 ---- */
+  /* 顶栏右入口双态等高：图标态 44px、文字「取消」态仅 14px，
+     统一撑起 44px 行高，进出搜索时顶栏与下方搜索行不跳动 */
+  .topbar-right{min-height:44px;}
+  .msg-search{display:flex;align-items:center;gap:8px;margin-top:10px;}
+  .msg-search-box{flex:1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;background:var(--bg-card-2);border:1px solid var(--line);border-radius:999px;}
+  .msg-search-ic{width:16px;height:16px;color:var(--text-3);flex:none;}
+  .msg-search-input{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:13px;color:var(--text-1);}
+  .msg-search-input::-webkit-search-cancel-button{display:none;}
+  .msg-search-clear{width:20px;height:20px;border:none;border-radius:50%;background:var(--bg-card-3);color:var(--text-3);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;}
+  .notice-subbar{display:flex;gap:6px;overflow-x:auto;padding:2px 4px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+  .notice-subbar::-webkit-scrollbar{display:none;}
+  .nsub{flex:none;height:30px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg-card-2);color:var(--text-2);font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .15s ease;}
+  .nsub.active{background:linear-gradient(180deg,var(--primary-strong) 0%,var(--primary) 45%,var(--primary-dim) 100%);color:var(--text-inv);border-color:transparent;}
+  .n-item{position:relative;padding:14px 4px;border-bottom:1px solid var(--line-hairline);}
+  .n-dot{position:absolute;left:0;top:18px;width:6px;height:6px;border-radius:50%;background:var(--error);}
+  .n-dot.hot{width:8px;height:8px;box-shadow:0 0 0 3px color-mix(in srgb, var(--error) 18%, transparent);}
+  .n-dot.soft{background:var(--text-3);opacity:.55;width:5px;height:5px;}
+  .n-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .n-cat{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;flex:none;}
+  .n-title{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .n-time{font-size:10px;color:var(--text-3);flex:none;}
+  .n-body{font-size:12px;line-height:1.6;color:var(--text-2);}
+  .n-empty{text-align:center;color:var(--text-3);font-size:12px;padding:48px 20px;line-height:1.7;}
+  .sr-hint{padding:8px 4px 4px;font-size:11px;color:var(--text-3);letter-spacing:.02em;}
+
+  /* ---- 消息页 v4：业务动作按钮（成熟消息中心样式） ---- */
+  :root{--primary-deep:#6B4F26;}
+  .n-acts{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:6px;}
+  .n-btn{display:inline-flex;align-items:center;justify-content:center;height:28px;padding:0 12px;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;border:none;cursor:pointer;transition:transform .12s ease,opacity .12s ease;}
+  .n-btn:active{transform:scale(.96);}
+  .n-btn.primary{background:var(--primary-deep);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18);}
+  .n-btn.primary:active{opacity:.9;}
+  .n-link{font-size:12px;font-weight:600;color:var(--primary-deep);text-decoration:none;white-space:nowrap;display:inline-flex;align-items:center;gap:1px;padding:4px 0;line-height:1;}
+  .n-link:active{opacity:.75;}
+  .n-link.muted{color:var(--text-3);font-weight:500;}
+  .nd{padding:2px 2px 8px;}
+  .nd-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .nd-time{font-size:10px;color:var(--text-3);margin-left:auto;}
+  .nd-title{font-size:16px;font-weight:700;line-height:1.5;color:var(--text-1);}
+  .nd-body{margin-top:12px;font-size:13px;line-height:1.9;color:var(--text-2);white-space:pre-wrap;word-break:break-word;}
+  .nd-acts{margin-top:18px;display:flex;flex-direction:column;gap:8px;}
+  .nd-acts .n-btn{height:44px;font-size:14px;width:100%;border-radius:11px;}
+  .nd-acts .n-btn.primary{background:var(--primary-deep);color:#fff;box-shadow:none;}
+  .nd-acts .n-btn.ghost{background:var(--bg-card-2);color:var(--text-2);border:1px solid var(--line);}
+
+  /* 企业邀请通知卡片（通知栏目） */
+  .inv-sec-head { display:flex; align-items:center; gap:6px; margin:16px 4px 8px; font-size:11px; font-weight:800; color:var(--primary-dim); letter-spacing:.06em; }
+  .inv-sec-head::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,var(--line),transparent); }
+  .inv-notice { background:var(--bg-card); border:1px solid rgba(176, 138, 60, .3); border-radius:14px; padding:12px 13px; margin-bottom:10px; }
+  .inv-n-head { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+  .inv-type { font-size:10px; font-weight:700; color:var(--primary-dim); background:rgba(176, 138, 60, .13); border:1px solid rgba(176, 138, 60, .35); padding:2px 8px; border-radius:999px; }
+  .inv-time { font-size:10px; color:var(--text-3); margin-left:auto; }
+  .inv-n-body { font-size:12.5px; line-height:1.6; color:var(--text-1); }
+  .inv-n-body b { color:var(--primary-dim); }
+  .inv-act-row { display:flex; gap:8px; margin-top:11px; }
+  .inv-act { flex:1; height:38px; border-radius:999px; font-size:12.5px; font-weight:700; border:none; cursor:pointer; }
+  .inv-act.ok { background:linear-gradient(180deg,var(--primary),var(--primary-dim)); color:var(--text-inv); }
+  .inv-act.no { background:var(--bg-card-2); color:var(--text-2); border:1px solid var(--line); }
+  .inv-act-state { display:inline-block; margin-top:9px; font-size:11px; font-weight:700; color:var(--primary-dim); background:rgba(176, 138, 60, .1); border:1px solid rgba(176, 138, 60, .3); padding:3px 10px; border-radius:999px; }
+  .inv-act-state.done { color:#2E9E5B; background:rgba(46,158,91,.1); border-color:rgba(46,158,91,.3); }
+  .inv-act-state.no { color:var(--text-3); background:var(--bg-card-2); border-color:var(--line); }
+
+</style>
+<script src="../../../js/liquid-glass.iife.js?v=2026100310"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+</body>
+</html>
+

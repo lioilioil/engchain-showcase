@@ -2,10 +2,10 @@
 
 ## 启动
 
-确保 `D:\Engchain3.0` 下已起静态服务器（通常是 `python -m http.server 8767`），然后浏览器打开：
+双击仓库根目录 `启动演示.bat` 起静态服务器（自动在 8765~8780 挑选空闲端口），然后浏览器打开：
 
 ```
-http://127.0.0.1:8767/deck/
+http://127.0.0.1:<端口>/Engchain3.0/deck/
 ```
 
 > ⚠️ 必须 http 协议打开，不要 file:// 双击。iframe 内 demo 依赖 localStorage 与相对资源。

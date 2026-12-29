@@ -18,6 +18,7 @@ const emit = defineEmits(['preview', 'action'])
 const whoName = computed(() => {
   if (props.item.who === 'me') return DEMO_ADVISOR
   if (props.item.who === 'app') return props.convName
+  if (props.item.who === 'receipt') return '系统回执'
   if (props.item.name) return props.item.name
   if (props.item.who === 'wx') return props.convName
   return '群公告'
@@ -36,6 +37,7 @@ function onPreview() {
 }
 
 const actions = computed(() => {
+  if (props.item.who === 'receipt') return []
   if (props.item.who === 'app') return [ { id: 'copy', title: '复制' }, { id: 'delete', title: '删除' } ]
   const base = [
     { id: 'reply', title: '回复' },
@@ -54,6 +56,13 @@ const quoteText = computed(() => {
   return q.text || q.name || q.title || '卡片消息'
 })
 
+const STATE_LABEL = {
+  followed: '已跟进',
+  later: '暂缓处理',
+  accepted: '已受理',
+  rejected: '已退回补料'
+}
+
 function onAction(type) {
   emit('action', { type, index: props.index, item: props.item })
 }
@@ -66,12 +75,12 @@ function onAppBtn(button) {
   <div class="msg-group" :class="{ 'is-last': isLast }">
     <div v-if="showTime" class="time-div">{{ item.time || '今天' }}</div>
     <div class="wm-msg" :class="item.who === 'me' ? 'me' : item.who === 'wx' ? 'wx' : 'org'">
-      <div v-if="item.kind !== 'notice'" class="m-avatar" :style="ownAvatarImg ? {} : { background: ownColor }">
+      <div v-if="item.kind !== 'notice' && item.kind !== 'receipt'" class="m-avatar" :style="ownAvatarImg ? {} : { background: ownColor }">
         <img v-if="ownAvatarImg" :src="ownAvatarImg" :alt="whoName" />
         <template v-else>{{ ownAvatar }}</template>
       </div>
-      <div class="m-body" :class="{ 'is-notice': item.kind === 'notice' }">
-        <div v-if="item.who !== 'app' && item.kind !== 'notice'" class="who" :class="item.who">{{ whoName }}</div>
+      <div class="m-body" :class="{ 'is-notice': item.kind === 'notice' || item.kind === 'receipt' }">
+        <div v-if="item.who !== 'app' && item.kind !== 'notice' && item.kind !== 'receipt'" class="who" :class="item.who">{{ whoName }}</div>
         <div class="m-content">
 
           <div v-if="quoteText" class="m-quote">
@@ -145,6 +154,12 @@ function onAppBtn(button) {
           <!-- 助手应用通知（系统说明） -->
           <div v-else-if="item.kind === 'notice'" class="wm-notice">{{ item.text }}</div>
 
+          <!-- 客户回执（浏览/点击/留资/确认/收藏/分享，Mock 演示） -->
+          <div v-else-if="item.kind === 'receipt'" class="wm-receipt">
+            <span class="rc-tag" :class="'rc-' + item.receiptType">{{ item.label }}</span>
+            <span class="rc-text">{{ item.text }}</span>
+          </div>
+
           <!-- 助手应用消息卡片 -->
           <div v-else-if="item.kind === 'appcard'" class="app-card">
             <div class="ac-top">
@@ -153,7 +168,8 @@ function onAppBtn(button) {
             </div>
             <div class="ac-title">{{ item.card.title }}</div>
             <div v-if="item.card.desc" class="ac-desc">{{ item.card.desc }}</div>
-            <div v-if="item.card.buttons && item.card.buttons.length" class="ac-actions">
+            <div v-if="item.card.state" class="ac-state" :class="'st-' + item.card.state">{{ STATE_LABEL[item.card.state] || item.card.state }}</div>
+            <div v-else-if="item.card.buttons && item.card.buttons.length" class="ac-actions">
               <button
                 v-for="b in item.card.buttons"
                 :key="b.id"
@@ -267,6 +283,16 @@ function onAppBtn(button) {
 .m-body.is-notice { width: 100%; max-width: 100%; align-items: center; }
 .wm-notice { align-self: center; max-width: 72%; text-align: center; font-size: 12px; line-height: 1.6; color: $color-text-placeholder; }
 
+/* 客户回执：居中系统小标，标签按回执类型着色 */
+.wm-receipt { align-self: center; display: inline-flex; align-items: center; gap: 8px; max-width: 72%; background: #fff; border: 1px solid $wm-border; border-radius: 12px; padding: 8px 12px; font-size: 12px; color: $color-text-regular; }
+.rc-tag { flex: none; font-size: 10.5px; border-radius: 4px; padding: 1px 7px; font-weight: 600; }
+.rc-view, .rc-open { background: $wm-blue-soft; color: $wm-blue; }
+.rc-lead { background: $wm-purple-soft; color: $wm-purple; }
+.rc-confirm { background: $wm-green-soft; color: $wm-green; }
+.rc-fav { background: $wm-orange-soft; color: $wm-orange; }
+.rc-share { background: $wm-teal-soft; color: $wm-teal; }
+.rc-text { line-height: 1.5; }
+
 .app-card { width: 300px; max-width: 72%; background: #fff; border: 1px solid $wm-border; border-radius: $wm-radius-card; padding: 12px 13px; }
 .app-card .ac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
 .ac-ctype { flex: none; font-size: 11px; color: $color-accent; background: $color-accent-soft; border-radius: $wm-radius-chip; padding: 1px 7px; }
@@ -278,6 +304,10 @@ function onAppBtn(button) {
 .ac-btn.primary { background: $wm-blue; border-color: $wm-blue; color: #fff; }
 .ac-btn.primary:hover { background: $wm-blue-hover; }
 .ac-btn:not(.primary):hover { background: $wm-bg-hover; }
+.ac-state { margin-top: 11px; padding-top: 10px; border-top: 1px solid $color-border-light; font-size: 12px; font-weight: 600; }
+.ac-state.st-followed, .ac-state.st-accepted { color: $wm-green; }
+.ac-state.st-later { color: $color-text-placeholder; }
+.ac-state.st-rejected { color: $wm-orange; }
 
 /* 操作条悬浮在消息下方，绝对定位脱离文档流，显示时不挤压后续消息 */
 .m-ops {

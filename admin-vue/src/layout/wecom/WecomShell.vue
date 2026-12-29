@@ -32,7 +32,9 @@ onMounted(() => {
   width: 100%;
   background: $wm-bg-desktop;
   padding: 14px;
-  overflow: hidden;
+  /* 桌面端固有宽 1280；窗口更窄时允许横向滚动，避免右侧聊天工具栏被裁切丢失 */
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .wm-window {

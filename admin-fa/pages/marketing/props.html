@@ -23,6 +23,7 @@
       <h2>付费 SKU 与会员套餐</h2>
       <p class="page-desc">独立付费 SKU 台账与 VIP/SVIP 套餐配置展示，含购买记录与赠送名额到期退款（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：SKU 与订阅并行不捆绑，开通即生效；赠送定向推送 VIP 1 次 / SVIP 3 次跨月清零；置顶 / 推送名额到期未用自动退款。会员不提供免费解锁，仅按档位打折。</div>
@@ -240,11 +241,39 @@
           renderTable();
         });
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        if (currentTab === 'records') {
+          var rows = filtered().map(function (r) {
+            return {
+              orderNo: r.orderNo, buyer: r.buyer, itemType: M.meta.itemType[r.itemType] || r.itemType, itemName: r.itemName,
+              amount: r.amount, channel: r.channel, state: (M.meta.state[r.state] || {}).label || r.state, createdAt: r.createdAt
+            };
+          });
+          FA.exportCsv('SKU购买记录.csv', rows, [
+            { prop: 'orderNo', label: '订单号' }, { prop: 'buyer', label: '购买人' }, { prop: 'itemType', label: '项目类型' },
+            { prop: 'itemName', label: '项目名' }, { prop: 'amount', label: '金额' }, { prop: 'channel', label: '通道' },
+            { prop: 'state', label: '状态' }, { prop: 'createdAt', label: '购买时间' }
+          ]);
+        } else {
+          var rows2 = filtered().map(function (r) {
+            return {
+              user: r.user, plan: M.meta.plan[r.plan] || r.plan, item: r.item, expireAt: r.expireAt,
+              amount: r.amount, status: (M.meta.state[r.status] || {}).label || r.status, handledAt: r.handledAt
+            };
+          });
+          FA.exportCsv('名额退款记录.csv', rows2, [
+            { prop: 'user', label: '用户' }, { prop: 'plan', label: '套餐' }, { prop: 'item', label: '赠送项' },
+            { prop: 'expireAt', label: '到期日' }, { prop: 'amount', label: '退款金额' }, { prop: 'status', label: '状态' },
+            { prop: 'handledAt', label: '处理时间' }
+          ]);
+        }
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/props.json').then(function (data) {
+    FA.loadSafe('../../mock/props.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       renderStats();

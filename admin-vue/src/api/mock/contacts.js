@@ -25,13 +25,27 @@ export const DEPT_TREE = [
 ]
 
 // 平台内部成员（另建 Mock；u10 复用现有平台员工种子）
+// bindState: bound 已绑定后台员工账号 / pending 待绑定；userId 为企微成员 UserId（掩码，区别于外部联系人 ExternalUserId）
+// customerCount 为名下归属客户数；inherit 为离职/调岗继承口径标注
 const INTERNAL = [
-  { id: 'u10', name: '周平台', avatar: '周', color: '#3a3f47', position: '运营负责人', dept: 'ops', phone: '130****0000', tag: '平台内部', kind: 'internal' },
-  { id: 'in1', name: '林顾问', avatar: '林', color: '#267EF0', position: '客服接待顾问', dept: 'service', phone: '138****2201', tag: '平台内部', kind: 'internal' },
-  { id: 'in2', name: '张运营', avatar: '张', color: '#5B8DEF', position: '供需运营', dept: 'ops', phone: '138****2202', tag: '平台内部', kind: 'internal' },
-  { id: 'in3', name: '王审核', avatar: '王', color: '#6E84A8', position: '认证审核专员', dept: 'review', phone: '138****2203', tag: '平台内部', kind: 'internal' },
-  { id: 'in4', name: '李产品', avatar: '李', color: '#9A86C9', position: '产品经理', dept: 'product', phone: '138****2204', tag: '平台内部', kind: 'internal' },
-  { id: 'in5', name: '赵客服', avatar: '赵', color: '#57B97C', position: '客服接待', dept: 'service', phone: '138****2205', tag: '平台内部', kind: 'internal' }
+  { id: 'u10', name: '周平台', avatar: '周', color: '#3a3f47', position: '运营负责人', dept: 'ops', phone: '130****0000', tag: '平台内部', kind: 'internal',
+    bindState: 'bound', userId: 'UserID: zhou.p****', customerCount: 0,
+    inherit: '负责人调岗 / 离职时，名下客户与会话由运营负责人按规则重新分配，历史记录沿用。' },
+  { id: 'in1', name: '林顾问', avatar: '林', color: '#267EF0', position: '客服接待顾问', dept: 'service', phone: '138****2201', tag: '平台内部', kind: 'internal',
+    bindState: 'bound', userId: 'UserID: lin.c****', customerCount: 11,
+    inherit: '顾问离职 / 转岗时，名下客户、会话与跟进记录继承给同组接待顾问，档案不另建、历史不删除。' },
+  { id: 'in2', name: '张运营', avatar: '张', color: '#5B8DEF', position: '供需运营', dept: 'ops', phone: '138****2202', tag: '平台内部', kind: 'internal',
+    bindState: 'bound', userId: 'UserID: zhang.o****', customerCount: 0,
+    inherit: '运营归属的供需线索随账号移交，会话归属与操作记录一并留痕。' },
+  { id: 'in3', name: '王审核', avatar: '王', color: '#6E84A8', position: '认证审核专员', dept: 'review', phone: '138****2203', tag: '平台内部', kind: 'internal',
+    bindState: 'bound', userId: 'UserID: wang.r****', customerCount: 0,
+    inherit: '审核账号不直接归属外部客户；交接时未结审批件由同组审核专员承接。' },
+  { id: 'in4', name: '李产品', avatar: '李', color: '#9A86C9', position: '产品经理', dept: 'product', phone: '138****2204', tag: '平台内部', kind: 'internal',
+    bindState: 'pending', userId: '', customerCount: 0,
+    inherit: '待先完成企微成员身份与后台账号绑定，名下客户与会话方可归属到该员工。' },
+  { id: 'in5', name: '赵客服', avatar: '赵', color: '#57B97C', position: '客服接待', dept: 'service', phone: '138****2205', tag: '平台内部', kind: 'internal',
+    bindState: 'pending', userId: '', customerCount: 0,
+    inherit: '待绑定后承接客户；解绑前名下在跟客户先由组内兜底接待，避免无人应答。' }
 ]
 
 function tenantDept(u) {

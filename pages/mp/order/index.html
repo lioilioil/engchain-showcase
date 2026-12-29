@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/order/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>我的订单 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../../css/guest-gate.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../../css/state.css">
+<style>
+/* 状态chips样式 */
+/* [FIX] 状态 chips 禁止被 .phone 纵向 flex 挤压：
+   .scroll 已改为 flex:1 1 0 填满剩余空间，此处再兜底保护，防止内容超限时标签被压扁裁字 */
+.status-chips { flex-shrink: 0; }
+.filter-chip {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: var(--bg-card-2);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.filter-chip:active { transform: scale(0.95); }
+.filter-chip.active,
+.filter-chip[data-on="1"] {
+  background: var(--primary-soft);
+  color: var(--primary-dim);
+  border-color: var(--accent-line);
+  box-shadow: inset 0 0 0 1px rgba(176,138,60,.18);
+  font-weight: 600;
+}
+/* 骨架屏由 state.css 的 S0 .sk-list/.sk-card/.sk-line 提供（shimmer）；此处仅定义空态墨色主 CTA */
+.es-cta { background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); box-shadow: var(--btn-lift); }
+.es-cta:active { transform: scale(.98); }
+
+/* 订单卡：状态 + 支付通道 + 金额单位（积分订单不按人民币展示） */
+.o-card { cursor: pointer; transition: transform .15s var(--e-out); }
+.o-card:active { transform: scale(.995); }
+.o-card.is-dim { opacity: .55; }
+.oi-meta { display: flex; align-items: center; gap: 6px; margin-top: 7px; min-width: 0; }
+.oi-meta .tag { flex: none; }
+.oi-meta .txt { font-size: 11px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oi-amt { font-family: var(--font-mono); font-weight: 700; color: var(--text-1); }
+.oi-amt .n { font-size: 17px; letter-spacing: -.01em; }
+.oi-amt .u { font-size: 11px; font-weight: 600; color: var(--text-2); margin-left: 3px; }
+.oi-amt.is-free { font-family: inherit; font-size: 12.5px; font-weight: 600; color: var(--text-3); }
+
+/* 列表计数 */
+.order-count { display: flex; justify-content: space-between; align-items: center; padding: 0 16px 8px; font-size: 11px; color: var(--text-3); }
+
+/* 底部售后入口：全页只保留这一条 */
+.as-entry { margin-top: auto; padding: 18px 0 6px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.as-entry a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border: 1px solid var(--line); border-radius: var(--r-full); background: var(--bg-card); color: var(--text-2); font-size: 12px; text-decoration: none; box-shadow: var(--shadow-sm); }
+.as-entry a:active { transform: scale(.98); }
+.as-entry .as-note { font-size: 10px; color: var(--text-3); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">我的订单</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <!-- 状态筛选 chips：订单状态维度（信息解锁单三态 + 撮合类订单兼容分组） -->
+  <div class="status-chips" id="status-chips" style="display:flex;gap:6px;overflow-x:auto;margin:0 14px 12px;padding:0 2px;">
+    <span class="filter-chip active" data-sf="all" data-on="1">全部</span>
+    <span class="filter-chip" data-sf="pending">待支付</span>
+    <span class="filter-chip" data-sf="serving">服务中</span>
+    <span class="filter-chip" data-sf="settled">已完成</span>
+    <span class="filter-chip" data-sf="terminated">已终止</span>
+    <span class="filter-chip" data-sf="expired">已过期</span>
+  </div>
+
+  <div class="scroll" style="padding-top:0; display:flex; flex-direction:column; flex:1 1 0; min-height:0; padding-bottom:20px;">
+    <div class="order-count" id="order-count" style="display:none;"></div>
+    <div id="order-list"></div>
+    <div id="order-empty" style="display:none;text-align:center;padding:48px 20px;color:var(--text-3);font-size:13px;">
+      <div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:var(--primary-soft);display:flex;align-items:center;justify-content:center;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="var(--primary-dim)" stroke-width="1.6" style="width:30px;height:30px;"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
+      </div>
+      <div id="order-empty-text">暂无订单</div><br><span style="font-size:11px;">去供需大厅发现商机</span>
+    </div>
+
+    <!-- 售后入口：B 档退款申诉页暂不复制，mp 副本内隐藏 -->
+    <div class="as-entry" id="as-entry" style="display:none;">
+      <a href="../refund/appeal.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>申诉退款 · 订单未完成</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="width:11px;height:11px;color:var(--text-3);"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+      <div class="as-note">积分订单退回积分账户，现金原路退回</div>
+    </div>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/domain.js?v=20261215c"></script>
+<script src="../../../js/track.js"></script><script src="../../../js/guest-gate.js"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script>
+(function(){
+  window.__ROOT__='../../../';
+  /* 统一状态映射：信息解锁单三态（active/expired/terminated）+ 撮合类订单原状态 */
+  var STATUS_MAP = {
+    active:       { label: '服务中', cls: 'tag-gold' },
+    expired:      { label: '已过期', cls: 'tag-gray' },
+    terminated:   { label: '已终止', cls: 'tag-gray' },
+    pending:      { label: '待支付', cls: 'tag-warning' },
+    serving:      { label: '服务中', cls: 'tag-warning' },
+    await_accept: { label: '进行中', cls: 'tag-gold' },
+    await_confirm:{ label: '进行中', cls: 'tag-gold' },
+    settled:      { label: '已完成', cls: 'tag-success' },
+    cancelled:    { label: '已取消', cls: 'tag-gray' },
+    refunded:     { label: '已退款', cls: 'tag-gray' },
+    partial_refund:{ label: '部分退款', cls: 'tag-gray' },
+    disputed:     { label: '纠纷中', cls: 'tag-danger' },
+    draft:        { label: '待支付', cls: 'tag-warning' }
+  };
+  var TYPE_MAP = { supply: '供方承接', need: '需求匹配', agency: '服务商撮合', transfer: '建企买卖', qual: '资质招商', unlock: '信息解锁' };
+/* 状态 chips 分组（按归一化 state 维度；信息单三态 + 撮合类兼容） */
+  var STATUS_GROUPS = {
+    pending:    ['pending', 'draft'],
+    serving:    ['active', 'serving', 'escrowed', 'disputed', 'await_accept', 'await_confirm'],
+    settled:    ['settled'],
+    terminated: ['terminated', 'cancelled', 'refunded', 'partial_refund'],
+    expired:    ['expired']
+  };
+  var statusFilter = 'all';
+function currentUser() {
+    try { return (window.DataBus && DataBus.current) ? DataBus.current() : null; } catch (e) { return null; }
+  }
+  function curUid() { var cu = currentUser(); return cu ? (cu.id || '') : ''; }
+
+  /* 支付通道：购买记录才有区分意义（积分 / 微信 / 支付宝 / 余额 / 免费）。
+     普通交易订单在演示口径下走平台余额支付，不额外打标，避免每张卡重复噪音。 */
+  function payChannel(o) {
+    if (o.rawType !== 'unlock') return null;
+    var m = o.payMethod || '';
+    if (m === 'credit' && o.credits) return { key: 'credit', label: '积分支付', cls: 'tag-gold' };
+    if (m === 'wechat') return { key: 'cash', label: o.payLabel || '微信支付', cls: 'tag-blue' };
+    if (m === 'alipay') return { key: 'cash', label: o.payLabel || '支付宝', cls: 'tag-blue' };
+    if (m === 'balance') return { key: 'balance', label: '余额支付', cls: 'tag-primary' };
+    if (m.indexOf('quota') === 0) return { key: 'free', label: '权益免费', cls: 'tag-success' };
+    return { key: 'free', label: o.payLabel || '免费', cls: 'tag-success' };
+  }
+
+  /* 金额展示：积分订单按积分计，绝不折算人民币 */
+  function amountHtml(o) {
+    if (o.rawType === 'unlock') {
+      if (o.payMethod === 'credit' && o.credits) {
+        return '<span class="oi-amt"><span class="n">' + o.credits + '</span><span class="u">积分</span></span>';
+      }
+      if (o.amount) return '<span class="oi-amt"><span class="n">' + UI.money(o.amount) + '</span></span>';
+      return '<span class="oi-amt is-free">免费</span>';
+    }
+    return o.amount
+      ? '<span class="oi-amt"><span class="n">' + UI.money(o.amount) + '</span></span>'
+      : '<span class="oi-amt is-free">面议</span>';
+  }
+
+  /* 状态展示：信息单按归一化三态（服务中 / 已过期 / 已终止），撮合单沿用原状态 */
+  function statusOf(o) {
+    return STATUS_MAP[o.state] || STATUS_MAP[o.status] || { label: '未知', cls: 'tag-gray' };
+  }
+
+  /* 读取订单（engchain-orders），过滤当前用户 */
+  function getOrders() {
+    var orders = [];
+    try { orders = (window.DataBus && DataBus.orders) ? DataBus.orders() : JSON.parse(localStorage.getItem('engchain-orders')||'[]'); } catch (e) {}
+    var cu = currentUser();
+    var uid = cu ? (cu.id || '') : '';
+    /* 购买记录（unlock）是单向消费，只有买家拥有；双向订单则买卖双方都可见。
+       若一律按 owner||counterpartyId 匹配，信息提供方会看到别人的解锁购买单。 */
+    return orders.filter(function (o) {
+      if (!o) return false;
+      if (o.type === 'unlock') return o.owner === uid;
+      return o.owner === uid || o.counterpartyId === uid;
+    }).map(function (o) {
+      /* 信息解锁单归一化三态；撮合类订单沿用原状态 */
+      var state = (o.type === 'unlock' && window.DataBus && DataBus.unlockOrderState)
+        ? DataBus.unlockOrderState(o) : o.status;
+      /* 评价状态：仅服务中（active）信息单可评；pending_review=待评价，其余透传 approved/pending/rejected */
+      var reviewStatus = '';
+      if (window.ReviewStore && o.type === 'unlock' && state === 'active') {
+        var rv = ReviewStore.byOrderId(o.id);
+        reviewStatus = rv ? rv.status : 'pending_review';
+      }
+      return {
+        id: o.id, title: o.title || '', type: TYPE_MAP[o.type] || o.type, rawType: o.type,
+        counterparty: o.counterparty || '', amount: o.amount, status: o.status, state: state, reviewStatus: reviewStatus,
+        /* 购买记录（unlock）附加字段：金额按支付通道展示（免费 / N 积分 / ¥N） */
+        payMethod: o.payMethod || '', payLabel: o.payLabel || '', credits: o.credits || 0,
+        supplyId: o.supplyId || '', bizKey: o.bizKey || '',
+        ts: o.ts ? new Date(String(o.ts).replace(/-/g,'/')).getTime() : (o.createdAt || o.updatedAt || 0),
+        detailUrl: 'detail.html?id=' + o.id
+      };
+    });
+  }
+
+  /* [PERF] 防抖工具 */
+  function debounce(fn, wait) {
+    var t;
+    return function () {
+      var ctx = this, args = arguments;
+      clearTimeout(t);
+      t = setTimeout(function () { fn.apply(ctx, args); }, wait);
+    };
+  }
+
+  /* [PERF] 订单数据缓存 */
+  var _orderCache = null;
+  function invalidateCache() { _orderCache = null; }
+
+  var FILTER_LABEL = { all: '全部', pending: '待支付', serving: '服务中', settled: '已完成', terminated: '已终止', expired: '已过期' };
+
+  /* 订单卡片 HTML */
+  function orderCardHtml(o) {
+    var st = statusOf(o);
+    var ch = payChannel(o);
+    var sub = o.type + (o.counterparty ? ' · ' + o.counterparty : '');
+    var rvTag = '';
+    if (o.reviewStatus === 'pending_review') rvTag = '<span class="tag tag-gold">待评价</span>';
+    else if (o.reviewStatus === 'approved') rvTag = '<span class="tag tag-success">已评价</span>';
+    /* 过期 / 终止信息单：卡片置灰（订单仍可见，快照不可查看） */
+    var dim = (o.rawType === 'unlock' && (o.state === 'expired' || o.state === 'terminated')) ? ' is-dim' : '';
+    /* pending/rejected 属审核过程与结果，前台订单列表不展示对应状态标签 */
+    return '<div class="card o-card' + dim + '" style="margin-bottom:10px;" onclick="location.href=\'' + o.detailUrl + '\'">' +
+      '<div class="fb-between"><span class="text-3 fs-12">订单号 ' + o.id + '</span><span class="tag ' + st.cls + '">' + st.label + '</span></div>' +
+      '<div class="fw-600 fs-14" style="margin-top:8px;line-height:1.35;">' + (o.title || '') + '</div>' +
+      '<div class="oi-meta">' + (ch ? '<span class="tag ' + ch.cls + '">' + ch.label + '</span>' : '') + rvTag +
+        '<span class="txt">' + sub + '</span></div>' +
+      '<div class="fb-between" style="margin-top:12px;">' + amountHtml(o) +
+        '<span class="link-green fs-12">' + (dim ? '详情 ›' : '查看 ›') + '</span></div>' +
+      '</div>';
+  }
+
+  function render() {
+    var list = document.getElementById('order-list');
+    var empty = document.getElementById('order-empty');
+    var countBox = document.getElementById('order-count');
+    try {
+      var acct = currentUser();
+      if (!acct) {
+        list.innerHTML = '';
+        if (countBox) countBox.style.display = 'none';
+        empty.style.display = 'block';
+        empty.innerHTML = '<div class="empty-state"><div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>' +
+          '<div class="e-title">登录后查看订单</div><div class="e-desc">登录后可查看你的全部订单与对接进展</div>' +
+          '<div class="es-actions"><a href="../auth/login.html" class="btn es-cta es-action">去登录</a></div></div>';
+        return;
+      }
+      /* [PERF] 订单缓存：首次读取后缓存，事件触发时清除缓存重新读取 */
+      if (!_orderCache) {
+        var _all = [];
+        try { _all = getOrders(); } catch (e) { console.warn('订单数据读取失败:', e); }
+        _orderCache = _all;
+      }
+      var orders = (_orderCache || []).slice();
+      /* 状态 chips 筛选（按归一化 state 维度） */
+      if (statusFilter !== 'all') {
+        var grp = STATUS_GROUPS[statusFilter] || [];
+        orders = orders.filter(function (o) { return grp.indexOf(o.state) > -1; });
+      }
+      orders.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+
+      var items = [];
+      orders.forEach(function (o) { items.push({ ts: o.ts || 0, html: orderCardHtml(o) }); });
+      items.sort(function (a, b) { return b.ts - a.ts; });
+
+      if (countBox) {
+        if (items.length) {
+          countBox.style.display = 'flex';
+          var oN = orders.length, txt;
+          if (statusFilter !== 'all') txt = '共 ' + oN + ' 笔 · ' + (FILTER_LABEL[statusFilter] || '');
+          else txt = '共 ' + oN + ' 笔订单';
+          countBox.innerHTML = '<span>' + txt + '</span>';
+        } else {
+          countBox.style.display = 'none';
+        }
+      }
+      if (!items.length) {
+        list.innerHTML = '';
+        empty.style.display = 'block';
+        var icon = '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:40px;height:40px;color:var(--text-3);"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg></div>';
+        if (statusFilter !== 'all') {
+          /* 筛选无结果：给回退出口，不误导去供需大厅 */
+          empty.innerHTML = '<div class="empty-state">' + icon +
+            '<div class="e-title">该状态下暂无订单</div><div class="e-desc">换个状态看看，或回到全部订单</div>' +
+            '<div class="es-actions"><button class="btn btn-ghost es-action" onclick="resetStatusFilter()">查看全部订单</button></div></div>';
+        } else {
+          empty.innerHTML = '<div class="empty-state">' + icon +
+            '<div class="e-title">暂无订单</div><div class="e-desc">去供需大厅发现商机，成交后记录会展示在这里</div>' +
+            '<div class="es-actions"><a href="../supply/list.html" class="btn es-cta es-action">去供需大厅</a></div></div>';
+        }
+        return;
+      }
+      empty.style.display = 'none';
+      list.innerHTML = items.map(function (it) { return it.html; }).join('');
+    } catch (e) {
+      console.error('order render error:', e);
+      if (list) list.innerHTML = '<div class="st-error"><div class="st-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:24px;height:24px;"><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div><div class="st-title">加载失败</div><div class="st-desc">网络好像开小差了，请重试</div><div class="st-actions"><button class="btn btn-ghost es-action" onclick="location.reload()">重试</button></div></div>';
+      if (empty) empty.style.display = 'none';
+      if (countBox) countBox.style.display = 'none';
+    }
+  }
+
+  /* [PERF] 防抖版render（在render函数定义之后声明） */
+  var scheduleRender = debounce(render, 100);
+
+  /* 筛选空态的回退出口 */
+  function applyChip(sf) {
+    document.querySelectorAll('.status-chips .filter-chip').forEach(function (x) {
+      var on = x.getAttribute('data-sf') === sf;
+      x.classList.toggle('active', on);
+      if (on) { x.setAttribute('data-on', '1'); } else { x.removeAttribute('data-on'); }
+    });
+  }
+  window.resetStatusFilter = function () {
+    statusFilter = 'all';
+    applyChip('all');
+    scheduleRender();
+  };
+
+  /* 状态 chips 点击（E3-15） */
+  document.querySelectorAll('.status-chips .filter-chip').forEach(function (el) {
+    el.onclick = function () {
+      applyChip(el.getAttribute('data-sf'));
+      statusFilter = el.getAttribute('data-sf');
+      scheduleRender();
+    };
+  });
+
+  /* [FIX] 首次加载骨架屏：数据未就绪时显示 3-4 行灰色脉冲卡片 */
+  function showSkeleton() {
+    var list = document.getElementById('order-list');
+    if (!list) return;
+    var sk = '<div class="sk-list" aria-hidden="true">';
+    for (var i = 0; i < 3; i++) {
+      sk += '<div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div>';
+    }
+    list.innerHTML = sk + '</div>';
+  }
+  /* 监听订单 / 评价变更事件，触发刷新 */
+  window.addEventListener('engchain:orders', function () { invalidateCache(); scheduleRender(); });
+  window.addEventListener('engchain:review', function () { invalidateCache(); scheduleRender(); });
+  /* [C2] 未登录游客：渲染统一私有列表空态（主去登录 + 次链去逛逛），不渲染骨架/订单，隐藏筛选栏 */
+  var _st = (window.UI && UI.state) ? UI.state.get() : {};
+  if (!(_st && _st.loggedIn)) {
+    var _chips = document.getElementById('status-chips'); if (_chips) _chips.style.display = 'none';
+    var _cnt = document.getElementById('order-count'); if (_cnt) _cnt.style.display = 'none';
+    var _em = document.getElementById('order-empty'); if (_em) _em.style.display = 'none';
+    var _ae = document.getElementById('as-entry'); if (_ae) _ae.style.display = 'none';
+    window.GuestGate && GuestGate.emptyList({
+      el: document.getElementById('order-list'),
+      label: '订单',
+      desc: '登录后即可查看你的全部订单与交易进度，数据仅自己可见。',
+      browseHref: '../supply/list.html'
+    });
+    return;
+  }
+  /* [PERF] 立即渲染：不等待350ms */
+  showSkeleton();
+  scheduleRender();
+})();
+</script>
+<script>window.__SWIPE_ZONES__=window.__SWIPE_ZONES__||[];window.__SWIPE_ZONES__.push({trigger:'.scroll',consumers:[{type:'scroll',el:'.status-chips'}]});</script>
+</body>
+</html>

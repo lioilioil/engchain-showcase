@@ -18,6 +18,7 @@
       <h2>发票管理</h2>
       <p class="page-desc">开票申请台账，看抬头、税号、金额、类型与开具状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">开票与实收口径一致；发票主体与规费科目对应。已退款订单不再开具；税号、对公信息在后台脱敏留存。</div>
@@ -187,11 +188,25 @@
         ['keyword', 'type', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, title: r.title, taxNo: r.taxNo, entity: r.entity, amount: r.amount,
+            type: M.meta.invoiceType[r.type] || r.type, status: (M.meta.invoiceStatus[r.status] || {}).label || r.status, appliedAt: r.appliedAt
+          };
+        });
+        FA.exportCsv('发票台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'title', label: '抬头' }, { prop: 'taxNo', label: '税号（掩码）' },
+          { prop: 'entity', label: '开票主体' }, { prop: 'amount', label: '金额' }, { prop: 'type', label: '类型' },
+          { prop: 'status', label: '状态' }, { prop: 'appliedAt', label: '申请时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/finance.json').then(function (data) {
+    FA.loadSafe('../../mock/finance.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.invoice;
       fillSelects(); bindFilters(); renderStats(); renderTable();

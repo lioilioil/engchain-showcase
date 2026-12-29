@@ -19,6 +19,7 @@
   <div class="panel panel-intro">
     <div class="panel-heading">
       <span class="ph-title">跟进流</span>
+      <button class="btn btn-sm" id="btn-export">导出</button>
       <button class="btn btn-primary btn-sm" id="btn-add">登记跟进</button>
     </div>
     <div class="panel-body">
@@ -60,7 +61,7 @@
 
     function filtered() {
       return M.list.filter(function (x) {
-        if (leadFilter && x.leadId !== leadFilter) return false;
+        if (leadFilter && x.uid !== leadFilter && x.leadId !== leadFilter) return false;
         if (linkName && x.leadName !== linkName) return false;
         if (filters.channel && x.channel !== filters.channel) return false;
         if (filters.stage && x.stage !== filters.stage) return false;
@@ -169,11 +170,27 @@
         renderTable();
       });
       document.getElementById('btn-add').addEventListener('click', function () { FA.toast('登记跟进为演示入口；正式落库在后端工单流程中完成（Mock）', 'warning'); });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var tagMap = { normal: '正常跟进', asleep: '沉睡', paused: '暂停联系', wake_return: '唤醒回流' };
+        var rows = filtered().map(function (r) {
+          return {
+            leadName: r.leadName, company: r.company || '个人客户', channel: M.meta.channel[r.channel] || r.channel,
+            content: r.content, nextStep: r.nextStep, owner: r.owner,
+            stage: (M.meta.stage[r.stage] || {}).label || r.stage, tag: tagMap[r.tag] || r.tag, ts: r.ts
+          };
+        });
+        FA.exportCsv('跟进记录.csv', rows, [
+          { prop: 'leadName', label: '客户' }, { prop: 'company', label: '单位' }, { prop: 'channel', label: '方式' },
+          { prop: 'content', label: '跟进要点' }, { prop: 'nextStep', label: '下一步动作' }, { prop: 'owner', label: '负责人' },
+          { prop: 'stage', label: '阶段' }, { prop: 'tag', label: '标记' }, { prop: 'ts', label: '跟进时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/follows.json').then(function (data) {
+    FA.loadSafe('../../mock/follows.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       renderLinkChip();

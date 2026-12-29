@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { APP_LIST } from '@/api/mock/wecom'
@@ -8,8 +9,11 @@ import MaterialPane from '@/components/wecom/panel/MaterialPane.vue'
 import BoardPane from '@/components/wecom/panel/BoardPane.vue'
 import ChannelPane from '@/components/wecom/panel/ChannelPane.vue'
 import SendCardPane from '@/components/wecom/panel/SendCardPane.vue'
+import AcqPane from '@/components/wecom/panel/AcqPane.vue'
+import CardPane from '@/components/wecom/panel/CardPane.vue'
 
 const store = useWecomStore()
+const router = useRouter()
 const keyword = ref('')
 
 const PANE_MAP = {
@@ -17,7 +21,9 @@ const PANE_MAP = {
   material: MaterialPane,
   board: BoardPane,
   channel: ChannelPane,
-  send: SendCardPane
+  send: SendCardPane,
+  acq: AcqPane,
+  card: CardPane
 }
 
 onMounted(() => store.init())
@@ -43,6 +49,8 @@ const currentApp = computed(() => APP_LIST.find(a => a.key === store.currentApp)
 const CurrentPane = computed(() => currentApp.value?.pane ? PANE_MAP[currentApp.value.pane] : null)
 
 function openApp(app) {
+  // 客户联系为独立客户 / 群 / 朋友圈视图，跳转到对应路由，不在工作台内嵌打开
+  if (app.key === 'crm') { router.push('/wecom/customers'); return }
   store.setCurrentApp(app.key)
 }
 
@@ -79,11 +87,11 @@ function onFavCell(app) {
       </div>
 
       <div class="app-body">
-        <component :is="CurrentPane" v-if="CurrentPane" />
+        <component :is="CurrentPane" v-if="CurrentPane" context="workbench" />
         <div v-else class="placeholder-app">
           <div class="pa-logo" :style="{ background: currentApp.color }">{{ currentApp.icon }}</div>
           <div class="pa-name">{{ currentApp.name }}</div>
-          <div class="pa-desc">该应用为演示占位入口，暂未接入后端功能；真实能力以正式版本为准。</div>
+          <div class="pa-desc">演示占位，真实能力以后台配置为准。</div>
         </div>
       </div>
     </template>
@@ -114,7 +122,7 @@ function onFavCell(app) {
           <div class="app-grid">
             <div v-for="a in g.items" :key="a.key" class="app-cell" @click="openApp(a)">
               <div class="cell-logo" :style="{ background: a.color }">{{ a.icon }}</div>
-              <div class="cell-name">{{ a.name }}</div>
+              <div class="cell-name">{{ a.name }}<span v-if="a.placeholder" class="cell-ph">占位</span></div>
               <div class="cell-desc">{{ a.desc }}</div>
               <button
                 class="cell-fav"
@@ -149,7 +157,8 @@ function onFavCell(app) {
 .app-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 12px; border-radius: 14px; background: $wm-bg-subtle; cursor: pointer; transition: background .15s ease; }
 .app-cell:hover { background: $wm-bg-hover; }
 .cell-logo { width: 46px; height: 46px; border-radius: 13px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 18px; }
-.cell-name { font-size: 13.5px; font-weight: 500; color: $color-text-primary; }
+.cell-name { font-size: 13.5px; font-weight: 500; color: $color-text-primary; display: flex; align-items: center; gap: 5px; }
+.cell-ph { font-size: 10px; font-weight: 400; color: $color-text-placeholder; border: 1px solid $color-border; border-radius: 4px; padding: 0 5px; }
 .cell-desc { font-size: 11.5px; color: $color-text-placeholder; text-align: center; line-height: 1.4; }
 .cell-fav { position: absolute; top: 8px; right: 8px; border: none; background: transparent; color: $wm-border-strong; font-size: 14px; cursor: pointer; }
 .cell-fav.on { color: $wm-orange-warn; }

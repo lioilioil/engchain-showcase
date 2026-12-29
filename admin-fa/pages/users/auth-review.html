@@ -25,6 +25,7 @@
       <h2>认证审核</h2>
       <p class="page-desc">实名认证与企业工商认证件受理、复核、归档；材料脱敏，驳回全额退、已支付可重提不重复收费（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">
@@ -246,11 +247,27 @@
         document.getElementById('f-role').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, type: M.meta.type[r.type] || r.type, applicant: r.applicant, applicantRole: r.applicantRole,
+            summary: r.summary, node: M.meta.node[r.node] || r.node,
+            ownerRole: M.meta.ownerRole[r.ownerRole] || r.ownerRole,
+            status: (M.meta.status[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('认证审核台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'type', label: '认证类型' }, { prop: 'applicant', label: '申请人' },
+          { prop: 'applicantRole', label: '申请身份' }, { prop: 'summary', label: '材料摘要' }, { prop: 'node', label: '当前节点' },
+          { prop: 'ownerRole', label: '主审角色' }, { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/approvals.json').then(function (data) {
+    FA.loadSafe('../../mock/approvals.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       ALL = data.list.filter(function (x) { return AUTH_TYPES.indexOf(x.type) >= 0; });
       M.list = ALL;

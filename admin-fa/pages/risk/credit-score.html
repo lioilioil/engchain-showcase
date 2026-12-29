@@ -12,6 +12,7 @@
       <h2>诚信分管理</h2>
       <p class="page-desc">主体信用分台账：五维均分归一后的分值、等级与评价样本数（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">信用分 = 平台内已提交评价均分归一 0–100；无评价不出分；履约 / 订单闭环未接入，恒不计权。观察等级橙色标注。</div>
@@ -150,11 +151,27 @@
         ['keyword', 'level', 'category'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          var d = dimAvg(r.dimensions);
+          return {
+            subject: r.subject, category: r.category, score: r.score === null ? '暂无评价' : r.score,
+            level: M.meta.creditLevel[r.level] || r.level, reviewCount: r.reviewCount,
+            dimensions: d === null ? '—' : Number(d).toFixed(1), updatedAt: r.updatedAt
+          };
+        });
+        FA.exportCsv('诚信分台账.csv', rows, [
+          { prop: 'subject', label: '主体' }, { prop: 'category', label: '品类' }, { prop: 'score', label: '信用分' },
+          { prop: 'level', label: '等级' }, { prop: 'reviewCount', label: '评价样本数' }, { prop: 'dimensions', label: '五维均分' },
+          { prop: 'updatedAt', label: '更新时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/risk.json').then(function (data) {
+    FA.loadSafe('../../mock/risk.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.credit;
       fillSelects(); bindFilters(); renderStats(); renderTable();

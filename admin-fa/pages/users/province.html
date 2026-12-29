@@ -18,6 +18,7 @@
       <h2>省代开通 / 审核</h2>
       <p class="page-desc">省代免费申请、人工审核、本省独家授权；看覆盖省份、渠道能力与结算冻结口径（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">一省一总代、港澳台不纳入；省代分账总盘 50% 上限，结算 7 天冻结；不对外承诺收益。开通后归属单盘在分销总览查看。</div>
@@ -213,11 +214,26 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-province').value = ''; document.getElementById('f-status').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, applicant: r.applicant, province: r.province, region: r.region,
+            channelAbility: r.channelAbility, scope: r.scope,
+            status: (STATUS[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('省代申请台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'applicant', label: '申请主体' }, { prop: 'province', label: '覆盖省份' },
+          { prop: 'region', label: '地区' }, { prop: 'channelAbility', label: '渠道能力' }, { prop: 'scope', label: '授权范围' },
+          { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/users.json').then(function (data) {
+    FA.loadSafe('../../mock/users.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.province;
       fillSelects(); bindFilters(); renderStats(); renderTable();
     });

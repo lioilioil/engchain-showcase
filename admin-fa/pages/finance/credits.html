@@ -16,6 +16,7 @@
       <h2>积分管理</h2>
       <p class="page-desc">积分账户与发放 / 扣减明细台账，看获取来源、有效期与结余（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
     <button class="btn btn-sm btn-primary" id="btn-grant">后台赠予</button>
   </div>
 
@@ -162,11 +163,25 @@
         renderTable();
       });
       document.getElementById('btn-grant').addEventListener('click', openGrant);
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            user: r.user, changeType: M.meta.changeType[r.changeType] || r.changeType, source: M.meta.creditSource[r.source] || r.source,
+            change: r.change, balance: r.balance, validUntil: r.validUntil || '—', createdAt: r.createdAt, operator: r.operator
+          };
+        });
+        FA.exportCsv('积分明细台账.csv', rows, [
+          { prop: 'user', label: '用户' }, { prop: 'changeType', label: '变动类型' }, { prop: 'source', label: '来源' },
+          { prop: 'change', label: '变动积分' }, { prop: 'balance', label: '结余' }, { prop: 'validUntil', label: '有效期至' },
+          { prop: 'createdAt', label: '时间' }, { prop: 'operator', label: '操作人' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/finance.json').then(function (data) {
+    FA.loadSafe('../../mock/finance.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.credits;
       fillSelects(); bindFilters(); renderStats(); renderTable();

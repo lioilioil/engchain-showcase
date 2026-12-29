@@ -25,6 +25,7 @@
       <h2>入驻审核</h2>
       <p class="page-desc">企业专业入驻 / 个人专业入驻件审核；认证与入驻两笔费用分开扣退，入驻一次性按次、无续费（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">
@@ -245,11 +246,27 @@
         document.getElementById('f-role').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, type: M.meta.type[r.type] || r.type, applicant: r.applicant, applicantRole: r.applicantRole,
+            materials: (r.materials || []).join(' · '), summary: r.summary,
+            node: M.meta.node[r.node] || r.node,
+            status: (M.meta.status[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('入驻审核台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'type', label: '入驻类型' }, { prop: 'applicant', label: '主体' },
+          { prop: 'applicantRole', label: '申请身份' }, { prop: 'materials', label: '品类/工种/地区' }, { prop: 'summary', label: '材料摘要' },
+          { prop: 'node', label: '当前节点' }, { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/approvals.json').then(function (data) {
+    FA.loadSafe('../../mock/approvals.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.list.filter(function (x) { return SETTLE_TYPES.indexOf(x.type) >= 0; });
       fillSelects(); bindFilters(); renderStats(); renderTable();

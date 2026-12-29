@@ -2,9 +2,13 @@
    工程链 ENGCHAIN — Mock 数据层 (data.js)
    供全部页面渲染内容使用；真实业务将替换此层。
    ============================================================================ */
+window.__MP_ROOT = (function(){ try { var p = location.pathname, i = p.indexOf('/pages/'); return i < 0 ? '' : '../'.repeat(p.slice(i + 6).split('/').filter(Boolean).length); } catch (e) { return '../../'; } })();
+
 window.MOCK = (function () {
   const now = Date.now();
   const ago = (m) => { const d = new Date(now - m * 60000); return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0'); };
+  /* 资源根前缀：母版二级深 ../../，小程序副本三级深 ../../../，按路径深度推导 */
+  const ROOT = (function(){ try { var p = location.pathname, i = p.indexOf('/pages/'); return i < 0 ? '' : '../'.repeat(p.slice(i + 6).split('/').filter(Boolean).length); } catch (e) { return '../../'; } })();
 
   /* ---- 供需信息 (demand=需求, supply=供应) ---- */
   const supplies = [
@@ -5608,7 +5612,8 @@ window.MOCK = (function () {
     /* 相对路径：配合各页 <base>（页面所在目录）解析。
        D:\ 根服务部署（/Engchain3.0/ 子路径）、项目根服务、file:// 三种方式下均可达；
        切勿改回 '/assets/covers/' 绝对路径——子路径部署时会指向服务器根导致 404 封面丢失。 */
-    var BASE = 'assets/covers/';
+    var ROOT = (function(){ try { var p = location.pathname; var i = p.indexOf('/pages/'); return i < 0 ? '' : '../'.repeat(p.slice(i + 6).split('/').filter(Boolean).length); } catch (e) { return ''; } })();
+    var BASE = ROOT + 'assets/covers/';
     var idx = 0;
     function pick(r, i) {
       var id = String(r.id || '');
@@ -5676,7 +5681,8 @@ window.MOCK = (function () {
   /* ---- 矩形封面 1:1 方图种子数据：按品类映射，图文混排约半数配图；留空记录保留纯文卡。
      真实发布由编辑器写入 coverUrl1；此处仅为演示兜底，不改写原记录其他字段。 ---- */
   (function attachSquareCovers() {
-    var BASE = 'assets/covers-square/';
+    var ROOT = (function(){ try { var p = location.pathname; var i = p.indexOf('/pages/'); return i < 0 ? '' : '../'.repeat(p.slice(i + 6).split('/').filter(Boolean).length); } catch (e) { return ''; } })();
+    var BASE = ROOT + 'assets/covers-square/';
     var SQ = {
       personnel: 'sq-personnel.jpg', talent: 'sq-talent.jpg', material: 'sq-material.jpg',
       labor: 'sq-labor.jpg', equipment: 'sq-equipment.jpg', transport: 'sq-transport.jpg',
@@ -5742,146 +5748,146 @@ window.MOCK = (function () {
   var SEED_CB = {
     '1003': [
       { title: '20000吨盘扣现货，规格统一', body: '自有盘扣式脚手架仓库常备 20,000 吨，48×3.0 系列、Q355B 材质，立杆、横杆与配件按规格分区码放。\n承接主体、模板支撑与临边防护等场景，批量进场前可先看货、抽检。', images: [
-        { url: '../../assets/seed/detail/equip-scaffold.jpg', name: '盘扣脚手架仓库' },
-        { url: '../../assets/seed/site.jpg', name: '项目现场应用' }
+        { url: ROOT + 'assets/seed/detail/equip-scaffold.jpg', name: '盘扣脚手架仓库' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '项目现场应用' }
       ] },
       { title: '30天起租，进退场有人管', body: '最短租期 30 天，租金按 ¥0.32/吨/天计价，量大可面议；含运输与搭设技术指导。\n进场由出租方送场，退场由承租方承担，现场技术员可跟班指导首层搭设。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '租赁资料与合同' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '租赁资料与合同' }
       ] }
     ],
     '1004': [
       { title: '150人成建制班组，工种配齐', body: '钢筋工 42 人、木工 60 人、混凝土工 48 人，共 150 人，可按工序组合进场。\n全员实名制，班组长驻场，工序交接与自检记录同步留档。', images: [
-        { url: '../../assets/seed/detail/labor-rebar.jpg', name: '钢筋绑扎作业面' },
-        { url: '../../assets/seed/site.jpg', name: '项目现场' }
+        { url: ROOT + 'assets/seed/detail/labor-rebar.jpg', name: '钢筋绑扎作业面' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '项目现场' }
       ] },
       { title: '3天集结，按月结算', body: '接到进场计划后 3 日内集结，按 ¥420/人/天计价，包工可面议。\n工资按月结算，可垫资一个月，进退场与安全交底由班组长统一对接。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '实名制与结算资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '实名制与结算资料' }
       ] }
     ],
     '1006': [
       { title: 'A级防火保温板，板芯与切口看得见', body: '珍珠岩板芯呈均匀米白色，切口平整，尺寸 300×600mm，厚度 30–100mm 可按节点做法定制。\n用于外墙保温、屋面找坡与防火隔离带，板面不易吸潮，施工裁切干净。', images: [
-        { url: '../../assets/seed/detail/mat-insulation.jpg', name: '保温板成品码垛' },
-        { url: '../../assets/seed/warehouse.jpg', name: '厂内成品仓库' }
+        { url: ROOT + 'assets/seed/detail/mat-insulation.jpg', name: '保温板成品码垛' },
+        { url: ROOT + 'assets/seed/warehouse.jpg', name: '厂内成品仓库' }
       ] },
       { title: '8000㎡日产能，装车即发', body: '厂内常备成品与原料，日产能约 8,000㎡；成都及西南次日达，全国物流发货。\n随车带质保书与检测报告，支持 13% 专票，长期客户可月结。', images: [
-        { url: '../../assets/seed/detail/mat-loading.jpg', name: '保温板装车发运' }
+        { url: ROOT + 'assets/seed/detail/mat-loading.jpg', name: '保温板装车发运' }
       ] }
     ],
     '1008': [
       { title: '30台自营设备，台班随叫随到', body: '自有三一 SY215 挖掘机、徐工 50 装载机等 30 台，车况与工时统一建档。\n按台班或包月出租，随机配持证操作手，燃油由承租方承担，可代办加注。', images: [
-        { url: '../../assets/seed/detail/equip-excavator.jpg', name: '挖掘机与装载机作业' },
-        { url: '../../assets/seed/site.jpg', name: '土方施工现场' }
+        { url: ROOT + 'assets/seed/detail/equip-excavator.jpg', name: '挖掘机与装载机作业' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '土方施工现场' }
       ] },
       { title: '30km内免进出场费，按周结算', body: '成都及周边 30km 内免进出场费，台班签单、按周结算，包月价格面议。\n进场前确认开挖面与行走路线，设备故障按合同响应换机。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '台班签单与设备档案' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '台班签单与设备档案' }
       ] }
     ],
     '1009': [
       { title: '2000吨罐仓常备，散装水泥当日达', body: '自有罐仓常备 2,000 吨，P.O42.5 散装水泥与商品砂浆按项目计划排产。\n罐车直达工地，成都主城区及周边当日送达，减少现场二次倒运。', images: [
-        { url: '../../assets/seed/detail/transport-fleet.jpg', name: '罐车装料发运' },
-        { url: '../../assets/seed/site.jpg', name: '项目浇筑现场' }
+        { url: ROOT + 'assets/seed/detail/transport-fleet.jpg', name: '罐车装料发运' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '项目浇筑现场' }
       ] },
       { title: '随车质保书，13%专票', body: '每车随带质保书与出厂检测资料，支持 13% 专票；月结或款到发货均可。\n大批量项目可提前锁价，按浇筑节点分批配送。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '质保书与票据资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '质保书与票据资料' }
       ] }
     ],
     '1012': [
       { title: '120台套塔吊与施工电梯，整机出租', body: 'QTZ80 塔吊、施工电梯等自有设备 120 台套，覆盖成都及西南全域。\n支持短期周转，租期不限，月付、押金一个月，设备档案与检测报告齐全。', images: [
-        { url: '../../assets/seed/detail/equip-tower.jpg', name: '塔吊与在建高层' },
-        { url: '../../assets/publish/hero-light.jpg', name: '塔吊群作业面' }
+        { url: ROOT + 'assets/seed/detail/equip-tower.jpg', name: '塔吊与在建高层' },
+        { url: ROOT + 'assets/publish/hero-light.jpg', name: '塔吊群作业面' }
       ] },
       { title: '安拆、维保、检测一站对接', body: '租金 ¥32,000/月起，含安装、拆除、维保与检测；进场前完成基础验收与专项方案交底。\n设备运行数据与维保记录留档，故障按合同时限响应。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '安拆方案与检测报告' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '安拆方案与检测报告' }
       ] }
     ],
     '1013': [
       { title: '50人水电班组，全员持证', body: '水电安装班组 50 人，均持电工证或焊工证，实名制管理。\n承接水电安装、消防弱电配合，按 ¥380/人/天计价，可全国调动进场。', images: [
-        { url: '../../assets/seed/detail/labor-mep.jpg', name: '配电箱接线作业' },
-        { url: '../../assets/seed/site.jpg', name: '水电安装现场' }
+        { url: ROOT + 'assets/seed/detail/labor-mep.jpg', name: '配电箱接线作业' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '水电安装现场' }
       ] },
       { title: '按进度结算，资料同步交付', body: '按月进度结算，进场前完成安全教育与技术交底；管线预埋、隐蔽验收与调试记录同步整理。\n可提供近 3 年水电安装项目业绩，配合总包资料归档。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '隐蔽验收与业绩资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '隐蔽验收与业绩资料' }
       ] }
     ],
     '1014': [
       { title: '20台自有车辆，24小时调度', body: '自有混凝土罐车 8 台（12–15 方）、自卸车 12 台（30–40 吨），长期服务成都周边砂石场与搅拌站。\n覆盖主城区及二绕内项目，高峰期单日可出车 30 车次。', images: [
-        { url: '../../assets/seed/detail/transport-fleet.jpg', name: '罐车与自卸车队列' },
-        { url: '../../assets/seed/site.jpg', name: '运输作业现场' }
+        { url: ROOT + 'assets/seed/detail/transport-fleet.jpg', name: '罐车与自卸车队列' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '运输作业现场' }
       ] },
       { title: '定点班线，保险齐全', body: '砂石按 0.5 元/吨·公里起计价，混凝土运距费另议；月结 70%，季度结清。\n车辆保险与货运险齐全，运输轨迹与签收单据逐车留档。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '运输单据与保险资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '运输单据与保险资料' }
       ] }
     ],
     'f1': [
       { title: 'A级防火保温，云贵川区域代理', body: '云岭建材开放云南、贵州、四川区域代理，主营 A 级防火保温板与保温砂浆。\n首批开放 24 家，一个区域一个名额，招完即止。', images: [
-        { url: '../../assets/seed/detail/franchise-showroom.jpg', name: '建材样品展厅' },
-        { url: '../../assets/franchise/hero.jpg', name: '品牌总部大楼' }
+        { url: ROOT + 'assets/seed/detail/franchise-showroom.jpg', name: '建材样品展厅' },
+        { url: ROOT + 'assets/franchise/hero.jpg', name: '品牌总部大楼' }
       ] },
       { title: '9.8万起，授权、培训、物料到店', body: '加盟费用 ¥9.8 万（含首批货），提供品牌授权、区域保护、市场扶持与驻店培训。\n从门店选品、样品陈列到本地推广，总部按开业节点派人对接。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '授权与加盟资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '授权与加盟资料' }
       ] }
     ],
     'fc1': [
       { title: '一级总包资质，8项资质包', body: '中辉建工集团成立于 2014 年，注册资本 1 亿元，持有建筑工程施工总承包一级等 8 项资质。\n近 3 年年中标的项目 156 个，资质与人员在平台内材料留存备查。', images: [
-        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质证书与印章' },
-        { url: '../../assets/franchise/hero.jpg', name: '集团总部办公' }
+        { url: ROOT + 'assets/seed/detail/trade-office.jpg', name: '资质证书与印章' },
+        { url: ROOT + 'assets/franchise/hero.jpg', name: '集团总部办公' }
       ] },
       { title: '分公司独立运营，六大扶持', body: '合作模式为设立分公司、独立运营，开放江苏、浙江、安徽，每市 1 家。\n提供资质共享、投标支持、人员备案、财务独立、技术指导与培训支持，管理费按项目金额 1%–2%。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '分公司合作资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '分公司合作资料' }
       ] }
     ],
     't1': [
       { title: '成都高新区一级总包，整体转让', body: '成都市高新区建筑工程施工总承包一级企业整体转让，含 2 名一级注册建造师。\n公司无对外担保、无未结诉讼，资质与安许状态可先核验。', images: [
-        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质档案与公司印章' },
-        { url: '../../assets/franchise/hero.jpg', name: '高新区办公物业' }
+        { url: ROOT + 'assets/seed/detail/trade-office.jpg', name: '资质档案与公司印章' },
+        { url: ROOT + 'assets/franchise/hero.jpg', name: '高新区办公物业' }
       ] },
       { title: '尽调到变更，按节点交付', body: '可预约查阅营业执照、资质证书、安许与近三年财务报表；确认意向后签排他协议。\n交易按股权变更、资质变更、安许变更节点推进，交接清单逐项签认。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '尽调与变更清单' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '尽调与变更清单' }
       ] }
     ],
     't4': [
       { title: '云南电力二级，含承装修试三级', body: '云南昆明电力工程施工总承包二级企业急转，含承装（修、试）电力设施许可证三级。\n手续齐全，资质与安许状态可核验，适合电力施工企业快速补资质。', images: [
-        { url: '../../assets/franchise/hero.jpg', name: '昆明城市办公场景' },
-        { url: '../../assets/seed/detail/trade-office.jpg', name: '电力资质与安许资料' }
+        { url: ROOT + 'assets/franchise/hero.jpg', name: '昆明城市办公场景' },
+        { url: ROOT + 'assets/seed/detail/trade-office.jpg', name: '电力资质与安许资料' }
       ] },
       { title: '先尽调，再变更', body: '支持先查工商、资质、诉讼与债务情况，确认后签转让协议。\n按股权、资质、安许与税务节点分步变更，交接资料清单逐项签认。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '转让协议与交接清单' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '转让协议与交接清单' }
       ] }
     ],
     'a1': [
       { title: '二级升一级，材料与人员一起配', body: '面向建筑施工企业提供资质升级、安许新办/延期、资质分立重组等代办。\n从人员匹配、业绩梳理到材料组卷全程跟进，四川本地可上门，全国接单。', images: [
-        { url: '../../assets/seed/detail/agency-consult.jpg', name: '顾问核对申报材料' },
-        { url: '../../assets/seed/detail/trade-office.jpg', name: '资质证书与印章' }
+        { url: ROOT + 'assets/seed/detail/agency-consult.jpg', name: '顾问核对申报材料' },
+        { url: ROOT + 'assets/seed/detail/trade-office.jpg', name: '资质证书与印章' }
       ] },
       { title: '6–10个月，节点付款', body: '周期约 6–10 个月，费用一价全包、按节点付款；未办结按约退款。\n办理进度线上可视，材料加密保管，办结后按约定归还或销毁。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '办理进度与合同' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '办理进度与合同' }
       ] }
     ],
     'a10': [
       { title: 'CMA检测，报告可对接备案', body: '提供建筑材料见证取样、桩基与主体结构、消防/防雷、环境等工程检测。\n具备 CMA 资质认定与建设工程质量检测机构资质，报告可用于质监备案。', images: [
-        { url: '../../assets/seed/docs.jpg', name: 'CMA 报告与检测资料' },
-        { url: '../../assets/seed/site.jpg', name: '工程检测现场' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: 'CMA 报告与检测资料' },
+        { url: ROOT + 'assets/seed/site.jpg', name: '工程检测现场' }
       ] },
       { title: '2–15天出报告，按项目排期', body: '常规检测 2–15 天按项目出报告，费用按检测项目与数量核算。\n可上门取样或收样，检测数据与报告编号可查，异常项及时复检。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '检测报告编号页' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '检测报告编号页' }
       ] }
     ],
     'p3': [
       { title: '市政二级企业，急聘市政二建', body: '市政公用工程施工总承包二级企业，多个在建项目急聘二级注册建造师（市政）。\n可全职或项目合作，社保可配合转入，证书须可注册。', images: [
-        { url: '../../assets/seed/site.jpg', name: '市政项目现场' },
-        { url: '../../assets/seed/detail/labor-rebar.jpg', name: '项目施工班组' }
+        { url: ROOT + 'assets/seed/site.jpg', name: '市政项目现场' },
+        { url: ROOT + 'assets/seed/detail/labor-rebar.jpg', name: '项目施工班组' }
       ] },
       { title: '到岗即接手项目', body: '全职到岗或项目合作均可，薪资按证书与项目经验面议，项目奖金另计。\n面试后 3 个工作日内反馈，入职即办理注册与社保接续。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '证书与入职资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '证书与入职资料' }
       ] }
     ],
     'p13': [
       { title: '甲级规划院，招注册城乡规划师', body: '城乡规划编制甲级企业招聘注册城乡规划师全职入职，负责国土空间规划、控规与城市设计编制。\n有规划院工作经验优先，需持有注册城乡规划师证书。', images: [
-        { url: '../../assets/seed/detail/personnel-planning.jpg', name: '规划师讨论城市设计' },
-        { url: '../../assets/industry/park-1.jpg', name: '城市规划片区' }
+        { url: ROOT + 'assets/seed/detail/personnel-planning.jpg', name: '规划师讨论城市设计' },
+        { url: ROOT + 'assets/industry/park-1.jpg', name: '城市规划片区' }
       ] },
       { title: '项目制协作，注册与社保可接续', body: '薪资按资历与项目经验面议，项目提成与年终奖另计；注册关系与社保可接续。\n办公地点成都，需配合项目短期出差，作品集与项目经历是面试重点。', images: [
-        { url: '../../assets/seed/docs.jpg', name: '证书与项目作品资料' }
+        { url: ROOT + 'assets/seed/docs.jpg', name: '证书与项目作品资料' }
       ] }
     ]
   };
@@ -6000,32 +6006,32 @@ window.MOCK.reports = [
     source: '川观新闻',
     content: '11月15日，2026年第四届成都飞盘公开赛（掷准飞盘）在环城生态区江家艺苑落幕。初冬清晨，绿道上有人跑步、骑车，也有人上龙泉山登高。四年下来，1500多座公园、1万多公里绿道、400多公里蓝网铺开，环城生态区留下133平方公里生态用地。空间重塑的不只是生活，还有产业生长的土壤，截至2025年底兴隆湖周边新经济企业累计突破3万家。第六届公园城市论坛以“共建公园城市、共享开放机遇”为主题，发布示范区“十五五”行动构想与成都共识；成都已明确到2030年基本建成、到2035年全面建成的阶段性目标。',
     images: [
-      { src: '../../assets/industry/park-1.jpg', cap: '桂溪生态公园' },
-      { src: '../../assets/industry/park-2.jpg', cap: '锦城湖公园' },
-      { src: '../../assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
-      { src: '../../assets/industry/park-4.jpg', cap: '锦城湖公园' },
-      { src: '../../assets/industry/park-5.jpg', cap: '桂溪生态公园' },
-      { src: '../../assets/industry/park-6.jpg', cap: '青龙湖湿地公园' }
+      { src: window.__MP_ROOT + 'assets/industry/park-1.jpg', cap: '桂溪生态公园' },
+      { src: window.__MP_ROOT + 'assets/industry/park-2.jpg', cap: '锦城湖公园' },
+      { src: window.__MP_ROOT + 'assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
+      { src: window.__MP_ROOT + 'assets/industry/park-4.jpg', cap: '锦城湖公园' },
+      { src: window.__MP_ROOT + 'assets/industry/park-5.jpg', cap: '桂溪生态公园' },
+      { src: window.__MP_ROOT + 'assets/industry/park-6.jpg', cap: '青龙湖湿地公园' }
     ],
     blocks: [
       { t: 'p', x: '11月15日，2026年第四届成都飞盘公开赛（掷准飞盘）在环城生态区江家艺苑落幕。18洞赛道铺在公园里，选手判断风向、选择路线，把飞盘投向目标筐，这项本土赛事已连续举办四届。' },
       { t: 'p', x: '飞盘落地，只是公园里的一帧画面。初冬清晨，绿道上有人跑步、骑车，也有人上龙泉山登高。一座城市的日常，正随公园城市示范区建设而变。2022年，国家发展改革委等部委联合印发《成都建设践行新发展理念的公园城市示范区总体方案》，明确到2025年取得明显成效。四年来，成都以新发展理念为“魂”、公园城市为“形”，探索山水人城和谐相融、超大特大城市转型发展新路径，主要目标任务进展顺利，重大改革试点取得突破，制度标准体系基本成型。' },
-      { t: 'img', src: '../../assets/industry/park-1.jpg', cap: '桂溪生态公园' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-1.jpg', cap: '桂溪生态公园' },
       { t: 'p', x: '目标交账，空间和功能已经长出来。但公园城市建到这一程，问题随之而来：建好用好公园只是第一步，接下来拿什么承接产业与合作？' },
       { t: 'h3', x: '城市之变：一座“大公园”如何重塑生活与生产' },
       { t: 'p', x: '摊开成都地图，龙门山、龙泉山分立两侧，岷江、沱江穿行其间。整座城市被当作“大公园”来规划建设，山水林田湖草作为一个完整的生命共同体被系统治理。' },
-      { t: 'img', src: '../../assets/industry/park-2.jpg', cap: '锦城湖公园' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-2.jpg', cap: '锦城湖公园' },
       { t: 'p', x: '四年下来，1500多座公园、1万多公里绿道、400多公里蓝网铺开。环城生态区留下133平方公里生态用地，湖泊、湿地、农田被绿道串起；锦江沿线公共空间持续改善；口袋公园、社区绿道和“金角银边”把街旁桥下零散空间用起来，绿色推到居民楼下。公园城市建得好不好，最终要落到人每天经过的那条路、歇脚的那把椅子上。' },
       { t: 'p', x: '空间一变，人使用城市的方式也变。作为成都公园城市建设的“起笔”之处，8.84公里环湖绿道、鹿溪智谷等载体，把生态空间与公共生活组织在一起。' },
-      { t: 'img', src: '../../assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-3.jpg', cap: '兴隆湖 · 川观新闻记者 李向雨 摄' },
       { t: 'p', x: '空间重塑的不只是生活，还有产业生长的土壤。兴隆湖周边集聚了一批新经济与科技服务企业，截至2025年底新经济企业累计突破3万家。' },
       { t: 'p', x: '上海市城市规划设计研究院规划师申旸在调研现场判断：“成都的公园城市将人、城、境、业融为一体。”' },
-      { t: 'img', src: '../../assets/industry/park-4.jpg', cap: '锦城湖公园' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-4.jpg', cap: '锦城湖公园' },
       { t: 'h3', x: '向外链接：让公园城市成为全球合作平台' },
       { t: 'p', x: '人和企业留下来、长起来，示范区的发展内生动力才能持续。近期目标交账后，成都把目光投向更深一层：持续塑造示范区发展内生动力。' },
-      { t: 'img', src: '../../assets/industry/park-5.jpg', cap: '桂溪生态公园' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-5.jpg', cap: '桂溪生态公园' },
       { t: 'p', x: '企业愿意留、愿意长，说明城市接得住。不久前举行的第六届公园城市论坛以“共建公园城市、共享开放机遇”为主题，将讨论延伸至绿色低碳、科技创新、产业发展与国际合作。论坛上，德国世界隐形冠军学会主席瓦尔特·多林拿出一份合作设想：组织欧洲企业，把绿色建筑、低碳制造、海绵城市基础设施等方案带到成都，在真实城市和产业场景里对接应用；同时推动科研机构与企业联合研发，探索双向投资。' },
-      { t: 'img', src: '../../assets/industry/park-6.jpg', cap: '青龙湖湿地公园' },
+      { t: 'img', src: window.__MP_ROOT + 'assets/industry/park-6.jpg', cap: '青龙湖湿地公园' },
       { t: 'p', x: '多林的设想代表需求一端，成都则在准备供给一端的具体入口。第六届公园城市论坛发布公园城市示范区“十五五”行动构想，解读创新生态、产业金融、场景供给“三大政策”，中外企业和研究机构共同发起的成都共识，提出利用公园城市真实场景试验绿色技术、推动成果转化。' },
       { t: 'p', x: '成都已明确阶段性目标：到2030年基本建成，到2035年全面建成。这意味着，公园城市建设要往深处走：不再满足于“看得见的变化”，而是要在机制创新上破题——让绿色发展的底子更牢，让创新成果更快落地，让开放合作更有实效，让城市治理更聪明、更有韧性，让市民从发展中得到更多实惠。' }
     ]

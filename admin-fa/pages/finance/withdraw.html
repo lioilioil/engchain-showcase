@@ -18,6 +18,7 @@
       <h2>提现审批</h2>
       <p class="page-desc">分销 / 合伙人 / 省代提现申请审批；核验门槛、在途冻结、到账与驳回（驳回只解冻，Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">提现门槛 ¥50、单笔 ≤¥1000、每日 2 次、手续费 0；驳回只解冻不打款；省代台账 7 天冻结。门槛不足的件拦截通过，提示先满足条件。</div>
@@ -220,11 +221,26 @@
         ['keyword', 'tier', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, applicant: r.applicant, tier: M.meta.tier[r.tier] || r.tier, amount: r.amount,
+            threshold: r.threshold, frozen: r.frozen,
+            status: (M.meta.withdrawStatus[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('提现审批台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'applicant', label: '申请人' }, { prop: 'tier', label: '档位' },
+          { prop: 'amount', label: '申请金额' }, { prop: 'threshold', label: '门槛校验' }, { prop: 'frozen', label: '在途冻结' },
+          { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/finance.json').then(function (data) {
+    FA.loadSafe('../../mock/finance.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.withdraw;
       fillSelects(); bindFilters(); renderStats(); renderTable();

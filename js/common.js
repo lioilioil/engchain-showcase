@@ -53,6 +53,14 @@ if (typeof window.showToast !== 'function') {
   };
 }
 
+/* 小程序副本环境判定与路径分流：副本内根相对路径映射到 pages/mp/ 副本；母版环境保持不变。 */
+window.__mpEnv = /\/pages\/mp\//.test(location.pathname);
+window.__mpRel = function (rel) {
+  if (!window.__mpEnv) return rel;
+  if (rel === 'home.html') return 'pages/mp/home/index.html';
+  return rel.replace(/^pages\//, 'pages/mp/');
+};
+
 window.UI = (function () {
   /* ---- 页面相对路径基准：页面位于 pages/xx/ 目录时与根目录的差价 ---- */
   function base(depth) {
@@ -598,7 +606,7 @@ window.UI = (function () {
 
   function agreementCenterUrl() {
     var root = window.__ROOT__ || '';
-    return root + 'pages/agreement/user.html';
+    return root + window.__mpRel('pages/agreement/user.html');
   }
   function agreementAnchorOf(href) {
     if (!href) return '';
@@ -734,7 +742,7 @@ window.UI = (function () {
   /* ---- 返回上一页 ---- */
   function back(fallback) {
     if (history.length > 1) history.back();
-    else location.href = (window.__ROOT__ || '') + 'home.html' + (fallback ? fallback : '');
+    else location.href = (window.__ROOT__ || '') + window.__mpRel('home.html') + (fallback ? fallback : '');
   }
 
   /* ---- 渲染 iPhone 状态栏 (每页顶部) ---- */
@@ -844,10 +852,10 @@ window.UI = (function () {
       /* 图标：Tabler Icons（MIT）outline，24×24 网格，stroke 1（细笔画），全部闭口轮廓。
          带 data-f="1" 的 path 是「可填充面」：选中时只填这些闭合面（房身/罗盘外环/气泡/头像外环），
          细节笔画（门、指针、人像）保持空心，避免整枚图标糊成一块实心色。 */
-      { key: 'home',     label: '首页', href: root + 'home.html',                          icon: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path data-f="1" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path data-f="1" d="M10 12h4v4h-4l0 -4"/>' },
-      { key: 'discover', label: '供需', href: root + 'pages/supply/list.html',               icon: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' },
-      { key: 'message',  label: '消息', href: root + 'pages/message/index.html',             icon: '<path data-f="1" d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/>' },
-      { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',             icon: '<path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>' },
+      { key: 'home',     label: '首页', href: root + window.__mpRel('home.html'),                          icon: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path data-f="1" d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path data-f="1" d="M10 12h4v4h-4l0 -4"/>' },
+      { key: 'discover', label: '供需', href: root + window.__mpRel('pages/supply/list.html'),               icon: '<path d="M8 16l2 -6l6 -2l-2 6l-6 2"/><path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' },
+      { key: 'message',  label: '消息', href: root + window.__mpRel('pages/message/index.html'),             icon: '<path data-f="1" d="M3 20l1.3 -3.9c-2.324 -3.437 -1.426 -7.872 2.1 -10.374c3.526 -2.501 8.59 -2.296 11.845 .48c3.255 2.777 3.695 7.266 1.029 10.501c-2.666 3.235 -7.615 4.215 -11.574 2.293l-4.7 1"/>' },
+      { key: 'me',       label: '我的', href: root + window.__mpRel('pages/profile/index.html'),             icon: '<path data-f="1" d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/><path d="M6.168 18.849a4 4 0 0 1 3.832 -2.849h4a4 4 0 0 1 3.834 2.855"/>' },
     ];
     /* [E3 FIX] 消息badge动态化：优先读消息页写入的 engchain-msg-badge（P0/P1 未读口径）；
        读不到该键时以系统通知未读数兜底（站内私信会话已下线，不再统计会话未读）。 */
@@ -870,7 +878,7 @@ window.UI = (function () {
         '</a>';
     }).join('') + '</nav>';
     var orbActive = active === 'workbench';
-    var orb = '<a class="ai-orb-entry' + (orbActive ? ' active' : '') + '" data-orb-entry href="' + root + 'pages/publish/index.html" aria-label="信息工作台" title="信息工作台">' +
+    var orb = '<a class="ai-orb-entry' + (orbActive ? ' active' : '') + '" data-orb-entry href="' + root + window.__mpRel('pages/publish/index.html') + '" aria-label="信息工作台" title="信息工作台">' +
       '<span class="glass-orb" aria-hidden="true">' +
         '<svg class="glass-orb-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
       '</span></a>';
@@ -920,7 +928,7 @@ window.UI = (function () {
         try {
           var link = document.createElement('link');
           link.rel = 'prefetch';
-          link.href = root + url;
+          link.href = root + window.__mpRel(url);
           link.as = 'document';
           document.head.appendChild(link);
         } catch (e) {}
@@ -1607,8 +1615,8 @@ window.UI = (function () {
   /* 根据ID前缀判断主体类型并生成主页链接 */
   function homeUrl(id) {
     if (!id) return '#';
-    if (id.indexOf('c-') === 0) return 'pages/company/index.html?id=' + id;
-    if (id.indexOf('p-') === 0) return 'pages/personal/index.html?id=' + id;
+    if (id.indexOf('c-') === 0) return window.__mpRel('pages/company/index.html') + '?id=' + id;
+    if (id.indexOf('p-') === 0) return window.__mpRel('pages/personal/index.html') + '?id=' + id;
     return '#';
   }
 
@@ -1985,7 +1993,7 @@ window.UI = (function () {
     /* A 轨在线留言：带场景跳到意见反馈，留言里能对上问题 */
     var msgBtn = ov.querySelector('[data-kefu-msg]');
     if (msgBtn) msgBtn.addEventListener('click', function () {
-      var url = kefuRoot() + 'pages/help/feedback.html';
+      var url = kefuRoot() + window.__mpRel('pages/help/feedback.html');
       var q = [];
       if (cfg.scene) q.push('scene=' + encodeURIComponent(cfg.scene));
       try { q.push('from=' + encodeURIComponent((location.pathname || '').split('/').slice(-2).join('/'))); } catch (e) {}
@@ -2547,7 +2555,7 @@ window.OrbGuideTip = OrbGuideTip;
         _homeBtn.type = 'button';
         _homeBtn.className = 'nav-back nav-home';
         _homeBtn.setAttribute('aria-label', '返回首页');
-        _homeBtn.addEventListener('click', function () { location.href = (window.__ROOT__ || '') + 'home.html'; });
+        _homeBtn.addEventListener('click', function () { location.href = (window.__ROOT__ || '') + window.__mpRel('home.html'); });
         _homeBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>';
         _navBack.parentNode.insertBefore(_divider, _navBack.nextSibling);
         _navBack.parentNode.insertBefore(_homeBtn, _divider.nextSibling);
@@ -2631,10 +2639,10 @@ window.OrbGuideTip = OrbGuideTip;
         var root = window.__ROOT__ || '';
         var activeTab = document.body.dataset.tab || 'home';
         var SIDEBAR_TABS = [
-          { key: 'home',     label: '首页', href: root + 'home.html',                    icon: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3Z"/>' },
-          { key: 'discover', label: '供需', href: root + 'pages/supply/list.html',       icon: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
-          { key: 'message',  label: '消息', href: root + 'pages/message/index.html',     icon: '<path d="M21 12a8 8 0 1 0-3.2 6.4L21 21l-.6-3.2A8 8 0 0 0 21 12Z"/>' },
-          { key: 'me',       label: '我的', href: root + 'pages/profile/index.html',     icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' }
+          { key: 'home',     label: '首页', href: root + window.__mpRel('home.html'),                    icon: '<path d="M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3Z"/>' },
+          { key: 'discover', label: '供需', href: root + window.__mpRel('pages/supply/list.html'),       icon: '<path d="M4 7h16M4 12h16M4 17h16"/>' },
+          { key: 'message',  label: '消息', href: root + window.__mpRel('pages/message/index.html'),     icon: '<path d="M21 12a8 8 0 1 0-3.2 6.4L21 21l-.6-3.2A8 8 0 0 0 21 12Z"/>' },
+          { key: 'me',       label: '我的', href: root + window.__mpRel('pages/profile/index.html'),     icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>' }
         ];
 
         /* 消息badge动态化：优先读 engchain-msg-badge；读不到以系统通知未读数兜底，与底部tabbar一致 */
@@ -2662,7 +2670,7 @@ window.OrbGuideTip = OrbGuideTip;
               (t.badge ? '<span class="ps-badge">' + t.badge + '</span>' : '') +
             '</button>';
           }).join('') +
-          '<button class="ps-fab" data-href="' + root + 'pages/publish/index.html' + '" title="发布">' +
+          '<button class="ps-fab" data-href="' + root + window.__mpRel('pages/publish/index.html') + '" title="发布">' +
             '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>' +
           '</button>' +
           '</div>' +
@@ -3205,7 +3213,7 @@ window.Cards = (function () {
      [P0-02] 分发：resolveType(s).typeKey → VARIANT_BY_TYPE；回退旧 bizKey；未识别→generic 保守卡（不丢弃）。
      [§3.3] 跳转 URL 带 typeKey：detail.html?id={id}&typeKey={typeKey}。 */
   function render(list, href) {
-    href = href || (window.__ROOT__ || '') + 'pages/supply/detail.html?id=';
+    href = href || (window.__ROOT__ || '') + window.__mpRel('pages/supply/detail.html?id=');
     return (list || []).map(function (s) {
       try {
         if (!s || typeof s !== 'object') return '';
@@ -3520,7 +3528,7 @@ window.Cards = (function () {
     var ad = s._sponsored ? '<div class="sc-ad">广告</div>' : '';
     var qs = ctx.typeKey ? '&typeKey=' + encodeURIComponent(ctx.typeKey) : '';
     if (!qs && s.bizKey === 'trade') qs = '&typeKey=trade-supply';
-    var href = (window.__ROOT__ || '') + 'pages/supply/detail.html?id=' + encodeURIComponent(s.id) + qs;
+    var href = (window.__ROOT__ || '') + window.__mpRel('pages/supply/detail.html?id=' + encodeURIComponent(s.id)) + qs;
     var svcFirst = v === 'agencyLike';
     /* noImage：纯文本简化卡，不渲染横幅封面与侧图缩略（发现列表页使用）；首页/服务广场/搜索态默认仍带图 */
     var noImage = !!opts.noImage;
@@ -3797,7 +3805,7 @@ window.ListFooter = (function () {
     if (window.PromoCards) return;
     var root = window.__ROOT__ || '';
     var s = document.createElement('script');
-    s.src = root + 'js/promo-cards.js?v=20261126d';
+    s.src = root + 'js/promo-cards.js?v=20261228b';
     s.async = true;
     document.head.appendChild(s);
   }

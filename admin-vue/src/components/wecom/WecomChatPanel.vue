@@ -1,8 +1,8 @@
 <script setup>
-import { ref, watch, computed, nextTick } from 'vue'
+import { ref, watch, computed, nextTick, onMounted, onUnmounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
-import { DEMO_ADVISOR } from '@/api/mock/wecom'
+import { DEMO_ADVISOR, RECEIPT_LS_KEY } from '@/api/mock/wecom'
 import WecomMessageItem from './WecomMessageItem.vue'
 import WecomPreview from './WecomPreview.vue'
 
@@ -20,9 +20,139 @@ const replyingTo = ref(null)
 // 最近一次通过话术库填入的话术，用于发送存档标注引用来源
 const pendingScript = ref(null)
 
+// 会话脚本游标：seed 节点预置，afterOutgoing 出站后延迟追加，manual 手动兜底
+const cursor = ref(0)
+let replyTimer = null
+
 const currentConv = computed(() => store.currentConv)
 const isApp = computed(() => currentConv.value?.kind === 'app')
 const canSend = computed(() => composer.value.trim().length > 0)
+const convScript = computed(() => currentConv.value?.script || [])
+
+function cardById(id) {
+  return store.cards.find(c => c.id === id) || {}
+}
+function materialById(id) {
+  return store.materials.find(m => m.id === id) || {}
+}
+
+// 脚本节点 → 会话消息对象（时间在渲染时统一生成）
+function nodeToMsg(n) {
+  const msg = { who: n.who, kind: n.kind, time: nowHM() }
+  if (n.text) msg.text = n.text
+  if (n.card) msg.card = cardById(n.card)
+  if (n.material) {
+    const m = materialById(n.material)
+    msg.material = n.material
+    msg.name = m.name || '素材'
+    msg.meta = m.desc || ''
+    msg.thumb = m.kind
+  }
+  if (n.name) msg.name = n.name
+  if (n.color) msg.color = n.color
+  if (n.avatar) msg.avatar = n.avatar
+  if (n.bars) msg.bars = n.bars
+  if (n.dur) msg.dur = n.dur
+  if (n.src) msg.src = n.src
+  if (n.cap) msg.cap = n.cap
+  if (n.link) msg.link = n.link
+  if (n.domain) msg.domain = n.domain
+  if (n.thumb) msg.thumb = n.thumb
+  if (n.tag) msg.tag = n.tag
+  if (n.desc) msg.desc = n.desc
+  if (n.meta) msg.meta = n.meta
+  return msg
+}
+
+// 节点分层：客户回应 wx 与顾问合规应答 me·bubble 可自动接续；顾问主动取件 me·mat/card 挂起待手动发送
+function isHoldNode(n) {
+  return n.who === 'me' && (n.kind === 'mat' || n.kind === 'card')
+}
+function isAutoNode(n) {
+  if (n.who === 'wx') return true
+  if (n.who === 'me' && n.kind === 'bubble') return true
+  return false
+}
+// 下一个可调度节点：{ auto: 可自动推进索引 } / { hold: 挂起待发索引 }；交错链按脚本顺序排队，不跳号
+function nextSchedulable() {
+  for (let i = cursor.value; i < convScript.value.length; i++) {
+    const node = convScript.value[i]
+    if (node.trigger !== 'afterOutgoing' && node.trigger !== 'manual') continue
+    if (isHoldNode(node)) return { hold: i }
+    return { auto: i }
+  }
+  return {}
+}
+
+function pushScriptNode(idx) {
+  const node = convScript.value[idx]
+  if (!node) return
+  messages.value.push(nodeToMsg(node))
+  cursor.value = idx + 1
+  store.advanceScriptCursor(currentConv.value.id, 1)
+  nextTick(() => { if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight })
+}
+
+// 出站素材/卡片与挂起脚本节点匹配（按 material / card id）
+function nodeMatchesOutbox(node, msg) {
+  if (node.kind === 'mat') return !!(node.material && msg.material === node.material)
+  if (node.kind === 'card') return !!(node.card && msg.card && msg.card.id === node.card)
+  return false
+}
+
+// 出站后自动延迟接续可自动节点；遇到挂起取件节点暂停，等待顾问手动发出后再推进
+function scheduleNextReply() {
+  if (isApp.value) return
+  const { auto } = nextSchedulable()
+  if (auto === undefined) return
+  const node = convScript.value[auto]
+  if (node.trigger !== 'afterOutgoing') return
+  clearTimeout(replyTimer)
+  replyTimer = setTimeout(() => {
+    pushScriptNode(auto)
+    scheduleNextReply()
+  }, node.delay || 800)
+}
+
+// 手动兜底：单步只推进下一可自动节点；连续回应推进后接续整链
+function stepOnce() {
+  if (isApp.value) return
+  const { auto } = nextSchedulable()
+  if (auto === undefined) { ElMessage.info('当前会话暂无待接续的客户回应脚本'); return }
+  pushScriptNode(auto)
+}
+function runAll() {
+  if (isApp.value) return
+  const { auto } = nextSchedulable()
+  if (auto === undefined) { ElMessage.info('当前会话暂无待接续的客户回应脚本'); return }
+  pushScriptNode(auto)
+  scheduleNextReply()
+}
+
+// 回执气泡追加（落地页跨标签回写 / 同标签直接调用）
+function appendReceipt(entry) {
+  messages.value.push({
+    who: 'receipt', kind: 'receipt', time: '刚刚',
+    receiptType: entry.type, label: entry.label, title: entry.title,
+    text: entry.text, meta: entry.meta
+  })
+  nextTick(() => { if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight })
+}
+
+function onStorage(e) {
+  if (e.key !== RECEIPT_LS_KEY) return
+  const fresh = store.syncReceiptsFromLS()
+  fresh.filter(r => r.convId === currentConv.value?.id).forEach(appendReceipt)
+}
+onMounted(() => {
+  window.addEventListener('storage', onStorage)
+  window.addEventListener('message', onDemoBridge)
+})
+onUnmounted(() => {
+  window.removeEventListener('storage', onStorage)
+  window.removeEventListener('message', onDemoBridge)
+  clearTimeout(replyTimer)
+})
 
 // 右侧聊天工具栏「快捷话术」点击填入：仅填入输入框，人工可改后再发送
 function fillScript(s) {
@@ -33,13 +163,15 @@ function fillScript(s) {
   ElMessage.info('已填入话术，可按客户情况修改后再发送')
 }
 
-defineExpose({ fillScript })
+// 外移到 preview 舞台上方的演示按钮：经 postMessage 由父页触发
+function onDemoBridge(e) {
+  const type = e?.data?.type
+  if (type === 'engchain:demo-step') stepOnce()
+  else if (type === 'engchain:demo-runall') runAll()
+}
+defineExpose({ fillScript, stepOnce, runAll })
 
 function onPreview(item) { previewItem.value = item }
-
-function cardById(id) {
-  return store.cards.find(c => c.id === id) || {}
-}
 
 const EMOJIS = ['😀', '😊', '👍', '🙏', '🎉', '👋', '🤝', '📌', '✅', '⚠️', '📄', '🔍']
 
@@ -49,72 +181,57 @@ function pickEmoji(e) {
   nextTick(autoGrow)
 }
 
-// 还原 Demo：c1 为预置多样例消息，其余单聊/群动态生成
+// 会话消息：app / group 走既有生成逻辑；单聊按会话脚本 seed 节点预置
 function buildMessages(conv) {
-  if (conv.id === 'c1') {
-    return [
-      { who: 'me', kind: 'bubble', text: '您好，我是工程链顾问 👋 平台专注建筑行业供需对接，可协助匹配本地供方 / 需方、核验资质与跟进意向。以下为脱敏介绍，完整资质与报价请在 App 受控页面查看。', time: '09:30' },
-      { who: 'wx', kind: 'bubble', text: '我这边有商品混凝土和常用建材货源，想对接本地工程采购，怎么看供方资质？', time: '09:32' },
-      { who: 'me', kind: 'card', card: cardById('C5'), time: '09:33' },
-      { who: 'me', kind: 'card', card: cardById('C2'), time: '09:33' },
-      { who: 'me', kind: 'card', card: cardById('C3'), time: '09:33' },
-      { who: 'wx', kind: 'bubble', text: '企业资质我看了，资质代办这块你们能发个服务说明吗？', time: '09:40' },
-      { who: 'me', kind: 'card', card: cardById('C7'), time: '09:41' },
-      { who: 'wx', kind: 'bubble', text: '好的，我先看下卡片，有需要再联系你。', time: '09:45' },
-      { who: 'me', kind: 'card', card: cardById('C9'), time: '09:46' },
-      { who: 'wx', kind: 'voice', bars: [5, 9, 13, 8, 4], dur: '12"', time: '10:02' },
-      { who: 'me', kind: 'image', src: './wecom-cards/cover-supply.jpg', cap: '同类供方的供货现场参考，规格与库存以受控详情为准。', time: '10:10' },
-      { who: 'me', kind: 'file', name: '供方资质分级清单.pdf', meta: 'PDF · 2.4 MB · 脱敏资料', time: '10:11' },
-      { who: 'me', kind: 'link', title: '建筑行业供需对接服务说明（过渡期 H5 兜底页）', domain: 'h5.engchain.example.com/guide', thumb: './wecom-cards/cover-service.jpg', time: '10:12' },
-      { who: 'me', kind: 'contact', avatar: '顾', name: '王顾问', tag: '平台顾问', desc: '负责建材与工程供需对接，可一对一跟进咨询（演示样例）。', time: '10:13' },
-      { who: 'me', kind: 'video', src: './wecom-cards/cover-talent.jpg', dur: '0:48', time: '10:15' },
-      { who: 'me', kind: 'news', thumb: './wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节资料核验与交期透明度要求持续提升', meta: '平台资讯 · 合规参考', time: '10:16' }
-    ]
-  }
-  if (conv.id === 'c10') {
-    return [
-      { who: 'me', kind: 'bubble', text: '您好，我是工程链平台顾问 👋 请问有哪类建材或工程服务需求？我帮您登记匹配。', time: '今天 11:05' },
-      { who: 'wx', kind: 'bubble', text: '我先了解下，还不确定具体品类，就想看看你们这边能对接哪些供方。', time: '今天 11:06' },
-      { who: 'me', kind: 'bubble', text: '平台覆盖商品混凝土、管材管件、钢材水泥、门窗型材、瓷砖石材与工程服务等方向；完整供方资质、产能与报价请在 App 受控页面查看。', time: '今天 11:08' },
-      { who: 'wx', kind: 'bubble', text: '方便先发份介绍和可对接方向给我看看吗？', time: '今天 11:09' },
-      { who: 'me', kind: 'card', card: cardById('C9'), time: '今天 11:10' },
-      { who: 'me', kind: 'bubble', text: '您补充一下所在地区和大致需求后，我再帮您筛选对应方向；敏感信息不便在此展开，请到 App 受控页面查看。', time: '今天 11:10' }
-    ]
-  }
   if (conv.kind === 'app') {
-    return [
-      { who: 'app', kind: 'notice', text: '工程链助手 · 对内消息通道：客户行为提醒、审批待办与经营播报仅对归属顾问与对应角色可见，不混入对外客户会话。', time: '今天 09:00' },
-      { who: 'app', kind: 'appcard', card: { ctype: '通知汇总', title: '今日待办概览', desc: '待跟进 6 · 待复核 2 · 超时未跟进 1；明细请回工作台看板查看。', meta: '通知中心 · 经营播报', buttons: [] }, time: '今天 09:00' },
-      { who: 'app', kind: 'appcard', card: { ctype: '按钮交互', title: '待复核：供方资质材料补充件', desc: 'operation 复核 · 请在时限内处理；退回将通知客户补料。', meta: '审批待办 · 内部事项', buttons: [ { id: 'accept', label: '受理', primary: true }, { id: 'reject', label: '退回补料', primary: false } ] }, time: '今天 09:52' },
-      { who: 'app', kind: 'appcard', card: { ctype: '文本卡片', title: '陈先生 查看了「商品混凝土 / 建材供应 · 成都地区」', desc: '10:24 落地浏览脱敏摘要，尚未提交留资；推荐依据仅后台可见。', meta: '客户浏览 · card_landing_view', buttons: [] }, time: '今天 10:24' },
-      { who: 'app', kind: 'appcard', card: { ctype: '按钮交互', title: '周总 已提交留资 · 待跟进', desc: '地区：绵阳 · 品类：钢材 / 水泥 · 意向：中等', meta: '留资 · lead_submit', buttons: [ { id: 'follow', label: '立即跟进', primary: true }, { id: 'later', label: '稍后处理', primary: false } ] }, time: '今天 10:30' }
+    // GAP-6 助手卡片按归属角色可见：service 仅本人待办，operation 见复核队列，platform 概览；可见范围外不可达
+    const appCards = [
+      { roles: ['operation', 'platform'], card: { ctype: '通知汇总', title: '今日待办概览', desc: '待跟进 6 · 待复核 2 · 超时未跟进 1；同一客资同类待办已合并提醒、频控去重，明细回工作台看板查看。', meta: '通知中心 · 经营播报 · 归属角色：运营', state: '', buttons: [] } },
+      { roles: ['operation', 'platform'], card: { ctype: '审批待办', title: '供方资质材料补充件 · 待复核', desc: '事项：供方资质补充件核验；材料：营业执照 / 产能证明（受控原件）；时限：今日 18:00 前。归属：张运营；归属缺失时进 operation 复核队列兜底。', meta: '审批待办 · 内部事项 · 不对外发送', state: '', buttons: [ { id: 'accept', label: '受理', primary: true }, { id: 'reject', label: '退回补料', primary: false } ] } },
+      { roles: ['service', 'operation', 'platform'], card: { ctype: '留资提醒', title: '周总 已提交留资 · 待跟进', desc: '地区：绵阳 · 品类：钢材 / 水泥 · 意向：中等；对口对象：需求跟进顾问。归属：林顾问；无归属时进顾问接待队列兜底，同一客资不重复提醒。', meta: '留资 · lead_submit · 内部通道', state: '', buttons: [ { id: 'follow', label: '立即跟进', primary: true }, { id: 'later', label: '稍后处理', primary: false } ] } }
+    ].filter(c => c.roles.includes(store.currentRole))
+    const list = [
+      { who: 'app', kind: 'notice', text: '工程链助手 · 对内消息通道：提醒仅发归属顾问与对应角色（service 顾问 / operation 复核 / 平台管理），可见范围外成员不可达；行为评分、内部归因与绑定来源不外发，存档原文不进卡片与落地页。', time: '今天 09:00' }
     ]
+    appCards.forEach((c, i) => list.push({ who: 'app', kind: 'appcard', card: c.card, time: '今天 09:0' + (2 + i) }))
+    return list
   }
   if (conv.kind === 'group') {
-    return [
-      { who: 'org', kind: 'bubble', text: '本群仅发布脱敏供需信息；报价、联系方式与资质原文请回 App 受控页面查看。', time: '今天 09:00' },
-      { who: 'me', kind: 'bubble', text: '欢迎入群，可按需查看下方脱敏供方 / 需方名片；意向品类与地区可 @林顾问 登记匹配。', time: '今天 09:01' },
-      { who: 'wx', name: '王工', avatar: '王', color: 'var(--wm-avatar-slate)', kind: 'bubble', text: '群里有成都本地做商品混凝土的供方吗？月底有个房建项目要对接。', time: '今天 09:05' },
-      { who: 'me', kind: 'card', card: cardById('C1'), time: '今天 09:06' },
-      { who: 'wx', name: '罗经理', avatar: '罗', color: 'var(--wm-avatar-green)', kind: 'bubble', text: '我们这边有混凝土和骨料库存，已经私信顾问登记供货信息了。', time: '今天 09:12' },
-      { who: 'wx', name: '王工', avatar: '王', color: 'var(--wm-avatar-slate)', kind: 'bubble', text: '好的，我先看下卡片，需要的话再私聊对接。', time: '今天 09:15' },
-      { who: 'me', kind: 'news', thumb: './wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节对资质核验、交期透明度的要求持续提升', meta: '平台资讯 · 合规参考', time: '今天 09:20' },
-      { who: 'me', kind: 'card', card: cardById('C5'), time: '今天 09:22' }
+    const g = store.groups.find(x => x.id === conv.groupId) || store.groups[0]
+    if (!g) return []
+    const list = [
+      { who: 'org', kind: 'bubble', text: g.notice, time: '今天 09:00' },
+      { who: 'me', kind: 'bubble', text: (g.welcome || '').split('\n')[0], time: '今天 09:01' }
     ]
+    // 成员代表性发言（脱敏占位，不涉及报价 / 联系方式 / 资质原文）
+    const talk = ['想了解下对口的供方 / 需方，方便先发张脱敏名片吗？', '已看到群内卡片，具体规格与资料我回受控页面查看。']
+    ;(g.members || []).filter(m => m.archived).slice(0, 2).forEach((m, i) => {
+      list.push({ who: 'wx', name: m.name, avatar: m.name.slice(0, 1), color: 'var(--wm-avatar-slate)', kind: 'bubble', text: talk[i] || talk[0], time: '今天 09:0' + (5 + i) })
+    })
+    // 群播报卡片按群种子 broadcast 映射
+    ;(g.broadcast || []).forEach((b, i) => {
+      if (b.cardId) list.push({ who: 'me', kind: 'card', card: cardById(b.cardId), time: '今天 09:1' + (6 + i) })
+    })
+    list.push({ who: 'me', kind: 'news', thumb: './wecom-cards/cover-company.jpg', title: '行业观察：近期建材流通环节对资质核验、交期透明度的要求持续提升', meta: '平台资讯 · 合规参考', time: '今天 09:20' })
+    return list
   }
+  // 单聊：按会话脚本 seed 节点预置；无脚本时回退方向选卡模板兜底
+  const script = conv.script || []
+  if (script.length) return script.filter(n => n.trigger === 'seed').map(nodeToMsg)
   const lead = store.leads.find(l => l.id === conv.leadId) || {}
   const t = nowHM()
-  // 按客户供需方向选卡：供方推需方需求，需方推供方名片，人才/散客推留资引导
   const pickCard = () => {
     if (lead.side === 'supply') return cardById('C2')
     if (lead.side === 'demand') return cardById('C1')
     return cardById('C9')
   }
-  return [
+  const list = [
     { who: 'wx', kind: 'bubble', text: lead.note || '需求待跟进。', time: t },
     { who: 'me', kind: 'bubble', text: '您好，已为您登记需求；完整资质与报价请在 App 受控页面查看。', time: t },
     { who: 'me', kind: 'card', card: pickCard(), time: t }
   ]
+  if (lead.id === 'QY-1009') list.push({ who: 'me', kind: 'card', card: cardById('C12'), time: t })
+  return list
 }
 
 function quoteOf(item) {
@@ -125,7 +242,10 @@ function quoteOf(item) {
 }
 
 async function reload() {
+  clearTimeout(replyTimer)
   messages.value = buildMessages(currentConv.value)
+  // 游标初始落在 seed 节点末尾，afterOutgoing / manual 节点待出站或手动触发
+  cursor.value = convScript.value.filter(n => n.trigger === 'seed').length
   replyingTo.value = null
   // 回填草稿：切换会话时保留未发送文本
   composer.value = store.drafts[currentConv.value?.id] || ''
@@ -143,10 +263,18 @@ watch(composer, (v) => {
   if (id) store.setDraft(id, v)
 })
 
-// 业务面板发出的素材/卡片同步进会话流
+// 业务面板发出的素材/卡片同步进会话流，并触发客户侧接续脚本
 watch(() => store.outbox.length, (n, old) => {
   if (n > old) {
-    messages.value.push({ ...store.outbox[n - 1], time: nowHM() })
+    const msg = store.outbox[n - 1]
+    messages.value.push({ ...msg, time: nowHM() })
+    // 顾问手动发出的取件素材/卡片：匹配当前挂起脚本节点后仅推进游标（消息已由 outbox 渲染，不重复追加），再接续后续客户回应
+    const { hold } = nextSchedulable()
+    if (hold !== undefined && nodeMatchesOutbox(convScript.value[hold], msg)) {
+      cursor.value = hold + 1
+      store.advanceScriptCursor(currentConv.value.id, 1)
+    }
+    scheduleNextReply()
     nextTick(() => { if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight })
   }
 })
@@ -176,6 +304,7 @@ function send() {
   composer.value = ''
   replyingTo.value = null
   store.setDraft(currentConv.value.id, '')
+  scheduleNextReply()
   nextTick(() => {
     if (streamRef.value) streamRef.value.scrollTop = streamRef.value.scrollHeight
     autoGrow()
@@ -199,18 +328,63 @@ function onAction({ type, index, item }) {
     messages.value.splice(index, 1)
     ElMessage.info('消息已删除（演示态，仅本地展示）')
   } else if (type === 'appbtn') {
-    ElMessage.info((item.button?.label || '卡片操作') + '（演示态，不产生真实回调）')
+    const btn = item.button
+    const stateMap = {
+      follow:  ['followed', '已跟进'],
+      later:   ['later', '暂缓处理'],
+      accept:  ['accepted', '已受理'],
+      reject:  ['rejected', '已退回补料']
+    }
+    const [state, label] = stateMap[btn.id] || ['', btn.label]
+    const msg = messages.value[index]
+    if (msg?.card) {
+      msg.card.state = state
+      msg.card.buttons = []
+    }
+    if (store.currentExtra) {
+      store.currentExtra.arch.unshift({ name: `助手待办：${label}`, meta: item.card?.title || btn.label, tag: '内部留痕' })
+    }
+    ElMessage.success(`已「${label}」，卡片状态已更新（Mock 演示，不产生真实回调）`)
   }
 }
 
-function onToolClick(title) {
-  if (title === '发对接卡片') {
+// 附件素材联动：从已审核素材库选取对应类型物料送入会话流（Mock 演示，不做真实上传 / 转码）
+function approvedImage() {
+  return store.materials.find(m => m.status === '已审核' && (m.kind === 'poster' || m.kind === 'news'))
+    || store.materials.find(m => m.status === '已审核')
+}
+function approvedVideo() {
+  return store.materials.find(m => m.status === '已审核' && m.kind === 'video')
+}
+function sendAsImage() {
+  const m = approvedImage()
+  if (!m) { ElMessage.info('素材库暂无可用图片素材'); return }
+  store.pushOutgoing({ who: 'me', kind: 'image', src: m.src || './wecom-cards/cover-supply.jpg', cap: m.name, name: m.name, meta: m.scene })
+  ElMessage.success('已从素材库选取图片发送（Mock 演示，不真实上传）')
+}
+function sendAsVideo() {
+  const m = approvedVideo()
+  if (!m) { ElMessage.info('素材库暂无可用视频素材'); return }
+  store.pushOutgoing({ who: 'me', kind: 'video', src: m.src, dur: m.dur, name: m.name, meta: m.scene })
+  ElMessage.success('已从素材库选取视频发送（Mock 演示，不真实上传）')
+}
+function sendAsFile() {
+  store.pushOutgoing({ who: 'me', kind: 'file', name: '脱敏资料清单.pdf', meta: 'PDF · 1.8 MB · 脱敏资料' })
+  ElMessage.success('已发送文件（Mock 演示，不真实上传）')
+}
+
+function onToolClick(title, id) {
+  if (id === 'send') {
     emit('openSend')
-    // 对接卡片能力挂在右侧聊天工具栏「群发助手」，工具栏收起时先展开
+    // 对接卡片能力挂在右侧聊天工具栏「对接卡片」，工具栏收起时先展开
     store.setToolbarApp('send')
     if (!store.sidebarOpen) store.toggleSidebar()
     return
   }
+  if (id === 'image') { sendAsImage(); return }
+  if (id === 'video') { sendAsVideo(); return }
+  if (id === 'file') { sendAsFile(); return }
+  if (id === 'contact') { ElMessage.info('名片请从右侧「名片」面板选择发送（演示态）'); return }
   ElMessage.info((title || '该操作') + '（演示态，不产生真实操作）')
 }
 
@@ -218,12 +392,11 @@ const tools = [
   { id: 'emoji', title: '表情' },
   { id: 'cut', title: '截图' },
   { id: 'image', title: '图片' },
+  { id: 'video', title: '视频' },
   { id: 'file', title: '文件' },
-  { id: 'doc', title: '文档' },
-  { id: 'checklist', title: '清单' },
-  { id: 'folder', title: '文件夹' },
-  { id: 'phone', title: '语音通话' },
-  { id: 'money', title: '收款' },
+  { id: 'contact', title: '名片' },
+  { id: 'location', title: '位置' },
+  { id: 'fav', title: '收藏' },
   { id: 'grid', title: '更多应用' },
   { id: 'send', title: '发对接卡片' }
 ]
@@ -274,17 +447,16 @@ function showTime(i) {
             stroke-width="1.8"
             stroke-linecap="round"
             stroke-linejoin="round"
-            @click="t.id === 'emoji' ? (emojiOpen = !emojiOpen) : onToolClick(t.title)"
+            @click="t.id === 'emoji' ? (emojiOpen = !emojiOpen) : onToolClick(t.title, t.id)"
           >
             <circle v-if="t.id==='emoji'" cx="12" cy="12" r="9" /><path v-if="t.id==='emoji'" d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
             <template v-else-if="t.id==='cut'"><circle cx="6" cy="6" r="2.6" /><circle cx="6" cy="18" r="2.6" /><path d="M20 4 8.4 15.6M14.5 14.5 20 20M8.4 8.4 12 12" /></template>
             <template v-else-if="t.id==='image'"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-4.5-4.5a2 2 0 0 0-3 0L6 19" /></template>
+            <template v-else-if="t.id==='video'"><rect x="2" y="5" width="15" height="14" rx="2" /><path d="m17 10 5-3v10l-5-3" /></template>
             <template v-else-if="t.id==='file'"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /></template>
-            <template v-else-if="t.id==='doc'"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h5" /></template>
-            <template v-else-if="t.id==='checklist'"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m8 9 1.5 1.5L12 8m-4 7 1.5 1.5L12 14M15 9h3M15 15h3" /></template>
-            <template v-else-if="t.id==='folder'"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></template>
-            <template v-else-if="t.id==='phone'"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" /></template>
-            <template v-else-if="t.id==='money'"><path d="M12 3 4 6v6c0 4.5 3.2 7.6 8 9 4.8-1.4 8-4.5 8-9V6z" /><path d="m9 12 2 2 4-4" /></template>
+            <template v-else-if="t.id==='contact'"><circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.8-2.6 3-4 5.5-4s4.7 1.4 5.5 4" /><path d="M16 5.5a3.2 3.2 0 0 1 0 5M18.5 19c-.6-1.8-1.9-3-3.5-3.6" /></template>
+            <template v-else-if="t.id==='location'"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11z" /><circle cx="12" cy="10" r="2.4" /></template>
+            <template v-else-if="t.id==='fav'"><path d="m12 17.8 6.2 3.2-1.2-6.9 5-4.8-6.9-1-3.1-6.2-3.1 6.2-6.9 1 5 4.8L5.8 21z" /></template>
             <template v-else-if="t.id==='grid'"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></template>
             <template v-else-if="t.id==='send'"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></template>
           </svg>

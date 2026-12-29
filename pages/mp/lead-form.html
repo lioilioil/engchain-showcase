@@ -38,6 +38,15 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .done-consult .dc-avatar{flex:none;width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--primary-strong),var(--primary-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;}
   .done-consult .dc-name{font-size:var(--fs-base);font-weight:600;color:var(--text-1);}
   .done-consult .dc-sub{font-size:var(--fs-xs);color:var(--text-3);margin-top:3px;}
+  .reject-card{margin:2px 2px 18px;padding:14px 16px;background:var(--warning-soft);border:1px solid var(--warning);border-radius:var(--r-l);}
+  .rc-title{font-size:var(--fs-base);font-weight:700;color:var(--text-1);}
+  .rc-body{font-size:var(--fs-sm);color:var(--text-2);line-height:1.7;margin-top:6px;}
+  .done-recap{margin:18px 0 0;padding:14px 16px;background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-l);text-align:left;}
+  .done-recap .dr-title{font-size:var(--fs-xs);color:var(--text-3);margin-bottom:8px;}
+  .done-recap .dr-row{display:flex;justify-content:space-between;gap:12px;font-size:var(--fs-sm);padding:5px 0;line-height:1.5;}
+  .done-recap .dr-k{color:var(--text-3);flex:none;}
+  .done-recap .dr-v{color:var(--text-1);text-align:right;}
+  .done-note{font-size:var(--fs-xs);color:var(--text-3);line-height:1.6;margin-top:14px;}
 </style>
 </head>
 <body>
@@ -52,7 +61,14 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   <div class="scroll" id="form-view" style="padding:0 4px 124px;">
     <div class="form-head">
       <h1>留下合作意向</h1>
-      <p>填写后由平台顾问对接供需，敏感与完整信息以 App 受控页为准</p>
+      <p>按步骤补充意向信息，平台顾问据此对接供需；敏感与完整信息以 App 受控页为准</p>
+    </div>
+
+    <!-- 驳回补料回流态（action：可点击回表单补料） -->
+    <div class="reject-card" id="reject-card" style="display:none;">
+      <div class="rc-title">还有信息待补充</div>
+      <div class="rc-body" id="reject-body">以下信息未完善，请补全后再提交。</div>
+      <button type="button" class="btn btn-ghost btn-block" id="reject-back" style="margin-top:10px;">返回补充</button>
     </div>
 
     <div class="field">
@@ -62,18 +78,65 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
 
     <div class="field">
-      <label class="field-label">意向品类</label>
-      <div class="chip-row" id="f-type">
-        <span class="chip active" data-v="建材供应">建材供应</span>
-        <span class="chip" data-v="劳务协作">劳务协作</span>
+      <label class="field-label">我是<span class="req">*</span></label>
+      <div class="chip-row" id="f-side">
+        <span class="chip active" data-v="supply">供方</span>
+        <span class="chip" data-v="demand">需方</span>
+        <span class="chip" data-v="talent">人才</span>
+        <span class="chip" data-v="visitor">散客 / 其他</span>
+      </div>
+      <div class="field-err" id="err-side"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">意向品类<span class="req">*</span></label>
+      <div class="chip-row" id="f-cat">
+        <span class="chip" data-v="钢材 / 水泥">钢材 / 水泥</span>
+        <span class="chip" data-v="混凝土 / 骨料">混凝土 / 骨料</span>
+        <span class="chip" data-v="管材 / 管件">管材 / 管件</span>
+        <span class="chip" data-v="门窗 / 型材">门窗 / 型材</span>
+        <span class="chip" data-v="防水材料">防水材料</span>
+        <span class="chip" data-v="瓷砖 / 石材">瓷砖 / 石材</span>
+        <span class="chip" data-v="电气 / 设备">电气 / 设备</span>
+        <span class="chip" data-v="施工劳务">施工劳务</span>
         <span class="chip" data-v="设备租赁">设备租赁</span>
-        <span class="chip" data-v="工程分包">工程分包</span>
+        <span class="chip" data-v="其他">其他</span>
+      </div>
+      <div class="field-err" id="err-cat"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">所在地区<span class="req">*</span></label>
+      <input class="input" id="f-region" type="text" placeholder="城市 / 区县" maxlength="20">
+      <div class="field-err" id="err-region"></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label">企业 / 单位名称（选填）</label>
+      <input class="input" id="f-company" type="text" placeholder="企业客户请填写，个人可跳过" maxlength="30">
+    </div>
+
+    <div class="field">
+      <label class="field-label">需求量级（选填）</label>
+      <div class="chip-row" id="f-scale">
+        <span class="chip" data-v="长期供货">长期供货</span>
+        <span class="chip" data-v="批量采购">批量采购</span>
+        <span class="chip" data-v="持续供货">持续供货</span>
+        <span class="chip" data-v="零星采购">零星采购</span>
+        <span class="chip" data-v="全职求职">全职求职</span>
       </div>
     </div>
 
     <div class="field">
-      <label class="field-label">所在地区</label>
-      <input class="input" id="f-region" type="text" placeholder="城市 / 区县" maxlength="20">
+      <label class="field-label">工况 / 场景（选填）</label>
+      <div class="chip-row" id="f-work">
+        <span class="chip" data-v="房建 / 市政">房建 / 市政</span>
+        <span class="chip" data-v="道路改造">道路改造</span>
+        <span class="chip" data-v="装饰装修">装饰装修</span>
+        <span class="chip" data-v="建材生产">建材生产</span>
+        <span class="chip" data-v="在职-考虑机会">在职-考虑机会</span>
+        <span class="chip" data-v="待沟通">待沟通</span>
+      </div>
     </div>
 
     <div class="field">
@@ -84,13 +147,13 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     </div>
 
     <div class="field">
-      <label class="field-label">补充需求</label>
-      <textarea class="textarea" id="f-note" placeholder="可简单说明供需情况、时间要求等（选填）" maxlength="200"></textarea>
+      <label class="field-label">补充需求（选填）</label>
+      <textarea class="textarea" id="f-note" placeholder="可简单说明供需情况、时间要求等" maxlength="200"></textarea>
     </div>
 
     <div class="privacy">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-      <span>提交即表示同意平台依据 <a href="../agreement/user.html#privacy" class="link-green" style="white-space:nowrap;">《隐私政策》</a> 保管并使用以上信息用于顾问对接；完整报价、资质与联系方式仍以 App 受控页为准。</span>
+      <span>提交即表示同意平台依据 <a href="agreement/user.html#privacy" class="link-green" style="white-space:nowrap;">《隐私政策》</a> 保管并使用以上信息用于顾问对接；完整报价、资质与联系方式仍以 App 受控页为准。</span>
     </div>
   </div>
 
@@ -99,7 +162,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
     <div class="done-wrap">
       <div class="done-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
       <div class="done-title">意向已提交</div>
-      <div class="done-sub">你的需求已进入平台顾问跟进队列，<br>顾问会尽快通过企微与你对接。</div>
+      <div class="done-sub">你的需求已进入平台顾问跟进队列，<br>顾问将在工作时段内通过企微与你对接。</div>
+
+      <div class="done-recap" id="done-recap"></div>
+
       <div class="done-consult">
         <div class="dc-avatar">顾</div>
         <div>
@@ -107,6 +173,8 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
           <div class="dc-sub">演示身份 · 顾问承接对接咨询（真实归属由后端回传）</div>
         </div>
       </div>
+
+      <div class="done-note">演示态仅在前端留存本次填写，不写入真实业务库；资料审核、认证与完整供需对接以 App 受控页为准。</div>
     </div>
   </div>
 
@@ -115,35 +183,104 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   </div>
   <div class="mp-cta-bar" id="done-bar" style="display:none;">
     <div class="btn-row">
-      <a class="btn btn-ghost" href="../../home.html?mp=1">返回首页</a>
+      <a class="btn btn-ghost" href="home/index.html">返回首页</a>
       <button type="button" class="btn btn-primary" onclick="openKefu()">联系平台顾问</button>
     </div>
   </div>
 </div>
 
-<script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/mp-visitor.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261228b"></script>
+<script src="../../js/mp-visitor.js?v=20261229d"></script>
 <script>
 (function(){
-  var typeChips = document.getElementById('f-type');
-  typeChips.addEventListener('click', function(e){
-    var chip = e.target.closest('.chip');
-    if(!chip) return;
-    typeChips.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('active'); });
-    chip.classList.add('active');
-  });
+  var q = new URLSearchParams(location.search);
+  var SIDE_LABEL = { supply:'供方', demand:'需方', talent:'人才', visitor:'散客 / 其他' };
 
-  var submit = document.getElementById('submit-btn');
+  // 跨标签回执（Mock）：提交成功后写入本地存储，主会话标签订阅 storage 后回写；真实留资落库归后端
+  function postReceipt(meta){
+    var entry = {
+      id: 'R-p-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
+      ts: Date.now(),
+      convId: q.get('conv_id') || '',
+      leadId: q.get('lead_id') || '',
+      cardId: q.get('card_id') || '',
+      type: 'lead',
+      title: q.get('title') || '留资信息',
+      meta: meta || '',
+      label: '已留资',
+      text: '客户已提交留资：' + (meta || '意向信息'),
+      time: '刚刚'
+    };
+    try {
+      var arr = JSON.parse(localStorage.getItem('engchain-wecom-receipts') || '[]');
+      arr.unshift(entry);
+      localStorage.setItem('engchain-wecom-receipts', JSON.stringify(arr.slice(-50)));
+    } catch(e){}
+  }
+
+  /* ---------- 单选 chip 组 ---------- */
+  function bindChips(id){
+    var box = document.getElementById(id);
+    if(!box) return;
+    box.addEventListener('click', function(e){
+      var chip = e.target.closest('.chip');
+      if(!chip) return;
+      box.querySelectorAll('.chip').forEach(function(c){ c.classList.remove('active'); });
+      chip.classList.add('active');
+    });
+  }
+  ['f-side','f-cat','f-scale','f-work'].forEach(bindChips);
+
+  function chipVal(id){
+    var box = document.getElementById(id);
+    var on = box && box.querySelector('.chip.active');
+    return on ? on.getAttribute('data-v') : '';
+  }
+  function setChip(id, v){
+    var box = document.getElementById(id);
+    if(!box || !v) return;
+    box.querySelectorAll('.chip').forEach(function(c){
+      c.classList.toggle('active', c.getAttribute('data-v') === v);
+    });
+  }
+
+  /* ---------- 预填：已确认字段带入表单，不重复追问 ---------- */
+  function setVal(id, v){ var el = document.getElementById(id); if(el && v) el.value = v; }
+  setVal('f-name', q.get('name'));
+  setVal('f-region', q.get('region'));
+  setVal('f-company', q.get('company'));
+  setVal('f-note', q.get('note'));
+  setChip('f-side', q.get('side'));
+  setChip('f-cat', q.get('cat'));
+  setChip('f-scale', q.get('scale'));
+  setChip('f-work', q.get('work'));
+
+  /* ---------- 校验 ---------- */
   function setErr(id, msg){
     var box = document.getElementById('err-' + id);
-    var input = document.getElementById(id === 'name' ? 'f-name' : 'f-contact');
-    if (box){ box.textContent = msg || ''; box.style.display = msg ? 'block' : 'none'; }
-    if (input && input.closest('.field')) input.closest('.field').classList.toggle('has-error', !!msg);
+    if(box){ box.textContent = msg || ''; box.style.display = msg ? 'block' : 'none'; }
+    var field = box ? box.closest('.field') : null;
+    if(field) field.classList.toggle('has-error', !!msg);
   }
   function valName(){
     var v = document.getElementById('f-name').value.trim();
     if(!v){ setErr('name','请填写称呼'); return null; }
     setErr('name',''); return v;
+  }
+  function valSide(){
+    var v = chipVal('f-side');
+    if(!v){ setErr('side','请选择身份类型'); return null; }
+    setErr('side',''); return v;
+  }
+  function valCat(){
+    var v = chipVal('f-cat');
+    if(!v){ setErr('cat','请选择意向品类'); return null; }
+    setErr('cat',''); return v;
+  }
+  function valRegion(){
+    var v = document.getElementById('f-region').value.trim();
+    if(!v){ setErr('region','请填写所在地区'); return null; }
+    setErr('region',''); return v;
   }
   function valContact(){
     var v = document.getElementById('f-contact').value.trim();
@@ -154,13 +291,47 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   document.getElementById('f-name').addEventListener('input', valName);
   document.getElementById('f-contact').addEventListener('input', valContact);
 
+  /* ---------- 驳回补料回流态（对齐 B-08 审批驳回 action 口径） ---------- */
+  var FIELD_LABEL = { name:'称呼', side:'身份类型', cat:'意向品类', region:'所在地区', contact:'手机号' };
+  var rejectMissing = (q.get('missing') || '').split(',').filter(function(k){ return FIELD_LABEL[k]; });
+  if(q.get('reject') === '1' && rejectMissing.length){
+    var card = document.getElementById('reject-card');
+    document.getElementById('reject-body').innerHTML =
+      '提交未通过审核，以下信息待补充：' +
+      rejectMissing.map(function(k){ return '「' + FIELD_LABEL[k] + '」'; }).join('、') + '。';
+    card.style.display = '';
+    document.getElementById('reject-back').addEventListener('click', function(){
+      card.style.display = 'none';
+      var first = rejectMissing[0];
+      var el = document.getElementById(first === 'side' ? 'f-side' : first === 'cat' ? 'f-cat' : 'f-' + first);
+      if(el) el.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+  }
+
+  /* ---------- 提交 ---------- */
+  var submit = document.getElementById('submit-btn');
   var submitting = false;
   submit.addEventListener('click', function(){
     if(submitting) return;   /* 防重：提交中锁定，连点不重复切态 */
-    var name = valName(), contact = valContact();
-    if(!name || !contact) return;
+    var name = valName(), side = valSide(), cat = valCat(), region = valRegion(), contact = valContact();
+    if(!name || !side || !cat || !region || !contact) return;
     submitting = true; submit.disabled = true;
-    /* Mock 提交：不接后端、不写真实记录 */
+
+    var company = document.getElementById('f-company').value.trim();
+    var scale = chipVal('f-scale'), work = chipVal('f-work');
+
+    var rows = [
+      ['称呼', name], ['身份类型', SIDE_LABEL[side] || side], ['意向品类', cat], ['所在地区', region]
+    ];
+    if(company) rows.push(['企业 / 单位', company]);
+    if(scale) rows.push(['需求量级', scale]);
+    if(work) rows.push(['工况 / 场景', work]);
+    document.getElementById('done-recap').innerHTML = rows.map(function(r){
+      return '<div class="dr-row"><span class="dr-k">' + r[0] + '</span><span class="dr-v">' + r[1] + '</span></div>';
+    }).join('');
+
+    /* Mock 提交：不接后端、不写真实记录；留资回执写入本地存储供主会话回写 */
+    postReceipt(region + ' · ' + cat);
     document.getElementById('form-view').style.display = 'none';
     document.getElementById('done-view').style.display = '';
     document.getElementById('form-bar').style.display = 'none';

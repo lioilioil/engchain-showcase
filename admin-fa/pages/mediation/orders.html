@@ -12,6 +12,7 @@
       <h2>撮合订单</h2>
       <p class="page-desc">委托 / 服务方 / 招商 / 转让撮合订单台账，看承接状态与信息解锁费（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：平台仅收信息解锁费；合同款、服务费由双方线下结算，不在本页展开。台账只读，不做真实承接与结算。</div>
@@ -145,11 +146,26 @@
         ['keyword', 'type', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderStats(); renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            orderNo: r.orderNo, type: TYPE[r.type] || r.type, party: r.party, provider: r.provider,
+            unlockFee: r.unlockFee, status: M.meta.medOrderStatus[r.status] || r.status,
+            createdAt: r.createdAt, finishedAt: r.finishedAt || '—'
+          };
+        });
+        FA.exportCsv('撮合订单台账.csv', rows, [
+          { prop: 'orderNo', label: '订单号' }, { prop: 'type', label: '类型' }, { prop: 'party', label: '对接方' },
+          { prop: 'provider', label: '承接方' }, { prop: 'unlockFee', label: '信息解锁费' }, { prop: 'status', label: '状态' },
+          { prop: 'createdAt', label: '创建时间' }, { prop: 'finishedAt', label: '完成时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/mediation.json').then(function (data) {
+    FA.loadSafe('../../mock/mediation.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.orders; M.meta = data.meta;
       fillSelects();
       renderStats();

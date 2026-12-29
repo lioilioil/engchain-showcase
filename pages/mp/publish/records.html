@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/publish/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>我的发布 · 工程链</title><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" /><link rel="stylesheet" href="../../../css/app.css?v=20261211a"><link rel="stylesheet" href="../../../css/state.css"><link rel="stylesheet" href="../../../css/guest-gate.css"><style>
+  /* ===== 我的发布 · 体验重构副本（redesign）===== */
+  #pub-content { display:flex; flex-direction:column; flex:1 1 auto; min-height:0; }
+  #pub-content > .scroll { min-height:0; }
+
+  .list-scroll { padding:0 16px calc(var(--sp-6) + 78px + env(safe-area-inset-bottom, 0px)); }
+  .list-head { display:flex; align-items:center; justify-content:space-between; padding:8px 0 12px; }
+  /* 右上角发布入口已移除，发布统一收口到底部悬浮条 .app-float-cta */
+  .list-sub { color:var(--text-3); font-size:12px; line-height:1.5; }
+  .draft-entry { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; color:var(--primary-dim); text-decoration:none; }
+  .draft-entry .n { min-width:16px; height:16px; padding:0 5px; border-radius:var(--r-full); background:var(--primary); color:#fff; font-size:10px; line-height:16px; text-align:center; }
+  .draft-entry .n.zero { background:rgba(22,22,22,.08); color:var(--text-3); }
+
+  .list-summary { display:flex; align-items:center; gap:6px; padding:6px 10px; margin-bottom:8px; border:1px solid var(--line); border-radius:var(--r-s); background:var(--bg-card); font-size:var(--fs-xs); color:var(--text-3); flex-wrap:wrap; }
+  .list-summary b { color:var(--text-1); font-weight:700; font-variant-numeric:tabular-nums; }
+  .sum-chip { display:inline-flex; align-items:center; gap:4px; border:1px solid transparent; background:transparent; padding:4px 9px; border-radius:var(--r-full); font-size:var(--fs-xs); color:var(--text-3); cursor:pointer; transition:background var(--d-fast), color var(--d-fast); }
+  .sum-chip.is-on { background:var(--primary-soft); color:var(--primary-dim); font-weight:700; }
+  .sum-chip.is-on b { color:var(--primary-dim); }
+  .sum-chip.st-reject.is-on { background:var(--error-soft); color:var(--error); }
+  .sum-chip.st-reject.is-on b { color:var(--error); }
+
+  .filter-bar { position:sticky; top:0; z-index:6; margin:0 -16px 4px; padding:2px 16px 6px; background:color-mix(in srgb, var(--bg-card-2) 92%, transparent); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  .seg .seg-item { display:flex; align-items:center; justify-content:center; gap:6px; }
+  .seg-n { min-width:17px; height:17px; padding:0 5px; border-radius:var(--r-full); background:rgba(22,22,22,.06); color:var(--text-3); font-size:10px; font-weight:700; line-height:17px; text-align:center; }
+  .seg-item.is-on .seg-n { background:var(--primary); color:#fff; }
+  /* 本页覆盖：方向 Segmented 选中态用主色软底 + 主色文字，避免暗色下白底卡片突兀（P-30） */
+  .seg .seg-item.is-on { background:var(--primary-soft); color:var(--primary-dim); box-shadow:none; }
+
+  .record { position:relative; padding:15px 14px 13px; margin-bottom:0; border:1px solid var(--card-border, var(--line)); border-radius:var(--r-m); background:var(--bg-card); box-shadow:var(--shadow-card); overflow:hidden; transition:border-color var(--d-fast), transform var(--d-fast), box-shadow var(--d-fast); }
+  /* 需求/供应身份由行内 .dir-chip 小标签表达，不靠边缘彩条（D12） */
+  .record.is-rejected { border-color:color-mix(in srgb, var(--error) 32%, var(--line)); background:color-mix(in srgb, var(--error-soft) 30%, var(--bg-card)); }
+  .record.is-active { border-color:color-mix(in srgb, var(--success) 26%, var(--line)); }
+  .record.is-review { border-color:color-mix(in srgb, var(--primary) 26%, var(--line)); }
+  .record.is-closed { border-color:color-mix(in srgb, var(--text-3) 22%, var(--line)); }
+  .record:active { transform:scale(.993); }
+
+  .record-hd { display:flex; align-items:flex-start; gap:10px; }
+  .cat-ic { flex:none; width:38px; height:38px; border-radius:var(--r-m); display:flex; align-items:center; justify-content:center; margin-top:1px; }
+  .cat-ic svg { width:20px; height:20px; }
+  .is-demand .cat-ic { background:var(--primary-soft); color:var(--primary-dim); }
+  .is-supply .cat-ic { background:var(--success-soft); color:var(--success); }
+  .record-main { flex:1; min-width:0; }
+  .record-tags { display:flex; align-items:center; gap:6px; margin-bottom:4px; }
+  .dir-chip { flex:none; display:inline-flex; align-items:center; gap:3px; height:19px; padding:0 7px; border-radius:var(--r-s); font-size:10px; font-weight:700; }
+  .dir-demand { background:var(--primary-soft); color:var(--primary-dim); }
+  .dir-supply { background:var(--success-soft); color:var(--success); }
+  .dir-unknown { background:var(--bg-subtle); color:var(--text-3); }
+  .cat-name { font-size:10.5px; color:var(--text-3); font-weight:600; }
+  .record-title { font-size:var(--fs-md); font-weight:600; line-height:1.42; color:var(--text-1); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .record-status { flex:none; display:inline-flex; align-items:center; gap:5px; height:21px; padding:0 9px; border-radius:var(--r-full); font-size:10px; font-weight:700; white-space:nowrap; margin-top:2px; }
+  .record-status .sd { width:5px; height:5px; border-radius:50%; background:currentColor; }
+  .status-active { background:var(--success-soft); color:var(--success); }
+  .status-review, .status-pending_review { background:var(--primary-soft); color:var(--primary-dim); }
+  .status-off { background:var(--bg-subtle); color:var(--text-3); }
+  .status-rejected { background:var(--error-soft); color:var(--error); }
+  .record-status.is-pending .sd { animation:sdPulse 1.2s ease-in-out infinite; }
+  @keyframes sdPulse { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+  /* ══ 时间轴：状态节点 + 渐变连接线。节点列仅承载状态轴，时间统一在卡片内展示（避免重复） ══ */
+  .tl { position:relative; margin-top:14px; }
+  .tl-item { display:flex; gap:14px; position:relative; margin-bottom:14px; }
+  .tl-item:last-child { margin-bottom:0; }
+  .tl-axis { flex:none; width:24px; display:flex; justify-content:center; position:relative; }
+  /* 连接线：取本节点状态色，自上而下分段渐隐、末端收细（D6/P-21） */
+  .tl-item::before { content:''; position:absolute; left:11px; top:22px; bottom:-14px; width:2px; border-radius:2px;
+    background:linear-gradient(180deg, color-mix(in srgb, currentColor 40%, transparent), color-mix(in srgb, currentColor 12%, transparent)); }
+  .tl-item:last-child::before { display:none; }
+  /* 状态节点：实心点 + 柔和光晕 + 外描边环，由状态色驱动 */
+  .tl-dot { position:relative; width:13px; height:13px; margin-top:15px; color:var(--text-3); }
+  .tl-dot::before { content:''; position:absolute; inset:0; border-radius:50%; background:currentColor; }
+  .tl-dot::after { content:''; position:absolute; inset:-4.5px; border-radius:50%; border:1.5px solid color-mix(in srgb, currentColor 40%, transparent); }
+  .tl-item.is-active   { color:var(--success); }
+  .tl-item.is-review   { color:var(--primary); }
+  .tl-item.is-rejected { color:var(--error); }
+  .tl-item.is-closed   { color:var(--text-3); }
+  .tl-item.is-active   .tl-dot { color:var(--success); }
+  .tl-item.is-review   .tl-dot { color:var(--primary); }
+  .tl-item.is-rejected .tl-dot { color:var(--error); }
+  .tl-item.is-closed   .tl-dot { color:var(--text-3); }
+  .tl-item.is-active   .tl-dot::before { box-shadow:0 0 0 4px color-mix(in srgb, var(--success) 16%, transparent), 0 0 12px 1px color-mix(in srgb, var(--success) 40%, transparent); }
+  .tl-item.is-review   .tl-dot::before { box-shadow:0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent), 0 0 12px 1px color-mix(in srgb, var(--primary) 38%, transparent); }
+  .tl-item.is-rejected .tl-dot::before { box-shadow:0 0 0 4px color-mix(in srgb, var(--error) 16%, transparent), 0 0 12px 1px color-mix(in srgb, var(--error) 38%, transparent); }
+  .tl-item .record { margin-bottom:0; }
+
+  .record-meta { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:9px; color:var(--text-3); font-size:var(--fs-xs); }
+  /* 信息发布激励进度条：低调绿色徽标 + 缺口文案，不喧宾夺主 */
+  .incentive-row { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-top:8px; font-size:var(--fs-xs); }
+  .incentive-row .inc-badge { display:inline-flex; align-items:center; height:20px; padding:0 9px; border-radius:var(--r-full); background:var(--success-soft); color:var(--success); font-weight:700; }
+  .incentive-row .inc-claimed { color:var(--success); font-weight:700; }
+  .incentive-row .inc-next { color:var(--text-3); }
+  .incentive-row .inc-done { color:var(--success); font-weight:700; }
+  .meta-item { display:inline-flex; align-items:center; gap:4px; }
+  .meta-item .ic { width:12px; height:12px; opacity:.85; }
+  .meta-item.is-zero, .pv-kv-row .is-zero { color:var(--text-4); }
+  .meta-item.is-zero .ic { opacity:.6; }
+  .record-desc { margin-top:8px; color:var(--text-2); font-size:var(--fs-sm); line-height:1.6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .record-reject { margin-top:9px; display:flex; align-items:flex-start; gap:6px; padding:9px 11px; border-radius:var(--r-s); background:var(--error-soft); color:var(--error); font-size:var(--fs-xs); line-height:1.55; }
+  .record-reject .ic { width:14px; height:14px; flex:none; margin-top:1px; }
+  .record-reject b { font-weight:700; }
+
+  /* 类型 label 徽标（需求金 / 供应绿，与 dir-chip 同轨软底）；tags 胶囊；附件数角标；brief AI 速览 */
+  .type-chip { flex:none; display:inline-flex; align-items:center; gap:3px; height:19px; padding:0 8px; border-radius:var(--r-full); font-size:var(--fs-xs); font-weight:700; white-space:nowrap; }
+  .is-demand .type-chip { background:var(--primary-soft); color:var(--primary-dim); }
+  .is-supply .type-chip { background:var(--success-soft); color:var(--success); }
+  .tag-pills { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .tag-pill { display:inline-flex; align-items:center; height:20px; padding:0 9px; border-radius:var(--r-full); background:var(--bg-subtle); color:var(--text-2); font-size:var(--fs-xs); font-weight:600; white-space:nowrap; }
+  .file-badge { display:inline-flex; align-items:center; gap:4px; height:20px; padding:0 9px; border-radius:var(--r-full); background:var(--bg-subtle); color:var(--text-2); font-size:var(--fs-xs); font-weight:600; }
+  .file-badge svg { width:12px; height:12px; }
+  .ai-summary { margin-top:8px; padding:9px 11px; border-radius:var(--r-s); background:var(--bg-subtle); color:var(--text-2); font-size:var(--fs-xs); line-height:1.6; }
+
+  .record-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:12px; }
+  .record-actions button { flex:1 1 0; min-width:0; display:inline-flex; align-items:center; justify-content:center; gap:5px; height:38px; border-radius:var(--r-s); font-size:var(--fs-sm); font-weight:700; cursor:pointer; transition:background var(--d-fast), border-color var(--d-fast), color var(--d-fast); -webkit-user-select:none; user-select:none; }
+  .record-actions button .ic { width:15px; height:15px; }
+  .act-ghost { border:1px solid var(--line-strong); background:var(--bg-card); color:var(--text-2); }
+  .act-ghost:active { background:var(--bg-alp); }
+  .act-primary { border:1px solid transparent; background:var(--primary-soft); color:var(--primary-dim); }
+  .act-primary:active { background:rgba(176, 138, 60, .2); }
+  .act-share { border:1px solid var(--line-strong); background:var(--bg-card-2); color:var(--text-1); box-shadow:none; }
+  .act-danger { border:1px solid transparent; background:var(--error); color:#fff; box-shadow:0 3px 9px -2px var(--error); }
+  .act-disabled { border:1px solid var(--line); background:var(--bg-subtle); color:var(--text-3); cursor:default; box-shadow:none; }
+  .nav-back:focus-visible, .icon-btn:focus-visible, .seg-item:focus-visible, .status-chip:focus-visible, .record-actions button:focus-visible, .empty-btn:focus-visible, .sum-chip:focus-visible { outline:2px solid var(--primary); outline-offset:1px; }
+
+  /* 分享渠道面板（SVG 图标，替代 emoji） */
+  .share-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; padding:8px 4px; text-align:center; }
+  .share-ch { cursor:pointer; }
+  .share-ic { width:46px; height:46px; margin:0 auto 6px; border-radius:50%; background:var(--primary-soft); color:var(--primary-dim); display:flex; align-items:center; justify-content:center; }
+  .share-ic svg { width:20px; height:20px; }
+  .share-tx { font-size:11px; color:var(--text-2); }
+
+  /* 管理操作面板：行式并列列表（不区分常规/危险分组） */
+  .mg-list { display:flex; flex-direction:column; gap:2px; padding:6px 6px; }
+  .mg-item { display:flex; align-items:center; gap:12px; width:100%; height:46px; padding:0 12px; border:1px solid transparent; background:transparent; border-radius:var(--r-m); font-size:14px; font-weight:600; color:var(--text-1); cursor:pointer; text-align:left; }
+  .mg-item:active { background:var(--bg-subtle); }
+  .mg-item .mg-ic { flex:none; width:32px; height:32px; border-radius:10px; background:var(--bg-subtle); color:var(--text-2); display:flex; align-items:center; justify-content:center; }
+  .mg-item .mg-ic svg { width:16px; height:16px; }
+  .mg-item .mg-tx { flex:1; min-width:0; line-height:1.35; }
+  .mg-item .mg-sub { display:block; font-size:11px; font-weight:400; color:var(--text-3); }
+
+  /* 有效期修改面板 */
+  .vl-wrap { padding:8px 16px 16px; }
+  .vl-info { background:var(--bg-subtle); border-radius:var(--r-m); padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .vl-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; font-size:13px; }
+  .vl-row .vl-k { color:var(--text-3); flex:none; }
+  .vl-row .vl-v { color:var(--text-1); font-weight:600; }
+  .vl-row .vl-v.is-zero { color:var(--error); }
+  .vl-label { margin:16px 2px 10px; font-size:12px; font-weight:600; color:var(--text-2); }
+  .vl-opts { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+  .vl-opt { position:relative; }
+  .vl-opt input { position:absolute; opacity:0; inset:0; }
+  .vl-opt .vl-opt-b { display:flex; flex-direction:column; align-items:center; gap:2px; padding:12px 6px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--bg-card); font-size:13px; color:var(--text-1); cursor:pointer; }
+  .vl-opt .vl-opt-b b { font-size:15px; font-weight:600; }
+  .vl-opt .vl-opt-b span { font-size:11px; color:var(--text-3); }
+  .vl-opt input:checked + .vl-opt-b { border-color:var(--action); background:var(--bg-elev); }
+  .vl-custom { margin-top:10px; display:flex; align-items:center; gap:10px; padding:0 2px; }
+  .vl-custom input { flex:1; height:42px; padding:0 14px; border:1px solid var(--line); border-radius:var(--r-m); background:var(--bg-card); font-size:14px; color:var(--text-1); }
+  .vl-custom .vl-unit { font-size:13px; color:var(--text-3); flex:none; }
+  .vl-custom.is-locked input { background:var(--bg-subtle); color:var(--text-3); }
+  .vl-forever { margin-top:10px; }
+  .vl-forever .vl-opt-b { flex-direction:row; justify-content:space-between; align-items:center; padding:13px 14px; }
+  .vl-forever-b span { text-align:right; }
+  .vl-foot { display:flex; gap:10px; margin-top:20px; }
+  .vl-foot button { flex:1; height:46px; border-radius:var(--r-m); font-size:15px; font-weight:600; cursor:pointer; }
+  .vl-cancel { background:transparent; border:1px solid var(--line); color:var(--text-2); }
+  .vl-ok { background:var(--action); color:var(--on-action); border:1px solid var(--action); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .record, .record-actions button, .sum-chip, .seg-item { transition:none !important; }
+    .record:active { transform:none !important; }
+    .preview-sheet .sheet, .preview-sheet .mask { transition:none !important; }
+    .status-chip.is-pending .sd, .record-actions .sd { animation:none !important; }
+  }
+
+  .empty-state { padding:52px 24px 40px; text-align:center; }
+  /* 空态主引导 CTA：墨色主操作面（非金） */
+  .empty-state .e-desc { max-width:250px; margin:0 auto 26px; }
+  .es-actions { display:flex; justify-content:center; }
+  .es-cta { background:linear-gradient(180deg,var(--action),var(--action-deep)); color:var(--on-action); box-shadow:var(--btn-lift); }
+  .es-cta:active { transform:scale(.98); }
+
+  .pub-gate { display:none; padding:64px 28px; text-align:center; }
+  .gate-ic { width:76px; height:76px; margin:0 auto 18px; border-radius:50%; background:linear-gradient(135deg,var(--primary-soft),var(--accent-soft)); display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-xs); }
+  .gate-ic svg { width:32px; height:32px; color:var(--primary-dim); }
+  .gate-title { font-size:17px; font-weight:700; color:var(--text-1); }
+  .gate-note { font-size:var(--fs-sm); color:var(--text-3); line-height:1.7; margin-top:8px; }
+  .pub-gate .btn { margin-top:22px; }
+  .gate-link { display:block; margin-top:14px; text-align:center; color:var(--primary-dim); font-size:var(--fs-sm); text-decoration:none; }
+
+  /* 单主钮：去掉共享玻璃坞的外层白底/高光/边框/投影与内边距，暖墨胶囊直接悬浮 */
+  #pub-content .app-float-cta {
+    background: none; border: 0; box-shadow: none; padding: 0;
+  }
+  #pub-content .app-float-cta::before { background: none; }
+  #pub-content .app-float-cta .afc-item {
+    flex: 1 1 auto; width: 100%; height: var(--fa-h-dock);
+    border-radius: 16px; text-decoration: none; white-space: nowrap;
+  }
+
+  /* ══ 任务B：记录预览 bottom sheet（RECORDS-PREVIEW-UI）══ */
+  .preview-sheet .mask { position:fixed; inset:0; z-index:9995; background:rgba(20,19,16,.5); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity .2s; }
+  .preview-sheet.show .mask { opacity:1; pointer-events:auto; }
+  .preview-sheet .sheet {
+    position:fixed; left:0; right:0; bottom:0; z-index:9996;
+    max-height:min(85vh, 600px);
+    background:var(--bg-elev);
+    border-radius:20px 20px 0 0;
+    display:flex; flex-direction:column;
+    transform:translateY(100%); transition:transform .25s cubic-bezier(.32,.72,.35,1);
+  }
+  .preview-sheet.show .sheet { transform:translateY(0); }
+  .preview-sheet .sheet-drag { width:36px; height:4px; border-radius:2px; background:var(--line-strong,#c9cacd); margin:8px auto 0; flex:none; }
+  .preview-sheet .sheet-head { display:flex; align-items:center; justify-content:space-between; padding:10px 16px 8px; flex:none; }
+  .preview-sheet .sheet-title { font-size:15px; font-weight:700; color:var(--text-1); }
+  .preview-sheet .sheet-close { position:relative; width:32px; height:32px; border-radius:50%; border:none; background:var(--bg-card-2,#f2f3f5); color:var(--text-2); font-size:18px; line-height:32px; text-align:center; cursor:pointer; padding:0; }
+  .preview-sheet .sheet-close::after { content:''; position:absolute; inset:-6px; }
+  .preview-sheet .sheet-body { position:relative; flex:1; overflow-y:auto; padding:8px 16px 16px; overscroll-behavior:contain; }
+  .preview-sheet .sheet-foot { flex:none; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); background:transparent; display:flex; gap:10px; }
+  .preview-sheet .sheet-foot button { flex:1; height:44px; border-radius:var(--r-m); font-size:13px; font-weight:600; cursor:pointer; }
+  .preview-sheet .sheet-foot button.act-disabled { background:var(--bg-subtle); color:var(--text-3); cursor:default; }
+  .pv-title-row { display:flex; align-items:flex-start; gap:10px; }
+  .pv-title { flex:1; font-size:16px; font-weight:700; line-height:1.45; color:var(--text-1); word-break:break-all; }
+  .pv-crumb { margin-top:8px; font-size:12px; color:var(--text-3); }
+  .pv-crumb .sep { margin:0 5px; opacity:.6; }
+  .pv-kv-row { display:flex; gap:10px; padding:6px 0; font-size:12.5px; line-height:1.6; }
+  .pv-kv-row > span:first-child { flex:0 0 56px; color:var(--text-3); }
+  .pv-kv-row > span:last-child { flex:1; color:var(--text-1); word-break:break-all; }
+  .pv-desc { margin-top:10px; font-size:13px; line-height:1.65; color:var(--text-1); white-space:pre-wrap; word-break:break-all; }
+  .pv-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .pv-file-list { margin-top:8px; }
+  .pv-file-list .file-badge { margin:0 6px 6px 0; }
+  .pv-reject { margin-top:10px; display:flex; align-items:flex-start; gap:6px; padding:9px 11px; border-radius:var(--r-s); background:var(--error-soft); color:var(--error); font-size:12px; line-height:1.55; }
+  .pv-ts { margin-top:12px; font-size:11px; color:var(--text-3); }
+  /* 审核状态水印：absolute inset:0 覆盖 sheet-body 可视区（滚动容器自身为定位上下文，不随内容滚走） */
+  .pv-watermark { position:absolute; inset:0; z-index:1; pointer-events:none; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .pv-watermark::before {
+    content:attr(data-text); font-size:48px; font-weight:800; white-space:nowrap; letter-spacing:8px;
+    color:var(--wm-color, var(--text-3)); opacity:.08; transform:rotate(-30deg);
+  }
+  .pv-watermark[data-status="pending_review"], .pv-watermark[data-status="review"] { --wm-color:var(--primary,#2f6fd0); }
+  .pv-watermark[data-status="active"] { --wm-color:var(--success,#2ea043); }
+  .pv-watermark[data-status="rejected"] { --wm-color:var(--error,#d44c47); }
+  .pv-watermark[data-status="off"] { --wm-color:var(--text-3,#9a9ba1); }
+  .pv-content { position:relative; z-index:2; }
+  /* 单按钮占满整行（rejected 单按钮） */
+  .preview-sheet .sheet-foot button.solo { flex:2; }
+
+  /* ══ 批次2：预览之上的二级层抬高 / 滚动锁（本页内收口，不改共享组件默认层级）══
+     层级表：预览 9996 < 二级 Sheet 10001 < Dialog 10002 < Toast 10010 */
+  body.on-pv .sheet-overlay { z-index:10000 !important; }
+  body.on-pv .sheet { z-index:10001 !important; }
+  body.on-pv .modal-overlay { z-index:10002 !important; }
+  body.on-pv .toast-wrap { z-index:10010 !important; }
+  body.pv-lock { overflow:hidden !important; }
+</style></head><body><div class="phone">
+  <div id="pub-gate-realname" class="pub-gate">
+    <div class="gate-ic"><svg class="ic"><use href="#i-shield"/></svg></div>
+    <div class="gate-title">实名认证后可管理发布</div>
+    <div class="gate-note">完成实名认证后，即可发布信息并查看对接进展。</div>
+    <a href="../profile/auth-personal.html" class="btn btn-primary btn-block btn-lg">前往实名认证</a>
+    <a href="../supply/list.html" class="gate-link">了解发布流程 · 看看平台示例 ›</a>
+  </div>
+  <div id="pub-content">
+    <div class="navbar"><button class="nav-back" onclick="history.back()" aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><div class="nav-title">我的发布</div></div>
+    <main class="scroll list-scroll">
+      <header class="list-head">
+        <div class="list-sub">管理发布状态与展示</div>
+        <a class="draft-entry" href="drafts.html">草稿箱<span class="n zero" id="draft-n">0</span></a>
+      </header>
+      <div class="filter-bar">
+        <div class="seg" id="filters" role="tablist" aria-label="按发布方向筛选"><span class="seg-item is-on" role="tab" tabindex="0" aria-pressed="true" data-filter="all">全部<b class="seg-n">0</b></span><span class="seg-item" role="tab" tabindex="0" aria-pressed="false" data-filter="demand">需求<b class="seg-n">0</b></span><span class="seg-item" role="tab" tabindex="0" aria-pressed="false" data-filter="supply">供应<b class="seg-n">0</b></span></div>
+      </div>
+      <div class="list-summary" id="sum-bar"><button type="button" class="sum-chip is-on" data-st="all">共 <b id="sum-all">0</b> 条</button><button type="button" class="sum-chip" data-st="active">上架中 <b id="sum-active">0</b></button><button type="button" class="sum-chip" data-st="review">待审核 <b id="sum-review">0</b></button><button type="button" class="sum-chip st-reject" data-st="rejected">待处理驳回 <b id="sum-reject">0</b></button><button type="button" class="sum-chip" data-st="closed">已下架 <b id="sum-closed">0</b></button></div>
+      <div id="record-list" style="margin-top:12px"><div class="sk-list" aria-hidden="true"><div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div><div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div></div>
+    </main>
+    <!-- 底部固定悬浮发布条：单一入口「发布供需信息」（样式同「钱包·首页」.app-float-cta） -->
+    <div class="app-float-cta" id="pub-cta">
+      <a class="afc-item afc-primary" href="guide.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="afc-label">发布供需信息</span>
+      </a>
+    </div>
+  </div>
+</div>
+<!-- 任务B：记录预览 bottom sheet -->
+<div class="preview-sheet" id="preview-sheet">
+  <div class="mask" id="pv-mask"></div>
+  <div class="sheet" role="dialog" aria-label="发布详情预览">
+    <div class="sheet-drag"></div>
+    <div class="sheet-head">
+      <span class="sheet-title">发布详情</span>
+      <button class="sheet-close" id="pv-close" aria-label="关闭">×</button>
+    </div>
+    <div class="sheet-body" id="pv-body"></div>
+    <div class="sheet-foot" id="pv-foot"></div>
+  </div>
+</div>
+<script src="../../../js/common.js?v=20261228b"></script><script src="../../../js/stores.js?v=20261219b"></script><script src="../../../js/databus.js?v=20261219a"></script><script src="../../../js/enterprise-taxonomy.js"></script><script src="../../../js/publish-types.js?v=20261217a"></script><script src="../../../js/publish-workbench.js"></script><script src="../../../js/track.js"></script><script src="../../../js/guest-gate.js"></script><script>
+(function(){
+  function checkPublishAuth() {
+    var st = (window.UI && UI.state) ? UI.state.get() : {};
+    var content = document.getElementById('pub-content');
+    var gateReal = document.getElementById('pub-gate-realname');
+    if (!st.loggedIn) { if (window.GuestGate) GuestGate.open({mode:'replace', icon:'list', badge:'游客模式', title:'登录后查看发布记录', note:'登录后可管理已发布信息，查看曝光与对接进展。', btnText:'立即登录', btnHref:'../auth/login.html'}); return false; }
+    var auth = (window.AuthStore && AuthStore.read) ? AuthStore.read() : {};
+    if (!(auth.realname && auth.realname.ok)) { if (content) content.style.display='none'; if (gateReal) gateReal.style.display='block'; return false; }
+    return true;
+  }
+  if (!checkPublishAuth()) return;
+  try {
+    var acc2 = window.entryAccess ? entryAccess() : null;
+    var per2 = acc2 && acc2.identity ? acc2.identity.personal : 'none';
+  } catch (e) {}
+
+  /* 品类图标：与全站 Feather sprite 同源（#i-* symbol）；映射补全运输，兜底文档图标 */
+  var CAT_ICON = {'材料':'box','设备':'wrench','劳务':'user','资质招商':'award','服务商':'briefcase','建企买卖':'company','招聘':'users','人才求职':'form','求职':'form','运输':'truck','资金投资':'bank'};
+  function catIcon(cat){ var k = CAT_ICON[cat] || 'doc'; return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><use href="#i-'+k+'"/></svg>'; }
+
+  var list=document.getElementById('record-list');
+  var dirFilter='all';
+  var statusFilter='all';
+  var STATUS_LABEL = { pending_review:'审核中', active:'已上架', rejected:'已驳回', off:'已下架', review:'审核中' };
+  var DIR_LABEL = { demand:'需求', supply:'供应', unknown:'未分类' };
+  /* 定位键解析：typeKey/pubType → 注册表；显式 detailLevel 优先（G-E1 分流 / C9 徽标） */
+  function resolveType(r){
+    var tk=r.typeKey||r.pubType||'';
+    var t=(window.PUBLISH_TYPES&&tk&&PUBLISH_TYPES[tk])?PUBLISH_TYPES[tk]:null;
+    var lv=r.detailLevel||(t&&t.detailLevel)||'';
+    return {tk:tk,t:t,lv:lv,isBrief:lv==='brief'};
+  }
+  function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function normalizeStatus(s){ return s==='review' ? 'pending_review' : (s || 'pending_review'); }
+  function normalizeDir(x){ var d=x.dir||x.role||''; if(d==='supply')return 'supply'; if(d==='demand')return 'demand'; return ''; }
+  function normalizeRec(x, source){
+    var n=Object.assign({}, x);
+    n.source=x.source||source||'workbench';
+    n.status=normalizeStatus(x.status);
+    n.dir=normalizeDir(x);
+    n.cat=x.cat||x.category||'';
+    n.sub=x.subcat||x.sub||x.subType||'';
+    n.rejectNote=x.rejectNote||x.note||'';
+    n.priceUnit=x.priceUnit||x.unit||'';
+    n.title=x.title||'';
+    n.desc=x.desc||x.description||'';
+    return n;
+  }
+  function isMine(x, uid){ return x.publisher===uid || x.publisherId===uid || x.owner===uid; }
+  function myPublishes(){
+    if (!window.SupplyStore) return [];
+    var cur = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+    var uid = cur ? cur.id : '';
+    var out=[], seen={};
+    SupplyStore.read().items.forEach(function(x){
+      if (!isMine(x, uid)) return;
+      if (!(x.source==='user_publish'||x.source==='migrated_publish'||x.source==='workbench')) return;
+      var n=normalizeRec(x, x.source||'user_publish');
+      if (seen[n.id]) return; seen[n.id]=1; out.push(n);
+    });
+    if (window.PublishStore){
+      var wb={}; try { wb=PublishStore.get()||{}; } catch(e){}
+      (wb.records||[]).forEach(function(x){
+        if (!isMine(x, uid)) return; /* 无身份字段的演示记录本期不并入，避免串号 */
+        var n=normalizeRec(x,'workbench');
+        var key=n.sourceId?('src:'+n.sourceId):n.id;
+        if (seen[n.id]||seen[key]) return;
+        seen[n.id]=1; seen[key]=1; out.push(n);
+      });
+    }
+    return out;
+  }
+  function fmtTime(ts){ if(!ts) return ''; try{ var d=new Date(ts); var y=d.getFullYear(); var now=new Date(); var sameY=y===now.getFullYear(); return d.toLocaleString('zh-CN',{year:sameY?undefined:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}); }catch(e){ return ''; } }
+  /* 曝光量格式化：0 → 暂无曝光；≥10000 → x.x 万；其余显式数字。仅「我的发布」展示 */
+  function fmtViews(n){ var v=Number(n)||0; if(v<=0) return '暂无曝光'; if(v>=10000){ var w=v/10000; return (w>=100?String(Math.round(w)):w.toFixed(1).replace(/\.0$/,''))+'万'; } return String(v); }
+  /* 金额/数量统一格式化：数字千分位 + 货币符号/单位，卡片与预览共用（P-28） */
+  function fmtNum(v){ var s=String(v==null?'':v).trim(); if(!s) return ''; if(/^\d+(\.\d+)?$/.test(s)){ var dot=s.indexOf('.'); var i=dot<0?s:s.slice(0,dot); var d=dot<0?'':s.slice(dot); return i.replace(/\B(?=(\d{3})+(?!\d))/g,',')+d; } return s; }
+  function fmtPrice(price, unit){ if(price==null||String(price).trim()==='') return ''; return '¥'+fmtNum(price)+(unit?' '+unit:''); }
+  function moneyOf(r){
+    var amount=r.amount?String(r.amount):fmtPrice(r.price||r.priceNum, r.priceUnit||r.unit||r.priceName);
+    var qty=r.qty?String(r.qty):'';
+    return {amount:amount,qty:qty};
+  }
+  /* 纯金额数值（含 ¥ 或纯数字报价）与计价文案/面议类区分，避免文案被当成金额高亮 */
+  function isMoneyText(v){
+    if(v==null) return false;
+    var s=String(v).trim(); if(!s) return false;
+    if(/^¥/.test(s)) return true;
+    var unitWords=/工日|台班|车次|班次|面议|年薪|月薪|年|月|日|件|方|吨|台|人|㎡|m²|公里|次/;
+    if(/^\d[\d,]*(\.\d+)?/.test(s) && !unitWords.test(s)) return true;
+    return false;
+  }
+  function statusGroup(s){
+    if (s==='active') return 'active';
+    if (s==='pending_review'||s==='review') return 'review';
+    if (s==='rejected') return 'rejected';
+    return 'closed';
+  }
+  try { var dn = (window.PublishStore && PublishStore.get().drafts) ? PublishStore.get().drafts.length : 0;
+    var elN = document.getElementById('draft-n'); elN.textContent = dn; elN.classList.toggle('zero', dn===0);
+  } catch(e){}
+
+  /* 统一动作矩阵：类型（brief/regular）× 状态，卡片与预览共用同一定义（P-17） */
+  function matrixFor(r){
+    var g = statusGroup(r.status);
+    var info = resolveType(r);
+    if (info.isBrief){
+      if (g==='active') return [
+        {t:'管理', a:'manage', cls:'act-ghost'},
+        {t:'分享', a:'share', cls:'act-share', ic:'share'}
+      ];
+      return [
+        {t:'查看详情', a:'detail', cls:'act-ghost'},
+        {t:'再发一条', a:'brief-new', cls:'act-primary', ic:'edit'}
+      ];
+    }
+    switch(g){
+      case 'active': return [
+        {t:'管理', a:'manage', cls:'act-ghost'},
+        {t:'分享', a:'share', cls:'act-share', ic:'share'}
+      ];
+      case 'review': return [
+        {t:'查看详情', a:'detail', cls:'act-ghost'},
+        {t:'撤回申请', a:'withdraw', cls:'act-ghost'}
+      ];
+      case 'rejected': return [
+        {t:'查看详情', a:'detail', cls:'act-ghost'},
+        {t:'重新编辑', a:'republish-same', cls:'act-danger', ic:'edit'}
+      ];
+      case 'closed': return [
+        {t:'查看详情', a:'detail', cls:'act-ghost'},
+        {t:'重新上架', a:'republish', cls:'act-primary', ic:'upload'}
+      ];
+      default: return [
+        {t:'查看详情', a:'detail', cls:'act-ghost'},
+        {t:'编辑信息', a:'edit', cls:'act-primary'}
+      ];
+    }
+  }
+  var IC = { share:'#i-share', edit:'#i-edit', upload:'#i-upload' };
+
+  /* 信息发布激励：按累计曝光展示已领档位与下一档缺口（配置未启用/无参与档时不渲染） */
+  function incentiveHtml(r){
+    if (!window.PublishIncentive) return '';
+    var cfg = PublishIncentive.config.getConfig();
+    if (!cfg.enabled) return '';
+    var prog = PublishIncentive.progress(r.id);
+    var active = prog.filter(function(p){ return p.enabled; });
+    if (!active.length) return '';
+    var claimed = active.filter(function(p){ return p.state === 'claimed'; });
+    var next = active.filter(function(p){ return p.state !== 'claimed'; })
+      .sort(function(a,b){ return a.minViews - b.minViews; })[0];
+    var parts = ['<span class="inc-badge">发布激励</span>'];
+    if (claimed.length) parts.push('<span class="inc-claimed">已领 '+claimed.length+' 档</span>');
+    if (next) {
+      var rewardTxt = [];
+      if (next.credits > 0) rewardTxt.push(next.credits+'积分');
+      if (next.cash > 0) rewardTxt.push('¥'+next.cash);
+      var lbl = next.minViews+' 次曝光';
+      if (next.state === 'done') {
+        parts.push('<span class="inc-next">已达 '+lbl+'，待结算</span>');
+      } else {
+        parts.push('<span class="inc-next">距 '+lbl+'（'+(rewardTxt.join('+')||'奖励')+'）还需 '+next.gap+' 次曝光</span>');
+      }
+    } else {
+      parts.push('<span class="inc-done">全部档位已达成</span>');
+    }
+    return '<div class="incentive-row">'+parts.join('')+'</div>';
+  }
+
+  function cardHtml(r){
+    var stClass = r.status || 'pending_review', g = statusGroup(r.status);
+    var status = STATUS_LABEL[r.status] || r.status || '未知';
+    var dir = r.dir==='supply' ? 'supply' : (r.dir==='demand' ? 'demand' : '');
+    var dirIcon = dir==='supply' ? '#i-box' : '#i-search';
+    var cat = r.cat || r.category || '';
+    var views = Number(r.views) || 0;
+    var meta='<span class="meta-item"><svg class="ic"><use href="#i-pin"/></svg>'+esc(r.location||'未填城市')+'</span>'+
+             '<span class="meta-item"><svg class="ic"><use href="#i-clock"/></svg>'+esc(fmtTime(r.ts||r.updatedAt))+'</span>'+
+             '<span class="meta-item'+(views<=0?' is-zero':'')+'"><svg class="ic"><use href="#i-eye"/></svg>'+esc(fmtViews(views))+'</span>';
+    var desc = (r.desc||r.description) ? '<p class="record-desc">'+esc(r.desc||r.description)+'</p>' : '';
+    var rej = (r.status==='rejected' && r.rejectNote) ? '<div class="record-reject"><svg class="ic"><use href="#i-info"/></svg><span><b>驳回原因：</b>'+esc(r.rejectNote)+'</span></div>' : '';
+    var info = resolveType(r);
+    /* 品类/子类标签：cat 优先，其次子类，再取类型标签，避免与方向 chip 重复（D7） */
+    var catLabel = cat || r.sub || (info.t && info.t.label) || '';
+    /* tags 胶囊（有才展示，无则不占位）+ 附件/files 数量角标（C9） */
+    var tagsArr = Array.isArray(r.tags) ? r.tags.filter(Boolean) : [];
+    var pills = '';
+    if (tagsArr.length || (r.files && r.files.length)) {
+      var parts = tagsArr.slice(0,6).map(function(tg){ return '<span class="tag-pill">'+esc(tg)+'</span>'; }).join('');
+      if (r.files && r.files.length) {
+        parts += '<span class="file-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>'+r.files.length+' 个附件</span>';
+      }
+      pills = '<div class="tag-pills">'+parts+'</div>';
+    }
+    /* brief 的 aiAnalysis.summary 一句话速览（有则显示） */
+    var aiSum = (info.isBrief && r.aiAnalysis && r.aiAnalysis.summary) ? '<p class="ai-summary">'+esc(r.aiAnalysis.summary)+'</p>' : '';
+    var dirChip = dir
+      ? '<span class="dir-chip dir-'+dir+'"><svg class="ic" style="width:12px;height:12px"><use href="'+dirIcon+'"/></svg>'+DIR_LABEL[dir]+'</span>'
+      : '<span class="dir-chip dir-unknown">'+DIR_LABEL.unknown+'</span>';
+    var ac = matrixFor(r);
+    function btn(b){ var ic = b.ic ? '<svg class="ic"><use href="'+IC[b.ic]+'"/></svg>' : ''; var pend = b.pending ? '<i class="sd" style="width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block;animation:sdPulse 1.2s infinite;"></i>' : ''; var dis = b.disabled ? ' disabled aria-disabled="true"' : ''; return '<button class="'+b.cls+'" data-action="'+b.a+'" data-id="'+esc(r.id)+'"'+dis+'>'+pend+b.t+ic+'</button>'; }
+    return '<article class="record is-'+(dir||'unknown')+' is-'+g+'" data-id="'+esc(r.id)+'">'+
+      '<div class="record-hd">'+
+        '<div class="cat-ic">'+catIcon(cat)+'</div>'+
+        '<div class="record-main">'+
+          '<div class="record-tags">'+dirChip+(catLabel?'<span class="cat-name">'+esc(catLabel)+'</span>':'')+'</div>'+
+          '<h3 class="record-title">'+esc(r.title||'未命名信息')+'</h3>'+
+        '</div>'+
+        '<span class="record-status status-'+esc(stClass)+(g==='review'?' is-pending':'')+'"><i class="sd"></i>'+esc(status)+'</span>'+
+      '</div>'+
+      '<div class="record-meta">'+meta+'</div>'+
+      pills+aiSum+desc+rej+incentiveHtml(r)+
+      '<div class="record-actions">'+ac.map(btn).join('')+'</div>'+
+    '</article>';
+  }
+  function emptyHtml(filtered){
+    if (filtered) return '<div class="empty-state empty-motion"><div class="e-icon"><svg class="ic" style="width:44px;height:44px;stroke-width:1.2;color:var(--text-3);"><use href="#i-search"/></svg></div><div class="e-title">没有符合筛选条件的发布</div><div class="e-desc">换个方向或状态试试，也可以清除当前筛选查看全部发布。</div><div class="es-actions"><button type="button" class="btn es-cta es-action" id="empty-clear">清除筛选</button></div></div>';
+    return '<div class="empty-state empty-motion"><div class="e-icon"><svg class="ic" style="width:44px;height:44px;stroke-width:1.2;color:var(--text-3);"><use href="#i-doc"/></svg></div><div class="e-title">还没有发布信息</div><div class="e-desc">发布供需信息，让更多建筑企业与建筑人看到你的需求与资源</div><div class="es-actions"><a class="btn es-cta es-action" href="guide.html">立即发布</a></div></div>';
+  }
+  function resetFilters(){
+    dirFilter='all'; statusFilter='all';
+    document.querySelectorAll('#filters .seg-item').forEach(function(x){ var on=x.dataset.filter==='all'; x.classList.toggle('is-on',on); x.setAttribute('aria-pressed',on?'true':'false'); });
+    document.querySelectorAll('#sum-bar .sum-chip').forEach(function(x){ x.classList.toggle('is-on',x.dataset.st==='all'); });
+    render();
+  }
+
+  function update(id, patch){
+    var st = SupplyStore.read();
+    var it = st.items.filter(function(x){return x.id===id;})[0];
+    if (!it) return false;
+    Object.assign(it, patch);
+    SupplyStore.write(st);
+    return true;
+  }
+
+  /* ══ 任务B：记录预览 bottom sheet ══ */
+  var pvSheet = document.getElementById('preview-sheet');
+  var pvBody = document.getElementById('pv-body');
+  var pvEscHandler = null;
+  var pvCurrent = null;
+
+  /* ── 批次2：滚动锁引用计数 / 二级层包装 / 焦点圈闭 ── */
+  var lockCount = 0;
+  function acquireLock(){ lockCount++; document.body.classList.add('pv-lock'); }
+  function releaseLock(){ lockCount=Math.max(0,lockCount-1); if(!lockCount) document.body.classList.remove('pv-lock'); }
+  function topLayer(){
+    var dlg = document.querySelector('.modal-overlay.show');
+    if (dlg) return { type:'dialog', el:dlg };
+    var sh = document.querySelector('.sheet.show');
+    if (sh) return { type:'sheet', el:sh };
+    return null;
+  }
+  function focusFirst(el){ if(!el) return; var f=el.querySelector('button, a[href], [tabindex]:not([tabindex="-1"])'); if(f){ try{ f.focus(); }catch(e){} } }
+  /* 预览内唤起的二级 sheet：引用计数锁 + 关闭后焦点归还预览 */
+  function pageSheet(){
+    acquireLock();
+    var s = UI.sheet();
+    var origClose = s.close, returned = false;
+    function retFocus(){ try{ var btns=pvFoot.querySelectorAll('button'); if(btns.length) btns[0].focus(); else { var c=document.getElementById('pv-close'); if(c) c.focus(); } }catch(e){} }
+    s.close = function(){ if(returned) return; returned=true; releaseLock(); origClose(); retFocus(); };
+    return s;
+  }
+  /* 预览内唤起的确认框：打开后焦点落入对话框；关闭路径由共享组件处理，背景锁仍由预览持有 */
+  function pageDialog(opts){
+    UI.dialog(opts);
+    var ov = document.querySelector('.modal-overlay.show:last-of-type');
+    var ok = ov && ov.querySelector('.d-ok');
+    if (ok) try{ ok.focus(); }catch(e){}
+  }
+  function pvKv(label, val) {
+    var v = (val == null ? '' : String(val)).trim();
+    if (!v) return '';
+    return '<div class="pv-kv-row"><span>'+label+'</span><span>'+esc(v)+'</span></div>';
+  }
+  /* ② 附件大小格式化（与 editor.html fpFmtSize 同规则）：B / KB 1位 / MB 1位 */
+  function pvFmtSize(n) {
+    if (n == null || n === '') return '';
+    if (typeof n === 'string') return n;
+    if (n < 1048576) return Math.max(0.1, n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function renderPreview(r) {
+    var stClass = r.status || 'pending_review';
+    var status = STATUS_LABEL[r.status] || '未知';
+    var cat = r.cat || r.category || '';
+    var sub = r.subcat || r.sub || '';
+    var name = r.subname || r.name || '';
+    var crumbParts = [cat, sub, name].filter(Boolean);
+    var pDir = r.dir==='supply'?'supply':(r.dir==='demand'?'demand':'');
+    var pDirChip = pDir ? '<span class="dir-chip dir-'+pDir+'">'+DIR_LABEL[pDir]+'</span>' : '';
+    var html = '<div class="pv-content">';
+    /* 头部：方向 chip + 标题 + 实色状态徽章 */
+    html += '<div class="pv-title-row">'+pDirChip+'<div class="pv-title">'+esc(r.title || '未命名信息')+'</div>'+
+      '<span class="record-status status-'+esc(stClass)+'"><i class="sd"></i>'+esc(status)+'</span></div>';
+    /* 面包屑 */
+    if (crumbParts.length) html += '<div class="pv-crumb">'+crumbParts.map(esc).join('<span class="sep">/</span>')+'</div>';
+    /* KV 参数行（有才渲染，空值不占位） */
+    var mv = moneyOf(r);
+    html += pvKv('企业', r.company);
+    html += pvKv('城市', r.location);
+    if (mv.amount) html += '<div class="pv-kv-row"><span>报价</span><span class="'+(isMoneyText(mv.amount)?'':'is-zero')+'">'+esc(mv.amount)+'</span></div>';
+    if (mv.qty) html += pvKv('数量', mv.qty);
+    html += pvKv('规格', r.spec);
+    html += pvKv('交付', r.delivery);
+    html += pvKv('资质', r.qual);
+    var pvViews = Number(r.views) || 0;
+    html += '<div class="pv-kv-row"><span>曝光</span><span class="'+(pvViews<=0?'is-zero':'')+'">'+esc(fmtViews(pvViews))+'</span></div>';
+    /* 描述段落 */
+    var descV = (r.desc || r.description || '').trim();
+    if (descV) html += '<p class="pv-desc">'+esc(descV)+'</p>';
+    /* brief：aiAnalysis 一句话速览 */
+    var info = resolveType(r);
+    if (info.isBrief && r.aiAnalysis && r.aiAnalysis.summary) html += '<p class="pv-desc">'+esc(r.aiAnalysis.summary)+'</p>';
+    /* 标签胶囊 */
+    var tagsArr = Array.isArray(r.tags) ? r.tags.filter(Boolean) : [];
+    if (tagsArr.length) html += '<div class="pv-tags">'+tagsArr.map(function(tg){ return '<span class="tag-pill">'+esc(tg)+'</span>'; }).join('')+'</div>';
+    /* 附件（仅展示文件名+大小，不提供下载） */
+    if (r.files && r.files.length) {
+      html += '<div class="pv-file-list">'+r.files.map(function(f){
+        var fn = (f && (f.name || f)) ? String(f.name || f) : '附件';
+        var sz = pvFmtSize(f ? f.size : null);
+        return '<span class="file-badge">'+esc(fn)+(sz?' · '+esc(sz):'')+'</span>';
+      }).join('')+'</div>';
+    }
+    /* 驳回原因（仅 rejected） */
+    if (r.status === 'rejected' && r.rejectNote) html += '<div class="pv-reject"><span><b>驳回原因：</b>'+esc(r.rejectNote)+'</span></div>';
+    /* 发布时间 */
+    var t = fmtTime(r.ts || r.updatedAt);
+    if (t) html += '<div class="pv-ts">发布于 '+esc(t)+'</div>';
+    html += '</div>';
+    /* 水印：文案严格复用 STATUS_LABEL 逐字 */
+    html += '<div class="pv-watermark" data-status="'+esc(r.status||'')+'" data-text="'+esc(status)+'"></div>';
+    pvBody.innerHTML = html;
+    pvRenderFoot(r);
+  }
+  var pvLastFocus = null;
+  function openPreview(r) {
+    pvLastFocus = document.activeElement;
+    pvCurrent = r;
+    renderPreview(r);
+    pvSheet.classList.add('show');
+    document.body.classList.add('on-pv');
+    acquireLock();
+    if (pvEscHandler) document.removeEventListener('keydown', pvEscHandler);
+    pvEscHandler = function (e) {
+      var top = topLayer();
+      if (e.key === 'Escape') {
+        if (top && top.type === 'dialog') { var dc=top.el.querySelector('.d-close'); if(dc){dc.click();} e.preventDefault(); return; }
+        if (top && top.type === 'sheet') { var sc=top.el.querySelector('.sheet-close'); if(sc){sc.click();} e.preventDefault(); return; }
+        closePreview(); return;
+      }
+      if (e.key === 'Tab') {
+        var scope = top ? top.el : pvSheet;
+        var focusables = scope.querySelectorAll('button, a[href], [tabindex]:not([tabindex="-1"])');
+        if (!focusables.length) return;
+        var first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    document.addEventListener('keydown', pvEscHandler);
+    var closeBtn = document.getElementById('pv-close');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closePreview() {
+    pvSheet.classList.remove('show');
+    document.body.classList.remove('on-pv');
+    releaseLock();
+    /* 兜底：清除可能虚高的计数，确保背景滚动恢复 */
+    lockCount = 0; document.body.classList.remove('pv-lock');
+    if (pvEscHandler) { document.removeEventListener('keydown', pvEscHandler); pvEscHandler = null; }
+    if (pvLastFocus && typeof pvLastFocus.focus === 'function') { try { pvLastFocus.focus(); } catch (e) {} }
+    pvLastFocus = null;
+  }
+  document.getElementById('pv-close').addEventListener('click', closePreview);
+  document.getElementById('pv-mask').addEventListener('click', closePreview);
+
+  /* ══ 任务①：footer 按钮矩阵（BUTTON-MATRIX.md）按状态动态渲染 ══ */
+  var pvFoot = document.getElementById('pv-foot');
+  /* 分享渠道：统一走全站 SVG sprite（禁用 emoji）；卡片与预览 Sheet 共用 */
+  var SHARE_CHANNELS = [
+    { t:'微信好友', ic:'chat' },
+    { t:'朋友圈',   ic:'share' },
+    { t:'复制链接', ic:'clip' },
+    { t:'二维码',   ic:'grid' }
+  ];
+  function manageSheetHtml(){
+    return '<div class="mg-list">'+
+      '<button class="mg-item" id="m-view"><span class="mg-ic"><svg class="ic"><use href="#i-eye"/></svg></span><span class="mg-tx">查看详情</span></button>'+
+      '<button class="mg-item" id="m-edit"><span class="mg-ic"><svg class="ic"><use href="#i-edit"/></svg></span><span class="mg-tx">编辑信息</span></button>'+
+      '<button class="mg-item" id="m-refresh"><span class="mg-ic"><svg class="ic"><use href="#i-bolt"/></svg></span><span class="mg-tx">刷新置顶 · 提升曝光</span></button>'+
+      '<button class="mg-item" id="m-valid"><span class="mg-ic"><svg class="ic"><use href="#i-clock"/></svg></span><span class="mg-tx">有效期修改</span></button>'+
+      '<button class="mg-item" id="m-off"><span class="mg-ic"><svg class="ic"><use href="#i-alert"/></svg></span><span class="mg-tx">下架这条发布</span></button>'+
+    '</div>';
+  }
+  function openShareSheet() {
+    if (window.UI && UI.sheet) {
+      var sh = pageSheet(); sh.setText('分享这条发布');
+      sh.html('<div class="share-grid">'+
+        SHARE_CHANNELS.map(function(c,i){ return '<div class="share-ch" data-share="'+i+'"><span class="share-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-'+c.ic+'"/></svg></span><span class="share-tx">'+c.t+'</span></div>'; }).join('')+
+        '</div>');
+      sh.body().onclick = function(ev){ var n=ev.target.closest('[data-share]'); if(!n)return; sh.close(); UI.toast('分享链接已复制','ok'); };
+      sh.show(); focusFirst(sh.body());
+    } else UI.toast('分享链接已复制','ok');
+  }
+  /* ── 有效期：记录无独立有效期字段，演示兜底按上架日 + 默认 30 天推算 ── */
+  var DAY = 864e5;
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+  function validityOf(r){
+    var permanent = r.expireAt === 0;
+    var defDays = r.validDays || 30;
+    var created = r.ts ? new Date(r.ts).getTime() : Date.now();
+    var expireAt = permanent ? 0 : (r.expireAt || (created + defDays * DAY));
+    var remain = permanent ? Infinity : expireAt - Date.now();
+    return { expireAt: expireAt, days: defDays, remain: remain, permanent: permanent };
+  }
+  function fmtRemain(ms){
+    if (ms <= 0) return '已过期';
+    var d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 36e5);
+    return d > 0 ? (d + ' 天' + (h > 0 ? ' ' + h + ' 小时' : '')) : (h + ' 小时');
+  }
+  function fmtDate(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+  function openValiditySheet(r, fromPreview){
+    var v = validityOf(r);
+    var expired = !v.permanent && v.remain <= 0;
+    var sh = fromPreview ? pageSheet() : UI.sheet();
+    sh.setText('修改有效期');
+    sh.html('<div class="vl-wrap">'+
+      '<div class="vl-info">'+
+        '<div class="vl-row"><span class="vl-k">原设置截止</span><span class="vl-v">' + (v.permanent ? '长期有效' : fmtDate(v.expireAt)) + '</span></div>'+
+        '<div class="vl-row"><span class="vl-k">当前剩余</span><span class="vl-v' + (expired ? ' is-zero' : '') + '">' + (v.permanent ? '长期有效' : fmtRemain(v.remain)) + '</span></div>'+
+      '</div>'+
+      '<div class="vl-label">修改剩余时间</div>'+
+      '<div class="vl-opts">'+
+        '<label class="vl-opt"><input type="radio" name="vl-days" value="7"><span class="vl-opt-b"><b>7</b><span>天</span></span></label>'+
+        '<label class="vl-opt"><input type="radio" name="vl-days" value="30"><span class="vl-opt-b"><b>30</b><span>天</span></span></label>'+
+        '<label class="vl-opt"><input type="radio" name="vl-days" value="90"><span class="vl-opt-b"><b>90</b><span>天</span></span></label>'+
+      '</div>'+
+      '<label class="vl-opt vl-forever"><input type="radio" name="vl-days" value="forever"><span class="vl-opt-b vl-forever-b"><b>长期有效</b><span>不限发布时限</span></span></label>'+
+      '<div class="vl-custom">'+
+        '<input type="number" id="vl-custom" min="1" max="365" placeholder="自定义天数"><span class="vl-unit">天</span>'+
+      '</div>'+
+      '<div class="vl-foot">'+
+        '<button class="vl-cancel" id="vl-cancel">取消</button>'+
+        '<button class="vl-ok" id="vl-ok">确认修改</button>'+
+      '</div>'+
+    '</div>');
+    sh.show(); focusFirst(sh.body());
+    var body = sh.body();
+    var radios = body.querySelectorAll('input[name="vl-days"]');
+    var custom = body.querySelector('#vl-custom');
+    var forever = body.querySelector('input[value="forever"]');
+    function syncLock(){
+      var isForever = forever.checked;
+      radios.forEach(function(el){ if (el !== forever) el.disabled = isForever; });
+      custom.disabled = isForever;
+      body.querySelector('.vl-custom').classList.toggle('is-locked', isForever);
+    }
+    radios.forEach(function(el){
+      el.onchange = function(){
+        if (el.checked) custom.value = '';
+        syncLock();
+      };
+    });
+    custom.oninput = function(){ if (custom.value) radios.forEach(function(x){ x.checked = false; }); };
+    if (v.permanent) forever.checked = true;
+    syncLock();
+    body.querySelector('#vl-cancel').onclick = function(){ sh.close(); };
+    body.querySelector('#vl-ok').onclick = function(){
+      if (forever.checked) {
+        if (update(r.id, { expireAt: 0, validDays: 0 })) {
+          render(); sh.close();
+          if (fromPreview) closePreview();
+          UI.toast('有效期已更新', 'ok');
+        }
+        return;
+      }
+      var days = 0;
+      var checked = body.querySelector('input[name="vl-days"]:checked');
+      if (checked) days = Number(checked.value);
+      else { var cv = parseInt(custom.value, 10); if (cv >= 1 && cv <= 365) days = cv; }
+      if (!days) { UI.toast('请选择或填写有效天数', 'warn'); return; }
+      var expireAt = Date.now() + days * DAY;
+      if (update(r.id, { expireAt: expireAt, validDays: days })) {
+        render();
+        sh.close();
+        if (fromPreview) closePreview();
+        UI.toast('有效期已更新', 'ok');
+      }
+    };
+  }
+
+  /* 刷新置顶：从统一置顶池（会员月赠送名额 + 购买名额）取一个名额绑定本条；无名额引导至会员中心购买 */
+  function refreshTop(rec){
+    if (window.TopSpotStore && window.TopSpotStore.takeSlot) {
+      try {
+        var res = window.TopSpotStore.takeSlot(rec.id);
+        if (res && res.ok) { UI.toast('已置顶，曝光提升中', 'ok'); return; }
+        UI.toast((res && res.error) || '置顶失败，请重试', 'err');
+        return;
+      } catch (e) {
+        console.warn('takeSlot', e);
+        UI.toast('置顶失败，请重试', 'err');
+        return;
+      }
+    }
+    if (window.__mpEnv) { UI.toast('置顶名额暂不可用', 'warn'); return; }
+    location.href = '../wallet/membership.html?focus=top';
+  }
+
+  function pvManageSheet(r) {
+    var m = pageSheet(); m.setText('管理这条发布');
+    m.html(manageSheetHtml());
+    m.show(); focusFirst(m.body());
+    m.body().querySelector('#m-view').onclick=function(){ m.close(); openPreview(r); };
+    m.body().querySelector('#m-edit').onclick=function(){ m.close(); location.href='editor.html?record='+encodeURIComponent(r.id); };
+    m.body().querySelector('#m-refresh').onclick=function(){ m.close(); refreshTop(r); };
+    m.body().querySelector('#m-valid').onclick=function(){ m.close(); openValiditySheet(r,true); };
+    m.body().querySelector('#m-off').onclick=function(){ m.close(); pageDialog({title:'下架发布',text:'下架后其他用户将看不到这条信息，可随时重新上架。',ok:'确认下架',cancel:'取消',onOk:function(){ if(update(r.id,{status:'off'})){render();closePreview();UI.toast('已下架','ok');} }}); };
+  }
+  /* 动作分发：与卡片 list.onclick 既有链路同源（withdraw/republish 真实存在） */
+  function pvAction(r, act) {
+    if (!act || act === '__none') return;
+    if (act === 'share') { openShareSheet(); return; }
+    if (act === 'manage') { pvManageSheet(r); return; }
+    if (act === 'republish-same') { closePreview(); location.href='editor.html?record='+encodeURIComponent(r.id)+'&refill=1'; return; }
+    if (act === 'edit') { closePreview(); location.href='editor.html?record='+encodeURIComponent(r.id); return; }
+    if (act === 'withdraw') {
+      pageDialog({title:'撤回审核',text:'撤回后这条信息将被下架，你可以修改后重新提交。',ok:'撤回申请',cancel:'继续等待',onOk:function(){ if(update(r.id,{status:'off'})){render();closePreview();UI.toast('已撤回，可继续编辑','ok');} }});
+      return;
+    }
+    if (act === 'republish') {
+      pageDialog({title:'重新上架',text:'将重新提交审核，通过后恢复展示。',ok:'重新提交',cancel:'取消',onOk:function(){ if(update(r.id,{status:'pending_review'})){render();closePreview();UI.toast('已重新提交审核','ok');} }});
+      return;
+    }
+    if (act === 'brief-new') {
+      closePreview();
+      var tk = r.typeKey || r.pubType || '';
+      location.href = tk ? ('brief-editor.html?type='+encodeURIComponent(tk)) : 'guide.html';
+      return;
+    }
+    if (act === 'detail') {
+      /* 发布者本人预览：底部弹窗已渲染本条，不再跳转真实详情页（非上架内容对外不可见） */
+      return;
+    }
+  }
+  /* 按钮矩阵：与卡片共用 matrixFor，仅容器不同（P-17） */
+  function pvFooterButtons(r) {
+    /* 预览弹窗内不再展示「查看详情」入口：当前已是本地预览，避免冗余占位 */
+    return matrixFor(r).filter(function(m){ return m.a !== 'detail'; }).map(function(m){
+      var pvCls = (m.cls==='act-primary'||m.cls==='act-danger') ? 'act-primary' : (m.cls==='act-disabled' ? 'act-disabled' : 'act-ghost');
+      return { t:m.t, cls:pvCls, act:m.a, disabled:!!m.disabled };
+    });
+  }
+  function pvRenderFoot(r) {
+    var btns = pvFooterButtons(r);
+    pvFoot.innerHTML = btns.map(function (b) {
+      var dis = b.disabled ? ' disabled aria-disabled="true"' : '';
+      return '<button class="'+b.cls+(b.solo?' solo':'')+'" data-act="'+b.act+'"'+dis+'>'+esc(b.t)+'</button>';
+    }).join('');
+    pvFoot.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b || !pvCurrent) return;
+      if (b.disabled || b.dataset.act === '__none') return;
+      pvAction(pvCurrent, b.dataset.act);
+    };
+  }
+
+  function render(){
+    var all = myPublishes();
+    var byDir = all.filter(function(r){ return dirFilter==='all' || r.dir===dirFilter; });
+    var byStatus = all.filter(function(r){ return statusFilter==='all' || statusGroup(r.status)===statusFilter; });
+    var rows = byDir.filter(function(r){ return statusFilter==='all' || statusGroup(r.status)===statusFilter; })
+      .sort(function(a,b){ return (b.ts||b.updatedAt||0) - (a.ts||a.updatedAt||0); });
+    /* 方向计数跟随当前状态筛选后的集合；状态计数跟随当前方向筛选后的集合（D15 交叉联动） */
+    var dirC={all:all.length,demand:0,supply:0};
+    var stC={active:0,review:0,rejected:0,closed:0};
+    byStatus.forEach(function(r){ if(r.dir==='supply')dirC.supply++; else if(r.dir==='demand')dirC.demand++; });
+    byDir.forEach(function(r){ stC[statusGroup(r.status)]++; });
+    document.getElementById('sum-all').textContent=all.length;
+    document.getElementById('sum-active').textContent=stC.active;
+    document.getElementById('sum-review').textContent=stC.review;
+    document.getElementById('sum-reject').textContent=stC.rejected;
+    var elC=document.getElementById('sum-closed'); if(elC) elC.textContent=stC.closed;
+    document.querySelectorAll('#filters .seg-item').forEach(function(el){ var n=el.querySelector('.seg-n'); if(n)n.textContent=dirC[el.dataset.filter]||0; });
+    var isFiltered = dirFilter!=='all' || statusFilter!=='all';
+    list.innerHTML = rows.length
+      ? '<div class="tl">' + rows.map(function (r) {
+          var g = statusGroup(r.status);
+          return '<div class="tl-item is-' + g + '">' +
+            '<div class="tl-axis"><span class="tl-dot"></span></div>' +
+            cardHtml(r) +
+          '</div>';
+        }).join('') + '</div>'
+      : emptyHtml(isFiltered);
+  }
+
+  function selectSeg(el){
+    dirFilter=el.dataset.filter;
+    document.querySelectorAll('#filters .seg-item').forEach(function(x){ x.classList.remove('is-on'); x.setAttribute('aria-pressed','false'); });
+    el.classList.add('is-on'); el.setAttribute('aria-pressed','true');
+    render();
+  }
+  document.querySelectorAll('#filters .seg-item').forEach(function(el){
+    el.onclick=function(){ selectSeg(el); };
+    el.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); selectSeg(el); } };
+  });
+
+  document.querySelectorAll('#sum-bar .sum-chip').forEach(function(el){
+    el.onclick=function(){ statusFilter=el.dataset.st; document.querySelectorAll('#sum-bar .sum-chip').forEach(function(x){x.classList.remove('is-on');}); el.classList.add('is-on'); render(); };
+  });
+
+  list.onclick=function(e){
+    if (e.target.closest('#empty-clear')) { resetFilters(); return; }
+    var b=e.target.closest('button');
+    if (!b) return;
+    var id=b.dataset.id, action=b.dataset.action, rec=myPublishes().filter(function(x){return x.id===id;})[0];
+    if (action==='__none' || !rec) return;
+    if (action==='detail'){ openPreview(rec); return; }
+    /* brief「再发一条」：直达 brief-editor 新发布，不进 editor（G-E1/C5） */
+    if (action==='brief-new'){
+      var tk = rec.typeKey||rec.pubType||'';
+      location.href = tk ? ('brief-editor.html?type='+encodeURIComponent(tk)) : 'guide.html';
+      return;
+    }
+    if (action==='edit'){ location.href='editor.html?record='+encodeURIComponent(id); return; }
+    /* UX-4：再次发布——复用编辑器 fillData 带入上次内容（refill=1 触发带入提示） */
+    if (action==='republish-same'){ location.href='editor.html?record='+encodeURIComponent(id)+'&refill=1'; return; }
+    if (action==='share'){ openShareSheet(); return; }
+    if (action==='manage'){
+      var m=UI.sheet(); m.setText('管理这条发布');
+      m.html(manageSheetHtml());
+      m.show();
+      m.body().querySelector('#m-view').onclick=function(){ m.close(); openPreview(rec); };
+      m.body().querySelector('#m-edit').onclick=function(){ m.close(); location.href='editor.html?record='+encodeURIComponent(id); };
+      m.body().querySelector('#m-refresh').onclick=function(){ m.close(); refreshTop(rec); };
+      m.body().querySelector('#m-valid').onclick=function(){ m.close(); openValiditySheet(rec,false); };
+      m.body().querySelector('#m-off').onclick=function(){ m.close(); UI.dialog({title:'下架发布',text:'下架后其他用户将看不到这条信息，可随时重新上架。',ok:'确认下架',cancel:'取消',onOk:function(){ if(update(id,{status:'off'})){render();UI.toast('已下架','ok');} }}); };
+      return;
+    }
+    if (action==='withdraw'){
+      UI.dialog({title:'撤回审核',text:'撤回后这条信息将被下架，你可以修改后重新提交。',ok:'撤回申请',cancel:'继续等待',onOk:function(){ if(update(id,{status:'off'})){render();UI.toast('已撤回，可继续编辑','ok');} }});
+      return;
+    }
+    if (action==='republish'){
+      UI.dialog({title:'重新上架',text:'将重新提交审核，通过后恢复展示。',ok:'重新提交',cancel:'取消',onOk:function(){ if(update(id,{status:'pending_review'})){render();UI.toast('已重新提交审核','ok');} }});
+      return;
+    }
+  };
+
+  window.addEventListener('engchain:supply', function(){ render(); });
+  window.addEventListener('storage', function(e){ if(e.key==='engchain-supply') render(); });
+  /* 信息发布激励：进入「我的发布」先按累计曝光结算本人达标档位，再渲染列表 */
+  try { if (window.PublishIncentive) PublishIncentive.evaluateMine(); } catch(e){}
+  render();
+})();
+</script><script src="../../../js/mp-visitor.js?v=20261229d"></script>
+</body></html>

@@ -12,6 +12,7 @@
       <h2>举报处理</h2>
       <p class="page-desc">举报工单台账：举报对象、类型、理由、证据与处理结论（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">举报工单归档留痕；处理结论对内可见，不对外公开举报人信息。工单状态：待处理 → 处理中 → 已处理；证据不足可驳回（终态）。</div>
@@ -184,11 +185,27 @@
         ['keyword', 'type', 'status', 'handler'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            ticketNo: r.ticketNo, target: r.target, reportType: M.meta.reportType[r.reportType] || r.reportType,
+            reason: r.reason, evidence: (r.evidence || []).length + ' 份',
+            status: (M.meta.reportStatus[r.status] || {}).label || r.status,
+            handler: r.handler || '—', submittedAt: submitTime(r)
+          };
+        });
+        FA.exportCsv('举报工单台账.csv', rows, [
+          { prop: 'ticketNo', label: '工单号' }, { prop: 'target', label: '被举报对象' }, { prop: 'reportType', label: '举报类型' },
+          { prop: 'reason', label: '理由摘要' }, { prop: 'evidence', label: '证据数' }, { prop: 'status', label: '状态' },
+          { prop: 'handler', label: '处理人' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/risk.json').then(function (data) {
+    FA.loadSafe('../../mock/risk.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.reports;
       fillSelects(); bindFilters(); renderStats(); renderTable();

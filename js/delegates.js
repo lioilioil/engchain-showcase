@@ -1020,7 +1020,7 @@
                 title: res.recharge === 'credits' ? '积分不足' : '余额不足',
                 text: (res.msg || '') + '，是否前往充值？',
                 ok: '去充值', cancel: '取消',
-                onOk: function () { location.href = res.recharge === 'credits' ? 'pages/wallet/credits.html' : 'pages/wallet/recharge.html'; }
+                onOk: function () { if (!window.__mpEnv) location.href = res.recharge === 'credits' ? 'pages/wallet/credits.html' : 'pages/wallet/recharge.html'; }
               });
             } else {
               UI.toast(res && res.msg ? res.msg : '支付失败，请重试', 'warn');
@@ -1038,8 +1038,8 @@
             /* 成功面板自带「查看委托信息详情 / 留在当前页」操作，隐藏吸底栏的「支付中…」残留按钮 */
             var foot = s.querySelector('.sheet-foot'); if (foot) foot.style.display = 'none';
           }
-          /* 支付完成 → 自动进入「委托信息详情」详情页 */
-          setTimeout(function () { location.href = delegateDetailUrl(o.delegateId); }, 1600);
+          /* 支付完成 → 自动进入「委托信息详情」详情页（B 档详情页 mp 暂不复制，不跳转） */
+          setTimeout(function () { if (!window.__mpEnv) location.href = delegateDetailUrl(o.delegateId); }, 1600);
         }, 700);
       },
       onCancel: function () { /* 取消校验：停留当前页，不扣费、不解锁 */ }
@@ -1083,6 +1083,7 @@
     '</div>';
   }
   function viewDelegateDetail(ev) {
+    if (window.__mpEnv) return;
     var btn = ev && ev.currentTarget;
     var no = btn && btn.getAttribute('data-order-no');
     var o = getOrder(no); if (!o) return;

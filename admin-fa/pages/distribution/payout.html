@@ -18,6 +18,7 @@
       <h2>返佣批次发放</h2>
       <p class="page-desc">结算批次台账：周期、覆盖人数、计提与实发金额、发放状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">批次 T+1 生成；省代台账 7 天冻结；驳回批次佣金冲回待结算；单笔明细回分账台账。</div>
@@ -181,11 +182,25 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            batchNo: r.batchNo, period: r.period, memberCount: r.memberCount, gross: r.gross, net: r.net,
+            status: (M.meta.payoutStatus[r.status] || {}).label || r.status, createdAt: r.createdAt, paidAt: r.paidAt || '—'
+          };
+        });
+        FA.exportCsv('返佣批次台账.csv', rows, [
+          { prop: 'batchNo', label: '批次号' }, { prop: 'period', label: '结算周期' }, { prop: 'memberCount', label: '覆盖人数' },
+          { prop: 'gross', label: '计提总额' }, { prop: 'net', label: '实发金额' }, { prop: 'status', label: '状态' },
+          { prop: 'createdAt', label: '生成时间' }, { prop: 'paidAt', label: '发放时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/distribution.json').then(function (data) {
+    FA.loadSafe('../../mock/distribution.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.payout;
       fillSelects(); bindFilters(); renderStats(); renderTable();

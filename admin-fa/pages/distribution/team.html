@@ -23,6 +23,7 @@
       <h2>团队关系树</h2>
       <p class="page-desc">邀请关系层级树（一级 / 二级），看成员状态与归属省代（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出成员名单</button>
   </div>
 
   <div class="note">分销关系二级上限；归属省代按注册省份投影；成员资料脱敏，手机号掩码展示。</div>
@@ -81,13 +82,22 @@
     function renderTree() {
       var box = document.getElementById('tree');
       box.innerHTML = '';
-      var roots = M.list.filter(function (x) { return !x.parentId; });
-      roots.forEach(function (r) { box.appendChild(renderNode(r, 0)); });
-      if (!M.list.length) box.innerHTML = '<div class="empty">暂无团队成员</div>';
+      if (!M.list.length) {
+        box.innerHTML = '<div class="empty">暂无团队成员</div>';
+        return;
+      }
+      if (!M.list.some(match)) {
+        box.innerHTML = '<div class="empty">当前筛选无匹配成员</div><button class="btn btn-sm" id="tree-empty-reset" style="margin-top:10px">重置筛选</button>';
+        document.getElementById('tree-empty-reset').addEventListener('click', function () { document.getElementById('f-reset').click(); });
+        return;
+      }
+      var keep = function (x) { return match(x) || (childrenMap[x.id] || []).some(keep); };
+      var roots = M.list.filter(function (x) { return !x.parentId && keep(x); });
+      roots.forEach(function (r) { box.appendChild(renderNode(r, 0, keep)); });
     }
 
-    function renderNode(x, level) {
-      var kids = (childrenMap[x.id] || []).filter(match);
+    function renderNode(x, level, keep) {
+      var kids = (childrenMap[x.id] || []).filter(keep);
       var wrap = document.createElement('div');
       var row = document.createElement('div');
       row.className = 'tree-node' + (x.state === 'off' ? ' state-off' : '');
@@ -104,7 +114,7 @@
 
       var childBox = document.createElement('div');
       childBox.className = 'tree-children';
-      kids.forEach(function (k) { childBox.appendChild(renderNode(k, level + 1)); });
+      kids.forEach(function (k) { childBox.appendChild(renderNode(k, level + 1, keep)); });
       arrow.addEventListener('click', function (ev) {
         ev.stopPropagation();
         childBox.classList.toggle('collapsed');
@@ -137,17 +147,35 @@
     }
 
     function bindFilters() {
-      document.getElementById('f-keyword').addEventListener('input', function () { renderTree(); });
-      document.getElementById('f-tier').addEventListener('change', function () { renderTree(); });
-      document.getElementById('f-state').addEventListener('change', function () { renderTree(); });
+      document.getElementById('f-keyword').addEventListener('input', function (e) { filters.keyword = e.target.value; renderTree(); });
+      document.getElementById('f-tier').addEventListener('change', function (e) { filters.tier = e.target.value; renderTree(); });
+      document.getElementById('f-state').addEventListener('change', function (e) { filters.state = e.target.value; renderTree(); });
       document.getElementById('f-reset').addEventListener('click', function () {
         filters = { keyword: '', tier: '', state: '' };
         ['keyword', 'tier', 'state'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTree();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = M.list.filter(match).map(function (x) {
+          var parent = M.list.find(function (p) { return p.id === x.parentId; });
+          return {
+            name: x.name, tier: M.meta.tier[x.tier] || x.tier, region: x.region, ownerProvince: x.ownerProvince,
+            state: M.meta.teamState[x.state] || x.state, parent: parent ? parent.name : '平台直签',
+            phoneMask: x.phoneMask || '—', joinedAt: x.joinedAt
+          };
+        });
+        FA.exportCsv('团队成员名单.csv', rows, [
+          { prop: 'name', label: '成员' }, { prop: 'tier', label: '档位' }, { prop: 'parent', label: '邀请人' },
+          { prop: 'region', label: '地区' }, { prop: 'ownerProvince', label: '归属省份' }, { prop: 'state', label: '状态' },
+          { prop: 'phoneMask', label: '手机（掩码）' }, { prop: 'joinedAt', label: '加入时间' }
+        ]);
+      });
     }
 
-    FA.load('../../mock/distribution.json').then(function (data) {
+    FA.skeleton('#tree', 5);
+
+    FA.loadSafe('../../mock/distribution.json', '#tree').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.team;
       buildMap(); fillSelects(); bindFilters(); renderTree();

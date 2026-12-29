@@ -1,7 +1,6 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import { DEMO_ADVISOR } from '@/api/mock/wecom'
 
@@ -12,8 +11,7 @@ const store = useWecomStore()
 const navItems = [
   { k: 'message', label: '消息',   path: '/wecom/messages',   icon: 'message' },
   { k: 'contacts', label: '通讯录', path: '/wecom/contacts', icon: 'contacts' },
-  { k: 'workbench', label: '工作台', path: '/wecom/workbench', icon: 'workbench' },
-  { k: 'customers', label: '客户联系', path: '/wecom/customers', icon: 'customers' }
+  { k: 'workbench', label: '工作台', path: '/wecom/workbench', icon: 'workbench' }
 ]
 
 const unreadTotal = computed(() =>
@@ -21,17 +19,13 @@ const unreadTotal = computed(() =>
 )
 
 function isActive(item) {
-  if (item.k === 'customers') return route.path.startsWith('/wecom/customers')
+  if (item.k === 'workbench') return route.path.startsWith('/wecom/workbench') || route.path.startsWith('/wecom/customers')
   return route.path === item.path
 }
 
 function go(path) {
   if (route.path === path) return
   router.push(path)
-}
-
-function openAdmin() {
-  ElMessage.info('管理后台与企微工作台同属演示后台，无需跳转（Mock 演示位）')
 }
 </script>
 
@@ -77,15 +71,6 @@ function openAdmin() {
         <span v-if="item.k === 'message' && unreadTotal > 0" class="badge">{{ unreadTotal }}</span>
       </button>
     </nav>
-
-    <div class="wm-nav-bottom">
-      <button type="button" class="wm-nav-item" @click="openAdmin">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8" />
-        </svg>
-        <span>管理后台</span>
-      </button>
-    </div>
   </aside>
 </template>
 
@@ -156,6 +141,4 @@ function openAdmin() {
   justify-content: center;
   padding: 0 5px;
 }
-
-.wm-nav-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
 </style>

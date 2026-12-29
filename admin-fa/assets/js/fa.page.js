@@ -101,14 +101,14 @@ window.FA = (function () {
       var tbody = el('tbody');
       var view = size > 0 ? all.slice((page - 1) * size, page * size) : all;
       var noData = all.length === 0;
-      var filteredOut = !noData && opts.filteredOut;
+      var filteredOut = !!opts.filteredOut;
       if (noData || !view.length) {
         var tr = el('tr');
         var td = el('td', 'empty');
         td.colSpan = opts.columns.length + (opts.actions ? 1 : 0) + (opts.selectable ? 1 : 0);
         var emptyText = filteredOut ? (opts.emptyFilterText || '暂无符合条件的数据，试试调整筛选条件') : (opts.emptyText || '暂无业务数据');
         td.innerHTML = '<div class="empty">' + emptyText + '</div>';
-        var guide = noData ? opts.emptyGuide : opts.emptyAction;
+        var guide = filteredOut ? opts.emptyAction : opts.emptyGuide;
         if (guide) {
           var btn = el('button', 'btn btn-sm ' + (noData ? 'btn-primary' : ''));
           btn.textContent = guide.label;

@@ -161,7 +161,7 @@
   function renderLargeCard(card) {
     var root = window.__ROOT__ || '';
     var bg = BG_MAP[card.bg] || BG_MAP.gold;
-    return '<div class="promo-card promo-card-lg" data-id="' + card.id + '" style="background:' + bg + ';border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;flex:none;width:100%;box-sizing:border-box;min-height:72px;" onclick="location.href=\'' + root + card.ctaHref + '\'">' +
+    return '<div class="promo-card promo-card-lg" data-id="' + card.id + '" style="background:' + bg + ';border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;flex:none;width:100%;box-sizing:border-box;min-height:72px;" onclick="location.href=\'' + root + (window.__mpRel ? window.__mpRel(card.ctaHref) : card.ctaHref) + '\'">' +
       '<span style="flex:none;">' + ic(card.icon, 24) + '</span>' +
       '<span style="flex:1;min-width:0;">' +
         '<div style="font-size:13px;font-weight:700;color:var(--text-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + card.title + '</div>' +
@@ -181,7 +181,7 @@
      - 文字单行省略，保证任何宽度下不换行、不撑高卡片。 */
   function renderSmallFlag(card) {
     var root = window.__ROOT__ || '';
-    return '<div class="promo-card promo-flag" data-id="' + card.id + '" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 6px;border-radius:10px;background:linear-gradient(90deg,rgba(201,164,92,.14),rgba(201,164,92,.04));border:1px solid rgba(201,164,92,.26);font-size:11px;color:var(--text-2);cursor:pointer;box-sizing:border-box;overflow:hidden;" onclick="location.href=\'' + root + card.ctaHref + '\'">' +
+    return '<div class="promo-card promo-flag" data-id="' + card.id + '" style="display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 6px;border-radius:10px;background:linear-gradient(90deg,rgba(201,164,92,.14),rgba(201,164,92,.04));border:1px solid rgba(201,164,92,.26);font-size:11px;color:var(--text-2);cursor:pointer;box-sizing:border-box;overflow:hidden;" onclick="location.href=\'' + root + (window.__mpRel ? window.__mpRel(card.ctaHref) : card.ctaHref) + '\'">' +
       '<span style="flex:none;width:3px;height:20px;border-radius:2px;background:linear-gradient(180deg,var(--primary-strong),var(--primary-dim));"></span>' +
       '<span style="flex:none;">' + ic(card.icon, 14) + '</span>' +
       '<span style="flex:none;padding:2px 6px;border-radius:4px;background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);font-size:9px;font-weight:700;letter-spacing:.05em;">限时</span>' +

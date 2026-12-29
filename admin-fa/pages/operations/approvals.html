@@ -26,6 +26,7 @@
       <h2>审批中心</h2>
       <p class="page-desc">8 类事项的受理、复核、归档与驳回补料重提台账；节点状态与角色分工对内可见，客户侧仅见通知级告知（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">
@@ -293,11 +294,28 @@
         document.getElementById('f-role').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, type: M.meta.type[r.type] || r.type, applicant: r.applicant, applicantRole: r.applicantRole,
+            submittedAt: r.submittedAt, node: M.meta.node[r.node] || r.node,
+            ownerRole: M.meta.ownerRole[r.ownerRole] || r.ownerRole,
+            status: (M.meta.status[r.status] || {}).label || r.status,
+            noticeVersion: M.meta.noticeVersion[r.noticeVersion] || r.noticeVersion
+          };
+        });
+        FA.exportCsv('审批台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'type', label: '事项类型' }, { prop: 'applicant', label: '申请人' },
+          { prop: 'applicantRole', label: '申请身份' }, { prop: 'submittedAt', label: '提交时间' }, { prop: 'node', label: '当前节点' },
+          { prop: 'ownerRole', label: '主审角色' }, { prop: 'status', label: '状态' }, { prop: 'noticeVersion', label: '对外通知' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/approvals.json').then(function (data) {
+    FA.loadSafe('../../mock/approvals.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       bindFilters();

@@ -25,7 +25,7 @@ function reportError(source, message, extra = '') {
     logStore.addLog({ action: '错误:' + source, module: '错误追踪', target: String(message).slice(0, 60), extra: JSON.stringify(entry).slice(0, 200) })
   } catch (e) {}
   // console 输出（mock 上报端点）
-  console.error('[trackError]', entry)
+  console.error('[trackError][' + entry.source + '] ' + entry.message, entry)
 }
 
 export function installErrorTracking() {

@@ -29,6 +29,7 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
   .mp-source{display:flex;align-items:center;gap:8px;font-size:var(--fs-xs);color:var(--text-3);padding:12px 2px 0;}
   .mp-source .src-avatar{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--primary-strong),var(--primary-deep));color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;}
   .mp-source-tag{margin-left:auto;}
+  .cl-demo-tip{margin:14px 2px 0;font-size:11px;color:var(--text-3);line-height:1.6;text-align:center;}
   .mp-cta-bar{position:absolute;left:var(--page-pad);right:var(--page-pad);bottom:calc(var(--sp-6) + env(safe-area-inset-bottom,0px));display:flex;gap:10px;}
   .mp-cta-bar .btn{flex:1;}
 </style>
@@ -54,10 +55,10 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     <!-- 摘要卡：对齐详情母版 .detail-hero 骨架（dh-tag / dh-title / dh-meta） -->
     <div class="detail-hero" style="padding:18px 2px 0;">
-      <div class="dh-tag">需求 · 商品混凝土</div>
+      <div class="dh-tag" id="dh-tag">需方 · 商品混凝土</div>
       <div class="dh-title">成都天府新区商业综合体项目 急需商品混凝土C30/C40</div>
       <div class="dh-meta">
-        <span class="dh-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>成都市 · 天府新区</span>
+        <span class="dh-meta-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span id="dh-region">成都市 · 天府新区</span></span>
       </div>
     </div>
 
@@ -65,19 +66,70 @@ rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","
 
     <div class="mp-notice">
       <div class="n-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg></div>
-      <div class="n-body">为保护双方信息，本页<b>不展示预算、联系方式与资质原文</b>。留下意向后由平台顾问统一对接；完整信息请回到 <b>工程链 App</b> 受控页面查看。</div>
+      <div class="n-body">为保护双方信息，本页<b>不展示预算、联系方式与资质原文</b>。未登录访客可浏览脱敏摘要与咨询顾问；完整留资、资料提交与供需对接需登录后或回到 <b>工程链 App</b> 受控页面完成。</div>
     </div>
+
+    <div class="cl-demo-tip">演示环境：本页与各端数据为独立 Mock，不跨端写库；真实落库、身份匹配与承接归属由服务端处理。</div>
   </div>
 
   <div class="mp-cta-bar">
-    <a class="btn btn-ghost" href="../supply/detail.html?id=1001&mp=1">查看完整详情</a>
+    <a class="btn btn-ghost" id="detail-link" href="supply/detail.html?id=1001">查看完整详情</a>
     <button type="button" class="btn btn-primary" onclick="openKefu()">联系平台顾问</button>
   </div>
 </div>
-<script src="../../js/common.js?v=20261211b"></script>
-<script src="../../js/mp-visitor.js?v=20261211a"></script>
+<script src="../../js/common.js?v=20261228b"></script>
+<script src="../../js/mp-visitor.js?v=20261229d"></script>
 <script>
 (function(){
+  var q = new URLSearchParams(location.search);
+  var TYPE_LABEL = {
+    supply:'供方', demand:'需方', company:'企业', talent:'人才', tender:'招标',
+    invest:'资金', service:'服务', event:'活动', lead:'留资', advisor:'顾问', 'draft-confirm':'代录确认'
+  };
+  /* 卡片类型 → 静态详情路由（演示态；无独立落地页的类型回退供需详情） */
+  var ROUTE = {
+    supply:'supply/detail.html', demand:'supply/detail.html',
+    tender:'supply/detail.html', invest:'supply/detail.html',
+    company:'company/index.html', talent:'personal/index.html',
+    service:'supply/detail.html', event:'activity/detail.html',
+    lead:'./lead-form.html', advisor:''
+  };
+  var type = q.get('type') || 'demand';
+  var cardId = q.get('card_id') || q.get('id') || '';
+
+  /* 归因参数（演示态占位，供后续埋点 / 身份匹配承接；不在页面对外展示内部 ID 与归属）。
+     企微卡片 ID 与 App 母版记录 ID 为两套独立 Mock 体系，不把 card_id 当作母版记录 id 透传，避免母版查无记录进入空态；card_id 仅作归因留存。 */
+  var att = new URLSearchParams();
+  att.set('mp', '1');
+  att.set('type', type);
+  if (cardId) att.set('card_id', cardId);
+  if (q.get('src')) att.set('src', q.get('src'));
+  if (q.get('trace')) att.set('trace', q.get('trace'));
+  if (q.get('channel')) att.set('channel', q.get('channel'));
+  if (q.get('scene')) att.set('scene', q.get('scene'));
+
+  var link = document.getElementById('detail-link');
+  var route = ROUTE.hasOwnProperty(type) ? ROUTE[type] : ROUTE.supply;
+  if (route) {
+    link.href = route + '?' + att.toString();
+  } else {
+    /* 顾问会话类卡片无独立详情页，本页仅保留咨询入口 */
+    link.style.display = 'none';
+  }
+
+  var label = TYPE_LABEL[type] || '';
+  var cat = q.get('cat') || (type === 'demand' ? '商品混凝土' : '');
+  document.getElementById('dh-tag').textContent = label ? (cat ? label + ' · ' + cat : label) : (cat || '供需详情');
+
+  /* 卡片标题 / 摘要 / 地区按落地参数覆盖；无参数时保留默认脱敏样例 */
+  var title = q.get('title'), summary = q.get('summary'), region = q.get('region');
+  if (title) document.querySelector('.dh-title').textContent = title;
+  if (summary) document.querySelector('.mp-intro').textContent = summary;
+  if (region) {
+    var regionEl = document.getElementById('dh-region');
+    if (regionEl) regionEl.textContent = region;
+  }
+
   /* S1：绑定三态只读标签，仅轻注册态露出；访客态不展示 */
   if (window.MpVisitor && MpVisitor.isRegistered) {
     var tag = document.getElementById('mp-source-tag');

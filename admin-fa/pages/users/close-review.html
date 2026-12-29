@@ -18,6 +18,7 @@
       <h2>注销审核</h2>
       <p class="page-desc">账号注销申请核验：确认资产结清后通过；注销不可逆（除申诉恢复），封禁态不可自助注销（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">注销前须核对余额、积分、在途订单；资金明细受控，本视图仅展示结清摘要。资产未结清的件拦截通过，提示先结清；注销归档为终态，可经申诉流程恢复。</div>
@@ -200,11 +201,26 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, applicant: r.applicant, mobile: r.mobile, reason: r.reason, assets: r.assets,
+            confirmSettled: r.confirmSettled ? '已结清' : '未结清',
+            status: (STATUS[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('注销审核台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'applicant', label: '申请人' }, { prop: 'mobile', label: '手机号（掩码）' },
+          { prop: 'reason', label: '注销原因' }, { prop: 'assets', label: '资产结清摘要' }, { prop: 'confirmSettled', label: '结清确认' },
+          { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/users.json').then(function (data) {
+    FA.loadSafe('../../mock/users.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.close;
       fillSelects(); bindFilters(); renderStats(); renderTable();
     });

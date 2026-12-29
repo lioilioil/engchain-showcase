@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/profile/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>全部功能 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../../css/guest-bottom-bar.css">
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   全部功能 V2.0
+   与个人中心一致的 Liquid Glass 设计语言
+   入口完整性 + 权限分层（可进入 / 需登录 / 需认证 / 需入驻 / 付费 / 联系官方）
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --af-gold: #B08A3C;
+  --af-gold-deep: #8A6A28;
+  --af-gold-light: #E8D9B5;
+  --af-gold-pale: #F5EDD8;
+  --af-text: #2A2722;
+  --af-text-2: #6B6358;
+  --af-text-3: #9A9185;
+  --af-text-4: #C4BCB0;
+  --af-bg: #F2EFE8;
+  --af-card: rgba(255,255,255,0.72);
+  --af-border: rgba(176, 138, 60, 0.18);
+  --af-border-strong: rgba(176, 138, 60, 0.35);
+  --af-shadow-1: 0 1px 2px rgba(42,39,34,0.04), 0 2px 8px rgba(42,39,34,0.03);
+  --af-shadow-2: 0 2px 4px rgba(42,39,34,0.04), 0 8px 24px rgba(42,39,34,0.06);
+  --af-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="dark"] {
+  --af-text: #F0EBE0;
+  --af-text-2: #B0A898;
+  --af-text-3: #7A7265;
+  --af-text-4: #524C42;
+  --af-bg: #0E0D0B;
+  --af-card: rgba(32,30,27,0.7);
+  --af-border: rgba(201, 164, 92, 0.12);
+  --af-border-strong: rgba(201, 164, 92, 0.28);
+  --af-gold: #E0C083;
+  --af-gold-deep: #B89A5A;
+  --af-gold-light: #8A7548;
+  --af-gold-pale: #3A3325;
+  --af-shadow-1: 0 1px 2px rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.15);
+  --af-shadow-2: 0 2px 4px rgba(0,0,0,0.25), 0 8px 24px rgba(0,0,0,0.2);
+}
+
+body, .phone { background: var(--af-bg); }
+.phone::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  height: 240px;
+  background: radial-gradient(ellipse at center, rgba(176, 138, 60, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.af-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* 搜索行吸顶固定：与标题行（navbar）一体固定，滑动内容从其下方穿过。
+   覆盖范围仅限 搜索卡 + 底部小间隙，不扩散为大面积遮罩 */
+.af-search-fixed {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--af-bg);
+  /* 搜索卡下方的覆盖带高度（静止态即搜索卡与分组之间的间距） */
+  padding: 0 0 10px;
+}
+
+/* 搜索框 */
+.af-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--af-card);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--af-border);
+  box-shadow: var(--af-shadow-1);
+  /* 垂直间距由 .af-search-fixed 的 padding-bottom 承担（吸顶覆盖带），此处不再设 margin */
+}
+.af-search svg { width: 16px; height: 16px; color: var(--af-text-3); flex-shrink: 0; }
+.af-search input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: var(--af-text);
+  outline: none;
+}
+.af-search input::placeholder { color: var(--af-text-4); }
+
+/* 分组标题 */
+.af-group-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 20px 2px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--af-text);
+}
+.af-group-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: linear-gradient(to bottom, var(--af-gold), var(--af-gold-deep));
+}
+.af-group-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--af-text-3);
+  background: rgba(176, 138, 60, 0.1);
+  padding: 2px 7px;
+  border-radius: 10px;
+}
+
+/* 功能网格 */
+.af-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 6px;
+}
+
+.af-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  transition: transform 0.2s var(--af-ease);
+  position: relative;
+}
+.af-item:hover { transform: translateY(-2px); }
+.af-item:active { transform: scale(0.95); }
+.af-item.locked { opacity: 0.45; cursor: not-allowed; }
+.af-item.locked:hover { transform: none; }
+
+.af-icon {
+  width: 46px;
+  height: 46px;
+  position: relative;
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-image: var(--af-ic);
+  transition: transform 0.2s var(--af-ease);
+}
+[data-theme="dark"] .af-icon { background-image: var(--af-ic-dark, var(--af-ic)); }
+.af-icon-svg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--primary-strong), var(--primary));
+  box-shadow: 0 3px 8px rgba(176, 138, 60, .25);
+  color: #fff;
+}
+.af-icon-svg svg { width: 22px; height: 22px; position: relative; z-index: 1; }
+
+/* 状态角标（右下角 16px 圆标）：锁 = 不能进入；¥ = 付费；✓ = 已完成；耳麦 = 联系官方 */
+.af-lock {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--af-bg);
+  border: 1.5px solid var(--af-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--af-text-3);
+  box-shadow: var(--af-shadow-1);
+}
+.af-lock svg { width: 9px; height: 9px; }
+/* 需认证/申请：蓝色锁 */
+.af-lock.auth { background: #E3ECF5; border-color: rgba(74,122,165,0.32); color: #4A7AA5; }
+/* 需入驻（B端）：金色锁 */
+.af-lock.entry { background: #F4E7D3; border-color: rgba(181,128,64,0.34); color: #B58040; }
+[data-theme="dark"] .af-lock.auth { background: rgba(91,138,181,0.18); border-color: rgba(91,138,181,0.4); color: #7AAAD5; }
+[data-theme="dark"] .af-lock.entry { background: rgba(212,148,90,0.16); border-color: rgba(212,148,90,0.36); color: #E0A870; }
+
+.af-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--af-bg);
+  box-shadow: var(--af-shadow-1);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+}
+/* 付费入口 ¥ */
+.af-badge-pay { background: linear-gradient(135deg, #E8D9B5, #B08A3C); color: #fff; }
+/* 身份已完成 ✓ */
+.af-badge-ok { background: linear-gradient(135deg, #C8DFD0, #4A8A5E); color: #fff; }
+.af-badge-ok svg { width: 9px; height: 9px; }
+/* 联系官方（客服） */
+.af-badge-hs { background: linear-gradient(135deg, #E4E0F0, #6A5AA5); color: #fff; }
+.af-badge-hs svg { width: 9px; height: 9px; }
+
+.af-label {
+  font-size: 11px;
+  color: var(--af-text-2);
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+.af-item.locked .af-label { color: var(--af-text-3); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">全部功能</div>
+  </div>
+  <div class="scroll" style="padding-bottom:100px;">
+  <div class="af-content">
+
+    <!-- 搜索（吸顶固定：与标题行 navbar 一体固定，上下滑动时滑动内容从其下方穿过；
+         覆盖范围仅限 搜索卡 + 底部小间隙，不扩散为大面积遮罩） -->
+    <div class="af-search-fixed" id="af-search-fixed">
+      <div class="af-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" placeholder="搜索功能…" id="af-search-input" oninput="filterFunctions()">
+      </div>
+    </div>
+
+    <!-- 分组容器（数据驱动渲染） -->
+    <div id="af-groups"></div>
+
+  </div>
+  </div>
+</div>
+
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/orgs.js?v=20261128c"></script>
+<script src="../../../js/quick-config.js?v=20261228b"></script>
+<script src="../../../js/track.js"></script><script src="../../../js/guest-bottom-bar.js?v=2026121601"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script>
+(function(){
+  window.__ROOT__ = '../../../';
+
+  /* 主题同步 */
+  try {
+    var t = localStorage.getItem('engchain-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  } catch(e) {}
+
+  window.go = function(url) { location.href = url; };
+
+  /* ═════════════════════════════════════════════════════════════
+     全部功能入口清单（单一数据源）
+     need 状态：
+       open   = 所有人可进入使用
+       login  = 需登录（游客锁定，灰锁；登录后可用）
+       resume = 需持证个人入驻（实名 → 专业资质认证）解锁，蓝锁
+       jobs   = 需企业认证 / 企业入驻（建筑·服务商），蓝锁
+       dist   = 需企业入驻或独立合伙人，金锁（与 entryAccess 同源）
+       org    = 需登录且在任一企业存在成员关系，灰锁
+       workbench = 合作工作台：省代准入，状态由 UI.workbenchAccess() 计算，
+                   锁色沿用现有（灰=未登录/已终止，蓝=审核中/未通过，金=非合作方）
+     pay   = 付费入口标识（金色 ¥ 角标；点击进入对应付费页）
+     hs    = 联系官方入口标识（耳麦角标）
+     okKey = 认证类入口：已完成身份标识（realname/pro/partner/enterprise/resident），绿勾
+     icon  = sprite 图标名（缺省 n 编号时使用，渲染 #i-<icon>）
+     type  = T1 高频深链 / T2 偶发重要深链 / T3 权限引导；dup = 一级页面重复来源
+     ═════════════════════════════════════════════════════════════ */
+  var GROUPS = [
+    { name:'交易与资金', items:[
+      { id:'orders',    label:'我的订单',  href:'../order/index.html',          n:'01', need:'login',  type:'T1', dup:'me' }
+    ]},
+    { name:'内容与足迹', items:[
+      { id:'pub-center',  label:'发布工作台', href:'../publish/index.html',     n:'12', need:'login',  type:'T1' },
+      { id:'pub-records',  label:'我的发布',   href:'../publish/records.html',  n:'11', need:'login',  type:'T1', dup:'me' },
+      { id:'fav',         label:'我的收藏', href:'../favorite/index.html',      n:'13', need:'login',  type:'T1', dup:'me' },
+      { id:'history',     label:'浏览记录', href:'history.html',                n:'14', need:'login',  type:'T2', dup:'me' },
+      { id:'share',       label:'我的分享', href:'share.html',                   n:'37', need:'login',  type:'T1', dup:'me' },
+      { id:'delegate',    label:'我的委托', href:'delegates.html',               n:'10', need:'login',  type:'T1', dup:'home' },
+      { id:'industry',    label:'行业资讯', href:'../industry/index.html',       n:'16', need:'open',   type:'T2', dup:'home' }
+    ]},
+    { name:'市场与人才', items:[
+      { id:'trade',      label:'建企股转', href:'../trade/index.html',           n:'19', need:'open',   type:'T1', dup:'home' },
+      { id:'personnel',  label:'建工人才', href:'../personnel/index.html',       n:'20', need:'open',   type:'T1', dup:'home' },
+      { id:'agency-plaza',label:'服务广场', href:'../agency/index.html',        n:'21', need:'open',   type:'T1', dup:'home' },
+      { id:'franchise',  label:'建企招商', href:'../franchise/index.html',       n:'22', need:'open',   type:'T1', dup:'home' },
+      { id:'investment', label:'资融互通', href:'../supply/list.html?type=biz&cat=investment', icon:'bank', need:'open', type:'T1', dup:'home' },
+      { id:'circles',    label:'工程圈子', href:'../circles/index.html',         n:'15', need:'open', type:'T1', dup:'home' },
+      { id:'demand-pool',label:'供需广场', href:'../demand-pool/index.html',     n:'17', need:'open', type:'T1', dup:'home' },
+      { id:'resume',     label:'简历投递', href:'../personnel/index.html?tab=talent', n:'24', need:'resume', type:'T3' }
+    ]},
+    { name:'认证与入驻', items:[
+      { id:'auth-center', label:'认证中心', href:'auth.html',                    n:'27', need:'open',   type:'T3', dup:'me' },
+      { id:'auth-realname', label:'实名认证', href:'auth-prep.html?type=realname', n:'28', need:'open', type:'T3', okKey:'realname' },
+      { id:'auth-pro',     label:'个人专业入驻', href:'auth-prep.html?type=qualification', n:'29', need:'open', type:'T3', okKey:'pro' },
+      { id:'auth-partner', label:'独立合伙人', href:'auth-prep.html?type=partner', n:'30', need:'open', type:'T3', okKey:'partner' },
+      { id:'auth-ent',     label:'企业工商认证', href:'auth-prep.html?type=enterprise', n:'31', need:'open', type:'T3', okKey:'enterprise' },
+      { id:'auth-entry',   label:'企业专业入驻', href:'auth-prep.html?type=entry',   n:'32', need:'open', type:'T3', okKey:'resident' },
+      { id:'company-home', label:'企业主页', href:'../company/index.html', icon:'company', need:'open', type:'T2' },
+      { id:'org-members',  label:'企业成员', href:'org-members.html',            n:'51', need:'org',    type:'T1', dup:'me' }
+    ]},
+    { name:'沟通与保障', items:[
+      { id:'message',  label:'我的消息', href:'../message/index.html',           n:'33', need:'login',  type:'T1', dup:'tab' },
+      { id:'feedback', label:'意见反馈', href:'../help/feedback.html',           n:'34', need:'open',   type:'T2', hs:true },
+      { id:'dist',     label:'标准分销中心', href:'../distribution/index.html',      n:'35', need:'dist',   type:'T3' }
+    ]},
+    { name:'设置与帮助', items:[
+      { id:'security',   label:'账号安全', href:'security.html',                 n:'45', need:'login',  type:'T2' },
+      { id:'notify',     label:'通知设置', href:'notify.html',                   n:'46', need:'login',  type:'T2' },
+      { id:'match',      label:'匹配偏好', href:'../match/preferences.html',     n:'07', need:'login',  type:'T2' },
+      { id:'about',      label:'关于我们', href:'about.html',                     n:'48', need:'open',   type:'T2' }
+    ]}
+  ];
+
+  var byId = {};
+  GROUPS.forEach(function(g){ g.items.forEach(function(it){ byId[it.id] = it; }); });
+
+  /* ---------- 身份与权限（单一来源：stores.js） ---------- */
+  function loggedIn() {
+    try { return !!(window.UI && UI.state && UI.state.get() && UI.state.get().loggedIn); } catch(e) { return false; }
+  }
+  function identity() {
+    try { return (typeof deriveIdentity === 'function') ? deriveIdentity() : { primary:'guest' }; } catch(e) { return { primary:'guest' }; }
+  }
+  function access() {
+    try { return (typeof entryAccess === 'function') ? entryAccess() : { dist:false, agency:false }; } catch(e) { return { dist:false, agency:false }; }
+  }
+
+  /* ---------- 入口状态计算 ----------
+     返回: 'open' 可进入 | 'login' 需登录 | 'resume' 需个人人才线 | 'jobs' 需企业招聘线
+           | 'org' 需企业成员 | 'dist' 需入驻/合伙人 | 'workbench' 省代 | 'staff' 平台员工 */
+  function stateOf(en) {
+    var idy = identity(), acc = access();
+    switch (en.need) {
+      case 'open':  return 'open';
+      case 'login': return loggedIn() ? 'open' : 'login';
+      case 'resume': {
+        if (!loggedIn()) return 'login';
+        /* 个人人才线：仅 pro / partner 可投递；企业身份（enterprise/resident）不走简历投递 */
+        var ok = idy.identities.indexOf('pro') >= 0 || idy.identities.indexOf('partner') >= 0;
+        return ok ? 'open' : 'resume';
+      }
+      case 'org': {
+        if (!loggedIn()) return 'login';
+        var hasOrg = false;
+        try {
+          var me = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+          if (me && window.OrgsStore && OrgsStore.orgsOf) hasOrg = OrgsStore.orgsOf(me.id).length > 0;
+        } catch (e) {}
+        return hasOrg ? 'open' : 'org';
+      }
+      case 'jobs': {
+        if (!loggedIn()) return 'login';
+        var ent = idy.enterprise;
+        /* 省代承企业认证：与企业认证/入驻（含建筑、服务商）同级开放招聘入口 */
+        var okJobs = ((ent === 'verified' || ent === 'resident') || !!(acc.agent && acc.agent.active));
+        return okJobs ? 'open' : 'jobs';
+      }
+      case 'partnerWb': {
+        /* 独立合伙人工作台：仅合伙人 open，其余身份灰锁 */
+        if (!loggedIn()) return 'login';
+        return acc.partnerWb ? 'open' : 'partner-lock';
+      }
+      case 'dist': {
+        /* 标准分销中心：仅普通用户（非合伙人、非省代）open，合伙人/省代灰锁 */
+        if (!loggedIn()) return 'login';
+        return acc.standardDist ? 'open' : 'dist';
+      }
+      case 'workbench': {
+        /* 工作台准入只认账号栈（精确账号），状态来源与页面闸门同一函数 */
+        var wa = null;
+        try { wa = (window.UI && UI.workbenchAccess) ? UI.workbenchAccess() : null; } catch (e) {}
+        if (!wa) return loggedIn() ? 'wb-none' : 'login';
+        if (wa.ok) return 'open';   /* suspended 也允许进入，由工作台渲染只读 */
+        if (wa.reason === 'guest' || wa.reason === 'nologin') return 'login';
+        if (wa.reason === 'pending') return 'wb-pending';
+        if (wa.reason === 'rejected') return 'wb-rejected';
+        if (wa.reason === 'terminated' || wa.reason === 'revoked') return 'wb-ended';
+        return 'wb-none';
+      }
+      case 'staff': {
+        /* 平台运营台：运营身份开放；其他人可点（决策 A：入口可见），点入后由 dashboard 自身门控渲染无权限占位 */
+        if (!loggedIn()) return 'login';
+        try { if (window.DataBus && DataBus.isPlatformStaff && DataBus.isPlatformStaff()) return 'open'; } catch (e) {}
+        return 'staff';
+      }
+      default: return 'open';
+    }
+  }
+
+  /* 认证完成标识（认证组绿勾） */
+  function authOk(en) {
+    if (!en.okKey) return false;
+    try {
+      var idy = identity();
+      if (en.okKey === 'realname')  return idy.identities.indexOf('realname') >= 0;
+      if (en.okKey === 'pro')       return idy.identities.indexOf('pro') >= 0;
+      if (en.okKey === 'partner')   return idy.identities.indexOf('partner') >= 0;
+      if (en.okKey === 'enterprise')return idy.identities.indexOf('enterprise') >= 0;
+      if (en.okKey === 'resident')  return idy.identities.indexOf('resident') >= 0;
+    } catch(e) {}
+    return false;
+  }
+
+  /* ---------- 渲染 ---------- */
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+  var OK_SVG   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>';
+  var HS_SVG   = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 18v-2a9 9 0 0 1 18 0v2"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>';
+
+  function itemHtml(en, st) {
+    /* staff 状态视为可点（决策 A：入口对所有人可见，无权限在 dashboard 内部拦截） */
+    var locked = (st !== 'open') && (st !== 'staff');
+    var badge = '';
+    if (!locked) {
+      if (en.pay) badge = '<span class="af-badge af-badge-pay">¥</span>';
+      else if (authOk(en)) badge = '<span class="af-badge af-badge-ok">' + OK_SVG + '</span>';
+      else if (en.hs) badge = '<span class="af-badge af-badge-hs">' + HS_SVG + '</span>';
+    } else {
+      var lockCls = '';
+      if (st === 'resume' || st === 'jobs' || st === 'org' || st === 'wb-pending' || st === 'wb-rejected') lockCls = ' auth';
+      else if (st === 'dist' || st === 'partner-lock' || st === 'wb-none') lockCls = ' entry';
+      badge = '<span class="af-lock' + lockCls + '">' + LOCK_SVG + '</span>';
+    }
+    var iconInner;
+    if (en.icon) {
+      iconInner = '<div class="af-icon af-icon-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-' + en.icon + '"/></svg>' + badge + '</div>';
+    } else {
+      var icStyle = '--af-ic:url(../../../assets/af-icons/liquid-glass/icon-' + en.n + '-light.png);'
+                  + '--af-ic-dark:url(../../../assets/af-icons/liquid-glass/icon-' + en.n + '-dark.png);';
+      iconInner = '<div class="af-icon" style="' + icStyle + '">' + badge + '</div>';
+    }
+    return '<div class="af-item' + (locked ? ' locked' : '') + '" data-id="' + en.id + '">' +
+      iconInner +
+      '<span class="af-label">' + en.label + '</span>' +
+    '</div>';
+  }
+
+  function renderAll() {
+    var host = document.getElementById('af-groups');
+    if (!host) return;
+    var html = '';
+    GROUPS.forEach(function(g){
+      if (!g.items.length) return;
+      html += '<div class="af-group-title">' + g.name + '<span class="af-group-count">' + g.items.length + '项</span></div>';
+      html += '<div class="af-grid" data-group="' + g.name + '">';
+      g.items.forEach(function(en){
+        html += itemHtml(en, stateOf(en));
+      });
+      html += '</div>';
+    });
+    host.innerHTML = html;
+  }
+
+  /* ---------- 两库一致性自检：GROUPS ↔ QuickConfig.CATALOG ----------
+     开发期 console 告警；key/label/href/编号任一不一致即列出，不阻断渲染。 */
+  function __quickSelfCheck() {
+    if (!window.QuickConfig || !QuickConfig.CATALOG) return;
+    var cat = QuickConfig.CATALOG, problems = [];
+    GROUPS.forEach(function(g){ g.items.forEach(function(en){
+      var c = cat[en.id];
+      if (!c) { problems.push(en.id + '：CATALOG 缺失'); return; }
+      if (c.label !== en.label) problems.push(en.id + '：label「' + en.label + '」≠「' + c.label + '」');
+      if (c.href !== en.href) problems.push(en.id + '：href 不一致');
+      if ((c.n || '') !== (en.n || '')) problems.push(en.id + '：图标编号不一致');
+    }); });
+    Object.keys(cat).forEach(function(id){ if (!byId[id]) problems.push(id + '：GROUPS 缺失'); });
+    if (problems.length) console.warn('[quickSelfCheck] ' + problems.length + ' 项不一致：\n' + problems.join('\n'));
+  }
+
+  /* ---------- 点击（事件委托） ---------- */
+  function openOrGuide(en, st) {
+    /* 合作工作台：可进入才跳转（带账号身份），其余一律居中弹窗，绝不落到下方 default 跳转 */
+    if (en.need === 'workbench') {
+      if (st === 'open') {
+        location.href = (window.UI && UI.workbenchHref) ? UI.workbenchHref() : en.href;
+        return;
+      }
+      wbBlocked(st);
+      return;
+    }
+    /* 独立合伙人工作台：仅合伙人进入；未登录→登录门，其余→引导认证合伙人 */
+    if (en.need === 'partnerWb') {
+      if (st === 'open') { location.href = en.href; return; }
+      if (st === 'login') { requireLogin('登录后解锁「' + en.label + '」'); return; }
+      guideDialog(en.label, '独立合伙人', '完成<b>独立合伙人</b>认证后开通专属工作台，查看推广返佣与获客情况。', 'auth-prep.html?type=partner');
+      return;
+    }
+    /* 标准分销中心：普通用户进入；合伙人→专属工作台，省代→合作工作台 */
+    if (en.need === 'dist') {
+      if (st === 'open') { location.href = en.href; return; }
+      if (st === 'login') { requireLogin('登录后解锁「' + en.label + '」'); return; }
+      var _a = access();
+      if (_a.partnerWb || _a.isIndividualPartner) {
+        guideDialog(en.label, '独立合伙人工作台', '您已是独立合伙人，推广返佣与获客请在专属工作台查看。', '../partner/workbench.html');
+      } else if (_a.agent && _a.agent.active) {
+        guideDialog(en.label, '合作工作台', '省代团队与区域管理请在合作工作台查看。', '../province-agent/uni/pages/home.html');
+      } else {
+        guideDialog(en.label, '标准分销中心', '登录后即可进入标准分销中心参与推广返佣。', 'auth.html');
+      }
+      return;
+    }
+    if (st === 'open') {
+      location.href = en.href;
+      return;
+    }
+    switch (st) {
+      case 'login':  requireLogin('登录后解锁「' + en.label + '」'); break;
+      case 'resume': guideDialog(en.label, '简历投递', '完成<b>实名认证</b>并开通<b>个人专业入驻</b>（专业资质认证）后，即可向平台岗位投递简历、进入人才市场展示。', 'auth.html'); break;
+      case 'jobs':   guideDialog(en.label, '我的招聘', '完成<b>企业工商认证 / 企业入驻</b>（建筑·服务商）后，可发布招聘岗位并接收简历投递。', 'auth-prep.html?type=enterprise'); break;
+      default:
+        location.href = en.href;
+    }
+  }
+
+  document.addEventListener('click', function(e){
+    var item = e.target && e.target.closest ? e.target.closest('.af-item') : null;
+    if (!item) return;
+    var en = byId[item.getAttribute('data-id')];
+    if (!en) return;
+    openOrGuide(en, stateOf(en));
+  });
+
+  /* ---------- 引导：登录 sheet ---------- */
+  window.requireLogin = function(tip) {
+    var txt = tip || '登录后解锁全部功能';
+    if (!window.UI || !UI.sheet) { location.href = '../auth/login.html'; return; }
+    var sh = UI.sheet();
+    sh.setText('登录/注册');
+    sh.html(
+      '<div style="padding:6px 4px 4px;text-align:center;">' +
+        '<div style="font-size:34px;margin-bottom:10px;">🔐</div>' +
+        '<div style="font-size:16px;font-weight:700;color:var(--text-1);margin-bottom:6px;">登录后解锁全部功能</div>' +
+        '<div style="font-size:12.5px;color:var(--text-3);line-height:1.6;margin-bottom:18px;">' + txt + '</div>' +
+        '<button type="button" id="af-login-cta" style="width:100%;height:46px;border:none;border-radius:12px;background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:#fff;font-size:15px;font-weight:600;cursor:pointer;">立即登录 / 注册</button>' +
+      '</div>'
+    );
+    sh.show();
+    var cta = document.getElementById('af-login-cta');
+    if (cta) cta.addEventListener('click', function(){ location.href = '../auth/login.html'; });
+  };
+
+  /* ---------- 合作工作台：居中弹窗阻挡（不跳转） ---------- */
+  function wbBlocked(st) {
+    /* UI.dialog 不可用时宁可不响应，也不回落到跳转 */
+    if (!(window.UI && UI.dialog)) return;
+    /* 待审/驳回的进度由省代申请页掌握，不能指向其他申请入口 */
+    var wa = null;
+    try { wa = UI.workbenchAccess ? UI.workbenchAccess() : null; } catch (e) {}
+    var cfg = {
+      login: {
+        title: '登录后进入合作工作台',
+        text: '合作工作台面向省级总代，请先登录对应的合作账号。',
+        ok: '去登录', cancel: '取消', href: '../auth/login.html'
+      },
+      'wb-none': {
+        title: '合作工作台 · 仅对合作方开放',
+        text: '当前账号不是省级总代。<br>省级总代可提交省代申请。',
+        ok: '了解省代申请', cancel: '知道了', href: 'entry.html'
+      },
+      'wb-pending': {
+        title: '合作工作台 · 审核中',
+        text: '合作入驻申请已提交，平台正在审核，预计 24 小时内完成。<br>审核通过后即可进入工作台。',
+        ok: '查看审核进度', cancel: '知道了', href: 'entry-review.html'
+      },
+      'wb-rejected': {
+        title: '合作工作台 · 入驻未通过',
+        text: '申请未通过审核，可按平台反馈补充资料后重新提交。',
+        ok: '查看审核原因', cancel: '知道了', href: 'entry-review.html'
+      },
+      'wb-ended': {
+        title: '合作工作台 · 合作已终止',
+        text: '当前账号的合作关系已终止，工作台数据已转为只读归档。<br>如需恢复合作，请联系平台客服。',
+        ok: '联系客服', cancel: '取消', kefu: true
+      }
+    }[st];
+    if (!cfg) return;
+    UI.dialog({
+      title: cfg.title,
+      text: cfg.text,
+      ok: cfg.ok,
+      cancel: cfg.cancel,
+      onOk: cfg.kefu ? function () { UI.openKefu(); } : function () { location.href = cfg.href; }
+    });
+  }
+
+  /* ---------- 引导：认证 / 入驻 dialog ---------- */
+  function guideDialog(name, title, text, href) {
+    var okLabel = '去开通';
+    var t = title || name + ' · 未开通';
+    if (window.UI && UI.dialog) {
+      UI.dialog({ title: t, text: text, ok: okLabel, cancel: '取消', onOk: function(){ location.href = href; } });
+    } else {
+      location.href = href;
+    }
+  }
+
+  /* ---------- 搜索过滤 ---------- */
+  window.filterFunctions = function() {
+    var kw = document.getElementById('af-search-input').value.trim().toLowerCase();
+    var items = document.querySelectorAll('.af-item');
+    var groups = document.querySelectorAll('.af-group-title');
+    var grids = document.querySelectorAll('.af-grid');
+
+    items.forEach(function(item) {
+      var label = item.querySelector('.af-label').textContent.toLowerCase();
+      var match = !kw || label.indexOf(kw) >= 0;
+      item.style.display = match ? '' : 'none';
+    });
+
+    for (var i = 0; i < grids.length; i++) {
+      var visible = grids[i].querySelectorAll('.af-item:not([style*="display: none"])').length;
+      if (groups[i]) groups[i].style.display = visible > 0 ? '' : 'none';
+    }
+  };
+
+  /* ---------- 初始化 ---------- */
+  renderAll();
+  __quickSelfCheck();
+
+  /* 登录/认证/入驻/存储变化后重算入口状态 */
+  function refresh() { renderAll(); }
+  window.addEventListener('engchain:auth', refresh);
+  window.addEventListener('engchain:entry', refresh);
+  window.addEventListener('engchain:state', refresh);
+  window.addEventListener('engchain:store-change', refresh);
+  window.addEventListener('storage', function(e){
+    if (e.key && e.key.indexOf('engchain-') === 0) refresh();
+  });
+})();
+</script>
+</body>
+</html>

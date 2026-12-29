@@ -1,14 +1,8 @@
 <template>
   <a href="#main-content" class="skip-link">跳到主内容</a>
   <router-view />
-  <Onboarding v-if="!isWecom" />
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import { useRoute } from 'vue-router'
-import Onboarding from '@/components/Onboarding/index.vue'
-const route = useRoute()
-// 企业微信独立壳 / 卡片落地页不挂载后台功能新手引导
-const isWecom = computed(() => route.path.startsWith('/wecom/'))
+// 企微桌面 demo 独立壳承载；后台新手引导组件随旧后台视图归档移出。
 </script>

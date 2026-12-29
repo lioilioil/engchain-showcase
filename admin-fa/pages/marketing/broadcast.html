@@ -31,6 +31,7 @@
       <h2>群发 / 朋友圈</h2>
       <p class="page-desc">面向客户的群发编排与朋友圈分层动态记录；内容脱敏，对外发送须经成员确认（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">
@@ -235,12 +236,45 @@
         if (!c) { FA.toast('请填写群发内容', 'warning'); return; }
         FA.toast('已提交，进入待成员确认；未确认不进入发送队列（Mock）', 'success');
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        if (activeTab === 'broadcast') {
+          var rows = M.broadcast.map(function (r) {
+            return {
+              batchId: r.batchId, audience: M.meta.audience[r.audience] || r.audience, content: r.content,
+              material: r.material || '—', status: (M.meta.status[r.status] || {}).label || r.status,
+              confirmedBy: r.confirmedBy || '未确认', createdAt: r.createdAt
+            };
+          });
+          FA.exportCsv('群发台账.csv', rows, [
+            { prop: 'batchId', label: '批次号' }, { prop: 'audience', label: '受众' }, { prop: 'content', label: '群发内容' },
+            { prop: 'material', label: '附带素材' }, { prop: 'status', label: '状态' }, { prop: 'confirmedBy', label: '确认人' },
+            { prop: 'createdAt', label: '创建时间' }
+          ]);
+        } else {
+          var rows2 = filteredMoments().map(function (r) {
+            return {
+              author: r.author, cat: M.meta.momentCat[r.cat] || r.cat, scope: M.meta.scope[r.visibleScope] || r.visibleScope,
+              interactSource: M.meta.interactSource[r.interactSource] || r.interactSource, likes: r.likes, comments: r.comments,
+              createdAt: r.createdAt, content: r.content
+            };
+          });
+          FA.exportCsv('朋友圈动态.csv', rows2, [
+            { prop: 'author', label: '发布人' }, { prop: 'cat', label: '类别' }, { prop: 'scope', label: '可见分层' },
+            { prop: 'interactSource', label: '互动数据来源' }, { prop: 'likes', label: '点赞' }, { prop: 'comments', label: '评论' },
+            { prop: 'createdAt', label: '发布时间' }, { prop: 'content', label: '动态内容' }
+          ]);
+        }
+      });
     }
 
     FA.skeleton('#tbl-bc', 6);
-    Promise.all([FA.load('../../mock/broadcast.json'), FA.load('../../mock/materials.json')]).then(function (res) {
+    Promise.all([
+      FA.loadSafe('../../mock/broadcast.json', '#tbl-bc'),
+      FA.loadSafe('../../mock/materials.json', '#tbl-bc')
+    ]).then(function (res) {
+      if (!res[0]) return;
       M = res[0];
-      materials = res[1].list.filter(function (x) { return x.status === 'approved'; });
+      materials = res[1] ? res[1].list.filter(function (x) { return x.status === 'approved'; }) : [];
       fillCompose();
       bind();
       renderBroadcast();

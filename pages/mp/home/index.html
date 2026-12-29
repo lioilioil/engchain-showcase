@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>工程链 ENGCHAIN · App首页</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../../css/liquid-dock.css">
+<link rel="stylesheet" href="../../../css/delegates.css?v=20261128b">
+<link rel="stylesheet" href="../../../css/dynamic-island.css?v=2026100341">
+<style>
+/* ===== 首页金刚区：两行频道入口 ===== */
+.home-kk {
+  display: flex; flex-direction: column; gap: 20px;
+  padding: 0 var(--page-pad); margin: 0 0 16px;
+}
+.kk-row { display: grid; gap: 4px; }
+.kk-row-a { grid-template-columns: repeat(5, 1fr); }
+.kk-row-b { grid-template-columns: repeat(5, 1fr); }
+.kk-item {
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: none; border: 0; padding: 0; font-family: inherit; width: 100%;
+}
+.kk-ic {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  background: transparent; overflow: visible;
+  transition: none;
+}
+.kk-label {
+  font-family: var(--font-display); font-size: 12px; font-weight: 600;
+  line-height: 1.2; letter-spacing: .02em; color: var(--text-1);
+  max-width: 100%; text-align: center;
+}
+.kk-item:active .kk-ic { transform: scale(.94); }
+.kk-item:focus-visible { outline: none; }
+
+/* 第一行：5 个 3D 沙盘图标，五列均分、居中放大；无悬停位移与色变 */
+.kk-row-a .kk-ic {
+  width: 52px; height: 52px; border-radius: 15px;
+  box-shadow: 0 2px 8px rgba(120,92,40,.10);
+}
+.kk-row-a .kk-ic > img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
+.kk-row-a .kk-ic .kk-d { display: none; }
+
+/* 第二行：Tabler Icons（MIT）outline 细笔画图标，24×24 网格、stroke 1；
+   底板刻意「退后」——只剩一层几乎看不见的暖白薄雾 + 极浅发丝边，
+   让放大的图标成为主体，而不是被方牌框住 */
+.kk-row-b .kk-ic {
+  width: 52px; height: 52px; border-radius: 15px;
+  background: linear-gradient(162deg, rgba(255,253,248,.38) 0%, rgba(247,238,225,.20) 100%);
+  border: 1px solid rgba(176,138,60,.09);
+  box-shadow: none;
+  color: var(--primary-dim);
+}
+.kk-row-b .kk-ic > .kk-ico { width: 29px; height: 29px; display: block; flex: none; }
+.kk-row-b .kk-label { color: var(--text-2); }
+
+/* 「开发中」角标：中性灰小胶囊，不使用品牌主色，避免可点承诺误解 */
+.kk-dev-tag {
+  position: absolute; top: -6px; right: -8px; z-index: 2;
+  font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: .02em;
+  padding: 3px 5px; border-radius: var(--r-full);
+  color: var(--text-3); background: var(--bg-card-2); border: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+/* 暗色：3D 图标切换深炭暖底版本；线条图标与渐变底在暗色下保持同构 */
+[data-theme="dark"] .kk-row-a .kk-ic { box-shadow: 0 2px 10px rgba(0,0,0,.40); }
+[data-theme="dark"] .kk-row-a .kk-ic .kk-l { display: none; }
+[data-theme="dark"] .kk-row-a .kk-ic .kk-d { display: block; }
+[data-theme="dark"] .kk-row-b .kk-ic {
+  background: linear-gradient(162deg, rgba(224,190,128,.065) 0%, rgba(224,190,128,.022) 100%);
+  border-color: rgba(224,190,128,.12);
+  box-shadow: none;
+  color: var(--primary-dim);
+}
+[data-theme="dark"] .kk-row-b .kk-label { color: var(--text-2); }
+
+/* 小屏适配 */
+@media (max-width: 360px) {
+  .home-kk { gap: 14px 3px; }
+  .kk-row-a .kk-ic { width: 46px; height: 46px; border-radius: 12px; }
+  .kk-row-b .kk-ic { width: 46px; height: 46px; border-radius: 13px; }
+  .kk-row-b .kk-ic > .kk-ico { width: 25px; height: 25px; }
+  .kk-label { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kk-ic { transition: none; }
+}
+
+/* ===== 「资源/供需」吸顶条（一级分段 + 二级分类）=====
+   粘在标题行（定位 + ENGCHAIN）正下方：搜索行滚出后，这里就是内容区顶边，
+   列表卡片从 bar 下方穿行。吸住时抬升为独立浮层（加深投影 + 下边细线）；
+   只在投影/边线变化、不改高度，避免吸顶瞬间内容位移与滚动抖动。 */
+.home-tabs {
+  top: 0; background: var(--bg);
+  transition: box-shadow var(--d-norm) var(--e-standard);
+}
+/* 吸住时 bar 下沿加 8px 由背景色渐隐的过渡带：卡片内容像「钻入」浮层，
+   而不是被硬切出一条横线（仅在吸顶态出现，静止时透明不占视觉）。 */
+.home-tabs::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 8px;
+  background: linear-gradient(to bottom, var(--bg) 0%, transparent 100%);
+  opacity: 0; pointer-events: none;
+  transition: opacity var(--d-fast) var(--e-standard);
+}
+.home-tabs.is-stuck::after { opacity: 1; }
+.home-tabs.is-stuck {
+  box-shadow: 0 10px 22px -14px rgba(22,22,22,.24), 0 1px 0 var(--line-hairline, var(--line));
+}
+[data-theme="dark"] .home-tabs.is-stuck {
+  box-shadow: 0 12px 26px -14px rgba(0,0,0,.72), 0 1px 0 var(--line-hairline, var(--line));
+}
+
+/* ===== 首页顶图横幅：3:1 场景底图 + HTML 叠层文字（字号/位置相对窗口栅格，位图内不出文字） ===== */
+.hero-carousel.home-hero { aspect-ratio: 3 / 1; margin-bottom: 16px; }
+.hero-carousel.home-hero .hc-slide { aspect-ratio: 3 / 1; }
+.hero-carousel.home-hero .hero-card {
+  margin: 0; min-height: 0; height: 100%; padding: 13px 15px;
+  display: flex; flex-direction: column;
+  background-size: cover; background-position: center;
+  border-radius: var(--r-l); overflow: hidden;
+}
+/* 左侧压暗渐变：保证叠层文字在任意场景图上可读，右侧保留画面氛围 */
+.hero-carousel.home-hero .home-hc::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; display: block;
+  background: linear-gradient(100deg, rgba(16, 13, 9, .86) 0%, rgba(16, 13, 9, .58) 44%, rgba(16, 13, 9, .14) 74%, rgba(16, 13, 9, 0) 100%);
+}
+.hero-carousel.home-hero .home-hc::after { display: none; }
+.hero-carousel.home-hero .home-hc .hh-body { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100%; }
+.hero-carousel.home-hero .hc-dots { bottom: 6px; left: 50%; right: auto; transform: translateX(-50%); }
+
+/* ── 叠层文字：按 358×119 条幅栅格定字号，矢量渲染不发虚 ── */
+.hh-tag {
+  display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+  font-family: var(--font-display); font-size: 9.5px; font-weight: 600;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--primary-strong);
+}
+.hh-tag::before { content: ""; width: 14px; height: 1px; background: var(--primary); opacity: .6; }
+.hh-title {
+  font-family: var(--font-display); font-size: 16.5px; font-weight: 700; line-height: 1.22;
+  letter-spacing: -.01em; color: #F4F2EE; margin: 6px 0 0; max-width: 20em;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.hh-meta { font-size: 10.5px; line-height: 1.4; color: rgba(244, 242, 238, .72); margin: 5px 0 0; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.hh-bottom { margin-top: auto; padding-top: 9px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hh-price { font-family: var(--font-num); font-size: 17px; font-weight: 600; color: #F4F2EE; letter-spacing: -.02em; }
+.hh-price .unit { font-size: 11px; font-weight: 400; margin-left: 3px; color: rgba(244, 242, 238, .6); }
+.hh-note { font-size: 10.5px; letter-spacing: .03em; color: rgba(244, 242, 238, .58); white-space: nowrap; text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
+.hh-cta {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  height: 28px; padding: 0 14px; border-radius: var(--r-full);
+  background: linear-gradient(135deg, #E3C88E, #B08A3C); color: #211D16;
+  font-family: var(--font-display); font-size: 11.5px; font-weight: 600; letter-spacing: .03em;
+  white-space: nowrap; box-shadow: 0 4px 12px rgba(176, 138, 60, .30);
+}
+.hh-cta svg { width: 11px; height: 11px; }
+</style>
+<link rel="stylesheet" href="../../../css/home-promo-modal.css?v=20261217b">
+<style>
+/* ===== 片B 视觉精修：首页运输轨 + S0 空态（色值全走 app.css 变量，暗色自适应） ===== */
+/* S0 空态动作位 */
+.empty-state .es-actions { margin-top: var(--sp-5); display: flex; justify-content: center; }
+.empty-state .es-note { font-size: var(--fs-xs); color: var(--text-3); margin-top: var(--sp-3); }
+.cta-action {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; padding: 0 20px; border-radius: var(--r-full);
+  background: linear-gradient(180deg, var(--action), var(--action-deep));
+  color: var(--on-action); font-size: 13px; font-weight: 700; text-decoration: none;
+  box-shadow: var(--btn-ring), var(--btn-lift); white-space: nowrap;
+}
+/* 运输轨卡片：A2 白底 / 圆角14 / shadow-card / 16 内距 */
+.trp-rail { margin: var(--sp-4) 0 var(--sp-2); }
+.trp-rail-title { font-size: var(--fs-md); font-weight: 800; color: var(--text-1); margin-bottom: var(--sp-3); display: flex; align-items: center; gap: 6px; }
+.trp-card { display: block; text-decoration: none; padding: 16px; margin-bottom: var(--sp-2); background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); border-radius: 14px; box-shadow: var(--shadow-card); transition: transform var(--d-fast) var(--e-standard); }
+.trp-card:active { transform: scale(.985); }
+.trp-top { display: flex; align-items: center; gap: 8px; }
+.trp-badge { display: inline-block; font-size: var(--fs-xs); font-weight: 700; padding: 2px 9px; border-radius: var(--r-full); }
+.trp-badge.b-supply { background: color-mix(in srgb, var(--action) 10%, transparent); color: var(--action); }
+.trp-badge.b-demand { background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue); }
+.trp-sub { font-size: var(--fs-sm); color: var(--text-3); }
+.trp-title { font-size: var(--fs-md); font-weight: 700; color: var(--text-1); margin-top: 6px; line-height: 1.5; }
+.trp-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: var(--sp-2); gap: 8px; }
+.trp-price { font-family: var(--font-num); font-size: var(--fs-base); font-weight: 800; color: var(--primary-dim); }
+.trp-loc { font-size: var(--fs-sm); color: var(--text-3); display: flex; align-items: center; gap: 3px; }
+
+/* 首页 #tab-list 通用卡片脚注：说明居左、CTA 居右 + 细分隔线 + 44px 热区。
+   首页不在 #list 作用域，缺该样式导致说明文字与「查看详情」同色同重紧贴连读，此处对齐列表标准补齐。 */
+#tab-list .sc-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line-hairline); min-height: 44px;
+}
+#tab-list .sc-foot-hint { font-size: var(--fs-xs); color: var(--text-3); }
+#tab-list .sc-foot-cta {
+  font-size: var(--fs-sm); font-weight: 600; color: var(--action);
+  padding: 10px 6px; margin: -10px -6px; white-space: nowrap;
+}
+
+/* 首页 #tab-list 卡片：价格/发布方底行两端对齐（对齐 #list，修复 block 堆叠、发布方掉行）。
+   主价深色稳重，单位/后缀次级灰，发布方靠右弱化。 */
+/* 卡片底部内边距收紧为 8px（仅覆盖底部，顶部 14px、左右 16px 不变） */
+#tab-list .job-card { padding-bottom: 8px; }
+#tab-list .sc-foot-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 8px; min-width: 0;
+}
+#tab-list .sc-foot-row .jc-price { color: var(--text-1); }
+#tab-list .sc-foot-row .jc-company { min-width: 0; color: var(--text-3); font-size: var(--fs-xs); }
+#tab-list .sc-foot-row .jc-company svg { flex: none; opacity: .5; }
+
+/* 标题 + 首图主区横向（无图时 sc-text 占满，不影响纯文卡） */
+#tab-list .sc-main { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+#tab-list .sc-text { flex: 1; min-width: 0; }
+#tab-list .sc-thumb {
+  flex: none; width: 64px; height: 64px; border-radius: var(--r-s); overflow: hidden;
+  background: var(--bg-card-2); display: flex; align-items: center; justify-content: center;
+}
+#tab-list .sc-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* AI 摘要块：浅灰底 + 圆角 + 2 行截断（修复裸文字无层级） */
+#tab-list .sc-ai-summary {
+  font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6;
+  background: var(--bg-card-2); border-radius: var(--r-s); padding: 8px 10px; margin: 4px 0 10px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* 服务商类目胶囊 */
+#tab-list .sc-svcats { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+#tab-list .sc-svcat { background: var(--primary-soft); color: var(--primary-dim); }
+#tab-list .sc-chip {
+  display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 9px;
+  border-radius: var(--r-full); font-size: var(--fs-xs); font-weight: 600; line-height: 1; white-space: nowrap;
+}
+
+/* ===== 首页专属重排（仅 #tab-list，不改共享模板） =====
+   ① 发布方公司名移到城市 meta 行右侧；② 价格移到底部「查看详情」行左侧，说明文字删除。 */
+/* 城市/地区行：公司名用 margin-left:auto 推到右侧，中间内容不被 space-between 拉散 */
+#tab-list .jc-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#tab-list .jc-meta > .jc-company {
+  margin-left: auto; min-width: 0; color: var(--text-3); font-size: var(--fs-xs);
+  display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+#tab-list .jc-meta > .jc-company svg { flex: none; opacity: .5; }
+/* 底部 CTA 行：价格居左（数字强调、单位灰），「查看详情」居右 */
+#tab-list .sc-card-foot .jc-price {
+  color: var(--text-1); font-family: var(--font-num); font-weight: 800; min-width: 0;
+  display: inline-flex; align-items: baseline; gap: 2px;
+}
+#tab-list .sc-card-foot .jc-price .unit { color: var(--text-3); font-family: inherit; font-weight: 400; }
+</style>
+<link rel="stylesheet" href="../../../css/state.css">
+<link rel="stylesheet" href="../../../css/supply-cards.css?v=202611222200">
+<link rel="stylesheet" href="../../../css/ec-search-state.css?v=202612050900">
+<style>
+/* ===== 首页信息卡 V3（5:1 封面 · 仅 #tab-list，列表/详情共用模板不受影响） =====
+   顶行：方向角标 + 发布方（右上角）；标题 2 行；城市·要点（左）+ 价格（右）；
+   5:1 封面临近内容；标签/AI 摘要按数据有无决定是否出现。 */
+#tab-list .hc-card { padding: 12px 14px; border-radius: 14px; }
+
+/* 顶行：角标左，发布方右上 */
+#tab-list .hc-top { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 8px; }
+#tab-list .hc-badges { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+#tab-list .hc-top .sc-badges { margin: 0; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+#tab-list .hc-pub { margin-left: auto; flex: none; display: flex; align-items: center; gap: 5px; max-width: 46%; min-width: 0; }
+#tab-list .hc-cav {
+  flex: none; width: 16px; height: 16px; border-radius: 4px;
+  background: var(--primary-soft); color: var(--primary-dim);
+  font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+#tab-list .hc-pav {
+  flex: none; width: 18px; height: 18px; border-radius: 50%;
+  background: color-mix(in srgb, var(--blue) 12%, transparent); color: var(--blue);
+  font-size: 9px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+}
+#tab-list .hc-pname { font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 标题固定 2 行，保证卡片节奏一致 */
+#tab-list .hc-title {
+  font-size: 15px; line-height: 1.36; font-weight: 700; color: var(--text-1);
+  margin: 0 0 8px; display: -webkit-box; -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; overflow: hidden;
+}
+
+/* 城市·品类 + 价格：同一行左右分置，价格贴右不挤压左侧 */
+#tab-list .hc-row { display: flex; align-items: center; gap: 10px; min-height: 30px; min-width: 0; margin-bottom: 8px; }
+#tab-list .hc-meta {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 5px;
+  font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden;
+}
+#tab-list .hc-city { flex: none; font-weight: 700; color: var(--text-1); }
+#tab-list .hc-dot { flex: none; color: var(--text-3); opacity: .55; }
+#tab-list .hc-mp { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#tab-list .hc-price { flex: 0 0 auto; max-width: 58%; display: flex; align-items: baseline; gap: 3px; min-width: 0; }
+#tab-list .hc-pre { flex: none; font-size: 10px; font-weight: 600; color: var(--text-3); }
+#tab-list .hc-pre.is-unlock { color: var(--warning, #9a6b12); }
+#tab-list .hc-val {
+  font-family: var(--font-num); font-size: 17px; font-weight: 800; color: var(--primary-dim);
+  letter-spacing: -.2px; white-space: nowrap;
+}
+#tab-list .hc-price.is-long .hc-val { font-size: 13.5px; letter-spacing: -.3px; }
+#tab-list .hc-price.is-nego .hc-val { font-size: 14px; color: var(--text-2); }
+#tab-list .hc-unit { flex: none; font-size: 10px; color: var(--text-3); max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 5:1 封面：全宽，失败自动收起不占位 */
+#tab-list .hc-cover {
+  width: 100%; aspect-ratio: 5 / 1; border-radius: 10px; overflow: hidden;
+  background: var(--bg-card-2); margin: 0 0 8px;
+}
+#tab-list .hc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#tab-list .hc-cover.is-empty { display: none; }
+
+/* 右图方形卡（无水平横幅、仅有矩形/兜底图时）：顶行跨全宽，封面对齐标题+meta 行右侧 */
+#tab-list .hc-card--side { display: block; }
+#tab-list .hc-card--side .hc-main { display: flex; gap: 12px; align-items: flex-start; }
+#tab-list .hc-card--side .hc-main-left { flex: 1 1 auto; min-width: 0; }
+#tab-list .hc-side-thumb {
+  flex: none; width: 84px; height: 84px; align-self: flex-start;
+  border-radius: 10px; overflow: hidden; background: var(--bg-card-2);
+}
+#tab-list .hc-side-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* 数据条：仅招商类有真实分支数据时出现 */
+#tab-list .hc-stats { display: flex; gap: 6px; margin: 0 0 8px; }
+#tab-list .hc-stats > div {
+  flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 4px;
+  background: var(--bg-card-2); border-radius: 8px; padding: 5px 8px;
+}
+#tab-list .hc-stat-v { font-family: var(--font-num); font-size: 13px; font-weight: 800; color: var(--primary-dim); }
+#tab-list .hc-stat-k { font-size: 10px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 要点标签：单行，超宽省略 */
+#tab-list .hc-tags { display: flex; align-items: center; gap: 5px; margin: 0; min-width: 0; overflow: hidden; }
+#tab-list .hc-tag {
+  flex: 0 1 auto; max-width: 34%; height: 21px; line-height: 21px; padding: 0 8px;
+  border-radius: 6px; background: var(--bg-card-2); color: var(--text-2);
+  font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#tab-list .hc-tag.is-svc { background: var(--primary-soft); color: var(--primary-dim); font-weight: 600; }
+
+/* AI 摘要：2 行，补充决策信息 */
+#tab-list .hc-sum {
+  margin: 8px 0 0; padding: 7px 9px; border-radius: 8px; background: var(--bg-card-2);
+  font-size: 11.5px; line-height: 1.55; color: var(--text-3);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+
+/* ===== 首页顶栏两行重构：标题行（眉标 + 登录）+ 搜索行（放大镜 / 种子词 / 城市）===== */
+.app-top { justify-content: flex-start; min-height: auto; gap: 10px; }
+.app-search-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 var(--page-pad) 12px;
+}
+.app-search-row .brand-search { flex: 1 1 auto; min-width: 0; }
+.app-search-row .brand-search .bs-ic { order: -1; margin-right: 6px; }
+.app-search-row .app-location { flex: 0 0 auto; }
+.auth-sheet-desc { font-size: 13px; color: var(--text-2); line-height: 1.6; margin: 2px 0 16px; }
+.auth-sheet-actions { display: flex; flex-direction: column; gap: 10px; }
+@media (max-width: 360px) {
+  .app-search-row .app-location {
+    flex: 0 0 30px; width: 30px; padding: 0; justify-content: center;
+    background: transparent; border-color: transparent; box-shadow: none;
+  }
+  .app-search-row .app-location #app-location-text,
+  .app-search-row .app-location .loc-chev { display: none; }
+}
+</style>
+</head>
+<body data-tab="home">
+<div class="phone">
+  <!-- 标题行：左品牌眉标，右登录入口 -->
+  <div class="app-top">
+    <div class="app-eyebrow">ENGCHAIN</div>
+    <!-- E1-01 登录入口（游客态胶囊；已登录显示头像/昵称） -->
+    <div id="home-auth-entry"></div>
+  </div>
+  <!-- 搜索行：左放大镜 · 中种子词搜索入口 · 右城市胶囊 -->
+  <div class="app-search-row">
+    <button type="button" class="brand-search" id="brand-search" aria-label="搜索">
+      <svg class="bs-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <span class="bs-seed">
+        <span class="bs-seed-viewport">
+          <span class="bs-seed-track" id="bs-seed-track">
+            <span class="bs-seed-item">找加盟</span>
+            <span class="bs-seed-item">买公司</span>
+            <span class="bs-seed-item">找材料</span>
+            <span class="bs-seed-item">找人才</span>
+            <span class="bs-seed-item">找投资</span>
+          </span>
+        </span>
+      </span>
+    </button>
+    <div class="app-location loc-empty" id="app-location" role="button" tabindex="0" aria-label="设置城市">
+      <svg class="loc-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 21s-7-5.2-7-11a7 7 0 1 1 14 0c0 5.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+      <span id="app-location-text">设置城市</span>
+      <svg class="loc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+  </div>
+
+  <div class="scroll no-pad" style="padding-bottom:96px;">
+
+    <!-- 金刚区：两行频道入口（工地微缩沙盘 3D 图标 + 文字，亮/暗双版本） -->
+    <nav class="home-kk" aria-label="频道快捷入口">
+      <!-- 第一行：4 个主业务 3D 沙盘图标 -->
+      <div class="kk-row kk-row-a">
+        <!-- 招商加盟 -->
+        <a class="kk-item kk-row-a" href="../../../pages/mp/franchise/index.html">
+          <span class="kk-ic">
+            <img class="kk-l" src="../../../assets/icons/kk-invest.png" alt="">
+            <img class="kk-d" src="../../../assets/icons/kk-invest-dark.png" alt="">
+          </span>
+          <span class="kk-label">建企招商</span>
+        </a>
+        <!-- 公司转让 -->
+        <a class="kk-item kk-row-a" href="../../../pages/mp/trade/index.html">
+          <span class="kk-ic">
+            <img class="kk-l" src="../../../assets/icons/kk-trade.png" alt="">
+            <img class="kk-d" src="../../../assets/icons/kk-trade-dark.png" alt="">
+          </span>
+          <span class="kk-label">建企股转</span>
+        </a>
+        <!-- 人才招聘 -->
+        <a class="kk-item kk-row-a" href="../../../pages/mp/personnel/index.html">
+          <span class="kk-ic">
+            <img class="kk-l" src="../../../assets/icons/kk-talent.png" alt="">
+            <img class="kk-d" src="../../../assets/icons/kk-talent-dark.png" alt="">
+          </span>
+          <span class="kk-label">建工人才</span>
+        </a>
+        <!-- 合作需求 -->
+        <a class="kk-item kk-row-a" href="../../../pages/mp/demand-pool/index.html">
+          <span class="kk-ic">
+            <img class="kk-l" src="../../../assets/icons/kk-pool.png" alt="">
+            <img class="kk-d" src="../../../assets/icons/kk-pool-dark.png" alt="">
+          </span>
+          <span class="kk-label">供需广场</span>
+        </a>
+        <!-- 资金投资 -->
+        <a class="kk-item kk-row-a" href="../../../pages/mp/supply/list.html?type=biz&cat=investment&search=1">
+          <span class="kk-ic">
+            <img class="kk-l" src="../../../assets/icons/kk-investment.png" alt="">
+            <img class="kk-d" src="../../../assets/icons/kk-investment-dark.png" alt="">
+          </span>
+          <span class="kk-label">资融互通</span>
+        </a>
+      </div>
+      <!-- 第二行：Tabler Icons (MIT © Tabler) outline，24×24 网格，stroke 2，单色 currentColor -->
+      <!-- design-intent: system-icons -->
+      <div class="kk-row kk-row-b">
+        <!-- 企业服务（服务商广场）· building -->
+        <a class="kk-item kk-row-b" href="../../../pages/mp/agency/index.html">
+          <span class="kk-ic">
+            <svg class="kk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h.01"/><path d="M9 13h.01"/><path d="M9 17h.01"/><path d="M15 9h.01"/><path d="M15 13h.01"/><path d="M15 17h.01"/></svg>
+          </span>
+          <span class="kk-label">企业服务</span>
+        </a>
+        <!-- 工程圈子（工程私域社群频道）· circles -->
+        <a class="kk-item kk-row-b" href="../../../pages/mp/circles/index.html">
+          <span class="kk-ic">
+            <svg class="kk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M2.5 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M13.5 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/></svg>
+          </span>
+          <span class="kk-label">工程圈子</span>
+        </a>
+        <!-- 行业资讯 · news -->
+        <a class="kk-item kk-row-b" href="../../../pages/mp/industry/index.html">
+          <span class="kk-ic">
+            <svg class="kk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 6h3a1 1 0 0 1 1 1v11a2 2 0 0 1 -4 0v-13a1 1 0 0 0 -1 -1h-10a1 1 0 0 0 -1 1v12a3 3 0 0 0 3 3h11"/><path d="M8 8l4 0"/><path d="M8 12l4 0"/><path d="M8 16l4 0"/></svg>
+          </span>
+          <span class="kk-label">行业资讯</span>
+        </a>
+        <!-- 委托服务 · briefcase -->
+        <a class="kk-item kk-row-b" href="../../../pages/mp/profile/delegates.html">
+          <span class="kk-ic">
+            <svg class="kk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2l0 -9"/><path d="M8 7v-2a2 2 0 0 1 2 -2h4a2 2 0 0 1 2 2v2"/><path d="M12 12l0 .01"/><path d="M3 13a20 20 0 0 0 18 0"/></svg>
+          </span>
+          <span class="kk-label">委托服务</span>
+        </a>
+        <!-- 联系客服（统一客服弹窗）· headphones -->
+        <button type="button" class="kk-item kk-row-b" data-action="kefu">
+          <span class="kk-ic">
+            <svg class="kk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3"/><path d="M15 15a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2h-1a2 2 0 0 1 -2 -2l0 -3"/><path d="M4 15v-3a8 8 0 0 1 16 0v3"/></svg>
+          </span>
+          <span class="kk-label">联系客服</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- 重点项目轮播（3:1 横幅；点击查看重点项目详情） -->
+    <div class="hero-carousel home-hero" id="hero-carousel">
+      <div class="hc-track" id="hc-track" data-swipe-ignore>
+        <a href="../../../pages/mp/supply/detail.html?id=1001" class="hero-card hc-slide project-feature home-hc" style="background-image:url('../../../assets/hero/project-sunset.jpg')" aria-label="重点项目：成都天府新区商业综合体，点击查看详情">
+          <div class="hh-body">
+            <span class="hh-tag">重点项目 · 成都</span>
+            <h3 class="hh-title">成都天府新区商业综合体</h3>
+            <p class="hh-meta">商品混凝土 C30/C40 · 需方直连 · 已平台核验</p>
+            <div class="hh-bottom">
+              <span class="hh-price">¥135万<span class="unit">预算</span></span>
+              <span class="hh-cta">查看详情<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+        </a>
+        <a href="../../../pages/mp/supply/detail.html?id=IV-S-01&typeKey=investment-supply" class="hero-card hc-slide project-feature home-hc" style="background-image:url('../../../assets/hero/network.jpg')" aria-label="资金投资：成渝城市更新项目寻联合体出资方">
+          <div class="hh-body">
+            <span class="hh-tag">资金投资 · 成都</span>
+            <h3 class="hh-title">成渝城市更新项目 · 寻联合体出资方</h3>
+            <p class="hh-meta">项目股权合作 · 平台核验 · 信息撮合</p>
+            <div class="hh-bottom">
+              <span class="hh-price">¥300万<span class="unit">投资额</span></span>
+              <span class="hh-cta">查看详情<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+            </div>
+          </div>
+        </a>
+      </div>
+      <div class="hc-dots" id="hc-dots"></div>
+    </div>
+
+    <!-- 活动卡片轮播区（营销活动类，可关闭，4秒自动切换） -->
+    <div id="home-promo-carousel" style="margin:0 var(--page-pad) 12px;"></div>
+
+    <!-- 实时入驻/成交动态播报（2.5行无缝循环；游客可见；种子池Mock，js/home-feed.js） -->
+    <section id="home-feed" aria-label="实时入驻成交动态"></section>
+
+    <!-- 未设置偏好的再触达入口（登录且未设置时展示，已设置自动收起） -->
+    <a id="pref-reminder" href="../../../pages/mp/match/preferences.html" style="display:none;margin:0 var(--page-pad) 12px;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--primary-soft);border:1px solid var(--accent-line);text-decoration:none;color:var(--text-1);">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none;color:var(--primary-dim);"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>
+      <span style="flex:1;min-width:0;font-size:12.5px;line-height:1.4;">完善匹配偏好，推荐更贴合你的业务</span>
+      <span style="flex:none;font-size:11px;color:var(--primary-dim);font-weight:600;">去设置 ›</span>
+    </a>
+
+    <!-- 供需 / 资源 分段 Tabs（上滑至标题行下方即吸顶常驻，搜索行同时滚出） -->
+    <div class="home-tabs" id="home-tabs">
+      <div class="seg">
+        <button type="button" class="seg-item active" data-flow="resource"><span class="seg-label">资源</span></button>
+        <button type="button" class="seg-item" data-flow="match"><span class="seg-label">供需</span></button>
+      </div>
+      <!-- 二级分类 Tabs：全部 + 两字分类 · 横向滑动 · 动画指示条 -->
+      <div class="sub-tabs" id="sub-tabs">
+        <div class="sub-scroll" id="sub-scroll">
+          <div class="sub-ind" id="sub-ind"></div>
+        </div>
+        <div class="sub-fade"></div>
+        <a class="sub-more" id="sub-more" href="../../../pages/mp/supply/list.html">查看全部 ›</a>
+      </div>
+    </div>
+    <div id="tab-list">
+      <div class="sk-list" aria-hidden="true">
+        <div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div>
+        <div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div>
+        <div class="sk-card"><div class="sk-line w70"></div><div class="sk-line w95"></div><div class="sk-line w45"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/publish-catalog.js"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/preference-engine.js?v=20261225c"></script>
+<script src="../../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../../js/delegates.js?v=20261228b"></script>
+<script src="../../../js/ec-search-state.js?v=202612050900"></script>
+<script src="../../../js/liquid-glass.iife.js?v=2026100310"></script>
+<script src="../../../js/dynamic-island.js?v=2026100341"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script src="../../../js/home-feed.js?v=20261212d"></script>
+<style>
+/* 灵动岛「待执行信息提醒」live 组件接管顶部硬件后，隐藏 common.js 注入的静态占位灵动岛：
+   iPhone 由组件自绘可 morph 的黑岛；Pura 等打孔机型 idle 只透出设备外壳自带的前置打孔。
+   标记类用独立名 di-alert-on，避免与组件内部 .di-live 内容层类名冲突。 */
+body.di-alert-on .dynamic-island { display: none !important; }
+</style>
+<script>
+/* 正版接入：以「灵动岛 / 打孔」待执行信息提醒，替换原 PendingAlerts 顶部下拉横幅。
+   · 机型：优先读 preview 外壳持久化 engchain-shell；缺省按视口高度判定（与 common.js Pura 布局同口径 <=720）。
+   · Pura 等打孔机型：前置镜头由 preview 设备外壳 .pura-cam 提供，组件用 externalAnchor 不自绘镜头，
+     idle 整条提醒卡隐藏、只透出外壳打孔，避免「双镜头」。
+   · 对既有业务暴露 window.PendingAlerts（add/remove/clear/dismissAll/getActive），Delegates 等调用方零改动。
+   · 外壳在 iPhone/Pura 间移动同一 iframe（不重载、只 resize），故跨 720 阈值时销毁重建并自动重放未处理事项。 */
+(function () {
+  function currentModel() {
+    var shell = '';
+    try { shell = localStorage.getItem('engchain-shell') || ''; } catch (e) {}
+    if (shell === 'pura' || shell === 'iphone') return shell;
+    return window.innerHeight <= 720 ? 'pura' : 'iphone';
+  }
+  var holder = { island: null, items: [] };   /* 尚未处理的提醒原始对象（含按钮回调），按 id 去重 */
+  function upsert(a) {
+    if (!a || a.id == null) { holder.items.push(a); return; }
+    for (var i = 0; i < holder.items.length; i++) {
+      if (holder.items[i] && holder.items[i].id === a.id) { holder.items[i] = a; return; }
+    }
+    holder.items.push(a);
+  }
+  function drop(id) { holder.items = holder.items.filter(function (a) { return a && a.id !== id; }); }
+  function mount() {
+    if (!window.DynamicIsland) return;
+    if (holder.island) { try { holder.island.destroy(); } catch (e) {} holder.island = null; }
+    var model = currentModel();
+    holder.island = window.DynamicIsland.create(document.body, {
+      model: model,
+      externalAnchor: model === 'pura',
+      /* ✕ 关闭等组件内部移除路径也同步清掉 holder 缓存，杜绝切机型重建后已处理事项复活 */
+      onRemove: function (id) { drop(id); },
+      onClear: function () { holder.items = []; }
+    });
+    document.body.classList.add('di-alert-on');
+    holder.items.forEach(function (a) { holder.island.add(a); });
+  }
+  /* 兼容旧组件契约：业务侧（Delegates.maybeShowOrderPopup 等）无需改动 */
+  window.PendingAlerts = {
+    add: function (a) { upsert(a); if (holder.island) return holder.island.add(a); },
+    remove: function (id) { drop(id); if (holder.island) return holder.island.remove(id); },
+    clear: function () { holder.items = []; if (holder.island) return holder.island.clear(); },
+    dismissAll: function () { holder.items = []; if (holder.island) return holder.island.clear(); },
+    getActive: function () {
+      return holder.island ? holder.island.getActive()
+                           : holder.items.map(function (a) { return a && a.id; });
+    }
+  };
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  /* 跨 720 阈值（外壳切换）才重建；普通尺寸波动不触发 */
+  var rzTimer = null, lastModel = currentModel();
+  window.addEventListener('resize', function () {
+    if (rzTimer) clearTimeout(rzTimer);
+    rzTimer = setTimeout(function () {
+      var m = currentModel();
+      if (m !== lastModel) { lastModel = m; mount(); }
+    }, 180);
+  });
+})();
+</script>
+<script>
+/* 委托服务 v2.1：进入首页时检查待付款订单（信息详情页解锁浏览），存在则弹出
+   「用户待执行信息提醒」灵动岛 / 打孔实时活动（Dynamic Island 组件，经 PendingAlerts 兼容层调用）；
+   后台推送语义（模拟）：委托提交后由 Delegates.pushUnlockOrder 写入本地订单存储，
+   真实环境为 GET /api/orders/pending 拉取后台推送的待付款订单后调用组件展示。 */
+(function () {
+  try {
+    if (window.Delegates && typeof Delegates.maybeShowOrderPopup === 'function') {
+      setTimeout(function () { Delegates.maybeShowOrderPopup(); }, 350);
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
+(function () {
+  window.__ROOT__ = '../../../';
+
+  /* ---- 信息流内嵌轮播：原顶部小轮播移入下方"资源/供需"列表中间（每列表各插 1 次） ---- */
+  var INFEED_SLIDES = [
+    { bg: 'linear-gradient(120deg,#3A2F1D 0%,#6B5326 60%,#8A6A2E 100%)', tag: '精准匹配', title: '直达高匹配供需', sub: '依据身份与品类偏好 · 实时更新' },
+    { bg: 'linear-gradient(120deg,#2B2B33 0%,#3E3E4A 60%,#4C4C5A 100%)', tag: '合规保障', title: '平台核验 · 双端认证', sub: '企业工商 + 实名认证，信息可信' },
+    { bg: 'linear-gradient(120deg,#20301F 0%,#2F4A2C 55%,#3D6038 100%)', tag: '热点 · 供应', title: '西南自营仓库 · 现货', sub: '盘扣脚手架 ¥0.32/吨/天 · 可租可售' },
+    { bg: 'linear-gradient(120deg,#1E2C3E 0%,#29435C 55%,#33546F 100%)', tag: '重点 · 需求', title: '天府新区 急需 C30/C40', sub: '预算 ¥135万 · 成都 · 需方直连' }
+  ];
+  function infeedCarouselHTML() {
+    return '<div class="app-carousel" id="carousel"><div class="ac-track" id="ac-track">' +
+      INFEED_SLIDES.map(function (s) {
+        /* 轮播 slide 可点击 → 搜索页 */
+        return '<div class="ac-slide" style="background:' + s.bg + ';cursor:pointer;" onclick="location.href=\'../../../pages/mp/supply/list.html\'"><span class="ac-tag">' + s.tag + '</span><div><div class="ac-title">' + s.title + '</div><div class="ac-sub">' + s.sub + '</div></div></div>';
+      }).join('') +
+      '</div><div class="ac-dots" id="ac-dots"></div></div>';
+  }
+  var acTimer = null;
+  function initInfeedCarousel() {
+    var track = document.getElementById('ac-track');
+    var dots = document.getElementById('ac-dots');
+    if (!track || !dots) return;
+    clearInterval(acTimer);
+    var slides = track.children.length, idx = 0;
+    dots.innerHTML = '';
+    for (var i = 0; i < slides; i++) { var d = document.createElement('i'); d.className = 'ac-dot'; dots.appendChild(d); }
+    var dNodes = dots.querySelectorAll('.ac-dot');
+    function go(n) {
+      idx = (n + slides) % slides;
+      track.style.transform = 'translateX(-' + idx * 100 + '%)';
+      dNodes.forEach(function (d, k) { d.classList.toggle('active', k === idx); });
+    }
+    function autoplay() {
+      clearInterval(acTimer);
+      acTimer = setInterval(function () { go(idx + 1); }, 4000);
+    }
+    go(0); autoplay();
+  }
+  /* 在渲染后的卡片列表中插入轮播：只 1 次，置于列表中间（资源 / 供需 每个列表均插） */
+  function injectInfeedCarousel() {
+    var cards = tabList.children;
+    var n = cards.length;
+    if (n === 0) return;
+    var anchor = cards[Math.floor((n - 1) / 2)];
+    if (!anchor) return;
+    anchor.insertAdjacentHTML('afterend', infeedCarouselHTML());
+    initInfeedCarousel();
+  }
+
+  /* ---- 重点项目轮播：自动 + 指示点 + 触摸拖动 ---- */
+  (function () {
+    var box = document.getElementById('hero-carousel');
+    var htrack = document.getElementById('hc-track');
+    var hdots = document.getElementById('hc-dots');
+    var n = htrack.children.length, hi = 0, htimer;
+    for (var k = 0; k < n; k++) { var dot = document.createElement('button'); dot.type = 'button'; dot.className = 'hc-dot'; hdots.appendChild(dot); }
+    var dn = hdots.querySelectorAll('.hc-dot');
+    function hgo(x) {
+      hi = (x + n) % n;
+      htrack.style.transform = 'translateX(-' + hi * 100 + '%)';
+      dn.forEach(function (d, j) { d.classList.toggle('active', j === hi); });
+    }
+    function hplay() { clearInterval(htimer); htimer = setInterval(function () { hgo(hi + 1); }, 4500); }
+    dn.forEach(function (d, j) { d.addEventListener('click', function () { hgo(j); hplay(); }); });
+    var sx = 0, ddx = 0, dragging = false;
+    htrack.addEventListener('touchstart', function (e) { dragging = true; sx = e.touches[0].clientX; ddx = 0; clearInterval(htimer); htrack.style.transition = 'none'; }, { passive: true });
+    htrack.addEventListener('touchmove', function (e) { if (!dragging) return; ddx = e.touches[0].clientX - sx; htrack.style.transform = 'translateX(calc(-' + hi * 100 + '% + ' + ddx + 'px))'; }, { passive: true });
+    function endDrag() {
+      if (!dragging) return; dragging = false; htrack.style.transition = '';
+      var w = box.clientWidth;
+      if (ddx > w * 0.2) hgo(hi - 1); else if (ddx < -w * 0.2) hgo(hi + 1); else hgo(hi);
+      ddx = 0; hplay();
+    }
+    htrack.addEventListener('touchend', endDrag);
+    htrack.addEventListener('touchcancel', endDrag);
+    /* 运营周期在 preview / 后台切换时（跨窗口 storage 事件）重载，保证状态同步 */
+    window.addEventListener('storage', function (ev) { if (ev.key === 'engchain-mode') location.reload(); });
+    hgo(0); hplay();
+  })();
+
+  /* ---- 金刚区占位入口：开发中 Toast / 统一客服弹窗 ---- */
+  (function () {
+    var nav = document.querySelector('.home-kk');
+    if (!nav) return;
+    nav.addEventListener('click', function (e) {
+      var dev = e.target.closest('[data-dev]');
+      if (dev) {
+        if (window.UI && UI.toast) UI.toast('「' + dev.dataset.dev + '」功能开发中，敬请期待', 'warn');
+        return;
+      }
+      var kf = e.target.closest('[data-action="kefu"]');
+      if (kf) {
+        if (window.openKefu) window.openKefu();
+        else if (window.UI && window.UI.openKefu) window.UI.openKefu();
+      }
+    });
+  })();
+
+  /* ---- 定位：仅显示城市名（不显示区县）；未获取城市时显示「设置城市」文字链接 ---- */
+  (function () {
+    var loc = document.getElementById('app-location');
+    var locText = document.getElementById('app-location-text');
+    if (!loc || !locText) return;
+
+    /* 把任意地域字符串规整为「城市名」：去分隔符 / 省市后缀 / 区县，无法识别则返回空 */
+    function cityOnly(raw) {
+      if (!raw) return '';
+      var s = String(raw).trim();
+      if (!s) return '';
+      var lookup = (window.UI && UI.cityLookup) ? UI.cityLookup : null;
+      if (lookup) {
+        /* 取命中最长的已知城市（如「成都市 · 高新区 / 四川省成都市 / 成都高新区」→ 成都） */
+        var best = '', bl = 0;
+        Object.keys(lookup).forEach(function (c) {
+          if (c.length > bl && s.indexOf(c) > -1) { best = c; bl = c.length; }
+        });
+        if (best) return best;
+        /* 直辖市：北京 / 上海 / 天津 / 重庆（含或不含「市」） */
+        var k = s.replace(/\s+/g, '');
+        if (k === '北京市' || k === '北京') return '北京';
+        if (k === '上海市' || k === '上海') return '上海';
+        if (k === '天津市' || k === '天津') return '天津';
+        if (k === '重庆市' || k === '重庆') return '重庆';
+      }
+      return '';
+    }
+
+    /* 城市来源优先级：本地保存 → 已认证地域兜底；两者都取城市名 */
+    function resolveCity() {
+      try { var s = localStorage.getItem('engchain-city') || ''; if (s) return cityOnly(s); } catch (e) {}
+      try {
+        var au = (window.AuthStore && AuthStore.read) ? AuthStore.read() : {};
+        var en = au.enterprise || {};
+        var basic = (au.personalEntry && au.personalEntry.profile && au.personalEntry.profile.basic) || {};
+        var region = en.region || basic.location || '';
+        if (region) return cityOnly(region);
+      } catch (e) {}
+      return '';
+    }
+
+    function renderLocation() {
+      var city = resolveCity();
+      if (city) {
+        /* 旧数据迁移：把可能含区县的旧值规整为城市名后写回，保持存储口径统一 */
+        try { localStorage.setItem('engchain-city', city); } catch (e) {}
+        locText.textContent = city;
+        loc.classList.add('set');
+        loc.classList.remove('loc-empty');
+        loc.setAttribute('aria-label', '切换城市，当前：' + city);
+      } else {
+        locText.textContent = '设置城市';
+        loc.classList.remove('set');
+        loc.classList.add('loc-empty');
+        loc.setAttribute('aria-label', '设置城市');
+      }
+    }
+
+    function openCity() {
+      UI.cityPicker({
+        current: locText.textContent,
+        onSelect: function (city) {
+          var c = cityOnly(city);
+          if (!c) return;
+          try { localStorage.setItem('engchain-city', c); } catch (e) {}
+          renderLocation();
+          UI.toast('已切换至 ' + c, 'ok');
+        }
+      });
+    }
+    renderLocation();
+    loc.addEventListener('click', openCity);
+    loc.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCity(); } });
+  })();
+
+  /* ---- E1-01 / E1-13：顶栏登录入口 + 首页按身份状态的条件横幅 ---- */
+  (function () {
+    var AUTH_LOGIN = (window.__ROOT__ || '') + 'pages/mp/auth/login.html';
+    var root = window.__ROOT__ || '';
+    function authHref(h) { return h; }
+
+    function meIdy() {
+      try { if (window.deriveIdentity) return deriveIdentity(); } catch (e) {}
+      return { primary: 'guest', isGuest: true, enterprise: 'none', personal: 'none' };
+    }
+    function meState() {
+      try { return UI.state.get(); } catch (e) { return {}; }
+    }
+
+    /* 游客态点登录：底部弹出登录/注册承接层，不直接跳页 */
+    function openAuthSheet() {
+      var sh = UI.sheet();
+      sh.setText('登录 / 注册');
+      sh.html(
+        '<p class="auth-sheet-desc">登录后即可发布供需、联系洽谈、收藏关注，一站式工程合作。</p>' +
+        '<div class="auth-sheet-actions">' +
+          '<a class="btn btn-primary btn-lg btn-block" href="' + authHref(AUTH_LOGIN) + '">登录 / 注册</a>' +
+        '</div>'
+      );
+      sh.show();
+    }
+
+    /* E1-01 顶栏右侧：游客=登录胶囊；已登录=隐藏（用户入口由侧边栏/个人中心承担，避免重复） */
+    function renderAuthEntry() {
+      var box = document.getElementById('home-auth-entry');
+      if (!box) return;
+      var st = meState();
+      if (!st.loggedIn) {
+        box.style.display = '';
+        box.innerHTML =
+          '<button type="button" id="home-login-btn" style="display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);font-size:12px;font-weight:700;box-shadow:var(--btn-ring),var(--btn-lift);white-space:nowrap;border:none;cursor:pointer;">登录</button>';
+        var btn = box.querySelector('#home-login-btn');
+        if (btn) btn.addEventListener('click', openAuthSheet);
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+ /* E1-13 首页 6 级状态条件横幅：游客注册引导 / 已认证权益提示 / 入驻用户专属入口 */
+    function renderStatusBanner() {
+      var box = document.getElementById('home-status-banner');
+      if (!box) return;
+      var idy = meIdy();
+      var html = '';
+      if (idy.isGuest || idy.primary === 'guest') {
+        /* 游客：注册引导横幅 */
+        html = '<div onclick="location.href=\'' + AUTH_LOGIN + '\'" style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(37,99,235,.03));border:1px solid rgba(37,99,235,.18);cursor:pointer;">' +
+          '<span style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--text-1);">注册即送 50 积分 · 完成实名认证可发布供需</div>' +
+          '<div style="font-size:11px;color:var(--text-3);margin-top:2px;">发布供需、联系洽谈、收藏关注，一站式工程合作</div></span>' +
+          '<span style="flex:none;height:30px;padding:0 13px;border-radius:999px;background:var(--primary);color:var(--text-inv);font-size:12px;font-weight:700;display:inline-flex;align-items:center;">立即注册</span>' +
+        '</div>';
+      } else if (idy.enterprise === 'resident') {
+        /* 入驻用户：专属入口 */
+        html = '<div style="padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,rgba(176, 138, 60, .14),rgba(176, 138, 60, .04));border:1px solid rgba(176, 138, 60, .28);">' +
+          '<div style="font-size:12.5px;font-weight:700;color:var(--primary-dim);margin-bottom:8px;">入驻专属工作台</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<a href="' + root + 'pages/mp/publish/records.html" style="flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--primary-soft);font-size:11.5px;font-weight:600;color:var(--primary-dim);text-decoration:none;">我的发布</a>' +
+            '<a href="' + root + 'pages/mp/distribution/index.html" style="flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--primary-soft);font-size:11.5px;font-weight:600;color:var(--primary-dim);text-decoration:none;">佣金数据</a>' +
+            '<a href="' + root + 'pages/mp/profile/entry.html" style="flex:1;text-align:center;padding:8px 4px;border-radius:10px;background:var(--primary-soft);font-size:11.5px;font-weight:600;color:var(--primary-dim);text-decoration:none;">入驻服务</a>' +
+          '</div></div>';
+      } else if (idy.primary === 'realname' || idy.primary === 'pro' || idy.primary === 'partner' || idy.primary === 'enterprise') {
+        /* 已认证（实名+）：权益提示 */
+        html = '<div style="display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:14px;background:var(--success-soft,rgba(91,154,111,.1));border:1px solid rgba(91,154,111,.22);">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;flex:none;color:var(--success,#5B9A6F);"><path d="M20 6L9 17l-5-5"/></svg>' +
+          '<span style="flex:1;font-size:12px;color:var(--text-2);">已完成认证 · 发布供需与联系洽谈权益已解锁，入驻企业享专属折扣</span>' +
+          '<a href="' + root + 'pages/mp/profile/auth-prep.html" style="flex:none;font-size:11.5px;font-weight:700;color:var(--primary-dim);text-decoration:none;">去入驻 ›</a>' +
+        '</div>';
+      }
+      box.innerHTML = html;
+    }
+
+    function renderAll() { renderAuthEntry(); }
+    renderAll();
+
+
+    /* 监听身份/入驻/存储变化，重渲染（E1-13 状态感知） */
+    window.addEventListener('engchain:auth', renderAll);
+    window.addEventListener('engchain:entry', renderAll);
+    window.addEventListener('engchain:store-change', renderAll);
+    window.addEventListener('engchain:state', renderAll);
+    window.addEventListener('storage', function (e) {
+      if (e.key && e.key.indexOf('engchain-') === 0) renderAll();
+    });
+  })();
+
+  /* ---- 统一分类卡片（供需 / 资源 共用 · 9 类模板由 js/common.js 的 window.Cards 提供） ---- */
+
+  /* ---- mergedList 同源：MOCK.catalog + SupplyStore active（用户发布） ---- */
+  /* [分片N P1-09] match 补 transport（首页原看不到运输）；resource 保留四类，新增需求态入口由 SUBTABS 承接 */
+  var FLOW_KEYS = {
+    match: ['material','equipment','labor','agency','transport','investment'],
+    resource: ['franchise','trade','personnel','talent']
+  };
+  function readActiveSupplies() {
+    try { return (window.SupplyStore ? SupplyStore.listActive() : []) || []; } catch (e) { return []; }
+  }
+  function mergedCatalog() {
+    /* [观察项-1] 优先走 DataBus.getListing（MOCK ∪ SupplyStore.active ∪ 本人 pending ∪ PublishStore 正式项，去重）；
+       未挂 databus 时回退本地合并，保证降级可用。默认视角 active，不并入他人 pending。 */
+    try {
+      if (window.DataBus && DataBus.getListing) return DataBus.getListing({});
+    } catch (e) {}
+    var mock = (window.MOCK && MOCK.catalog) ? MOCK.catalog.slice() : [];
+    var active = readActiveSupplies();
+    var published = [];
+    try { if (window.PublishStore && PublishStore.list) published = PublishStore.list() || []; } catch (e) {}
+    var seen = {}, out = [];
+    active.forEach(function (x) { if (!seen[x.id]) { seen[x.id] = true; out.push(x); } });
+    published.forEach(function (x) { if (!seen[x.id]) { seen[x.id] = true; out.push(x); } });
+    mock.forEach(function (x) { if (!seen[x.id]) { seen[x.id] = true; out.push(x); } });
+    return out;
+  }
+  /* 键可命中 bizKey 或 typeKey（D 层归一后记录带 typeKey），兼容旧键 */
+  function recordMatches(x, key) {
+    if (key === 'all') return true;
+    return x.bizKey === key || x.typeKey === key;
+  }
+  function listFor(flow, key) {
+    var all = mergedCatalog();
+    if (key === 'all') return all.filter(function (x) { return FLOW_KEYS[flow].indexOf(x.bizKey) >= 0 || FLOW_KEYS[flow].indexOf(x.typeKey) >= 0; });
+    return all.filter(function (x) { return recordMatches(x, key); });
+  }
+  function countFor(flow, key) { return listFor(flow, key).length; }
+
+  /* ---- 一级 Tab：供需 / 资源（随上滑吸顶） ---- */
+  var segItems = document.querySelectorAll('#home-tabs .seg-item');
+  var tabList = document.getElementById('tab-list');
+
+  /* ---- 二级分类 Tab（全部 + 两字分类 · 横向滑动 · 动画指示条） ---- */
+  var SUBTABS = {
+    match: [{ key: 'all', label: '全部' }, { key: 'material', label: '材料' }, { key: 'equipment', label: '设备' }, { key: 'labor', label: '劳务' }, { key: 'agency', label: '服务商' }, { key: 'investment', label: '资金投资' }],
+    resource: [{ key: 'all', label: '全部' }, { key: 'franchise', label: '资质招商' }, { key: 'trade', label: '建企买卖' }, { key: 'personnel', label: '企业招聘' }, { key: 'talent', label: '人才求职' }, { key: 'franchise-demand', label: '项目合作需求' }, { key: 'trade-demand', label: '收购需求' }]
+  };
+  var subTabs = document.getElementById('sub-tabs');
+  var subScroll = document.getElementById('sub-scroll');
+  var subInd = document.getElementById('sub-ind');
+  var subMore = document.getElementById('sub-more');
+  var currentFlow = 'match', currentSub = 'all';
+
+  function renderEmptyState() {
+    var idy = { primary: 'guest', isGuest: true, enterprise: 'none', personal: 'none' };
+    try { if (window.deriveIdentity) idy = deriveIdentity(); } catch (e) {}
+    var root = window.__ROOT__ || '';
+    var hook, perk;
+    if (idy.isGuest || idy.primary === 'guest') {
+      hook = '<a class="cta-action" href="' + root + 'pages/mp/auth/login.html">注册即送 50 积分</a>';
+      perk = '注册送 50 积分 · 完成实名认证可发布供需、联系洽谈';
+    } else if (idy.primary === 'registered') {
+      hook = '<a class="cta-action" href="' + root + 'pages/mp/profile/auth-prep.html">完成实名认证可发布供需</a>';
+      perk = '认证后即可发布供需、联系洽谈';
+    } else {
+      hook = '<a class="cta-action" href="' + root + 'pages/mp/publish/index.html">发布第一条供需</a>';
+      perk = '发布供需，平台按品类与地区撮合采购与供应资源';
+    }
+    return '<div class="empty-state empty-motion">' +
+      '<div class="e-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 13h18"/></svg></div>' +
+      '<div class="e-title">该分类下暂无供需信息</div>' +
+      '<div class="e-desc">换个分类看看，或发布一条供需让需求方找到你</div>' +
+      '<div class="es-actions">' + hook + '</div>' +
+      '<div class="es-note">' + perk + '</div>' +
+    '</div>';
+  }
+
+  /* [V-P1-03] 运输（车队/运力）从 Cards 分流，首页自建运输轨；
+     V3 起轨道内卡片与首页信息卡同一套 5:1 封面骨架，避免两套视觉。 */
+  function isTransport(x) { return x.bizKey === 'transport' || /^transport-/.test(x.typeKey || ''); }
+  function transportRailHtml(list) {
+    if (!list || !list.length) return '';
+    return '<div class="trp-rail"><div class="trp-rail-title">车队运力 · 整车货运</div>' +
+      window.Cards.renderHome(list) + '</div>';
+  }
+  function renderList() {
+    var all = listFor(currentFlow, currentSub);
+    /* 画像排序：已配置偏好时按匹配度优先；未配置保持原始顺序 */
+    if (window.PreferenceEngine && PreferenceEngine.rank) {
+      all = PreferenceEngine.rank(all, { flow: currentFlow, key: currentSub });
+    }
+    var trans = all.filter(isTransport);
+    var others = all.filter(function (x) { return !isTransport(x); });
+    var html = window.Cards.renderHome(others);
+    if (!html) html = renderEmptyState();
+    html += transportRailHtml(trans);
+    tabList.innerHTML = html;
+    injectInfeedCarousel();
+  }
+  /* 查看全部：供需→发现页；资源→对应专门页（资质招商/建企买卖/人员招聘/持证人才） */
+  function updateMoreLink() {
+    if (currentFlow === 'resource') {
+      /* 资源"全部"：首页已内联完整展示，隐藏查看全部 */
+      if (currentSub === 'all') { subMore.style.display = 'none'; return; }
+      subMore.style.display = '';
+      var R = {
+        franchise: '../../../pages/mp/franchise/index.html',
+        trade: '../../../pages/mp/trade/index.html',
+        personnel: '../../../pages/mp/personnel/index.html',
+        talent: '../../../pages/mp/personnel/index.html?tab=talent',
+        'franchise-demand': '../../../pages/mp/franchise/index.html?demand=1',
+        'trade-demand': '../../../pages/mp/trade/index.html?demand=1'
+      };
+      subMore.href = R[currentSub] || '';
+      return;
+    }
+    subMore.style.display = '';
+    if (currentSub === 'all') {
+      /* 供需"全部"：首页已内联完整展示，隐藏查看全部（与资源一致） */
+      subMore.style.display = 'none';
+      return;
+    }
+    subMore.href = '../../../pages/mp/supply/list.html';
+  }
+  function moveInd(item) {
+    var sr = subScroll.getBoundingClientRect(), ir = item.getBoundingClientRect();
+    var x = Math.round(ir.left - sr.left + subScroll.scrollLeft);
+    var w = Math.round(ir.width);
+    subInd.style.transform = 'translateX(' + x + 'px)';
+    subInd.style.width = w + 'px';
+  }
+  function renderSubs(flow) {
+    currentFlow = flow; currentSub = 'all';
+    subScroll.innerHTML = SUBTABS[flow].map(function (t) {
+      var n = countFor(flow, t.key);
+      return '<button type="button" class="sub-item' + (t.key === 'all' ? ' active' : '') + '" data-key="' + t.key + '"><span class="sub-label">' + t.label + '</span><span class="sub-cnt">' + n + '</span></button>';
+    }).join('');
+    subScroll.appendChild(subInd);
+    subScroll.scrollLeft = 0;
+    var first = subScroll.querySelector('.sub-item');
+    if (first) moveInd(first);
+    renderList();
+    updateMoreLink();
+  }
+  subScroll.addEventListener('click', function (e) {
+    var btn = e.target.closest('.sub-item');
+    if (!btn) return;
+    currentSub = btn.dataset.key;
+    subScroll.querySelectorAll('.sub-item').forEach(function (x) { x.classList.toggle('active', x === btn); });
+    moveInd(btn);
+    renderList();
+    updateMoreLink();
+    /* 手动滚动 sub-scroll，使选中项水平居中；避免 scrollIntoView 递归滚动外层 .scroll 导致整页左移 */
+    var targetLeft = btn.offsetLeft - (subScroll.clientWidth - btn.offsetWidth) / 2;
+    var maxLeft = Math.max(0, subScroll.scrollWidth - subScroll.clientWidth);
+    subScroll.scrollTo({ left: Math.max(0, Math.min(targetLeft, maxLeft)), behavior: 'smooth' });
+  });
+  segItems.forEach(function (it) { it.addEventListener('click', function () { segItems.forEach(function (x) { x.classList.toggle('active', x === it); }); renderSubs(it.dataset.flow); }); });
+  /* 手势优先级：在 #tab-list 上左右滑 → 先滚二级分类条 → 到头切 资源/供需 → 再到头切主页面 */
+  function switchFlow(f){ segItems.forEach(function(x){ x.classList.toggle('active', x.dataset.flow===f); }); renderSubs(f); }
+  window.__SWIPE_ZONES__ = window.__SWIPE_ZONES__ || [];
+  window.__SWIPE_ZONES__.push({
+    trigger: '#tab-list',
+    consumers: [
+      { type: 'scroll', el: '#sub-scroll' },
+      { type: 'seg',
+        canNext: function () { return currentFlow === 'resource'; },
+        next:    function () { switchFlow('match'); },
+        canPrev: function () { return currentFlow === 'match'; },
+        prev:    function () { switchFlow('resource'); } }
+    ]
+  });
+  renderSubs('resource');
+
+  /* 偏好提交 / 变更后，按新画像重排首页列表，并刷新再触达入口显隐 */
+  function renderPrefReminder() {
+    var bar = document.getElementById('pref-reminder');
+    if (!bar || !window.PreferenceEngine) return;
+    var show = PreferenceEngine.needsSetup();
+    bar.style.display = show ? 'flex' : 'none';
+  }
+  window.addEventListener('engchain:preferences', function () { renderList(); renderPrefReminder(); });
+  window.addEventListener('engchain:state', renderPrefReminder);
+  document.addEventListener('DOMContentLoaded', renderPrefReminder);
+  renderPrefReminder();
+
+  /* ---- 吸顶联动：滚动后顶部只保留「品牌行 app-top + 资源/供需 bar」----
+     品牌行（.app-top）本就在 .scroll 之外，天然常驻；这里只负责在 bar 贴住内容区顶边时
+     打上 is-stuck 标记（加深投影 + 下边细线），让浮层边界清晰。
+     用 rAF 合并 scroll 事件，passive 监听不抢滚动主线程；只读几何、不写布局。 */
+  (function () {
+    var scroller = document.querySelector('.phone > .scroll');
+    var tabs = document.getElementById('home-tabs');
+    if (!scroller || !tabs) return;
+    var ticking = false, stuck = null;
+    function sync() {
+      ticking = false;
+      var on = tabs.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + .5;
+      if (on !== stuck) { stuck = on; tabs.classList.toggle('is-stuck', on); }
+    }
+    function queue() { if (!ticking) { ticking = true; requestAnimationFrame(sync); } }
+    scroller.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    window.addEventListener('load', queue);
+    sync();
+  })();
+})();
+</script>
+<script>
+/* 首页内蒙版搜索态接入：ECSearchState 统一组件（多页可复用）。
+   数据源与首页信息流同源；结果卡复用 Cards.renderHome；深链 home.html?search=1[&q=词]；
+   关闭时还原 .scroll 滚动位置。 */
+(function () {
+  if (!window.ECSearchState) return;
+
+  function searchItems() {
+    try {
+      if (window.DataBus && DataBus.getListing) return DataBus.getListing({});
+    } catch (e) {}
+    var out = [];
+    try { if (window.SupplyStore) out = out.concat(SupplyStore.listActive() || []); } catch (e) {}
+    try { if (window.PublishStore) out = out.concat(PublishStore.list() || []); } catch (e) {}
+    if (window.MOCK && MOCK.catalog) out = out.concat(MOCK.catalog || []);
+    var seen = {}, res = [];
+    out.forEach(function (x) { if (x && x.id != null && !seen[x.id]) { seen[x.id] = 1; res.push(x); } });
+    return res;
+  }
+
+  function scoreOf(x, kw) {
+    var t = String(x.title || '').toLowerCase(), k = String(kw || '').toLowerCase();
+    if (!k) return 0;
+    if (t.indexOf(k) === 0) return 3;
+    if (t.indexOf(k) > -1) return 2;
+    if (x.city && String(x.city).toLowerCase().indexOf(k) > -1) return 1;
+    return 0;
+  }
+
+  var cfg = {
+    dataSource: searchItems,
+    score: scoreOf,
+    placeholder: '搜索资源、供需、服务商',
+    emptyTitle: '没有找到「{kw}」',
+    emptyDesc: '换个说法试试',
+    historyKey: 'engchain-search-history',
+    historyMax: 8,
+    countSuffix: '结果',
+    seedWord: '买公司',
+    panelTitle: '全局搜索',
+    intro: {
+      image: '../../../assets/hero/network.jpg',
+      title: '全行业资源一站撮合',
+      sub: '供需、资质、人才与服务商，全站信息统一检索'
+    },
+    onMore: function (kw) {
+      location.href = '../../../pages/mp/supply/list.html' + (kw ? '?q=' + encodeURIComponent(kw) : '');
+    },
+    triggerParam: 'search',
+    queryParam: 'q',
+    scroller: '.phone > .scroll',
+    mount: '.phone',
+    resultListId: 'list',
+    maxResults: 30
+  };
+
+  ECSearchState.bindTrigger('#brand-search', cfg);
+  ECSearchState.initFromUrl(cfg);
+})();
+</script>
+<script>
+/* 首页品牌行热点词垂直轮播：找加盟 / 买公司 / 找材料 / 找人才，向上翻动、无缝循环。
+   reduced-motion 静态显示首词；页面隐藏暂停、可见继续；不影响按钮点击打开搜索态。 */
+(function () {
+  var track = document.getElementById('bs-seed-track');
+  if (!track) return;
+  var items = track.querySelectorAll('.bs-seed-item');
+  var n = items.length;
+  if (n < 2) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  /* 末尾复制首项：从最后一词翻到复制项后，无动画重置到真正首项，实现始终向上的无缝循环 */
+  track.appendChild(items[0].cloneNode(true));
+  var idx = 0;
+  var DUR = 500, INTERVAL = 2600;
+  var timer = null;
+
+  function step() { return items[0].getBoundingClientRect().height; }
+  function advance() {
+    var h = step();
+    idx++;
+    track.style.transition = 'transform ' + DUR + 'ms cubic-bezier(.16,1,.3,1)';
+    track.style.transform = 'translateY(' + (-idx * h) + 'px)';
+    if (idx === n) {
+      setTimeout(function () {
+        track.style.transition = 'none';
+        track.style.transform = 'translateY(0)';
+        idx = 0;
+      }, DUR + 30);
+    }
+  }
+  function start() { if (timer) clearInterval(timer); timer = setInterval(advance, INTERVAL); }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) stop(); else start();
+  });
+  start();
+})();
+</script>
+<script src="../../../js/home-promo-modal.js?v=20261217a"></script>
+<script src="../../../js/preference-onboard.js?v=20261225c"></script>
+<script>
+/* 首启授权：未同意《用户协议与隐私政策》时居中弹出协议弹窗。
+   同意 → 写入标记并关闭，随后补弹首页居中运营广告/正常浏览；
+   关闭（拒绝按钮 / 右上角 X / 点遮罩）→ 返回登录页。仅首次（localStorage 标记）。 */
+(function () {
+  var AGREED_KEY = 'engchain-agreed';
+  var agreed = false;
+  try { agreed = localStorage.getItem(AGREED_KEY) === '1'; } catch (e) {}
+  if (agreed) return;
+
+  function launch() {
+    if (!(window.UI && UI.agreementModal)) return;
+    UI.agreementModal({
+      title: '用户协议与隐私政策',
+      items: [
+        { anchor: 'service', title: '用户服务协议' },
+        { anchor: 'privacy', title: '隐私政策' }
+      ],
+      okText: '同意',
+      rejectText: '关闭',
+      onAgree: function () {
+        try { localStorage.setItem(AGREED_KEY, '1'); } catch (e) {}
+        /* 协议关闭后补弹首页居中运营广告；无可投片则静默不弹 */
+        setTimeout(function () { if (window.HomePromoModal) HomePromoModal.show(); }, 150);
+      },
+      onReject: function () {
+        location.href = '../../../pages/mp/auth/login.html';
+      }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', launch);
+  else launch();
+})();
+</script>
+</body>
+</html>
+
+
+
+

@@ -18,6 +18,7 @@
       <h2>委托代理</h2>
       <p class="page-desc">顾问代录信息 / 委托代理登记台账，跟踪客户确认态；代录内容以客户在确认页复核为准（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">代录草稿须由客户在确认页复核后提交；未确认不进入正式资料。退回补录需填写原因，客户补正后重新确认；确认通过后资料回写客户档案。</div>
@@ -202,11 +203,25 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-status').value = ''; document.getElementById('f-agent').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, principal: r.principal, agent: r.agent, company: r.company, category: r.category,
+            confirmStatus: (M.meta.confirmStatus[r.confirmStatus] || {}).label || r.confirmStatus, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('委托代理台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'principal', label: '委托人' }, { prop: 'agent', label: '代录顾问' },
+          { prop: 'company', label: '关联企业' }, { prop: 'category', label: '品类' }, { prop: 'confirmStatus', label: '确认状态' },
+          { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/agents.json').then(function (data) {
+    FA.loadSafe('../../mock/agents.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects(); bindFilters(); renderStats(); renderTable();
     });

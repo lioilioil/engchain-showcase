@@ -1,13 +1,13 @@
 /* ============================================================
- * 小程序访客态适配层（mp-visitor.css 配套）
- * 判定：URL 含 mp=1 / visitor=1 / from=mp 即进入访客态。
- * 非访客态：本脚本直接 return，对 App 直访页面零改动。
+ * 小程序专属访客态适配层（mp-visitor.css 配套）
+ * 仅 pages/mp/ 目录下的小程序副本与中转页加载；App 母版页面不挂载本脚本。
+ * 副本化后按路径恒为访客态，不依赖 mp=1 参数。
  *
  * 职责：
  *  1. 读取并留存来源触点 src（渠道码/会话/海报/小程序/线下），供归因；
  *  2. 给 body 打 data-mp / data-src 标记，配套 CSS 隐藏 [data-mp-hide]；
  *  3. 卡片报价脱敏：非面议价格替换为「咨询顾问」；
- *  4. 站内链接透传 mp=1 & src，保证点进详情仍是访客态；
+ *  4. 站内链接保留归因 src；
  *  5. 注入底部回流 CTA（联系平台顾问）与来源轻条；
  *  6. 暴露 window.MpVisitor 供业务页按需取用。
  * 轻动作（收藏/分享/复制链接）不在本层隐藏，由各页按口径保留。
@@ -17,12 +17,9 @@
 
   var q = new URLSearchParams(location.search);
   var inMpDir = /\/pages\/mp\//.test(location.pathname);
-  /* 会话态保持：母版内联脚本 setTimeout 跳转结果页会丢掉 mp=1 参数，用 sessionStorage 记录本次标签页处于 mp 访客态，
-     结果/进度页无参数时据此兜底进入访客态；新标签 App 直访无此标记，不受影响。 */
-  var SESSION_KEY = 'engchain-mp-session';
-  var active = q.get('mp') === '1' || q.get('visitor') === '1' || q.get('from') === 'mp' || inMpDir;
-  if (!active) { try { active = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) {} }
-  if (active) { try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) {} }
+  /* 小程序专属适配层：仅 pages/mp/ 目录下的副本与中转页加载，App 母版页面不挂载本脚本；
+     副本化后按路径恒为访客态，不再依赖 mp=1 参数，也不再用 sessionStorage 跨态兜底。 */
+  var active = inMpDir;
   if (!active) return;
 
   var src = q.get('src') || q.get('ch') || '';
@@ -131,14 +128,14 @@
   var srcLabel = SRC_LABEL[src] || '';
 
   function qsString(extra) {
-    var pairs = ['mp=1'];
+    var pairs = [];
     if (src) pairs.push('src=' + encodeURIComponent(src));
     if (extra) pairs.push(extra);
     return pairs.join('&');
   }
 
-  /* 母版复用：登录/注册回退 App 母版 login.html（带 mp=1 访客态），不再跳小程序自建 register 页。 */
-  var mpRegHref = root + 'pages/auth/login.html?' + qsString();
+  /* 副本化后登录/注册入口导向小程序自建登录副本（pages/mp/auth/login.html），不走 App 账号密码体系。 */
+  var mpRegHref = root + 'pages/mp/auth/login.html' + (src ? '?src=' + encodeURIComponent(src) : '');
 
   /* 访客态：App 登录/注册入口统一导向小程序注册页（轻注册，不走 App 账号密码体系） */
   var AUTH_PAGE_RE = /pages\/auth\/login\.html/;
@@ -158,7 +155,7 @@
     return !/^(https?:|mailto:|tel:|sms:|#|javascript:|data:)/i.test(href);
   }
 
-  /* 给站内相对链接追加访客态参数，保留路径、锚点与既有查询 */
+  /* 给站内相对链接保留归因 src，保留路径、锚点与既有查询；副本间跳转不再追加 mp=1。 */
   function withMp(href) {
     if (!isInternal(href)) return href;
     var hash = '';
@@ -168,9 +165,9 @@
     var qi = rest.indexOf('?');
     var path = qi > -1 ? rest.slice(0, qi) : rest;
     var params = qi > -1 ? new URLSearchParams(rest.slice(qi + 1)) : new URLSearchParams();
-    params.set('mp', '1');
     if (src) params.set('src', src);
-    return path + '?' + params.toString() + hash;
+    var qs = params.toString();
+    return path + (qs ? '?' + qs : '') + hash;
   }
 
   function bindTagHTML() {
@@ -232,8 +229,7 @@
   var stripInjected = false;
   var capsuleReady = false;
 
-  /* 访客态自动配套注入适配层样式表：复用 App 母版页（如 home.html?mp=1）未必手动 link，
-     已手动 link 的页面不重复注入。版本号与各页 link 保持一致以破除缓存。 */
+  /* 配套注入适配层样式表：副本若未手动 link，由本层自动补注；已手动 link 的页面不重复注入。 */
   function ensureVisitorCss() {
     if (document.querySelector('link[href*="mp-visitor.css"]')) return;
     var link = document.createElement('link');
@@ -372,8 +368,8 @@
     }
   }
 
-  /* onclick 内联跳转透传：母版按钮多用 location.href='xxx.html' / location.replace('xxx.html')，
-     不走 <a href>，tagInternalLinks 覆盖不到；这里解析 onclick 字符串中的相对跳转并补 mp=1。 */
+  /* onclick 内联跳转归因：母版按钮多用 location.href='xxx.html' / location.replace('xxx.html')，
+     不走 <a href>，tagInternalLinks 覆盖不到；这里解析 onclick 字符串中的相对跳转并保留 src。 */
   var ONCLICK_LOC_RE = /location\.(href\s*=|replace\(\s*)['"]([^'"]+)['"]/g;
   function rewriteOnclickLinks(scope) {
     var els = (scope || document).querySelectorAll('[onclick]');
@@ -393,7 +389,7 @@
   /* 受控动作占位：认证 / 入驻 / 解锁 / 开通 / 投递 / 联系方式等重操作，访客态仅保留占位，
      标注「App 内办理」并拦截点击，不触发真实解锁 / 扣费 / 提交；顾问对接类轻动作除外。
      办理母版（登录/注册、实名、四线认证/入驻）在小程序内闭环提交，不做受控拦截，保留母版自带提交/结算/状态回显。 */
-  var ONBOARD_MASTER_RE = /pages\/(auth\/login|profile\/auth-personal|profile\/auth-enterprise|profile\/entry|profile\/entry-form|profile\/auth-qualification|profile\/auth-partner|profile\/auth-prep|profile\/auth|profile\/auth-result|profile\/entry-result|profile\/entry-review|profile\/entry-personal-result|profile\/gate)\.html/;
+  var ONBOARD_MASTER_RE = /pages\/(auth\/login|profile\/auth-personal|profile\/auth-enterprise|profile\/entry|profile\/entry-form|profile\/auth-qualification|profile\/auth-partner|profile\/auth-prep|profile\/auth|profile\/auth-result|profile\/entry-result|profile\/entry-review|profile\/entry-personal-result|profile\/gate|mp\/draft-confirm)\.html/;
   var APP_ONLY_RE = /解锁|认证|入驻|开通|会员|投递|委托|发布|查看联系方式|查看电话|查看微信|联系TA|免费解锁|立即解锁/;
   var ALLOW_RE = /联系平台顾问|添加企微顾问|联系顾问|返回|收藏|分享|复制链接|查看全部|查看更多/;
   function annotateAppOnly(scope) {
@@ -464,12 +460,12 @@
   }
 
   /* 金刚区首行：访客态由原独立频道页改为直达发现结果流（type/cat 深链），
-     对齐发现页 SUBTABS 已支持品类，避免死链；withMp 自动补 mp=1/src。 */
+     对齐发现页 SUBTABS 已支持品类，避免死链；withMp 保留归因 src。 */
   var KINGKONG_MAP = [
-    { from: /pages\/franchise\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=franchise' },
-    { from: /pages\/trade\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=trade' },
-    { from: /pages\/personnel\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=personnel' },
-    { from: /pages\/demand-pool\/index\.html/, to: 'pages/supply/list.html?type=resource&cat=all' }
+    { from: /pages\/franchise\/index\.html/, to: 'pages/mp/supply/list.html?type=resource&cat=franchise' },
+    { from: /pages\/trade\/index\.html/, to: 'pages/mp/supply/list.html?type=resource&cat=trade' },
+    { from: /pages\/personnel\/index\.html/, to: 'pages/mp/supply/list.html?type=resource&cat=personnel' },
+    { from: /pages\/demand-pool\/index\.html/, to: 'pages/mp/supply/list.html?type=resource&cat=all' }
   ];
   function rewriteKingkong(scope) {
     var items = (scope || document).querySelectorAll('.kk-row-a .kk-item[href]');
@@ -584,7 +580,7 @@
         '<a class="mp-mm-item" href="javascript:void(0)" data-mm="advisor">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27 1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>' +
           '<span>联系顾问</span><i class="mp-mm-chevron">›</i></a>' +
-        '<a class="mp-mm-item" href="' + root + 'pages/profile/about.html?' + qsString() + '" data-mm="about">' +
+        '<a class="mp-mm-item" href="' + root + 'pages/mp/profile/about.html?' + qsString() + '" data-mm="about">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>' +
           '<span>关于我们</span><i class="mp-mm-chevron">›</i></a>' +
         '<a class="mp-mm-item" href="javascript:void(0)" data-mm="settings">' +
@@ -638,6 +634,112 @@
         if (window.UI && UI.toast) UI.toast('该频道请在 App 内查看', 'warn');
       }, true);
     }
+  }
+
+  /* 未开放路由统一兜底：资金/退款/会员/支付密码/投诉/帮助与通用设置/平台后台/代理与省代工作台，
+     以及未复制的发布编辑器/草稿、分销资金团队海报、转让经纪、委托详情与编辑、账号注销等重操作页，
+     在小程序内一律不导航、不跳母版、不产生 404，统一引导回 App。
+     仅 mp 目录加载本脚本，母版零影响；已复制的只读/轻页（publish/guide、unlocked、distribution/rules、
+     resume-edit、help/feedback 等）不在黑名单，正常放行。 */
+  var BLOCK_ROUTE_RES = [
+    /* 目录/路径段 */
+    /wallet\//, /refund\//, /province-agent\//, /partner\/workbench/,
+    /general-setting/, /platform\/dashboard/, /message\/complaint/,
+    /uni-workbench/, /\/admin\//, /distribution\/(earnings|withdraw|team|poster)/,
+    /* 文件名（兼容同目录裸相对链接与 ?query） */
+    /invoice\.html/, /credits\.html/, /payment-method/, /membership\.html/,
+    /recharge\.html/, /withdraw\.html/, /my-applies\.html/, /my-jobs\.html/,
+    /guide\/index\.html/, /help\/index\.html/, /pay-password\.html/, /close-account\.html/,
+    /(^|\/)(editor|brief-editor|drafts)\.html/,
+    /(^|\/)(earnings|broker|poster|team)\.html/,
+    /delegate-(detail|new|edit)\.html/
+  ];
+  function isBlockedMpUrl(u) {
+    if (!u) return false;
+    var s = String(u).split(/[?#]/)[0];
+    for (var i = 0; i < BLOCK_ROUTE_RES.length; i++) {
+      if (BLOCK_ROUTE_RES[i].test(s)) return true;
+    }
+    return false;
+  }
+  function blockedToast() {
+    if (window.UI && UI.toast) UI.toast('该功能需在 App 内办理', 'warn');
+  }
+  var blockGuardBound = false;
+  function guardBlockedRoutes() {
+    if (blockGuardBound) return;
+    blockGuardBound = true;
+    /* 捕获阶段最早拦截：覆盖静态/动态渲染的 <a href> 与内联 onclick 中的页面跳转 */
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var a = t.closest('a[href]');
+      if (a && isBlockedMpUrl(a.getAttribute('href') || '')) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        blockedToast();
+        return;
+      }
+      var ocEl = t.closest('[onclick]');
+      if (ocEl) {
+        var oc = ocEl.getAttribute('onclick') || '';
+        if (oc.indexOf('.html') > -1) {
+          var urlRe = /['"]([^'"]*\.html[^'"]*)['"]/g;
+          var um;
+          while ((um = urlRe.exec(oc))) {
+            if (isBlockedMpUrl(um[1])) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+              blockedToast();
+              return;
+            }
+          }
+        }
+      }
+    }, true);
+
+    /* 编程式导航统一闸门：location.href 赋值无法直接改写，改用 Navigation API，
+       在浏览器实际跳转前取消命中黑名单的同源文档导航，覆盖 assign/replace、
+       定时器与异步回调中的跳转；不支持的浏览器静默降级到上方点击拦截。 */
+    if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+      window.navigation.addEventListener('navigate', function (e) {
+        if (e.hashChange || !e.canIntercept || !e.destination || !e.destination.url) return;
+        var u;
+        try { u = new URL(e.destination.url, location.href); } catch (_) { return; }
+        if (u.origin !== location.origin) return;
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return;
+        if (isBlockedMpUrl(u.pathname)) {
+          e.preventDefault();
+          blockedToast();
+        }
+      });
+    }
+
+    /* window.open 打开的新标签不经过当前文档 navigate 事件，单独兜底 */
+    if (typeof window.open === 'function') {
+      var rawOpen = window.open.bind(window);
+      window.open = function (url) {
+        if (url) {
+          var path = String(url);
+          try {
+            var ou = new URL(path, location.href);
+            if (ou.origin === location.origin) path = ou.pathname;
+            else path = '';
+          } catch (_) { path = ''; }
+          if (path && isBlockedMpUrl(path)) {
+            blockedToast();
+            return null;
+          }
+        }
+        return rawOpen.apply(null, arguments);
+      };
+    }
+
+    window.__mpIsBlockedUrl = isBlockedMpUrl;
   }
 
   /* 访客态仅保留明亮模式：强制移除暗色，拦截一切暗色回写；不写 localStorage，不改全局主题偏好。
@@ -755,6 +857,7 @@
   function boot() {
     ensureVisitorCss();
     forceLight();
+    guardBlockedRoutes();
     apply();
     /* 兜底业务脚本异步渲染的卡片：观察后续插入节点再脱敏/透传 */
     if (window.MutationObserver) {

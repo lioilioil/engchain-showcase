@@ -17,6 +17,7 @@
       <h2>年度续费管理</h2>
       <p class="page-desc">会员订阅（VIP/SVIP）续费台账与企业年度年审续费台账；到期提醒、续费状态与赠送名额使用 / 退款记录（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">入驻一次性无续费；会员订阅与年审各自扣退。到期前 30 天提醒；会员赠送推送名额跨月清零，到期未用自动退款；续费 / 扣款为只读演示，不做真实支付。</div>
@@ -162,11 +163,28 @@
         ['keyword', 'kind', 'plan', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            user: r.user, company: r.company || '个人', kind: M.meta.kind[r.kind] || r.kind, plan: M.meta.plan[r.plan] || r.plan,
+            period: r.period, startAt: r.startAt, endAt: r.endAt,
+            status: (M.meta.status[r.status] || {}).label || r.status,
+            quota: r.quotaTotal ? (r.quotaUsed + ' / ' + r.quotaTotal) : '—', remindAt: r.remindAt
+          };
+        });
+        FA.exportCsv('续费台账.csv', rows, [
+          { prop: 'user', label: '用户/企业' }, { prop: 'company', label: '单位' }, { prop: 'kind', label: '类别' },
+          { prop: 'plan', label: '套餐' }, { prop: 'period', label: '周期' }, { prop: 'startAt', label: '起始' },
+          { prop: 'endAt', label: '到期' }, { prop: 'status', label: '续费状态' }, { prop: 'quota', label: '名额使用' },
+          { prop: 'remindAt', label: '提醒时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/renewal.json').then(function (data) {
+    FA.loadSafe('../../mock/renewal.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects(); bindFilters(); renderStats(); renderTable();
     });

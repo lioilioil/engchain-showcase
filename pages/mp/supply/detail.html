@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/supply/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>供需详情 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261212a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../../css/liquid-cta.css?v=20261212a">
+<link rel="stylesheet" href="../../../css/supply-detail.css">
+<link rel="stylesheet" href="../../../css/state.css">
+<link rel="stylesheet" href="../../../css/mp-visitor.css?v=20261211a">
+<link rel="stylesheet" href="../../../css/guest-gate.css">
+</head>
+<body>
+<div class="phone">
+  <!-- 导航 -->
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title" id="nav-title">详情</div>
+  </div>
+
+  <div class="scroll" style="padding-bottom:var(--actionbar-reserve);">
+    <!-- 顶部信息 -->
+    <div id="hero"></div>
+    <!-- 企业认证卡片 -->
+    <div id="cert"></div>
+    <!-- 按业务场景分发的正文区块 -->
+    <div id="body"></div>
+    <!-- 联系方式 · 付费解锁区 -->
+    <div id="lock"></div>
+
+    <!-- 私域承接引导（原型演示）：敏感信息仍受控，先经顾问对接；investment-demand（融资意向）详情不展示 -->
+    <div id="advisorLeadCard" class="advisor-lead-card" style="margin:16px 2px 0;">
+      <div class="al-title">需要对接这条信息？</div>
+      <div class="al-desc">报价、联系方式与资质原文需在平台受控规则下查看。你可以先联系平台顾问，由顾问协助核对需求与匹配资源。</div>
+      <div class="al-btns">
+        <button type="button" class="btn btn-primary" onclick="openKefu()">联系平台顾问</button>
+        <button type="button" class="btn btn-ghost" onclick="openKefu()">添加企微顾问</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部操作（液态玻璃：LGCTA 自动挂载，按钮玻璃化见 liquid-cta.css?v=20260928182312） -->
+  <div class="detail-actionbar" id="actionbar" data-lg-cta="bar"></div>
+
+  <!-- v3.1: 投递权限引导弹窗（动态文案+按钮） -->
+  <div class="deliver-mask" id="deliverMask"></div>
+  <div class="deliver-modal" id="deliverModal">
+    <div class="dm-glow" aria-hidden="true"></div>
+    <div class="dm-icon" id="deliverModalIcon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </div>
+    <div class="dm-title" id="deliverModalTitle"></div>
+    <div class="dm-desc" id="deliverModalDesc"></div>
+    <div class="dm-notice" id="deliverModalNotice">
+      <span class="dm-notice-dot"></span>
+      <span class="dm-notice-text" id="deliverModalNoticeText">完成个人专业入驻后，即可浏览并投递平台岗位</span>
+    </div>
+    <div class="deliver-modal-buttons">
+      <button class="deliver-btn deliver-btn-cancel" id="deliverCancel">取消</button>
+      <button class="deliver-btn deliver-btn-confirm" id="deliverGoEdit">确定</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/unlock-pricing.js?v=20261126b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/publish-catalog.js"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/pay-password.js?v=20261219c"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/unlock-core.js?v=20261212b"></script>
+<script src="../../../js/track.js"></script><script src="../../../js/guest-gate.js"></script>
+<script src="../../../js/publish-workbench.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@4.9.0/dist/echarts.min.js" onerror='(function(){window.__echartsFailed=true;var cs=document.querySelectorAll("[id^=chart],.echarts,.chart-box");for(var i=0;i<cs.length;i++){cs[i].innerHTML="<div style=\"padding:24px;text-align:center;color:var(--text-3);font-size:12px;\">图表加载中...</div>";}})();'></script>
+<script src="../../../js/file-download.js?v=2"></script>
+<script src="../../../js/sanitize.js?v=1"></script>
+<script src="../../../js/agent-rules.js"></script>
+<script src="../../../js/agent-tax.js"></script>
+<script src="../../../js/agent-store.js"></script>
+<script src="../../../js/agent-region.js"></script>
+<script src="../../../js/privacy-guard.js"></script>
+<script src="../../../js/pay-promo.js?v=20261205a"></script>
+<script src="../../../js/apply-sheet.js?v=20261225a"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script src="../../../js/preference-engine.js?v=20261225c"></script>
+<script src="../../../js/detail.js?v=20261228a"></script>
+<script src="../../../js/liquid-glass.iife.js?v=2026100310"></script>
+<script src="../../../js/liquid-cta.js?v=20260928184535"></script>
+<script>
+(function () {
+  window.__ROOT__ = '../../../';
+  var _qs = new URLSearchParams(location.search);
+  /* 订单快照弹窗内嵌模式：隐藏导航/操作栏，正文填满 iframe 容器 */
+  if (_qs.get('inline') === '1') document.body.classList.add('inline-mode');
+  var id = _qs.get('id') || '1001';
+  var rec = MOCK.listingById(id);
+
+  /* P1.5：id 不在 catalog 但存在于 SupplyStore（用户发布/后台审核已上架条目）
+     -> 归一化记录结构后直接渲染；SupplyStore 与 PublishStore 是两个独立 store，
+       列表页 mergedList() 会混入 SupplyStore.listActive()，详情页必须同步支持 */
+  if (!rec && window.SupplyStore) {
+    var _BIZ_MAP = { '材料':'material','设备':'equipment','劳务':'labor','运输':'transport','服务商':'agency','资质招商':'franchise','建企买卖':'trade','招聘':'personnel','求职':'talent' };
+    var sup = SupplyStore.byId(id);
+    if (sup) {
+      var _isUser = (sup.source === 'user_publish' || sup.source === 'migrated_publish');
+      /* 重组件渲染器不兼容的四类用户条目 → 通用发布渲染器；其余保持原业务渲染器（行为不变） */
+      var _bk0 = sup.bizKey || _BIZ_MAP[sup.cat] || 'material';
+      /* G-R1：detailLevel==='brief' 的记录一律走 briefTemplate，不参与「无 rich → publish」降级，
+         避免 brief 的 trade/franchise 等被误降级成通用 publish 页（bizKey 保留供解锁 TTL/CTA 取用） */
+      var _isBrief = sup.detailLevel === 'brief';
+      /* 动态字段映射层：判断用户发布条目是否包含编辑器提交的业务结构化数据 */
+      var _hasRich = !!(sup.mat || sup.equip || sup.labor || sup.fc || sup.tradeDetail || sup.buyDetail || sup.agencyDetail || sup.personnelDetail || sup.talentDetail);
+      /* 含结构化数据的用户条目走专业渲染器；无结构化数据的四类+缺serveType的服务商仍降级为通用渲染器 */
+      var _agServe = (sup.agencyDetail && sup.agencyDetail.serveType) || sup.serveType || '';
+      var _needDegrade = !_isBrief && ((_isUser && (_bk0 === 'trade' || _bk0 === 'franchise' || _bk0 === 'personnel' || _bk0 === 'talent') && !_hasRich) || (_bk0 === 'agency' && !_agServe && !_hasRich));
+      var _bk = _needDegrade ? 'publish' : _bk0;
+      rec = Object.assign({}, sup, {
+        bizKey: _bk,
+        /* 定位键显式透传（sup 自带值优先，此处仅防被后续覆盖，不改写）：detailLevel/typeKey/pubType 供 detail.js 分流与 unlocked 取 label */
+        detailLevel: sup.detailLevel || '',
+        typeKey: sup.typeKey || sup.pubType || '',
+        pubType: sup.pubType || sup.typeKey || '',
+        dir: sup.dir || sup.type || 'demand',
+        /* franchise 供应侧（资质招商）→ qualification 渲染器；其余保持 supply/demand */
+        type: (_bk0 === 'franchise' && (sup.dir === 'supply' || sup.type === 'supply')) ? 'qualification' : (sup.type || 'demand'),
+        title: sup.title || '',
+        cat: sup.cat || sup.category || '',
+        category: sup.category || sup.cat || '',
+        sub: sup.sub || sup.subType || '',
+        subType: sup.subType || sup.sub || '',
+        subCate: sup.subCate || '',
+        subOrigin: sup.subOrigin || '',
+        subNorm: sup.subNorm || '',
+        subRaw: sup.subRaw || '',
+        city: sup.city || sup.location || '',
+        location: sup.location || sup.city || '',
+        price: sup.price || sup.budget || '',
+        budget: sup.budget || sup.price || '',
+        amount: sup.amount || (sup.price ? (sup.price + (sup.priceUnit ? ' ' + sup.priceUnit : (sup.unit ? ' ' + sup.unit : ''))) : ''),
+        unit: sup.unit || '',
+        qty: sup.qty || '',
+        tags: sup.tags || [],
+        company: sup.company || '',
+        /* personnel 以 jobDesc 作为详情正文（F20）；其余业务回退通用 desc */
+        desc: (sup.personnelDetail && (sup.personnelDetail.desc || sup.personnelDetail.jobDesc)) || sup.desc || sup.description || '',
+        description: sup.description || sup.desc || '',
+        verified: sup.verified !== undefined ? sup.verified : !_isUser,
+        hot: sup.hot || false,
+        ts: sup.ts || Date.now(),
+        /* contact 统一为对象 {name,phone,wechat,addr}（agency/talent/brief 联系卡按对象读取）；
+           同时冗余标量 contactName/phone/wechat 供字符串型渲染器使用，避免对象被渲染成 [object Object] */
+        contact: (function () {
+          /* talent 简历联系卡为脱敏对象 {phone,phoneMasked,wechat,wechatMasked}，优先整组保留脱敏字段 */
+          if (sup.talentDetail && sup.talentDetail.contact && typeof sup.talentDetail.contact === 'object') {
+            var tc = sup.talentDetail.contact;
+            return Object.assign({
+              name: sup.talentDetail.name || sup.talentDetail.nameMasked || sup.contactName || '',
+              phone: tc.phone || '',
+              wechat: tc.wechat || '',
+              addr: sup.talentDetail.address || sup.talentDetail.addressDetail || sup.address || ''
+            }, tc);
+          }
+          var raw = sup.contact || {};
+          if (typeof raw === 'string') raw = { name: raw };
+          return {
+            name: raw.name || sup.contactName || '',
+            phone: raw.phone || sup.phone || '',
+            wechat: raw.wechat || sup.wechat || '',
+            addr: raw.addr || sup.address || ''
+          };
+        })(),
+        contactName: (sup.contact && typeof sup.contact === 'object') ? (sup.contact.name || '') : (typeof sup.contact === 'string' ? sup.contact : (sup.contactName || '')),
+        phone: (sup.contact && typeof sup.contact === 'object') ? (sup.contact.phone || sup.phone || '') : (sup.phone || ''),
+        wechat: (sup.contact && typeof sup.contact === 'object') ? (sup.contact.wechat || sup.wechat || '') : (sup.wechat || ''),
+        address: sup.address || '',
+        spec: sup.spec || '',
+        delivery: sup.delivery || '',
+        qualification: sup.qualification || '',
+        requirement: sup.requirement || '',
+        publisher: sup.publisher || '',
+        source: sup.source || '',
+        /* ===== 动态业务字段映射层 ===== */
+        /* 嵌套对象透传：material/equipment/labor/franchise 专业渲染器读取嵌套对象 */
+        mat: sup.mat || null,
+        equip: sup.equip || null,
+        labor: sup.labor || null,
+        fc: sup.fc || null,
+        /* 嵌套对象展开为扁平字段：trade/agency/personnel/talent 专业渲染器读取扁平字段 */
+        /* personnel 岗位项目信息（trade 的在建项目走 ongoingProjects，键不共用） */
+        projectInfo: (sup.personnelDetail && sup.personnelDetail.projectInfo) || sup.projectInfo || null,
+        /* trade 展开：tradeBody 读取 r 顶层强类型字段 */
+        registeredCapital: (sup.tradeDetail && sup.tradeDetail.registeredCapital) || sup.registeredCapital || '',
+        establishmentDate: (sup.tradeDetail && sup.tradeDetail.establishmentDate) || sup.establishmentDate || '',
+        equityStructure: (sup.tradeDetail && sup.tradeDetail.equityStructure) || sup.equityStructure || '',
+        equityPledge: (sup.tradeDetail && sup.tradeDetail.equityPledge) || sup.equityPledge || '',
+        info: (sup.tradeDetail && sup.tradeDetail.info) || sup.info || [],
+        safetyLicense: (sup.tradeDetail && sup.tradeDetail.safetyLicense) || sup.safetyLicense || null,
+        qualExpiry: (sup.tradeDetail && sup.tradeDetail.qualExpiry) || sup.qualExpiry || '',
+        businessAbnormal: (sup.tradeDetail && sup.tradeDetail.businessAbnormal) || sup.businessAbnormal || '',
+        transferMethod: (sup.tradeDetail && sup.tradeDetail.transferMethod) || sup.transferMethod || '',
+        changeCycle: (sup.tradeDetail && sup.tradeDetail.changeCycle) || sup.changeCycle || '',
+        urgentReason: (sup.tradeDetail && sup.tradeDetail.urgentReason) || sup.urgentReason || '',
+        priceDrop: (sup.tradeDetail && sup.tradeDetail.priceDrop) || sup.priceDrop || '',
+        /* 付款约定：trade 为分期数组、agency 为字符串说明——同一记录只属一种业务，按嵌套来源优先 */
+        paymentTerms: (sup.tradeDetail && sup.tradeDetail.paymentTerms)
+          || (sup.agencyDetail && sup.agencyDetail.paymentTerms)
+          || sup.paymentTerms || (sup.fc && sup.fc.paymentTerms) || [],
+        deposit: (sup.tradeDetail && sup.tradeDetail.deposit) || sup.deposit || '',
+        taxStatus: (sup.tradeDetail && sup.tradeDetail.taxStatus) || sup.taxStatus || '',
+        /* 社保：trade 为字符串说明、talent 为社保对象——按嵌套来源优先，互不为对方回退空值 */
+        socialSecurity: (sup.tradeDetail && sup.tradeDetail.socialSecurity)
+          || (sup.talentDetail && sup.talentDetail.socialSecurity)
+          || sup.socialSecurity || null,
+        bankAccount: (sup.tradeDetail && sup.tradeDetail.bankAccount) || sup.bankAccount || null,
+        externalGuarantee: (sup.tradeDetail && sup.tradeDetail.externalGuarantee) || sup.externalGuarantee || null,
+        ongoingProjects: (sup.tradeDetail && sup.tradeDetail.ongoingProjects) || sup.ongoingProjects || [],
+        riskRadar: (sup.tradeDetail && sup.tradeDetail.radar) || sup.riskRadar || null,
+        /* 证照/宣传文件：trade 尽调 PDF 与 franchise 宣传 PDF 共用顶层 pdfFiles，按嵌套来源优先 */
+        pdfFiles: (sup.tradeDetail && sup.tradeDetail.pdfFiles)
+          || (sup.fc && sup.fc.pdfFiles)
+          || sup.pdfFiles || [],
+        revenue: (sup.tradeDetail && sup.tradeDetail.revenue) || sup.revenue || [],
+        transferProcess: (sup.tradeDetail && sup.tradeDetail.transferProcess) || sup.transferProcess || [],
+        staffConfig: (sup.tradeDetail && sup.tradeDetail.staffConfig) || (sup.fc && sup.fc.staffConfig) || sup.staffConfig || [],
+        qualPack: (sup.tradeDetail && sup.tradeDetail.qualPack) || (sup.fc && sup.fc.qualPack) || sup.qualPack || [],
+        dealTerms: (sup.tradeDetail && sup.tradeDetail.dealTerms) || sup.dealTerms || [],
+        finInfo: (sup.tradeDetail && sup.tradeDetail.finInfo) || sup.finInfo || [],
+        litigation: (sup.tradeDetail && sup.tradeDetail.litigation) || sup.litigation || '',
+        hiddenDebtCommitment: (sup.tradeDetail && (sup.tradeDetail.commitment || sup.tradeDetail.hiddenDebtCommitment)) || sup.hiddenDebtCommitment || '',
+        companyProfile: (sup.tradeDetail && sup.tradeDetail.companyProfile) || sup.companyProfile || [],
+        /* agency 展开（强类型对齐 agencyBody） */
+        serviceCats: (sup.agencyDetail && sup.agencyDetail.serviceCats) || sup.serviceCats || sup.cats || [],
+        serveType: (sup.agencyDetail && sup.agencyDetail.serveType) || sup.serveType || '',
+        targetQualLevel: (sup.agencyDetail && sup.agencyDetail.targetQualLevel) || sup.targetQualLevel || '',
+        targetQualMajor: (sup.agencyDetail && sup.agencyDetail.targetQualMajor) || sup.targetQualMajor || '',
+        handleCycle: (sup.agencyDetail && sup.agencyDetail.handleCycle) || sup.handleCycle || '',
+        quote: (sup.agencyDetail && sup.agencyDetail.quote) || sup.quote || null,
+        priceInclude: (sup.agencyDetail && sup.agencyDetail.priceInclude) || sup.priceInclude || '',
+        govFeeNote: (sup.agencyDetail && sup.agencyDetail.govFeeNote) || sup.govFeeNote || '',
+        invoiceType: (sup.agencyDetail && sup.agencyDetail.invoiceType) || sup.invoiceType || '',
+        serveProcess: (sup.agencyDetail && sup.agencyDetail.serveProcess) || sup.serveProcess || [],
+        requiredMaterials: (sup.agencyDetail && sup.agencyDetail.requiredMaterials) || sup.requiredMaterials || [],
+        personnelReq: (sup.agencyDetail && sup.agencyDetail.personnelReq) || sup.personnelReq || '',
+        policyBasis: (sup.agencyDetail && sup.agencyDetail.policyBasis) || sup.policyBasis || '',
+        /* 成功案例：agency 真实案例与 franchise 分公司案例共用顶层 cases，按嵌套来源优先 */
+        cases: (sup.agencyDetail && sup.agencyDetail.cases)
+          || (sup.fc && sup.fc.cases)
+          || sup.cases || [],
+        refundPolicy: (sup.agencyDetail && sup.agencyDetail.refundPolicy) || sup.refundPolicy || '',
+        overdueClause: (sup.agencyDetail && sup.agencyDetail.overdueClause) || sup.overdueClause || '',
+        /* 我方机构资质：专业页 orgQuals 标签（供应方自身经营资质），随 agencyDetail 一并拍平到顶层 */
+        orgQuals: (sup.agencyDetail && sup.agencyDetail.orgQuals) || sup.orgQuals || [],
+        /* personnel 展开（强类型对齐 personnelBody） */
+        jobDesc: (sup.personnelDetail && sup.personnelDetail.jobDesc) || sup.jobDesc || '',
+        certReq: (sup.personnelDetail && sup.personnelDetail.certReq) || sup.certReq || null,
+        jobType: (sup.personnelDetail && sup.personnelDetail.jobType) || sup.jobType || '',
+        hireCount: (sup.personnelDetail && sup.personnelDetail.hireCount) || sup.hireCount || '',
+        arrivalTime: (sup.personnelDetail && sup.personnelDetail.arrivalTime) || sup.arrivalTime || '',
+        educationReq: (sup.personnelDetail && sup.personnelDetail.educationReq) || sup.educationReq || '',
+        experienceReq: (sup.personnelDetail && sup.personnelDetail.experienceReq) || sup.experienceReq || '',
+        registerStatusReq: (sup.personnelDetail && sup.personnelDetail.registerStatusReq) || sup.registerStatusReq || '',
+        socialSecurityReq: (sup.personnelDetail && sup.personnelDetail.socialSecurityReq) || sup.socialSecurityReq || '',
+        registerHandler: (sup.personnelDetail && sup.personnelDetail.registerHandler) || sup.registerHandler || '',
+        registerCycle: (sup.personnelDetail && sup.personnelDetail.registerCycle) || sup.registerCycle || '',
+        continuingEdu: (sup.personnelDetail && sup.personnelDetail.continuingEdu) || sup.continuingEdu || '',
+        companyQual: (sup.personnelDetail && sup.personnelDetail.companyQual) || sup.companyQual || '',
+        companyScale: (sup.personnelDetail && sup.personnelDetail.companyScale) || sup.companyScale || '',
+        applyHtml: (sup.personnelDetail && sup.personnelDetail.applyHtml) || sup.applyHtml || '',
+        salaryStructure: (sup.personnelDetail && sup.personnelDetail.salaryStructure) || sup.salaryStructure || null,
+        requirements: (sup.personnelDetail && sup.personnelDetail.requirements) || sup.requirements || [],
+        regContinuing: (sup.personnelDetail && sup.personnelDetail.regContinuing) || sup.regContinuing || [],
+        benefits: (sup.personnelDetail && sup.personnelDetail.benefits) || (sup.fc && sup.fc.benefits) || sup.benefits || [],
+        hireProcess: (sup.personnelDetail && sup.personnelDetail.hireProcess) || sup.hireProcess || [],
+        /* talent 展开 */
+        /* talent 兜底展平（权威展平见下方 Object.assign(rec, sup.talentDetail)；此处仅补非嵌套来源） */
+        certPack: (sup.talentDetail && sup.talentDetail.certPack) || sup.certPack || [],
+        expectedSalary: (sup.talentDetail && sup.talentDetail.expectedSalary) || sup.expectedSalary || null,
+        registerStatus: (sup.talentDetail && sup.talentDetail.registerStatus) || sup.registerStatus || sup.regStatus || null,
+        workHistory: (sup.talentDetail && sup.talentDetail.workHistory) || sup.workHistory || [],
+        projectExperience: (sup.talentDetail && sup.talentDetail.projectExperience) || sup.projectExperience || sup.projectExp || [],
+        education: (sup.talentDetail && sup.talentDetail.education) || sup.education || null,
+        /* contact 统一在上方唯一处构建（含 talent 脱敏字段），此处不再重复定义 */
+        /* franchise 扁平字段兼容 */
+        companyInfo: (sup.fc && sup.fc.companyInfo) || sup.companyInfo || [],
+        coopTerms: (sup.fc && sup.fc.coopTerms) || sup.coopTerms || [],
+        feeStructure: (sup.fc && sup.fc.feeStructure) || sup.feeStructure || [],
+        joinProcess: (sup.fc && sup.fc.joinProcess) || sup.joinProcess || [],
+        /* franchise 区域名额 / 宣传文件 / 分公司案例：fc 嵌套透传为顶层（详情渲染器读取位置） */
+        regions: (sup.fc && sup.fc.regions) || sup.regions || [],
+        nationalRegions: (sup.fc && sup.fc.nationalRegions) || sup.nationalRegions || [],
+        /* pdfFiles / cases 已在上方按 trade·agency·franchise 优先级唯一构建，此处不再重复定义以免覆盖 */
+        name: sup.name || (sup.fc && sup.fc.name) || sup.company || '',
+        capital: sup.capital || (sup.fc && sup.fc.capital) || '',
+        founded: sup.founded || (sup.fc && sup.fc.founded) || '',
+        registeredArea: sup.registeredArea || (sup.fc && sup.fc.registeredArea) || '',
+        /* 动态字段原始数据保留（用于调试和后续扩展） */
+        dynamic: sup.dynamic || null
+      });
+      /* redesign-patch17：talentDetail 整组展开到 rec 顶层 */
+      if (sup.talentDetail) rec = Object.assign(rec, sup.talentDetail);
+      /* redesign-patch20：trade 建企买卖富详情整组展开到 rec 顶层 */
+      if (sup.tradeDetail) rec = Object.assign(rec, sup.tradeDetail);
+      /* 建企收购需求：付款交割 / 风险容忍 / 尽调资料 / 尽调要求 / 经营底线 展开到顶层 */
+      if (sup.buyDetail) {
+        var _bd = sup.buyDetail;
+        rec = Object.assign(rec, {
+          buyPayment: _bd.payment || {},
+          buyRisk: _bd.risk || {},
+          buyDocs: _bd.docs || [],
+          siteVisitReq: _bd.siteVisitReq || '',
+          buyBiz: _bd.biz || {}
+        });
+      }
+    }
+  }
+
+  /* [分片X P0-05] 三源统一查找（MOCK→SupplyStore→PublishStore），保留专属块；
+     不再强制降级为 bizKey='publish'，由 detail.js 按 resolveType/typeKey 分发。 */
+  if (!rec && window.DataBus && typeof DataBus.getRecord === 'function') {
+    var fetched = DataBus.getRecord(id);
+    if (fetched) rec = fetched;
+  }
+  if (!rec) {
+    /* P0 / [S0 §2.7] id 失效/不存在 → .st-error 区块（不再错误回退到其他类别详情；查找链未改） */
+    var nt = document.getElementById('nav-title'); if (nt) nt.textContent = '提示';
+    var ab0 = document.getElementById('actionbar'); if (ab0) ab0.style.display = 'none';
+    var box = document.querySelector('.scroll');
+    if (box) box.innerHTML =
+      '<div class="st-block st-error">' +
+        '<div class="st-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg></div>' +
+        '<div class="st-title">页面不存在</div>' +
+        '<div class="st-desc">该信息可能已下架，或链接地址有误</div>' +
+        '<div class="st-actions">' +
+          '<button type="button" class="st-primary" onclick="location.reload()">重试</button>' +
+          '<button type="button" class="btn btn-ghost" onclick="history.back()">返回</button>' +
+        '</div>' +
+      '</div>';
+    return;
+  }
+
+  /* 记录浏览历史（仅保留1个月内，同id去重） */
+  try {
+    if (window.ViewHistory) {
+      ViewHistory.add({
+        id: rec.id,
+        title: rec.title || rec.name || '',
+        price: rec.price || rec.budget || '',
+        city: rec.city || rec.location || '',
+        bizKey: rec.bizKey || '',
+        dir: rec.dir || rec.type || '',
+        cat: rec.cat || rec.category || '',
+        verified: rec.verified !== undefined ? rec.verified : false
+      });
+    }
+  } catch (e) {}
+
+  /* 曝光量采集：仅用户发布的在架条目计入；本人自访、订单内嵌/履约链路不计；会话内去重。
+     计数校验与写入收敛在 SupplyStore.incrementViews；任何异常静默降级，不阻断渲染。
+     曝光数仅在「我的发布」展示，本详情页不渲染。 */
+  try {
+    if (window.SupplyStore && typeof SupplyStore.incrementViews === 'function') {
+      var _meV = (window.DataBus && DataBus.current) ? DataBus.current() : null;
+      var _myIdV = _meV ? _meV.id : '';
+      var _isSelfV = !!_myIdV && (String(rec.publisher) === String(_myIdV) || String(rec.publisherId) === String(_myIdV) || String(rec.owner) === String(_myIdV));
+      var _inlineV = _qs.get('inline') === '1' || _qs.get('forceUnlock') === '1';
+      SupplyStore.incrementViews(rec.id, { self: _isSelfV, inline: _inlineV });
+    }
+  } catch (e) {}
+
+  DETAIL.attach(rec);
+
+  /* ===== 页面级后处理（不改共享 detail.js） ===== */
+  /* UX-031：Hero 数据条单位重复（"10年年 工作年限"），统一折叠为单个"年"。
+     仅折叠"数字+年年"这一单位重复形态（如 10年年→10年），不影响合法的"年年"文案 */
+  try {
+    var scrollBox = document.querySelector('.scroll');
+    if (scrollBox && scrollBox.innerHTML.indexOf('年年') !== -1) {
+      scrollBox.innerHTML = scrollBox.innerHTML.replace(/(\d)年年/g, '$1年');
+    }
+  } catch (e) {}
+
+  /* UX-011：付费解锁区下方补充一行说明，告知解锁后可见字段 */
+  try {
+    var lockZone = document.getElementById('lock');
+    if (lockZone && !document.getElementById('unlock-fields-note')) {
+      var note = document.createElement('div');
+      note.id = 'unlock-fields-note';
+      note.style.cssText = 'margin:2px 16px 12px;font-size:10.5px;color:var(--text-2);text-align:center;line-height:1.5;';
+      note.textContent = '解锁后可查看联系方式、报价与完整资质文件';
+      lockZone.parentNode.insertBefore(note, lockZone.nextSibling);
+    }
+  } catch (e) {}
+
+  /* 融资意向（investment-demand）详情：不展示底部「需要对接这条信息？」私域承接卡，
+     对接由底部操作栏「解锁联系方式 / 联系融资方」承接；仅 display:none 保留 DOM，
+     以兼容 mp-visitor 访客态按卡片存在与否去重注入固定回流栏的判断 */
+  try {
+    var leadCard = document.getElementById('advisorLeadCard');
+    if (leadCard) {
+      var _leadTk = (rec && (rec.typeKey || rec.pubType)) || _qs.get('typeKey') || '';
+      if (_leadTk === 'investment-demand') leadCard.style.display = 'none';
+    }
+  } catch (e) {}
+
+  /* [资质招商] openRegion=1（列表卡片「更多」进入）：顺滑定位到「区域名额状态」区块，
+     滚动到位后再自动打开其右侧「查看全部」弹窗，整体按步骤平滑衔接 */
+  try {
+    if (new URLSearchParams(location.search).get('openRegion') === '1') {
+      setTimeout(function () {
+        var sec = null;
+        var sts = document.querySelectorAll('.section-title .st-left');
+        for (var i = 0; i < sts.length; i++) {
+          if ((sts[i].textContent || '').indexOf('区域名额状态') !== -1) { sec = sts[i].closest('.section'); break; }
+        }
+        /* 仅滚动 .scroll 容器（scrollIntoView 会连带滚动祖先容器，导致定位偏差） */
+        var sc = document.querySelector('.scroll');
+        if (sec && sc) {
+          var target = sec.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+          sc.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+        }
+        setTimeout(function () {
+          if (rec && rec.nationalRegions && rec.nationalRegions.length && window.DETAIL) DETAIL.openRegionMap();
+        }, 520);
+      }, 240);
+    }
+  } catch (e) {}
+})();
+</script>
+<style>
+  .cert-card { margin-left:0; margin-right:0; }
+  .detail-actionbar { padding:12px 16px calc(12px + env(safe-area-inset-bottom)); }
+
+  /* ===== 订单快照弹窗内嵌模式（inline=1）：隐藏导航与底部操作栏，正文填满容器 ===== */
+  body.inline-mode .navbar { display: none; }
+  body.inline-mode #actionbar, body.inline-mode .detail-actionbar { display: none !important; }
+  body.inline-mode .phone { height: 100%; border-radius: 0; }
+  body.inline-mode .scroll { padding-bottom: 0 !important; height: 100%; }
+  body.inline-mode { background: var(--bg); }
+
+  /* ===== Markdown 企业介绍 ===== */
+  .md-content { font-size:13px; color:var(--text-2); line-height:1.75; }
+  .md-content h1 { font-size:17px; font-weight:700; color:var(--text-1); margin:18px 0 10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .md-content h2 { font-size:15px; font-weight:700; color:var(--text-1); margin:16px 0 8px; display:flex; align-items:center; gap:8px; }
+  .md-content h3 { font-size:13.5px; font-weight:600; color:var(--text-1); margin:12px 0 6px; }
+  .md-content p { margin:8px 0; }
+  .md-content ul, .md-content ol { margin:8px 0; padding-left:20px; }
+  .md-content li { margin:4px 0; line-height:1.65; }
+  .md-content ul li::marker { color:var(--primary-dim); }
+  .md-content ol li::marker { color:var(--primary-dim); font-weight:700; font-family:var(--font-num); }
+  .md-content blockquote { margin:10px 0; padding:10px 14px; background:var(--primary-soft); border:1px solid color-mix(in srgb,var(--primary) 24%,var(--line)); border-radius:8px; color:var(--primary-dim); font-size:12.5px; font-weight:500; }
+  .md-content strong { color:var(--text-1); font-weight:700; }
+  .md-content code { background:var(--bg-card-2); padding:1px 5px; border-radius:4px; font-size:12px; font-family:var(--font-num); }
+
+  /* ===== 资质证照图展示（带水印） ===== */
+  .cert-gallery { display:flex; gap:10px; overflow-x:auto; padding:2px 0 6px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .cert-gallery::-webkit-scrollbar { display:none; }
+  .cert-item { flex:none; width:200px; border-radius:10px; overflow:hidden; border:1px solid var(--card-border, var(--line)); background:var(--bg-card); position:relative; cursor:pointer; transition:transform var(--d-fast); }
+  .cert-item:active { transform:scale(.97); }
+  .cert-item .ci-img { width:100%; height:130px; display:flex; flex-direction:column; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--bg-card),var(--bg-alp)); position:relative; overflow:hidden; }
+  .cert-item .ci-img::after { content:"ENGCHAIN · 工程链"; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-30deg); font-size:14px; font-weight:700; color:rgba(176, 138, 60, .18); letter-spacing:.1em; white-space:nowrap; pointer-events:none; }
+  .cert-item .ci-img .ci-seal { width:44px; height:44px; border-radius:50%; border:2px solid rgba(176, 138, 60, .5); display:flex; align-items:center; justify-content:center; color:rgba(176, 138, 60, .7); font-size:9px; font-weight:700; text-align:center; line-height:1.2; margin-bottom:8px; }
+  .cert-item .ci-img .ci-title-sm { font-size:11px; font-weight:600; color:var(--text-2); text-align:center; padding:0 10px; }
+  .cert-item .ci-info { padding:8px 10px; }
+  .cert-item .ci-name { font-size:11px; font-weight:600; color:var(--text-1); line-height:1.3; margin-bottom:3px; }
+  .cert-item .ci-no { font-size:10px; color:var(--text-3); font-family:var(--font-num); }
+  .cert-item .ci-expire { position:absolute; top:8px; right:8px; font-size:9px; font-weight:600; padding:2px 6px; border-radius:10px; background:rgba(43,107,79,.1); color:var(--success); z-index:2; }
+
+  /* ===== PDF 文件模块 ===== */
+  .pdf-list { display:flex; flex-direction:column; gap:8px; }
+  .pdf-item { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:10px; cursor:pointer; transition:all var(--d-fast); }
+  .pdf-item:active { transform:scale(.98); background:var(--primary-soft); }
+  .pdf-item .pi-icon { flex:none; width:36px; height:36px; border-radius:8px; background:var(--error); display:flex; align-items:center; justify-content:center; color:#fff; }
+  .pdf-item .pi-icon svg { width:18px; height:18px; }
+  .pdf-item .pi-body { flex:1; min-width:0; }
+  .pdf-item .pi-name { font-size:12.5px; font-weight:600; color:var(--text-1); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pdf-item .pi-meta { font-size:10.5px; color:var(--text-3); margin-top:2px; display:flex; gap:8px; }
+  .pdf-item .pi-actions { flex:none; display:flex; gap:6px; }
+  .pdf-item .pi-btn { padding:5px 10px; border-radius:11px; font-size:11px; font-weight:600; border:none; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }
+  .pdf-item .pi-btn.view { background:var(--primary-soft); color:var(--primary-dim); }
+  .pdf-item .pi-btn.download { background:var(--bg-card-2); color:var(--text-2); }
+  /* .pdf-upload 上传入口已移除（信息浏览页不提供上传） */
+
+  /* ===== 区域名额 查看全部 ===== */
+  .region-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+  .region-view-all { font-size:11.5px; font-weight:600; color:var(--primary-dim); display:inline-flex; align-items:center; gap:3px; cursor:pointer; padding:4px 10px; border-radius:11px; background:var(--primary-soft); }
+  .region-view-all svg { width:12px; height:12px; }
+
+  /* ===== 全国地图弹窗 ===== */
+  .map-modal { position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:100; display:flex; align-items:flex-end; justify-content:center; opacity:0; pointer-events:none; transition:opacity .3s ease; }
+  .map-modal.open { opacity:1; pointer-events:auto; }
+  .map-modal .mm-panel { width:100%; max-width:430px; background:var(--bg); border-radius:16px 16px 0 0; height:80vh; max-height:80vh; display:flex; flex-direction:column; transform:translateY(100%); transition:transform .35s cubic-bezier(.4,0,.2,1); }
+  .map-modal.open .mm-panel { transform:translateY(0); }
+  .map-modal .mm-head { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; border-bottom:1px solid var(--line); flex:none; }
+  .map-modal .mm-title { font-size:15px; font-weight:700; color:var(--text-1); display:flex; align-items:center; gap:6px; }
+  .map-modal .mm-close { width:28px; height:28px; border-radius:50%; background:var(--bg-card-2); border:none; color:var(--text-2); font-size:16px; cursor:pointer; display:flex; align-items:center; justify-content:center; }
+  .map-modal .mm-stats { display:flex; gap:0; padding:10px 16px; border-bottom:1px solid var(--line); flex:none; }
+  .map-modal .mm-stats .ms-item { flex:1; text-align:center; }
+  .map-modal .mm-stats .ms-item + .ms-item { border-left:1px solid var(--line); }
+  .map-modal .mm-stats .ms-num { font-family:var(--font-num); font-size:16px; font-weight:700; color:var(--primary-dim); }
+  .map-modal .mm-stats .ms-num.green { color:var(--success); }
+  .map-modal .mm-stats .ms-num.orange { color:var(--accent); }
+  .map-modal .mm-stats .ms-label { font-size:10px; color:var(--text-3); margin-top:2px; }
+  /* ===== 区域招商明细列表弹窗（替代原全国地图） ===== */
+  .rm-list { flex:1; overflow-y:auto; padding:6px 12px 4px; display:flex; flex-direction:column; }
+  .rm-group { margin-bottom:8px; background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:10px; overflow:hidden; flex:none; }
+  .rm-group-head { display:flex; align-items:center; gap:8px; padding:10px 12px 8px; }
+  .rm-prov-name { font-size:13px; font-weight:700; color:var(--text-1); }
+  .rm-count { font-size:10px; color:var(--text-3); font-family:var(--font-num); }
+  .rm-badge { margin-left:auto; font-size:10px; font-weight:700; padding:2px 9px; border-radius:999px; flex:none; }
+  .rm-badge.is-vacant { background:var(--success-soft); color:var(--success); }
+  .rm-badge.is-limited { background:var(--warning-soft); color:var(--warning-ink); }
+  .rm-badge.is-full { background:var(--bg-card-2); color:var(--text-3); }
+  .rm-group-city { padding:0 12px 10px; display:flex; flex-direction:column; gap:6px; }
+  .rm-city-row { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; background:var(--bg-card-2); }
+  .rc-dot { width:6px; height:6px; border-radius:50%; flex:none; }
+  .rc-name { flex:1; font-size:12px; font-weight:600; color:var(--text-1); }
+  .rc-status { font-size:10.5px; font-weight:600; flex:none; }
+  .rc-dot.is-vacant { background:var(--success); } .rc-status.is-vacant { color:var(--success); }
+  .rc-dot.is-limited { background:var(--warning); } .rc-status.is-limited { color:var(--warning-ink); }
+  .rc-dot.is-full { background:var(--text-4); } .rc-status.is-full { color:var(--text-3); }
+  .rm-city-empty { padding:8px 10px; font-size:10.5px; color:var(--text-3); text-align:center; }
+  .rm-foot { padding:8px 16px 12px; border-top:1px solid var(--line-hairline); font-size:10px; color:var(--text-3); text-align:center; flex:none; }
+  /* 搜索框：卡片底 + 聚焦光晕（flex:none 防止被弹窗弹性布局压扁） */
+  .rm-search { display:flex; align-items:center; gap:8px; margin:12px 12px 10px; padding:0 12px; height:36px; flex:none; border:1px solid var(--line-strong); border-radius:999px; background:var(--bg-card); box-shadow:var(--shadow-xs), inset 0 1px 2px rgba(22,22,22,.03); transition:border-color .2s ease, box-shadow .2s ease, background .2s ease; }
+  .rm-search:focus-within { border-color:var(--primary-dim); background:var(--bg-card); box-shadow:0 0 0 3px var(--primary-soft), inset 0 1px 2px rgba(22,22,22,.02); }
+  .rm-search svg { width:15px; height:15px; color:var(--text-3); flex:none; }
+  .rm-search-input { flex:1; min-width:0; border:none; outline:none; background:transparent; font-size:13px; color:var(--text-1); }
+  .rm-search-input::placeholder { color:var(--text-4); }
+  .rm-search-clear { flex:none; width:18px; height:18px; border-radius:50%; border:none; background:var(--bg-card-2); color:var(--text-3); font-size:12px; line-height:1; display:none; align-items:center; justify-content:center; cursor:pointer; padding:0; transition:background .15s ease, color .15s ease; }
+  .rm-search-clear:hover { background:var(--line-strong); color:var(--text-2); }
+  .rm-search-clear.show { display:flex; }
+  .rm-empty { display:none; flex:1; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:34px 16px; color:var(--text-3); }
+  .rm-empty.show { display:flex; }
+  .rm-empty svg { width:32px; height:32px; color:var(--text-4); margin-bottom:2px; }
+  .rm-empty b { font-size:12.5px; font-weight:600; color:var(--text-2); }
+  .rm-empty span { font-size:10.5px; color:var(--text-4); }
+
+  /* ===== 背调文件模块（建企买卖） ===== */
+  .dd-section { }
+  .dd-header { margin-bottom: 12px; }
+  .dd-title { font-size: 13px; font-weight: 700; color: var(--text-1); display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .dd-title svg { width: 15px; height: 15px; color: var(--primary-dim); }
+  .dd-promise { font-size: 11px; color: var(--warning-ink); background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent); border-radius: 8px; padding: 8px 10px; line-height: 1.5; }
+  .dd-block { margin-bottom: 10px; background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); border-radius: var(--r-m); overflow: hidden; }
+  .dd-block-title { display: flex; align-items: center; gap: 6px; padding: 10px 12px; background: var(--bg-card-2); font-size: 12.5px; font-weight: 700; color: var(--text-1); border-bottom: 1px solid var(--line); }
+  .dd-block-title svg { width: 14px; height: 14px; color: var(--primary-dim); }
+  .dd-status { margin-left: auto; font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: var(--r-full); }
+  .dd-status-ok { background: var(--success-soft); color: var(--success); }
+  .dd-status-warn { background: var(--warning-soft); color: var(--warning-ink); }
+  .dd-block-body { padding: 4px 0; }
+  .dd-block-body .dl-row { padding: 7px 12px; }
+  .dd-pdf { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); border-radius: var(--r-m); cursor: pointer; transition: all var(--d-fast); margin-top: 8px; }
+  .dd-pdf:active { transform: scale(.98); background: var(--primary-soft); }
+  .dd-pdf-icon { flex: none; width: 36px; height: 36px; border-radius: 8px; background: var(--error); display: flex; align-items: center; justify-content: center; color: #fff; }
+  .dd-pdf-icon svg { width: 18px; height: 18px; }
+  .dd-pdf-body { flex: 1; min-width: 0; }
+  .dd-pdf-name { font-size: 12px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dd-pdf-meta { font-size: 10px; color: var(--text-3); margin-top: 2px; }
+  .dd-pdf-download { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--primary-soft); display: flex; align-items: center; justify-content: center; color: var(--primary-dim); }
+  .dd-pdf-download svg { width: 14px; height: 14px; }
+
+  /* ===== 转让流程模块（建企买卖） ===== */
+  .tp-section { }
+  .tp-step { display: flex; gap: 10px; align-items: flex-start; }
+  .tp-step-left { display: flex; flex-direction: column; align-items: center; flex: none; }
+  .tp-num { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg,var(--primary),var(--primary-dim)); color: var(--text-inv); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: var(--font-num); box-shadow: 0 2px 8px -2px var(--primary-dim); flex: none; }
+  .tp-line { width: 2px; flex: 1; background: var(--line); min-height: 16px; margin: 4px 0; }
+  .tp-step-body { flex: 1; padding-bottom: 14px; }
+  .tp-step:last-child .tp-step-body { padding-bottom: 0; }
+  .tp-title { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 3px; }
+  .tp-desc { font-size: 11.5px; color: var(--text-3); line-height: 1.5; }
+  .tp-notice { margin-top: 12px; padding: 10px 12px; background: var(--bg-card-2); border-radius: var(--r-m); font-size: 10.5px; color: var(--text-3); line-height: 1.6; }
+  /* ===== 人才详情 渐变 header ===== */
+  .talent-hero { background: linear-gradient(135deg, #6B4423 0%, #8B6914 50%, #B08A3C 100%); color: #fff; padding: 20px 16px 18px; text-align: center; position: relative; overflow: hidden; }
+  .talent-hero::before { content: ''; position: absolute; top: -40px; right: -40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.08); }
+  .talent-hero::after { content: ''; position: absolute; bottom: -30px; left: -30px; width: 100px; height: 100px; border-radius: 50%; background: rgba(255,255,255,.06); }
+  .th-avatar { width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,.2); margin: 0 auto 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; position: relative; z-index: 1; border: 2px solid rgba(255,255,255,.3); }
+  .th-name { font-size: 17px; font-weight: 700; margin-bottom: 3px; position: relative; z-index: 1; }
+  .th-title { font-size: 12px; opacity: .9; margin-bottom: 8px; position: relative; z-index: 1; }
+  .th-tags { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; position: relative; z-index: 1; flex-wrap: wrap; }
+  .th-meta { display: flex; justify-content: center; gap: 12px; font-size: 10.5px; opacity: .85; position: relative; z-index: 1; flex-wrap: wrap; }
+  .th-meta span { display: inline-flex; align-items: center; gap: 3px; }
+
+  /* ===== 证书核验条 ===== */
+  .cert-verify-bar { margin: 12px 0 0; padding: 10px 12px; background: rgba(43,107,79,.06); border: 1px solid rgba(43,107,79,.15); border-radius: var(--r-m); display: flex; align-items: flex-start; gap: 10px; }
+  .cvb-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--success); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .cvb-icon svg { width: 16px; height: 16px; }
+  .cvb-body { flex: 1; min-width: 0; }
+  .cvb-title { font-size: 12.5px; font-weight: 700; color: var(--success); margin-bottom: 2px; }
+  .cvb-desc { font-size: 10.5px; color: var(--text-2); line-height: 1.5; }
+
+  /* ===== 解锁动效（高优先级，覆盖 app.css） ===== */
+  #lock-area .la-body { max-height: 0; opacity: 0; overflow: hidden; transition: max-height 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease; }
+  #lock-area.unlocked .la-body { max-height: 500px !important; opacity: 1 !important; overflow: visible !important; }
+  #lock-area .la-row .v.masked { filter: blur(3.5px); transition: filter 0.55s ease; }
+  #lock-area.unlocked .la-row .v.masked { filter: blur(0) !important; }
+  #lock-area.unlocked .la-paywall { display: none !important; }
+  /* 解锁后逐行渐显 */
+  #lock-area.unlocked .la-row { animation: rowFadeIn 0.4s ease forwards; opacity: 0; }
+  #lock-area.unlocked .la-row:nth-child(1) { animation-delay: 0.1s; }
+  #lock-area.unlocked .la-row:nth-child(2) { animation-delay: 0.18s; }
+  #lock-area.unlocked .la-row:nth-child(3) { animation-delay: 0.26s; }
+  #lock-area.unlocked .la-row:nth-child(4) { animation-delay: 0.34s; }
+  #lock-area.unlocked .la-row:nth-child(5) { animation-delay: 0.42s; }
+  #lock-area.unlocked .la-row:nth-child(6) { animation-delay: 0.5s; }
+  @keyframes rowFadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== 详情列表高亮 ===== */
+  .dl-row .v.highlight { color: var(--accent); font-weight: 600; }
+
+  /* ===== 投递引导区 (企业招聘详情) ===== */
+  .apply-area { margin: 12px 0 0; background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); border-radius: var(--r-l); padding: 16px; }
+  .aa-head { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+  .aa-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, var(--primary), var(--primary-dim)); color: var(--text-inv); display: flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 10px -2px var(--primary-dim); }
+  .aa-icon svg { width: 20px; height: 20px; }
+  .aa-text { flex: 1; min-width: 0; }
+  .aa-title { font-size: 14px; font-weight: 700; color: var(--text-1); margin-bottom: 3px; }
+  .aa-subtitle { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .aa-steps { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 10px 12px; background: var(--bg); border-radius: var(--r-m); }
+  .aa-step { display: flex; flex-direction: column; align-items: center; gap: 5px; flex: 1; }
+  .aa-step-num { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-dim); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: var(--font-num); }
+  .aa-step-text { font-size: 10px; color: var(--text-2); text-align: center; line-height: 1.3; }
+  .aa-step-arrow { font-size: 12px; color: var(--text-4); flex: none; padding: 0 2px; }
+  .aa-trust { display: flex; justify-content: center; gap: 16px; padding-top: 12px; border-top: 1px solid var(--line-hairline); }
+  .aa-trust span { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--text-3); }
+  .aa-trust svg { width: 12px; height: 12px; color: var(--success); }
+
+  /* 已投递状态 */
+  .aa-applied { display: flex; align-items: center; gap: 12px; }
+  .aa-applied-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(43,107,79,.1); color: var(--success); display: flex; align-items: center; justify-content: center; flex: none; }
+  .aa-applied-icon svg { width: 22px; height: 22px; }
+  .aa-applied-text { flex: 1; min-width: 0; }
+  .aa-applied-title { font-size: 13.5px; font-weight: 700; color: var(--success); margin-bottom: 3px; }
+  .aa-applied-desc { font-size: 11px; color: var(--text-3); line-height: 1.5; }
+  .aa-applied-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; background: rgba(43,107,79,.08); border-radius: var(--r-full); font-size: 10.5px; font-weight: 600; color: var(--success); flex: none; }
+  .aas-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+  /* ===== v3.1: 投递权限引导弹窗 ===== */
+  .deliver-mask{position:fixed;inset:0;background:rgba(18,14,10,.42);z-index:200;display:none;opacity:0;pointer-events:none;transition:opacity .28s ease;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+  .deliver-mask.show{display:block;opacity:1;pointer-events:auto;}
+  .deliver-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);z-index:201;width:86%;max-width:340px;background:var(--bg);border-radius:22px;padding:30px 24px 22px;display:none;opacity:0;pointer-events:none;box-shadow:0 24px 60px -18px rgba(20,15,8,.45),0 2px 8px rgba(20,15,8,.08);transition:all .32s cubic-bezier(.34,1.4,.64,1);overflow:hidden;}
+  .deliver-modal.show{display:block;opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1);}
+  .dm-glow{position:absolute;top:-74px;left:50%;transform:translateX(-50%);width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(176,138,60,.15) 0%,transparent 68%);pointer-events:none;}
+  .deliver-modal .dm-icon{position:relative;width:60px;height:60px;border-radius:18px;background:linear-gradient(145deg,var(--primary-soft,rgba(176,138,60,.1)),rgba(176,138,60,.06));color:var(--primary-dim);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;box-shadow:inset 0 0 0 1px var(--accent-line,rgba(176,138,60,.22)),0 6px 16px -8px rgba(176,138,60,.35);}
+  .deliver-modal .dm-icon svg{width:26px;height:26px;}
+  .deliver-modal .dm-title{font-size:17px;font-weight:700;color:var(--text-1);text-align:center;margin-bottom:8px;letter-spacing:.2px;}
+  .deliver-modal .dm-desc{font-size:12.5px;color:var(--text-3);text-align:center;line-height:1.65;margin-bottom:16px;}
+  .dm-notice{display:flex;align-items:flex-start;gap:8px;padding:11px 13px;border-radius:12px;background:var(--bg-card-2);border:1px solid var(--line);margin-bottom:20px;}
+  .dm-notice-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--primary-dim);margin-top:6px;}
+  .dm-notice-text{font-size:11.5px;color:var(--text-2);line-height:1.5;}
+  .deliver-modal-buttons{display:flex;gap:10px;}
+  .deliver-btn{flex:1;padding:12px 0;border-radius:999px;font-size:14px;font-weight:600;border:none;cursor:pointer;transition:transform .15s,opacity .15s;}
+  .deliver-btn:active{transform:scale(.97);}
+  .deliver-btn-cancel{background:var(--bg-card-2);color:var(--text-2);}
+  .deliver-btn-confirm{background:linear-gradient(180deg,var(--action),var(--action-deep));color:var(--on-action);box-shadow:0 6px 16px -6px var(--action-deep);}
+
+  /* ===== 企业基本信息 · 紧凑数据卡 ===== */
+  .fbi-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; }
+  .fbi-card { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:10px; background:linear-gradient(135deg,var(--primary-soft),rgba(176, 138, 60, .04)); border:1px solid var(--accent-line); }
+  .fbi-l { min-width:0; }
+  .fbi-label { font-size:10.5px; color:var(--text-3); }
+  .fbi-sub { font-size:9.5px; color:var(--text-4); margin-top:1px; }
+  .fbi-value { font-size:17px; font-weight:700; color:var(--primary-dim); font-family:var(--font-num); line-height:1.2; white-space:nowrap; }
+
+  /* ===== 核验状态 · 徽章 ===== */
+  .cvb-badge { flex:none; align-self:center; font-size:10px; font-weight:700; color:var(--success); background:rgba(43,107,79,.1); padding:3px 9px; border-radius:999px; white-space:nowrap; }
+
+  /* ===== 平台保障 · 卡片 ===== */
+  .gt-wrap { display:flex; flex-direction:column; gap:8px; }
+  .gt-head { display:flex; align-items:center; gap:10px; padding:11px 12px; border-radius:10px; background:linear-gradient(135deg,rgba(43,107,79,.08),rgba(43,107,79,.03)); border:1px solid rgba(43,107,79,.18); }
+  .gt-head > svg { width:20px; height:20px; color:var(--success); flex:none; }
+  .gt-head-t { font-size:12.5px; font-weight:700; color:var(--text-1); }
+  .gt-head-s { font-size:10.5px; color:var(--text-3); margin-top:1px; }
+  .gt-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .gt-card { display:flex; align-items:flex-start; gap:8px; padding:10px 11px; border-radius:10px; background:var(--bg-card); border:1px solid var(--card-border, var(--line)); }
+  .gt-ic { flex:none; width:26px; height:26px; border-radius:8px; background:rgba(43,107,79,.08); color:var(--success); display:flex; align-items:center; justify-content:center; }
+  .gt-ic svg { width:14px; height:14px; }
+  .gt-tx { flex:1; font-size:11px; color:var(--text-1); line-height:1.5; font-weight:500; }
+
+  /* ===== 宣传文件 · 浏览/下载 icon 按钮 ===== */
+  .fd-acts { display:flex; align-items:center; gap:6px; }
+  .fd-ibtn { width:30px; height:30px; border-radius:9px; border:1px solid var(--line); background:var(--bg-card-2); color:var(--text-2); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; }
+  .fd-ibtn svg { width:14px; height:14px; }
+  .fd-ibtn.accent { background:var(--primary-soft); border-color:var(--accent-line); color:var(--primary-dim); }
+  .fd-ibtn:active { transform:scale(.92); }
+  .fd-ok { font-size:10px; font-weight:700; color:var(--success); background:var(--success-soft); padding:3px 9px; border-radius:999px; }
+
+  /* 页内覆写：推荐卡「查看详情 ›」浅金 --primary 改 --primary-dim（共享模板内联注入，此处覆盖，不改共享/js） */
+  .detail-section a.job-card span[style*="color:var(--primary)"],
+  .detail-section a.job-card > div[style*="color:var(--primary)"] { color: var(--primary-dim) !important; }
+
+  /* ===== 人才 Hero V2 · 品牌金系重构 ===== */
+  .talent-hero.th2 { position: relative; overflow: hidden; padding: 0; margin: 0; }
+  .talent-hero.th2 .th2-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background: linear-gradient(155deg, #5C3D1A 0%, #8A6A28 45%, #B08A3C 100%);
+  }
+  .talent-hero.th2 .th2-bg::before {
+    content: ''; position: absolute; top: -60px; right: -40px;
+    width: 220px; height: 220px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(240,199,94,.25) 0%, transparent 70%);
+  }
+  .talent-hero.th2 .th2-bg::after {
+    content: ''; position: absolute; bottom: -70px; left: -30px;
+    width: 180px; height: 180px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(176,138,60,.3) 0%, transparent 70%);
+  }
+  .talent-hero.th2 .th2-inner {
+    position: relative; z-index: 1;
+    padding: 16px 18px 14px;
+  }
+
+  /* 顶部认证行 */
+  .talent-hero.th2 .th2-status {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  }
+  .talent-hero.th2 .th2-verified {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px;
+    background: rgba(255,255,255,.18); backdrop-filter: blur(8px);
+    font-size: 10.5px; font-weight: 600; color: #f5e6c8;
+    border: .5px solid rgba(255,255,255,.22);
+  }
+  .talent-hero.th2 .th2-verified svg { width: 11px; height: 11px; }
+  .talent-hero.th2 .th2-active {
+    display: inline-flex; align-items: center;
+    font-size: 10.5px; font-weight: 500; color: rgba(255,255,255,.7);
+  }
+  .talent-hero.th2 .th2-active::before {
+    content: ''; width: 5px; height: 5px; border-radius: 50%;
+    background: #4ade80; margin-right: 5px;
+    box-shadow: 0 0 6px rgba(74,222,128,.6);
+  }
+
+  /* 主体行 */
+  .talent-hero.th2 .th2-main {
+    display: flex; gap: 14px; align-items: center;
+  }
+  .talent-hero.th2 .th2-avatar {
+    width: 68px; height: 68px; border-radius: 50%; flex: none;
+    background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08));
+    border: 2px solid rgba(240,199,94,.5);
+    box-shadow: 0 4px 16px rgba(0,0,0,.2), inset 0 1px 2px rgba(255,255,255,.2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px; font-weight: 700; color: #fff;
+    backdrop-filter: blur(10px);
+  }
+  .talent-hero.th2 .th2-info { flex: 1; min-width: 0; }
+  .talent-hero.th2 .th2-name-row {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  }
+  .talent-hero.th2 .th2-name {
+    font-size: 20px; font-weight: 800; color: #fff; line-height: 1.2;
+    letter-spacing: .02em;
+  }
+  .talent-hero.th2 .th2-lock {
+    font-size: 9.5px; font-weight: 500; color: rgba(255,255,255,.65);
+    background: rgba(255,255,255,.12); padding: 2px 7px; border-radius: 4px;
+    letter-spacing: .02em;
+  }
+  .talent-hero.th2 .th2-title {
+    font-size: 13px; color: rgba(255,255,255,.88); margin-top: 4px;
+    font-weight: 500; line-height: 1.4;
+  }
+  .talent-hero.th2 .th2-badges {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+  }
+  .talent-hero.th2 .th2-cert-gold {
+    display: inline-flex; align-items: center;
+    padding: 3px 10px; border-radius: 6px;
+    background: linear-gradient(135deg, #f0c75e, #d4a843);
+    color: #5C3D1A; font-size: 11px; font-weight: 700;
+    box-shadow: 0 2px 8px rgba(240,199,94,.3);
+    letter-spacing: .02em;
+  }
+  .talent-hero.th2 .th2-cert-sub {
+    display: inline-flex; align-items: center;
+    padding: 3px 9px; border-radius: 6px;
+    background: rgba(255,255,255,.14); backdrop-filter: blur(8px);
+    color: rgba(255,255,255,.85); font-size: 10.5px; font-weight: 500;
+    border: .5px solid rgba(255,255,255,.15);
+  }
+
+  /* 数据三栏 */
+  .talent-hero.th2 .th2-stats {
+    display: flex; align-items: stretch;
+    margin-top: 16px; padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,.14);
+  }
+  .talent-hero.th2 .th2-stat {
+    flex: 1; text-align: center; padding: 0 4px;
+  }
+  .talent-hero.th2 .th2-divider {
+    width: 1px; background: rgba(255,255,255,.14); flex: none;
+  }
+  .talent-hero.th2 .th2-stat-val {
+    font-size: 15px; font-weight: 700; color: #fff;
+    font-family: var(--font-num); line-height: 1.2;
+    white-space: nowrap;
+  }
+  .talent-hero.th2 .th2-stat-label {
+    font-size: 10px; color: rgba(255,255,255,.6); margin-top: 3px;
+  }
+
+  /* 底部状态条 */
+  .talent-hero.th2 .th2-foot {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 12px;
+  }
+  .talent-hero.th2 .th2-foot-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex: none;
+  }
+  .talent-hero.th2 .th2-foot-dot.is-left {
+    background: #4ade80; box-shadow: 0 0 8px rgba(74,222,128,.5);
+  }
+  .talent-hero.th2 .th2-foot-dot.is-active {
+    background: #60a5fa; box-shadow: 0 0 8px rgba(96,165,250,.5);
+  }
+  .talent-hero.th2 .th2-foot-text {
+    font-size: 11.5px; font-weight: 500; color: rgba(255,255,255,.85);
+  }
+
+  /* 暗色主题适配 */
+  [data-theme="dark"] .talent-hero.th2 .th2-bg {
+    background: linear-gradient(155deg, #3A2810 0%, #5C4A1E 45%, #8A6A28 100%);
+  }
+
+  /* ===== 企业口碑（v4.0） ===== */
+  .rvd-head { display:flex; align-items:center; gap:14px; padding:4px 0 12px; }
+  .rvd-score-num { font-family:var(--font-num); font-size:34px; font-weight:800; color:var(--primary-dim); line-height:1; }
+  .rvd-head-right { flex:1; min-width:0; }
+  .rvd-stars { color:var(--primary); display:inline-flex; gap:2px; }
+  .rvd-stars svg { fill:currentColor; }
+  .rvd-count { font-size:11px; color:var(--text-3); margin-top:4px; }
+  .rvd-dims { display:flex; flex-direction:column; gap:9px; padding:12px 0; border-top:1px solid var(--line-hairline); }
+  .rvd-dim { display:flex; align-items:center; gap:10px; }
+  .rvd-dim-label { flex:none; width:72px; font-size:12px; color:var(--text-2); }
+  .rvd-dim-bar { flex:1; height:5px; border-radius:999px; background:var(--bg-card-2); overflow:hidden; }
+  .rvd-dim-bar i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,var(--primary),var(--primary-dim)); }
+  .rvd-dim-val { flex:none; width:32px; text-align:right; font-family:var(--font-num); font-size:12px; font-weight:700; color:var(--text-1); }
+  .rvd-soon { padding:16px 12px; text-align:center; font-size:12px; color:var(--text-3); background:var(--bg-card-2); border-radius:10px; }
+  .rvd-list { display:flex; flex-direction:column; gap:10px; margin-top:14px; }
+  .rvd-item { padding:13px 14px; background:var(--bg-card); border:1px solid var(--card-border, var(--line)); border-radius:12px; }
+  .rvd-item-head { display:flex; align-items:center; gap:10px; }
+  .rvd-avatar { flex:none; width:32px; height:32px; border-radius:50%; background:var(--primary-soft); color:var(--primary-dim); display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; overflow:hidden; }
+  .rvd-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
+  .rvd-item-main { flex:1; min-width:0; }
+  .rvd-item-name { font-size:13px; font-weight:600; color:var(--text-1); }
+  .rvd-item-side { flex:none; display:flex; align-items:center; gap:8px; }
+  .rvd-item-date { font-size:10.5px; color:var(--text-3); }
+  .rvd-item-score { flex:none; font-family:var(--font-num); font-size:15px; font-weight:700; color:var(--text-1); }
+  .rvd-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .rvd-tag { height:24px; padding:0 10px; border-radius:var(--r-full); background:var(--bg-card-2); color:var(--text-2); font-size:11px; font-weight:600; display:inline-flex; align-items:center; }
+  .rvd-comment { margin-top:9px; font-size:12.5px; color:var(--text-2); line-height:1.7; }
+  .rvd-more-link { display:block; margin-top:12px; text-align:center; font-size:13px; font-weight:600; color:var(--primary-dim); cursor:pointer; text-decoration:none; }
+  .rvd-more-link:active { opacity:.7; }
+
+  /* 私域承接引导卡（原型演示） */
+  .advisor-lead-card{background:var(--bg-card);border:1px solid var(--card-border,var(--line));border-radius:var(--r-l);padding:16px;box-shadow:var(--shadow-card);}
+  .al-title{font-size:var(--fs-md);font-weight:700;color:var(--text-1);}
+  .al-desc{font-size:var(--fs-sm);color:var(--text-2);line-height:1.7;margin-top:7px;}
+  .al-btns{display:flex;gap:10px;margin-top:14px;}
+  .al-btns .btn{flex:1;}
+  .advisor-lead-card a.btn{text-decoration:none;}
+</style>
+</body>
+</html>

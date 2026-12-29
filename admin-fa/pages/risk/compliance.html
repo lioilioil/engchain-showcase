@@ -12,6 +12,7 @@
       <h2>合规管理</h2>
       <p class="page-desc">合规规则与类目管控清单：适用类目、管控要求与启用状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">素材 / 话术先审后发；对外不含报价、联系方式、资质原文与成交承诺。规则由平台维护，启停与编辑仅演示留痕。</div>
@@ -170,11 +171,26 @@
         document.getElementById('f-keyword').value = ''; document.getElementById('f-kind').value = ''; document.getElementById('f-enabled').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            rule: r.rule, category: r.category, requirement: r.requirement,
+            kind: M.meta.complianceKind[r.kind] || r.kind, enabled: r.enabled ? '启用中' : '已停用',
+            updatedBy: r.updatedBy, updatedAt: r.updatedAt
+          };
+        });
+        FA.exportCsv('合规规则清单.csv', rows, [
+          { prop: 'rule', label: '规则项' }, { prop: 'category', label: '适用类目' }, { prop: 'requirement', label: '管控要求' },
+          { prop: 'kind', label: '类别' }, { prop: 'enabled', label: '启用状态' }, { prop: 'updatedBy', label: '更新人' },
+          { prop: 'updatedAt', label: '更新时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/risk.json').then(function (data) {
+    FA.loadSafe('../../mock/risk.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.compliance;
       fillSelects(); bindFilters(); renderStats(); renderTable();

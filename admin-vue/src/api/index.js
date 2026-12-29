@@ -8,13 +8,6 @@ import request from './request'
 
 export const {
   user: userApi,
-  supply: supplyApi,
-  order: orderApi,
-  finance: financeApi,
-  risk: riskApi,
-  review: reviewApi,
-  distribution: distributionApi,
-  system: systemApi,
   wecom: wecomApi
 } = request
 

@@ -1,47 +1,97 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useWecomStore } from '@/store/wecom.js'
 import WecomCrmRail from './WecomCrmRail.vue'
 import MaterialPane from './panel/MaterialPane.vue'
 import SendCardPane from './panel/SendCardPane.vue'
 import LeadsPane from './panel/LeadsPane.vue'
+import CardPane from './panel/CardPane.vue'
 
 const store = useWecomStore()
 const emit = defineEmits(['fill-script'])
+
+// 工具栏宽度：左缘拖拽调整，记忆到本地；左侧聊天工作区 flex 自适应
+const TB_WIDTH_KEY = 'wecom.toolbarWidth'
+const TB_WIDTH_DEFAULT = 280
+const TB_WIDTH_MIN = 240
+const TB_WIDTH_MAX = 380
+function clampTB(w) {
+  return Math.min(TB_WIDTH_MAX, Math.max(TB_WIDTH_MIN, Math.round(w)))
+}
+const toolbarWidth = ref(clampTB(Number(localStorage.getItem(TB_WIDTH_KEY)) || TB_WIDTH_DEFAULT))
+
+let tbStartX = 0
+let tbStartW = 0
+let tbDragging = false
+function onTBResizeMove(e) {
+  if (!tbDragging) return
+  toolbarWidth.value = clampTB(tbStartW + e.clientX - tbStartX)
+}
+function onTBResizeEnd() {
+  if (!tbDragging) return
+  tbDragging = false
+  document.body.style.userSelect = ''
+  document.body.style.cursor = ''
+  window.removeEventListener('mousemove', onTBResizeMove)
+  window.removeEventListener('mouseup', onTBResizeEnd)
+  localStorage.setItem(TB_WIDTH_KEY, String(toolbarWidth.value))
+}
+function onTBResizeStart(e) {
+  tbDragging = true
+  tbStartX = e.clientX
+  tbStartW = toolbarWidth.value
+  document.body.style.userSelect = 'none'
+  document.body.style.cursor = 'col-resize'
+  window.addEventListener('mousemove', onTBResizeMove)
+  window.addEventListener('mouseup', onTBResizeEnd)
+  e.preventDefault()
+}
+function resetTBWidth() {
+  toolbarWidth.value = TB_WIDTH_DEFAULT
+  localStorage.setItem(TB_WIDTH_KEY, String(TB_WIDTH_DEFAULT))
+}
+onBeforeUnmount(() => {
+  window.removeEventListener('mousemove', onTBResizeMove)
+  window.removeEventListener('mouseup', onTBResizeEnd)
+})
 
 function onFillScript(script) {
   emit('fill-script', script)
 }
 
+// 工具栏上下文：外部群 → toolbar-group；单聊 → toolbar-single；目标对象由会话锁定
+const paneContext = computed(() => store.currentConv?.kind === 'group' ? 'toolbar-group' : 'toolbar-single')
+
 const tabs = [
-  { key: 'detail',  label: '客户详情' },
-  { key: 'material', label: '素材库' },
-  { key: 'send',    label: '群发助手' },
-  { key: 'leads',   label: '客资台账' },
-  { key: 'card',    label: '企业名片' },
-  { key: 'pay',     label: '对外收款' }
+  { key: 'detail',  label: '客户详情', icon: 'detail' },
+  { key: 'material', label: '素材库',   icon: 'material' },
+  { key: 'send',    label: '对接卡片', icon: 'send' },
+  { key: 'card',    label: '名片',     icon: 'card' },
+  { key: 'leads',   label: '客资台账', icon: 'leads' }
 ]
 
 const PANE_MAP = {
   detail: WecomCrmRail,
   material: MaterialPane,
   send: SendCardPane,
+  card: CardPane,
   leads: LeadsPane
 }
 
 const currentTab = computed(() => tabs.find(t => t.key === store.toolbarApp) || tabs[0])
 const CurrentPane = computed(() => PANE_MAP[store.toolbarApp] || null)
-
-const placeholder = computed(() =>
-  store.toolbarApp === 'card'
-    ? { icon: '片', name: '企业名片', desc: '对外企业形象名片，演示占位；真实能力以正式版本为准。' }
-    : { icon: '款', name: '对外收款', desc: '对公收款与账单记录，演示占位；真实能力以正式版本为准。' }
-)
 </script>
 
 <template>
-  <aside class="chat-toolbar" :class="{ collapsed: !store.sidebarOpen }">
+  <aside class="chat-toolbar" :class="{ collapsed: !store.sidebarOpen, dragging: tbDragging }" :style="{ width: toolbarWidth + 'px' }">
+    <!-- 左缘拖拽热区：拖动调整工具栏宽度，双击恢复默认 -->
+    <div
+      class="tb-resizer"
+      title="拖动调整工具栏宽度 · 双击恢复默认"
+      @mousedown="onTBResizeStart"
+      @dblclick="resetTBWidth"
+    ><span class="tb-resizer-line"></span></div>
     <!-- 关闭时整列宽度归零并裁切，不保留图标窄条；开合入口在聊天输入工具行常驻 -->
     <div class="tb-open">
       <div class="tb-tabs">
@@ -52,7 +102,16 @@ const placeholder = computed(() =>
           class="tb-tab"
           :class="{ active: store.toolbarApp === t.key }"
           @click="store.setToolbarApp(t.key)"
-        >{{ t.label }}</button>
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <template v-if="t.icon === 'detail'"><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19c.9-3 3.1-4.5 6.5-4.5s5.6 1.5 6.5 4.5" /></template>
+            <template v-else-if="t.icon === 'material'"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 9h18M8 13h8M8 16h5" /></template>
+            <template v-else-if="t.icon === 'send'"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 10h18" /></template>
+            <template v-else-if="t.icon === 'card'"><rect x="2" y="5" width="20" height="14" rx="2" /><path d="M6 10h6M6 14h4" /></template>
+            <template v-else><path d="M8 6h13M8 12h13M8 18h13" /><circle cx="4" cy="6" r="1" /><circle cx="4" cy="12" r="1" /><circle cx="4" cy="18" r="1" /></template>
+          </svg>
+          {{ t.label }}
+        </button>
         <button type="button" class="tb-fold" title="收起标签栏" @click="ElMessage.info('标签栏收起为演示态，正式版本以工作台配置为准')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6" /></svg>
         </button>
@@ -62,13 +121,14 @@ const placeholder = computed(() =>
         <component
           :is="CurrentPane"
           v-if="CurrentPane"
+          :context="paneContext"
           v-bind="store.toolbarApp === 'material' ? { fillable: true } : {}"
           @fill="onFillScript"
         />
         <div v-else class="tb-placeholder">
-          <div class="tb-ph-logo">{{ placeholder.icon }}</div>
-          <div class="tb-ph-name">{{ placeholder.name }}</div>
-          <div class="tb-ph-desc">{{ placeholder.desc }}</div>
+          <div class="tb-ph-logo">片</div>
+          <div class="tb-ph-name">占位入口</div>
+          <div class="tb-ph-desc">演示占位；真实能力以后台配置为准。</div>
         </div>
       </div>
     </div>
@@ -88,6 +148,8 @@ const placeholder = computed(() =>
   overflow: hidden;
   transition: width .22s cubic-bezier(.22,.61,.36,1);
 }
+/* 拖拽过程关闭宽度过渡，避免实时跟随卡顿 */
+.chat-toolbar.dragging { transition: none; }
 /* 完整关闭：宽度与左边框均收起，不残留任何图标列或分隔线占位；内部固定宽避免收缩期重排 */
 .chat-toolbar.collapsed {
   width: 0;
@@ -96,8 +158,14 @@ const placeholder = computed(() =>
 }
 
 /* 纵向高度链闭合：允许在固定栏高内收缩，由 .tb-body 统一滚动；
-   宽度仍固定 280px，关闭动画期由外层 overflow:hidden 裁切，不产生重排 */
-.tb-open { flex: 1 1 0; min-height: 0; width: 280px; display: flex; flex-direction: column; }
+   宽度随外层工具栏，关闭动画期由外层 overflow:hidden 裁切，不产生重排 */
+.tb-open { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; }
+
+/* 左缘拖拽热区：透明加宽，hover/拖动时显示主蓝指示线 */
+.tb-resizer { position: absolute; top: 0; left: 0; width: 7px; height: 100%; z-index: 20; cursor: col-resize; display: flex; justify-content: center; }
+.tb-resizer-line { width: 2px; height: 100%; background: transparent; transition: background .15s ease; }
+.tb-resizer:hover .tb-resizer-line,
+.tb-resizer:active .tb-resizer-line { background: $wm-blue; }
 .tb-tabs { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: 10px 10px 8px; border-bottom: 1px solid $color-border-light; }
 .tb-tab {
   border: none;
@@ -108,7 +176,11 @@ const placeholder = computed(() =>
   font-size: 12.5px;
   cursor: pointer;
   font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
+.tb-tab svg { width: 14px; height: 14px; flex: none; }
 .tb-tab:hover { background: $wm-bg-soft; }
 .tb-tab.active { background: $wm-bg-soft; color: $color-text-primary; font-weight: 500; }
 .tb-fold { margin-left: auto; border: none; background: transparent; color: $color-text-placeholder; cursor: pointer; display: flex; align-items: center; padding: 4px; }

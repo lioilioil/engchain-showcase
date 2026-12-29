@@ -12,6 +12,7 @@
       <h2>评价审核</h2>
       <p class="page-desc">五维评价待审 / 通过 / 驳回台账；驳回为终态，不可再改（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">五维 = 信息真实度 / 响应及时性 / 沟通专业度 / 条件合理性 / 配合意愿。驳回为终态，提交后不可再变更；待审条目高亮处理。</div>
@@ -56,6 +57,7 @@
 
     function filtered() {
       return M.list.filter(function (x) {
+        if (linkUid && x.uid !== linkUid) return false;
         if (linkName && x.reviewer !== linkName && x.target !== linkName) return false;
         if (filters.status && x.status !== filters.status) return false;
         if (filters.tag && (x.tags || []).indexOf(filters.tag) < 0) return false;
@@ -196,11 +198,26 @@
         ['keyword', 'status', 'tag'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            reviewNo: r.reviewNo, target: r.target, reviewer: r.reviewer, avg: r.avg,
+            tags: (r.tags || []).join(' / ') || '—',
+            status: (M.meta.status[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('评价审核台账.csv', rows, [
+          { prop: 'reviewNo', label: '评价号' }, { prop: 'target', label: '被评主体' }, { prop: 'reviewer', label: '评价人' },
+          { prop: 'avg', label: '五维均分' }, { prop: 'tags', label: '标签' }, { prop: 'status', label: '状态' },
+          { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/reviews.json').then(function (data) {
+    FA.loadSafe('../../mock/reviews.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.list;
       fillSelects(); renderLinkChip(); bindFilters(); renderStats(); renderTable();

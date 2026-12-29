@@ -8,17 +8,17 @@
 
 ## 快速开始
 
-```bash
-# 仓库根目录即站点根，起任意静态服务器即可（示例用 Python 内置）
-python -m http.server 8767
-```
+两种浏览 / 演示方式，均为纯静态，无需本地控制服务：
 
-打开浏览器访问 `http://127.0.0.1:8767/`：
+- **本地浏览**：双击仓库根目录 `启动演示.bat`（`serve_demo.py`），脚本自动在 8765~8780 挑选空闲端口并打开 `home.html`；原型总览入口为同目录 `preview.html`。
+- **在线浏览**：仓库部署到 GitHub Pages 后，直接访问 `preview.html`，iframe 全部按相对路径加载。
+
+页面入口：
 
 - **前端 App**：`/home.html`；原型总览 `/preview.html`（含演示场景切换器）；认证引导入口 `/index.html`
-- **管理后台（Vue3 源码）**：进入 `admin-vue/` 执行 `npm ci && npm run dev`，访问终端输出地址（默认 `http://127.0.0.1:5173/`），演示账号 `admin/admin123`（超管）、`viewer/viewer123`（只读）
-- **构建产物**：`admin-vue/dist/` 为 `npm run build` 可再生的后台构建副本，已在 `.gitignore` 排除，不随仓库发布
-- 本机的 `serve_cached.py`（带缓存 + gzip）/ `serve_nocache.py`（无缓存）属本地开发工具，`.gitignore` 全局排除 `*.py`，不随仓库发布；旧版静态后台 `admin-20261009/` 已于 2026-10-12 归档至 `D:\Engchain3.0-archive\engchain-cleanup-20261012\`，仅作历史参考
+- **企业微信桌面 demo（Vue3 SPA 源码）**：`admin-vue/` 为源码工程，`npm ci && npm run dev` 仅供本地开发调试；演示产物经 `npm run build` 生成后同步到 `admin/` 静态伺服副本（`admin-vue/dist/` 为本地构建产物，已在 `.gitignore` 排除），`admin/` 随仓库发布供 GitHub Pages 直接加载。仅承载企微五视图（消息会话 / 通讯录 / 工作台 / 客户联系 / 卡片落地页）与客户联系侧边栏，数据为 Mock。
+- **后台对照模板（FastAdmin 静态原型 L1）**：`admin-fa/` 为 ThinkPHP + Bootstrap / AdminLTE 形态的纯静态页面，数据为 Mock、不接真实后端；壳内切换承接顾问 / 运营 / 平台管理 / 超管视角，无独立登录账号
+- 旧版静态后台 `admin-20261009/` 已于 2026-10-12 归档至 `D:\Engchain3.0-archive\engchain-cleanup-20261012\`，仅作历史参考；旧 Vue 后台 40+ 视图已于 2026-12-28 归档至 `D:\Engchain3.0-archive\归档-20261228-旧后台Vue视图剥离\`，可回滚
 
 ---
 
@@ -62,7 +62,7 @@ python -m http.server 8767
 
 > 红线说明：独立合伙人返佣/提现、base/limited、招商加盟信息解锁（积分 49/39/29，加盟费由招商企业对公收取、平台不代收）、自身钱包等红线页仅作对照演示，不在合作工作台主路径内操作。
 
-后台管理员：右上角用户菜单 → 切换身份 → 选对应角色
+后台对照模板：`admin-fa/` 左上角角色切换按钮，在承接顾问 / 运营 / 平台管理 / 超管视角间切换（静态原型，不做真实鉴权）
 
 ---
 
@@ -80,12 +80,14 @@ Engchain3.0/
 ├── showcase.html          # 全屏展示模式
 ├── 根目录 *.html          # 模块连线、身份权益、消息触达、埋点锚点等对照/对比表，由 preview.html 导航进入
 │
-├── admin-vue/             # 管理后台源码（Vue3，views/components/store/router 分层，npm run dev 启动）
-│   ├── src/               # 源码（views/components/store/router 分层）
+├── admin-vue/             # 企微桌面 demo 源码（Vue3 SPA，views/components/store/router 分层，npm run dev 启动）
+│   ├── src/               # 源码（仅企微五视图 + 客户联系侧边栏 + Mock）
 │   └── ...
+├── admin/                 # 企微 SPA 构建产物静态伺服副本（由 admin-vue/dist 同步，随仓库发布供 Pages 加载）
+├── admin-fa/              # 后台对照模板（FastAdmin/ThinkPHP+Bootstrap 静态原型 L1，纯静态页面 + Mock，无后端）
 ├── platform-docs/         # 平台说明文档（自包含 HTML + 6 张 archify 图解）
 │
-├── pages/                 # 前端 App（155 个页面文件 / 30 个子目录）
+├── pages/                 # 前端 App（169 个页面文件 / 63 个子目录，含 mp 小程序渠道页）
 │   ├── auth/              # 登录/注册
 │   ├── profile/           # 个人中心/认证/入驻
 │   ├── supply/            # 供需发布/详情
@@ -93,6 +95,7 @@ Engchain3.0/
 │   ├── wallet/            # 钱包/充值/提现/积分
 │   ├── distribution/      # 分销中心
 │   ├── province-agent/    # 省代合作工作台（uni 13 页 + v3 脚本）
+│   ├── mp/                # 轻量小程序渠道页（微信/抖音/小红书引流留资，访客态 + 归因参数透传）
 │   └── ...
 │
 ├── css/  assets/  vendor/ # 样式、静态资源、第三方库（液态玻璃两套实现）
@@ -107,7 +110,7 @@ Engchain3.0/
     └── common.js          # 通用工具（UI/格式化/事件）
 ```
 
-> `serve_cached.py` / `serve_nocache.py` / `serve_demo.py` / `engchain_control.py`、`style.json`、`.dsh/`、`ui-design-runs/` 均属本机工具与运行产物，已在 `.gitignore` 中排除（`*.py` 全局忽略），不随仓库发布。
+> `serve_demo.py` / `启动演示.bat`、`style.json`、`.dsh/`、`ui-design-runs/` 均属本机工具与运行产物，已在 `.gitignore` 中排除（`*.py` 全局忽略，启动脚本单独排除），不随仓库发布。
 
 ---
 
@@ -164,9 +167,8 @@ DataBus.orderCalc(amt)    // 订单计费口径（平台不抽佣，恒为 0）
 
 ## 已知限制
 
-1. **后台审批 App 联动**：后台点"通过"后，App 标签页需整页刷新才翻状态（storage 事件读旧快照）
-2. **后台分销结算/发放**：按钮操作 DataBus 列表，与 Rebate.settleOne/pay 未完全同步
-3. **浏览器缓存**：改代码后需硬刷新（Ctrl+Shift+R）或用 serve_nocache.py
+1. **后台对照模板**：`admin-fa/` 为 L1 静态原型，页面数据来自本地 Mock，审批通过/退回、结算发放等操作不回写真实后端，也不与 App 标签页实时联动
+2. **浏览器缓存**：改 admin-vue 代码后需重新 `npm run build` 并同步 `admin/`，浏览器硬刷新（Ctrl+Shift+R）即可。
 
 ---
 
@@ -180,4 +182,4 @@ DataBus.orderCalc(amt)    // 订单计费口径（平台不抽佣，恒为 0）
 
 ---
 
-*最后更新：2026-12-19*
+*最后更新：2026-12-29*

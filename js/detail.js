@@ -552,7 +552,8 @@ window.DETAIL = (function () {
     var seedAv = (u && u.avatar) ? String(u.avatar) : '';
     var name = r.reviewerName || '匿名用户';
     if (seedAv && seedAv.indexOf('.jpg') > -1) {
-      var src = seedAv.indexOf('../../') === 0 ? seedAv : ('../../assets/me/avatars/' + seedAv);
+      var _avRoot = (function(){ try { var pp = location.pathname, ii = pp.indexOf('/pages/'); return ii < 0 ? '' : '../'.repeat(pp.slice(ii + 6).split('/').filter(Boolean).length); } catch (e) { return '../../'; } })();
+      var src = seedAv.indexOf('../../') === 0 ? seedAv : (_avRoot + 'assets/me/avatars/' + seedAv);
       return '<div class="rvd-avatar"><img src="' + src + '" alt="' + escHtml(name) + '"></div>';
     }
     return '<div class="rvd-avatar">' + escHtml(seedAv || String(name).charAt(0)) + '</div>';
@@ -2631,6 +2632,81 @@ window.DETAIL = (function () {
   function unlockPriceOf(rec) { return UnlockCore.priceOf(rec); }
   function creditDiscountRate() { return UnlockCore.discount(); }
   function creditToCnyRate() { return UnlockCore.cnyRate(); }
+
+  /* ===== 顶部电商价格卡（仅母版 App；__mpEnv 小程序副本不渲染） =====
+     价格口径与解锁弹窗 openPay 一致：到手价 / 原价 / 划线价 / 折扣徽章；
+     计算过程与活动明细留在弹窗与锁区，顶部只保留强价格信号，压低卡片高度。
+     指标：已解锁数（Mock 基数 + 本地解锁人次）、浏览量（记录 views 优先，否则按 id 派生 Mock）。 */
+  function tpcSeed(rec) {
+    var n = Number(rec && rec.id) || 0;
+    var realViews = Number(rec && rec.views) || 0;
+    return { views: realViews > 0 ? realViews : (800 + (n % 1200)), unlockBase: 36 + (n % 60) };
+  }
+  function tpcPriceBlock(rec, up, unlocked) {
+    if (up.mode === 'free') {
+      return { html: '<div class="tpc-price-row tpc-free"><span class="tpc-price"><span class="tpc-amt">免费</span></span><span class="tpc-price-sub">留资即开放联系方式</span></div>', promo: null };
+    }
+    var disc = creditDiscountRate();
+    var P = up.price, L = (up.original != null) ? up.original : null;
+    var base = (L != null) ? L : P;
+    var regularCost = Math.round(base * (up.mode === 'credit' ? disc : 1));
+    var isMember = !!(window.MemberStore && MemberStore.isActive() && up.mode === 'credit');
+    var idy = window.deriveIdentity ? deriveIdentity() : {};
+    var discWho = '';
+    if (isMember) {
+      var _tier = (window.MemberStore && typeof MemberStore.tier === 'function') ? MemberStore.tier() : '';
+      discWho = (_tier === 'svip' ? 'SVIP' : 'VIP');
+    } else if (disc < 1) {
+      discWho = idy.partner ? '合伙人' : ((idy.enterprise === 'resident' || (idy.entryTypes && idy.entryTypes.length)) ? '入驻' : '');
+    }
+    var promoAvail = (typeof PromoCard !== 'undefined' && PromoCard.eligible);
+    var catKey = promoAvail ? PromoCard.categoryOf(rec) : 'default';
+    var baseUser = !isMember && !idy.partner && !(idy.enterprise === 'resident' || (idy.entryTypes && idy.entryTypes.length)) && !(idy.enterprise === 'verified');
+    var promoOn = promoAvail && PromoCard.eligible({ scene: 'unlock', mode: up.mode, regular: regularCost, categoryKey: catKey, memberActive: isMember, baseUser: baseUser });
+
+    /* 已解锁：到手价 + 已解锁标识，不再叠加划线 / 折扣 / 促销 */
+    if (unlocked) {
+      return { html: '<div class="tpc-price-row tpc-unlocked"><span class="tpc-price"><span class="tpc-cur">¥</span><span class="tpc-amt">' + regularCost + '</span></span><span class="tpc-unit">元</span><span class="tpc-badge">已解锁</span></div>', promo: null };
+    }
+
+    if (promoOn) {
+      var promoCharged = PromoCard.remain() > 0;
+      var cost = promoCharged ? PromoCard.promoCost({ mode: 'credit', regular: regularCost, scene: 'unlock' }) : regularCost;
+      var promoRestore = up.original || null;
+      var cashCost = Math.round(cost * creditToCnyRate());
+      var cashReg = Math.round(regularCost * creditToCnyRate());
+      var promoHtml = PromoCard.priceHtml({ scene: 'unlock', mode: 'cash', regular: regularCost, cost: cost, original: promoRestore, cashCost: cashCost, cashRegular: cashReg, cny: cashCost });
+      return { html: promoHtml, promo: { regular: regularCost, cost: cost, original: promoRestore, cashCost: cashCost, cashRegular: cashReg } };
+    }
+
+    var cost = regularCost;
+    var _discNum = Math.round(disc * 10) / 10;
+    var origHtml = (L != null)
+      ? '<span class="tpc-orig">¥' + P + '</span>'
+      : '<span class="tpc-orig">¥' + P + '</span>';
+    var discBadge = (disc < 1) ? '<span class="tpc-disc">' + (discWho ? discWho : '') + _discNum + '折</span>' : '';
+    return {
+      html: '<div class="tpc-price-row"><span class="tpc-price"><span class="tpc-cur">¥</span><span class="tpc-amt">' + cost + '</span></span><span class="tpc-unit">元</span>' + origHtml + discBadge + '</div>',
+      promo: null
+    };
+  }
+  function tpcMetaItems(up) {
+    if (up.mode === 'free') return ['免费咨询', '留资即开放'];
+    return ['未对接可退', '即时解锁'];
+  }
+  function tpcCardHtml(rec, up, unlocked) {
+    var seed = tpcSeed(rec);
+    var localCount = (UnlockCounter && UnlockCounter.count) ? UnlockCounter.count(rec) : 0;
+    var unlockTotal = seed.unlockBase + localCount;
+    var block = tpcPriceBlock(rec, up, unlocked);
+    var metaItems = tpcMetaItems(up).map(function (t) { return '<span class="tpc-meta-item">' + t + '</span>'; }).join('<span class="tpc-meta-dot"></span>');
+    var html = '<div class="tpc-card">' +
+      '<div class="tpc-main">' + block.html + '</div>' +
+      '<div class="tpc-meta"><span class="tpc-views">浏览 <b class="tpc-num">' + seed.views + '</b></span><span class="tpc-meta-dot"></span>' +
+        '<span class="tpc-sales">已解锁 <b class="tpc-num">' + unlockTotal + '</b> 人</span><span class="tpc-meta-dot"></span>' + metaItems + '</div>' +
+    '</div>';
+    return { html: html, promo: block.promo };
+  }
   /* ===== 首单限时价：已下沉至 js/pay-promo.js（window.PromoCard），本文件只保留调用点 ===== */
   /* 转化漏斗前置门（手册§8.2）：游客→登录/注册；注册未实名→免费实名认证；实名及以上直接放行 */
   /* 身份门控：委托共享核心 UnlockCore.gate()（游客→登录；未实名→实名；实名及以上放行） */
@@ -3138,6 +3214,22 @@ window.DETAIL = (function () {
     if (phoneEl) phoneEl.classList.toggle('is-unlocked', !!unlocked);
     if ($('nav-title')) $('nav-title').textContent = t.label;
     if ($('hero')) $('hero').innerHTML = t.hero(rec, c);
+    /* 顶部电商价格卡（仅母版 App；mp 副本无此容器，__mpEnv 再做双保险） */
+    if (!window.__mpEnv && $('topPriceCard')) {
+      var upTpc = unlockPriceOf(rec);
+      var tpc = tpcCardHtml(rec, upTpc, unlocked);
+      $('topPriceCard').innerHTML = tpc.html;
+      if (tpc.promo && typeof PromoCard !== 'undefined' && PromoCard.mount) {
+        var tpcPromoRoot = $('topPriceCard').querySelector('[data-promo-root]');
+        if (tpcPromoRoot) {
+          PromoCard.mount(tpcPromoRoot, {
+            remain: PromoCard.remain, original: tpc.promo.original,
+            regular: tpc.promo.regular, cost: tpc.promo.cost, mode: 'cash',
+            cashCost: tpc.promo.cashCost, cashRegular: tpc.promo.cashRegular
+          });
+        }
+      }
+    }
     /* [分片X P1-06/P2-05] Hero 后处理：subCate 副标题、有效期角标
        图片统一走下方「图文详情」的内容组，不再保留独立的图片画廊 */
     try {
@@ -3235,6 +3327,10 @@ window.DETAIL = (function () {
     /* P1-1：游客主体全打码 —— 标题可见，主体参数/描述/联系方式全部遮罩 + 登录引导 CTA（无游客免费样例通路） */
     var isMatureGuest = !unlocked && gate.isGuest;
     if (isMatureGuest) {
+      /* 顶部价格卡：游客态不泄露价格与计数，降级为登录占位 */
+      if ($('topPriceCard')) {
+        $('topPriceCard').innerHTML = '<div class="tpc-card tpc-guest"><div class="tpc-guest-price">登录后查看价格</div><div class="tpc-guest-sub">注册 / 登录即可解锁联系方式与报价</div></div>';
+      }
       /* ① Hero 区：标题保留可见，预算/价格、位置/城市打码为"登录后查看" */
       if ($('hero')) {
         var priceRow = $('hero').querySelector('.dh-price-row');

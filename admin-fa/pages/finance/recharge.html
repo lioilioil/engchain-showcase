@@ -18,6 +18,7 @@
       <h2>充值 / 对公审批</h2>
       <p class="page-desc">对公转账充值审批件台账，核验到账后入账；开票主体与对公账户脱敏（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">对公转账先挂待审，核验到账后入账；充值到账即不退（平台原因除外）；支付凭证、对公账户在后台脱敏留存。</div>
@@ -198,11 +199,26 @@
         ['keyword', 'method', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            applyNo: r.applyNo, applicant: r.applicant, amount: r.amount, method: METHOD[r.method] || r.method,
+            corpAccount: r.corpAccount, invoiceEntity: r.invoiceEntity,
+            status: (M.meta.rechargeStatus[r.status] || {}).label || r.status, submittedAt: r.submittedAt
+          };
+        });
+        FA.exportCsv('充值审批台账.csv', rows, [
+          { prop: 'applyNo', label: '申请号' }, { prop: 'applicant', label: '申请人' }, { prop: 'amount', label: '充值金额' },
+          { prop: 'method', label: '支付方式' }, { prop: 'corpAccount', label: '对公账户' }, { prop: 'invoiceEntity', label: '开票主体' },
+          { prop: 'status', label: '状态' }, { prop: 'submittedAt', label: '提交时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/finance.json').then(function (data) {
+    FA.loadSafe('../../mock/finance.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.recharge;
       fillSelects(); bindFilters(); renderStats(); renderTable();

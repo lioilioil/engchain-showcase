@@ -1,0 +1,163 @@
+/* ============================================================
+   顶部电商价格条幅（App 各信息详情页共用；mp 副本无此容器，不渲染）
+   紧凑两行结构：价格主行（到手价 + 划线原价 + 折扣胶囊）
+   + 辅助行（浏览量 · 已解锁人数 · 卖点标签）。
+   促销明细 / 计算过程留在弹窗与锁区。色值走令牌，暗色自动适配。
+   ============================================================ */
+.tpc-card {
+  --tpc-red: #C8391F;
+  --tpc-gold: #FFD66B;
+  /* 通栏条幅：负边距抵消 .scroll 的 page-pad，背景贴到屏幕左右边 */
+  margin: 10px calc(-1 * var(--page-pad)) 0;
+  padding: 13px var(--page-pad) 12px;
+  position: relative;
+  overflow: hidden;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(115deg, #C8391F 0%, #D8442A 46%, #F0643F 100%);
+}
+/* 促销氛围背景层：右上暖白光斑 + 左下柔光 + 斜向高光带 */
+.tpc-card::before,
+.tpc-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.tpc-card::before {
+  background:
+    radial-gradient(circle at 88% -20%, rgba(255, 224, 196, .4), transparent 52%),
+    radial-gradient(circle at -10% 130%, rgba(255, 190, 160, .16), transparent 55%);
+}
+.tpc-card::after {
+  background: linear-gradient(38deg, transparent 42%, rgba(255, 255, 255, .12) 50%, transparent 58%);
+}
+.tpc-main, .tpc-meta { position: relative; z-index: 1; }
+.tpc-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* 价格主行 */
+.tpc-price-row {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.tpc-price {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1px;
+  color: #FFFFFF;
+}
+.tpc-cur {
+  font-family: var(--font-num);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+.tpc-amt {
+  font-family: var(--font-num);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--tpc-gold);
+}
+.tpc-unit { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); }
+.tpc-orig {
+  font-family: var(--font-num);
+  font-size: 12px;
+  color: rgba(255,255,255,.65);
+  text-decoration: line-through;
+}
+.tpc-disc {
+  font-size: 10px;
+  font-weight: 700;
+  color: #B83218;
+  background: rgba(255, 243, 234, .95);
+  border-radius: var(--r-xs, 4px);
+  padding: 2px 7px;
+  align-self: center;
+  white-space: nowrap;
+}
+/* 成交数（电商销量位，辅助行内） */
+.tpc-sales {
+  flex: none;
+  font-size: 11px;
+  color: rgba(255,255,255,.9);
+  white-space: nowrap;
+}
+.tpc-num {
+  font-family: var(--font-num);
+  font-weight: 700;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+.tpc-sales .tpc-num { color: var(--tpc-gold); }
+/* 辅助行：浏览量 · 卖点标签 */
+.tpc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  row-gap: 5px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: rgba(255,255,255,.85);
+}
+.tpc-views .tpc-num { color: #FFFFFF; }
+.tpc-meta-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.55);
+  opacity: .6;
+}
+.tpc-meta-item { color: rgba(255,255,255,.82); }
+/* 免费态：到手价用亮金 */
+.tpc-free .tpc-amt { color: var(--tpc-gold); }
+.tpc-price-sub { font-size: 11px; color: rgba(255,255,255,.75); align-self: center; }
+/* 已解锁态标识 */
+.tpc-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, .18);
+  border-radius: var(--r-xs, 4px);
+  padding: 2px 7px;
+  align-self: center;
+}
+/* 促销卡（首单限时）在条幅内压平，融入红底 */
+.tpc-card .us-promo { margin: 0; border: none; background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+.tpc-main:has(.us-promo) { flex-direction: column; align-items: stretch; gap: 8px; }
+.tpc-main:has(.us-promo) .tpc-sales { margin-left: 0; text-align: right; }
+.tpc-card .us-promo .promo-body { padding: 10px 4px 4px; background: transparent; text-align: left; }
+.tpc-card .promo-amt { color: var(--tpc-gold); }
+.tpc-card .promo-orig, .tpc-card .promo-cny { color: rgba(255,255,255,.7); }
+.tpc-card .promo-note { color: rgba(255,255,255,.72); border-top-color: rgba(255,255,255,.22); }
+.tpc-card .promo-save, .tpc-card .promo-status { color: #FFFFFF; }
+/* 游客态占位 */
+.tpc-card.tpc-guest { text-align: center; padding: 14px var(--page-pad); }
+.tpc-guest-price {
+  font-family: var(--font-num);
+  font-size: 16px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+.tpc-guest-sub {
+  font-size: 11px;
+  color: rgba(255,255,255,.78);
+  margin-top: 4px;
+}
+[data-theme="dark"] .tpc-card {
+  --tpc-red: #E8604A;
+  background: linear-gradient(115deg, #7E2210 0%, #B83218 50%, #D85338 100%);
+}

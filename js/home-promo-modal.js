@@ -106,14 +106,7 @@
     return slide.identity.indexOf(identityKey()) >= 0;
   }
 
-  /* 访客态（小程序/访客链接）下，站内认证/入驻链接透传 mp=1，回流后保持访客上下文 */
-  function isMpVisitor() {
-    return /[?&](mp|visitor)=1|from=mp/.test(location.search);
-  }
-  function appendMp(path) {
-    if (!isMpVisitor()) return path;
-    return path + (/[?]/.test(path) ? '&mp=1' : '?mp=1');
-  }
+  function appendMp(path) { return (window.__mpRel ? window.__mpRel(path) : path); }
 
   /* ---------- 跳转目标解析 ---------- */
   function safeHttpUrl(url) {
@@ -183,7 +176,7 @@
     var trackHtml = slides.map(function (s, i) {
       var link = s.type !== 'image';
       return '<div class="hpm-slide' + (link ? ' is-link' : '') + '" data-i="' + i + '" data-type="' + esc(s.type) + '">' +
-        '<img src="' + esc(s.image) + '" alt="" draggable="false" onerror="this.parentNode.style.background=\'linear-gradient(135deg,#3A2F1D,#6B5326)\';this.remove()">' +
+        '<img src="' + (window.__ROOT__ || '') + esc(s.image) + '" alt="" draggable="false" onerror="this.parentNode.style.background=\'linear-gradient(135deg,#3A2F1D,#6B5326)\';this.remove()">' +
         '</div>';
     }).join('');
 

@@ -12,6 +12,7 @@
       <h2>分账台账</h2>
       <p class="page-desc">佣金计提明细台账：档位、上下级关系、计提基数、比例与佣金金额、结算状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">计提基数不含充值、免费积分、认证 / 年审 / 入驻规费、退款冲减与线下款；省代 7 天冻结；冲减记录只读展示。</div>
@@ -132,11 +133,27 @@
         ['keyword', 'tier', 'level', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            commissionNo: r.commissionNo, member: r.member, tier: M.meta.tier[r.tier] || r.tier, parent: r.parent,
+            level: M.meta.level[r.level] || r.level, base: r.base, rate: r.rate, commission: r.commission,
+            status: (M.meta.ledgerStatus[r.status] || {}).label || r.status, frozenUntil: r.frozenUntil || '—'
+          };
+        });
+        FA.exportCsv('分账台账.csv', rows, [
+          { prop: 'commissionNo', label: '明细号' }, { prop: 'member', label: '分销员' }, { prop: 'tier', label: '档位' },
+          { prop: 'parent', label: '上级' }, { prop: 'level', label: '级别' }, { prop: 'base', label: '计提基数' },
+          { prop: 'rate', label: '比例' }, { prop: 'commission', label: '佣金' }, { prop: 'status', label: '状态' },
+          { prop: 'frozenUntil', label: '冻结到期' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/distribution.json').then(function (data) {
+    FA.loadSafe('../../mock/distribution.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.ledger;
       fillSelects(); bindFilters(); renderStats(); renderTable();

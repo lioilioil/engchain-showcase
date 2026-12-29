@@ -20,6 +20,7 @@
       <h2>用户管理</h2>
       <p class="page-desc">全平台用户主档台账：身份标签、认证 / 入驻进度、绑定状态与账号状态（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">身份等级由资质材料派生；证件号、手机号、对公账户等敏感信息在后台统一掩码展示；内部归因标签仅对内可见，不进入客户可见落地页。封禁期间资金冻结、可申诉解封，终审结论以服务端为准。</div>
@@ -204,11 +205,28 @@
         ['keyword', 'side', 'identity', 'region', 'bind', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            name: r.name, company: r.company || '个人用户', side: M.meta.side[r.side] || r.side,
+            identity: M.meta.identity[r.identity] || r.tag, region: r.region, e1: M.meta.e1[r.e1] || r.e1,
+            bind: M.meta.bind[r.bind] || r.bind, status: (M.meta.status[r.status] || {}).label || r.status,
+            lastActive: r.lastActive, owner: r.owner
+          };
+        });
+        FA.exportCsv('用户主档台账.csv', rows, [
+          { prop: 'name', label: '用户' }, { prop: 'company', label: '企业/单位' }, { prop: 'side', label: '类型' },
+          { prop: 'identity', label: '身份标签' }, { prop: 'region', label: '地区' }, { prop: 'e1', label: '旅程阶段' },
+          { prop: 'bind', label: '绑定' }, { prop: 'status', label: '账号状态' }, { prop: 'lastActive', label: '最近活跃' },
+          { prop: 'owner', label: '负责顾问' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/users.json').then(function (data) {
+    FA.loadSafe('../../mock/users.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       bindFilters();

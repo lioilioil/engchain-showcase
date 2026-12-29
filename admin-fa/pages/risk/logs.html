@@ -12,6 +12,7 @@
       <h2>操作日志</h2>
       <p class="page-desc">后台操作留痕只读审计：操作人、角色、动作、对象、时间与端（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">日志只读，用于审计追溯；记录操作人、角色、动作、对象、时间与客户端环境。失败操作单独标注，便于复核。</div>
@@ -128,11 +129,25 @@
         ['keyword', 'role', 'result', 'type'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            operator: r.operator, role: ROLE[r.role] || r.role, action: r.action, objectType: r.objectType,
+            objectId: r.objectId, time: r.time, client: r.client, result: r.result === 'success' ? '成功' : '失败'
+          };
+        });
+        FA.exportCsv('操作日志.csv', rows, [
+          { prop: 'operator', label: '操作人' }, { prop: 'role', label: '角色' }, { prop: 'action', label: '动作' },
+          { prop: 'objectType', label: '对象类型' }, { prop: 'objectId', label: '对象ID' }, { prop: 'time', label: '时间' },
+          { prop: 'client', label: '端 / IP' }, { prop: 'result', label: '结果' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/risk.json').then(function (data) {
+    FA.loadSafe('../../mock/risk.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.logs;
       fillSelects(); bindFilters(); renderStats(); renderTable();

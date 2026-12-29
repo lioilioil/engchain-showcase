@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/profile/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>入驻资料 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="stylesheet" href="../../../css/guest-gate.css">
+<link rel="stylesheet" href="../../../css/agent.css">
+<link rel="stylesheet" href="../../../css/liquid-cta.css?v=20260928183624">
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title" id="nav-title">入驻资料</div>
+    <div class="nav-right"></div>
+  </div>
+
+  <div class="scroll ef-scroll">
+    <!-- Step 指示器 -->
+    <div class="ef-steps" id="step-indicator"></div>
+
+    <!-- 类型头卡 -->
+    <div class="ef-head">
+      <span class="ef-head-ic" id="head-ic"><svg class="ic"><use href="#i-company"/></svg></span>
+      <div style="flex:1;min-width:0;">
+        <div class="fb-between">
+          <div class="fw-700 fs-15" id="type-label"></div>
+          <span class="tag tag-primary" id="type-badge"></span>
+        </div>
+        <div class="text-3 fs-11" style="margin-top:3px;" id="type-sub"></div>
+      </div>
+    </div>
+
+    <!-- 私域陪跑：顾问可协助核对/代录资料（原型演示） -->
+    <button type="button" class="ef-guide" onclick="openKefu()">
+      <span class="eg-ic"><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></span>
+      <span class="eg-tx">
+        <span class="eg-t">资料填写有困难？</span>
+        <span class="eg-s">顾问可协助核对资质与材料，代录后由你在线确认</span>
+      </span>
+      <span class="eg-go">找顾问</span>
+    </button>
+
+    <div class="ef-fill-bar"><button class="ap-fill-btn" onclick="fillExample()"><svg class="ic" style="width:15px;height:15px;flex:none;"><use href="#i-magic"/></svg>一键填充示例</button></div>
+
+    <!-- 步骤内容区 -->
+    <div id="step-content"></div>
+
+    <!-- 提交成功·审核中结果态 -->
+    <div id="result-box" style="display:none;"></div>
+
+    <div style="height:20px;"></div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="fixed-cta ef-cta" id="cta-bar" data-lg-cta="bar">
+    <div class="ef-cta-row">
+      <button class="btn btn-ghost ef-btn-prev" id="btn-prev" style="display:none;">上一步</button>
+      <button class="btn btn-primary ef-btn-next" id="btn-next">下一步</button>
+    </div>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/enterprise-taxonomy.js?v=20261127"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/pay-password.js?v=20261219c"></script>
+<script src="../../../js/pay-panel.js?v=20261126e"></script>
+<script src="../../../js/pay-promo.js?v=20261126d"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/track.js"></script><script src="../../../js/guest-gate.js"></script>
+<script src="../../../js/image-source-sheet.js?v=20261122"></script>
+<!-- M2 省级总代体系：data→rules→tax→store→bridge→apply（缺失回退已具备） -->
+<script src="../../../js/agent-rules.js"></script>
+<script src="../../../js/agent-tax.js"></script>
+<script src="../../../js/agent-store.js"></script>
+<script src="../../../js/agent-bridge.js"></script>
+<script src="../../../js/agent-apply.js"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script>
+(function(){window.__ROOT__='../../../';
+/* M2-1 省级总代（省代）独立 ¥0 表单：绕过建筑/服务商通用五步与付费流程，不调用 DataBus.entryApply */
+var __typeQ=new URLSearchParams(location.search).get('type')||'construction';
+if(__typeQ==='provinceAgent'){
+  var __sc=document.getElementById('step-content');
+  var __head=document.querySelector('.ef-head');
+  if(__head)__head.style.display='none';
+  var __ind=document.getElementById('step-indicator'); if(__ind)__ind.style.display='none';
+  var __fb=document.querySelector('.ef-fill-bar'); if(__fb)__fb.style.display='none';
+  var __cta=document.getElementById('cta-bar'); if(__cta)__cta.style.display='none';
+  document.getElementById('nav-title').textContent='省级总代（省代）申请';
+  if(window.AgentApply&&__sc){ AgentApply.mountProvinceForm(__sc,{quotaCfg:(window.MOCK&&MOCK.business.provinceAgentQuota)||{}}); }
+  return;
+}
+/* ============ 配置 ============ */
+var DRAFT_KEY='engchain-draft-entry';
+var STEP_NAMES_CON=['联系与经营','建筑资质','企业介绍','企业案例','确认提交'];
+var STEP_NAMES_AG=['联系与经营','资质证书','企业介绍','服务案例','确认提交'];
+/* 资质等级：建筑企业按施工资质等级；服务商按执业/资质证书等级 */
+var QUAL_LEVELS_CON=['特级','一级','二级','三级'];
+var QUAL_LEVELS_AG=['甲级','乙级','暂定级','其他'];
+/* 案例类型：建筑企业按工程类型；服务商按服务品类（对齐经营类型分类） */
+var CASE_TYPES_CON=['房屋建筑','市政公用','公路工程','水利水电','其他'];
+var CASE_TYPES_AG=['资质代办','工程担保','造价咨询','劳务派遣','企业服务','招投标','人才证照','工程检测','工程保险','监理咨询','评估审计','认证信用'];
+/* 所属行业：建筑口径 / 服务商口径 */
+var INDUSTRIES_CON=['房屋建筑业','市政公用','建筑装饰装修','建筑劳务分包','专业技术服务业','房地产经营','软件和信息技术服务业','其他'];
+var INDUSTRIES_AG=['招标代理与造价咨询','工程监理与项目管理','工程检测与试验认证','人力资源与劳务派遣','工程担保与保险服务','企业管理与商务咨询','认证认可与信用评价','其他'];
+var STAFF_SIZES=['1-20人','21-50人','51-100人','101-500人','500人以上'];
+
+/* ============ 状态 ============ */
+var type=new URLSearchParams(location.search).get('type')||'construction';
+var isAgency=type==='agency';
+var STEP_NAMES=isAgency?STEP_NAMES_AG:STEP_NAMES_CON;
+var QUAL_LEVELS=isAgency?QUAL_LEVELS_AG:QUAL_LEVELS_CON;
+var CASE_TYPES=isAgency?CASE_TYPES_AG:CASE_TYPES_CON;
+var INDUSTRIES=isAgency?INDUSTRIES_AG:INDUSTRIES_CON;
+/* 旧档案中大写中文数字等级归一化，保证可在选择器内正确命中 */
+var LEVEL_SYN={'壹级':'一级','贰级':'二级','叁级':'三级','肆级':'四级'};
+function canonLevel(v){return LEVEL_SYN[v]||v;}
+var t=MOCK.entryTypeById(type);
+var fc=window.FeeConfigStore?FeeConfigStore.entry(type):t;
+var fee=0, orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
+/* 入驻为一次性按次收费，无年度订阅/按年续费；原价=挂牌 original（较高），划线价=实收 fee。 */
+var currentStep=0;
+var form=loadDraft();
+
+/* ============ 草稿 ============ */
+function defaultForm(){
+  return {
+    contact:'',tel:'',scope:'',industry:'',
+    entTypes:[],
+    controller:{name:'',title:'',shareRatio:'',phone:'',wechat:''},
+    address:{province:'',city:'',district:'',detail:''},
+    website:'',
+    qualifications:[],
+    intro:{founded:'',capital:'',staffSize:'',desc:''},
+    cases:[],
+    attachments:[]
+  };
+}
+function loadDraft(){
+  try{
+    var d=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
+    if(d&&d.type===type){return Object.assign(defaultForm(),d);}
+  }catch(e){}
+  return defaultForm();
+}
+function saveDraft(){
+  form.type=type;
+  try{localStorage.setItem(DRAFT_KEY,JSON.stringify(form));}catch(e){}
+}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY);}catch(e){}}
+
+/* ============ 费用 ============ */
+function renderFee(){
+  /* 一次性按次收费：实收 fee 取 FeeConfigStore/entryTypes.fee；原价挂牌 original 较高，作划线展示。 */
+  fee=(fc&&fc.fee!=null)?fc.fee:(t?t.fee:0);
+  orig=(fc&&fc.original!=null)?fc.original:(t&&t.original);
+}
+function feeText(){
+  if(fee===0)return '<span class="green">¥0 · 免费审核制</span>';
+  var line=(orig&&orig>fee)?' <span style="font-size:12px;color:var(--text-3);text-decoration:line-through;margin-left:6px;">¥'+Number(orig).toLocaleString()+'</span>':'';
+  return '¥'+Number(fee).toLocaleString()+line;
+}
+function feeNote(){
+  return '入驻费按次收取，支付成功仅代表提交申请，需经平台初审、终审通过后正式生效。';
+}
+
+/* ============ 类型头卡 ============ */
+function renderHead(){
+  document.getElementById('nav-title').textContent=(t?t.label:'企业')+' · 入驻资料';
+  document.getElementById('type-label').textContent=t?t.label:'企业专业入驻';
+  document.getElementById('type-badge').textContent=(t&&t.badge)||'';
+  document.getElementById('type-sub').textContent='初审 + 终审两级审核 · 审核通过后入驻生效';
+}
+
+/* ============ Step 指示器 ============ */
+function renderIndicator(){
+  var el=document.getElementById('step-indicator');
+  var html='';
+  for(var i=0;i<5;i++){
+    var done=i<currentStep;
+    var active=i===currentStep;
+    var cls='ef-step'+(done?' done':'')+(active?' active':'')+(i<=currentStep?' can-go':'');
+    var inner=done?'<svg class="ic" style="width:14px;height:14px;"><use href="#i-check"/></svg>':(i+1);
+    html+='<div class="'+cls+'" data-step="'+i+'">'
+      +'<span class="ef-step-dot">'+inner+'</span>'
+      +'<span class="ef-step-label">'+STEP_NAMES[i]+'</span>'
+      +'</div>';
+    if(i<4)html+='<div class="ef-step-line'+(done?' done':'')+'"></div>';
+  }
+  el.innerHTML=html;
+}
+
+/* ============ 工具函数 ============ */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function val(id){return document.getElementById(id)?document.getElementById(id).value.trim():'';}
+function setVal(id,v){var el=document.getElementById(id);if(el)el.value=v||'';}
+function showErr(id,msg){
+  var el=document.getElementById(id);
+  if(!el)return;
+  var f=el.closest('.ef-field')||el.parentElement;
+  var e=f.querySelector('.ef-err');
+  if(!e){e=document.createElement('div');e.className='ef-err';f.appendChild(e);}
+  e.textContent=msg;
+  el.classList.add('ef-input-err');
+}
+function clearErr(id){
+  var el=document.getElementById(id);
+  if(!el)return;
+  el.classList.remove('ef-input-err');
+  var f=el.closest('.ef-field')||el.parentElement;
+  var e=f.querySelector('.ef-err');
+  if(e)e.textContent='';
+}
+function clearAllErrs(){
+  document.querySelectorAll('.ef-err').forEach(function(e){e.textContent='';});
+  document.querySelectorAll('.ef-input-err').forEach(function(e){e.classList.remove('ef-input-err');});
+}
+function scrollToFirstErr(){
+  var first=document.querySelector('.ef-input-err');
+  if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+/* ============ 图片上传（mock + 预览） ============ */
+function mockUploadImage(inputId, previewId, callback){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];
+    if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      var dataUrl=reader.result;
+      if(previewId){
+        var pv=document.getElementById(previewId);
+        if(pv)pv.innerHTML='<img src="'+dataUrl+'" class="ef-up-preview" alt="预览">';
+      }
+      if(callback)callback(dataUrl,f.name);
+    };
+    reader.readAsDataURL(f);
+  };
+  inp.click();
+}
+function mockUploadFile(callback){
+  var inp=document.createElement('input');
+  inp.type='file';inp.multiple=true;
+  inp.onchange=function(){
+    var files=inp.files||[];
+    for(var i=0;i<files.length;i++){
+      (function(f){
+        var reader=new FileReader();
+        reader.onload=function(){
+          if(callback)callback({name:f.name,size:f.size,data:reader.result});
+        };
+        reader.readAsDataURL(f);
+      })(files[i]);
+    }
+  };
+  inp.click();
+}
+
+/* ============ Step1: 联系与经营 ============ */
+/* 经营类型（多标签，二级对齐发布品类；三级经营形态选填） */
+function entTypeField(){
+  if(!window.ENTERPRISE_TAXONOMY) return '';
+  var l2s=ENTERPRISE_TAXONOMY.l2List(type);
+  if(!l2s.length) return '';
+  var chips=l2s.map(function(code){
+    var sel=form.entTypes.some(function(e){return e.l2===code;});
+    return '<button type="button" class="ef-chip'+(sel?' on':'')+'" data-l2="'+code+'">'+esc(ENTERPRISE_TAXONOMY.l2Label(type,code))+'</button>';
+  }).join('');
+  var l3blocks=l2s.map(function(code){
+    var l3s=ENTERPRISE_TAXONOMY.l3List(type,code);
+    if(!l3s.length) return '';
+    var entry=form.entTypes.filter(function(e){return e.l2===code;})[0];
+    var l3Label=entry&&entry.l3?ENTERPRISE_TAXONOMY.l3Label(type,code,entry.l3):'';
+    return '<div class="ef-ent-l3" data-l3-block="'+code+'" style="'+(entry?'':'display:none;')+'">'
+      +'<div class="ef-select-field" data-picker="entl3" data-l3="'+code+'" data-value="'+esc(entry?entry.l3:'')+'">'
+      +'<span class="ef-select-label'+(l3Label?'':' ph')+'">'+(l3Label||'全部经营形态（选填）')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div></div>';
+  }).join('');
+  return '<div class="ef-field ef-field-ta"><label>经营类型 <span class="ef-req">*</span></label>'
+    +'<div class="ef-ent-types" id="f-enttypes"><div class="ef-chips">'+chips+'</div>'+l3blocks+'</div>'
+    +'<div class="ef-err" id="err-enttypes"></div></div>';
+}
+function toggleEntType(code){
+  var idx=-1;
+  for(var i=0;i<form.entTypes.length;i++){if(form.entTypes[i].l2===code){idx=i;break;}}
+  if(idx>=0)form.entTypes.splice(idx,1);
+  else form.entTypes.push({l1:type,l2:code,l3:''});
+}
+/* 选择器触发器回填：更新显示文案与缓存值 */
+function syncPickField(f, value, label, ph){
+  f.setAttribute('data-value', value||'');
+  var lab=f.querySelector('.ef-select-label');
+  if(lab){lab.textContent=label||ph;lab.classList.toggle('ph',!value);}
+}
+function openPickerField(field){
+  var kind=field.getAttribute('data-picker');
+  if(kind==='industry'){
+    UI.optionPicker({title:'选择所属行业',placeholder:'请选择所属行业',
+      items:INDUSTRIES.map(function(v){return {value:v,label:v};}),
+      value:form.industry,
+      onChange:function(v){
+        form.industry=v;
+        clearErr('f-industry');
+        syncPickField(field,v,v,'请选择所属行业');
+        collectStep1();saveDraft();
+      }});
+  }else if(kind==='entl3'){
+    var code=field.getAttribute('data-l3');
+    var l3s=ENTERPRISE_TAXONOMY.l3List(type,code);
+    var entry=form.entTypes.filter(function(e){return e.l2===code;})[0];
+    var cur=entry?entry.l3:'';
+    UI.optionPicker({title:'选择经营形态',placeholder:'全部经营形态（选填）',
+      items:l3s.map(function(l3){return {value:l3,label:ENTERPRISE_TAXONOMY.l3Label(type,code,l3)};}),
+      value:cur,
+      onChange:function(v){
+        if(entry)entry.l3=v;
+        var lab=v?ENTERPRISE_TAXONOMY.l3Label(type,code,v):'';
+        syncPickField(field,v,lab,'全部经营形态（选填）');
+        saveDraft();
+      }});
+  }else if(kind==='quallevel'){
+    var qi=Number(field.getAttribute('data-idx'));
+    var q=form.qualifications[qi];
+    UI.optionPicker({title:'选择证书等级',items:QUAL_LEVELS.map(function(v){return {value:v,label:v};}),value:q.level,
+      onChange:function(v){q.level=v;syncPickField(field,v,v,'请选择等级');collectStep2();saveDraft();}});
+  }else if(kind==='staff'){
+    UI.optionPicker({title:'选择员工规模',items:STAFF_SIZES.map(function(v){return {value:v,label:v};}),value:form.intro.staffSize,
+      onChange:function(v){form.intro.staffSize=v;syncPickField(field,v,v,'请选择员工规模');collectStep3();saveDraft();}});
+  }else if(kind==='casetype'){
+    var ci=Number(field.getAttribute('data-idx'));
+    var c=form.cases[ci];
+    UI.optionPicker({title:'选择服务类型',items:CASE_TYPES.map(function(v){return {value:v,label:v};}),value:c.type,
+      onChange:function(v){c.type=v;syncPickField(field,v,v,'请选择类型');collectStep4();saveDraft();}});
+  }
+}
+function renderStep1(){
+  return '<div class="group-title">联系与经营信息</div>'
+  +'<div class="group ap-group">'
+    +'<div class="ef-field"><label>联系人 <span class="ef-req">*</span></label>'
+      +'<input id="f-contact" class="ap-input ef-input" placeholder="请输入联系人姓名" value="'+esc(form.contact)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>联系电话 <span class="ef-req">*</span></label>'
+      +'<input id="f-tel" class="ap-input mono ef-input" type="tel" placeholder="用于平台审核对接" maxlength="11" value="'+esc(form.tel)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>'+(isAgency?'服务范围':'经营范围')+' <span class="ef-req">*</span></label>'
+      +'<textarea id="f-scope" class="ap-textarea ef-input" placeholder="'+(isAgency?'主营服务内容 / 覆盖范围（至少10字）':'主营业务 / 服务范围（至少10字）')+'" rows="3">'+esc(form.scope)+'</textarea>'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>所属行业 <span class="ef-req">*</span></label>'
+      +'<div class="ef-select-field" id="f-industry" data-picker="industry" data-value="'+esc(form.industry)+'">'
+      +'<span class="ef-select-label'+(form.industry?'':' ph')+'">'+(form.industry||'请选择所属行业')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div><div class="ef-err"></div></div>'
+    +entTypeField()
+  +'</div>'
+  +'<div class="group-title">办公地址</div>'
+  +'<div class="group ap-group">'
+    +'<div class="ef-field"><label>省份 <span class="ef-req">*</span></label>'
+      +'<input id="f-province" class="ap-input ef-input" placeholder="如：四川省" value="'+esc(form.address.province)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>城市 <span class="ef-req">*</span></label>'
+      +'<input id="f-city" class="ap-input ef-input" placeholder="如：成都市" value="'+esc(form.address.city)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>区/县 <span class="ef-req">*</span></label>'
+      +'<input id="f-district" class="ap-input ef-input" placeholder="如：武侯区" value="'+esc(form.address.district)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field ef-field-ta"><label>详细地址 <span class="ef-req">*</span></label>'
+      +'<textarea id="f-detail" class="ap-textarea ef-input" placeholder="街道、门牌号等" rows="2">'+esc(form.address.detail)+'</textarea>'
+      +'<div class="ef-err"></div></div>'
+  +'</div>'
+  +'<div class="group-title">企业官网（选填）</div>'
+  +'<div class="group ap-group">'
+    +'<div class="ef-field"><label>官网地址</label>'
+      +'<input id="f-website" class="ap-input ef-input" placeholder="https://example.com" value="'+esc(form.website)+'">'
+      +'<div class="ef-err"></div></div>'
+  +'</div>'
+  +'<div class="group-title">实际控制人（选填）</div>'
+  +'<div class="ef-note" style="margin-bottom:10px;">信息由企业入驻填报，仅用于商业合作对接，以平台内留存材料为准。</div>'
+  +'<div class="group ap-group">'
+    +'<div style="display:flex;gap:10px;">'
+      +'<div class="ef-field" style="flex:1;"><label>姓名</label><input id="f-ctrl-name" class="ap-input ef-input" placeholder="实控人姓名" value="'+esc(form.controller.name)+'"><div class="ef-err"></div></div>'
+      +'<div class="ef-field" style="flex:1;"><label>职务</label><input id="f-ctrl-title" class="ap-input ef-input" placeholder="如：董事长" value="'+esc(form.controller.title)+'"><div class="ef-err"></div></div>'
+    +'</div>'
+    +'<div class="ef-field"><label>持股比例</label><input id="f-ctrl-ratio" class="ap-input mono ef-input" placeholder="如：65%" value="'+esc(form.controller.shareRatio)+'"><div class="ef-err"></div></div>'
+    +'<div style="display:flex;gap:10px;">'
+      +'<div class="ef-field" style="flex:1;"><label>联系电话</label><input id="f-ctrl-phone" class="ap-input mono ef-input" type="tel" maxlength="11" placeholder="选填" value="'+esc(form.controller.phone)+'"><div class="ef-err"></div></div>'
+      +'<div class="ef-field" style="flex:1;"><label>微信号</label><input id="f-ctrl-wechat" class="ap-input ef-input" placeholder="选填" value="'+esc(form.controller.wechat)+'"><div class="ef-err"></div></div>'
+    +'</div>'
+  +'</div>';
+}
+function bindStep1(){
+  var ids=['f-contact','f-tel','f-scope','f-province','f-city','f-district','f-detail','f-website','f-ctrl-name','f-ctrl-title','f-ctrl-ratio','f-ctrl-phone','f-ctrl-wechat'];
+  ids.forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    el.addEventListener('input',function(){
+      clearErr(id);
+      collectStep1();
+      saveDraft();
+    });
+  });
+  var entBox=document.getElementById('f-enttypes');
+  if(entBox){
+    entBox.querySelectorAll('.ef-chip').forEach(function(btn){
+      btn.addEventListener('click',function(){
+        clearErr('err-enttypes');
+        toggleEntType(btn.getAttribute('data-l2'));
+        saveDraft();
+        renderStep();
+      });
+    });
+  }
+}
+function collectStep1(){
+  form.contact=val('f-contact');
+  form.tel=val('f-tel');
+  form.scope=val('f-scope');
+  /* 所属行业由底部弹层选择器直接写入 form.industry，此处不从 DOM 回读 */
+  form.entTypes.forEach(function(e){e.l1=type;});
+  form.address.province=val('f-province');
+  form.address.city=val('f-city');
+  form.address.district=val('f-district');
+  form.address.detail=val('f-detail');
+  form.website=val('f-website');
+  form.controller={
+    name:val('f-ctrl-name'),title:val('f-ctrl-title'),shareRatio:val('f-ctrl-ratio'),
+    phone:val('f-ctrl-phone'),wechat:val('f-ctrl-wechat')
+  };
+}
+function validateStep1(){
+  collectStep1();
+  var ok=true;
+  if(!form.contact){showErr('f-contact','请填写联系人');ok=false;}
+  else if(!/^[\u4e00-\u9fa5·]{2,16}$/.test(form.contact)){showErr('f-contact','请填写正确的联系人姓名（2-16个汉字）');ok=false;}
+  if(!form.tel){showErr('f-tel','请填写联系电话');ok=false;}
+  else if(!/^1[3-9]\d{9}$/.test(form.tel)){showErr('f-tel','请填写正确的11位手机号');ok=false;}
+  if(!form.scope){showErr('f-scope',isAgency?'请填写服务范围':'请填写经营范围');ok=false;}
+  else if(form.scope.length<10){showErr('f-scope',(isAgency?'服务范围':'经营范围')+'至少10个字');ok=false;}
+  if(!form.industry){showErr('f-industry','请选择所属行业');ok=false;}
+  if(!form.entTypes.length){showErr('err-enttypes','请选择至少一个经营类型');ok=false;}
+  if(!form.address.province){showErr('f-province','请填写省份');ok=false;}
+  if(!form.address.city){showErr('f-city','请填写城市');ok=false;}
+  if(!form.address.district){showErr('f-district','请填写区/县');ok=false;}
+  if(!form.address.detail){showErr('f-detail','请填写详细地址');ok=false;}
+  if(form.website&&!/^https?:\/\/.+\..+/.test(form.website)){showErr('f-website','请填写正确的网址（以 http:// 或 https:// 开头）');ok=false;}
+  if(form.controller.phone&&!/^1[3-9]\d{9}$/.test(form.controller.phone)){showErr('f-ctrl-phone','请填写正确的11位手机号');ok=false;}
+  if(!ok)scrollToFirstErr();
+  return ok;
+}
+
+/* ============ Step2: 建筑资质 ============ */
+function renderStep2(){
+  var reqNote=!isAgency
+    ?'<div class="ef-note">建筑企业需至少添加 1 项资质</div>'
+    :'<div class="ef-note">资质证书、执业许可、体系认证等为选填，可上传多项证书备查</div>';
+  var list=form.qualifications.length?form.qualifications.map(function(q,i){
+    q.level=canonLevel(q.level||'');
+    return '<div class="ef-card" data-qidx="'+i+'">'
+      +'<button class="ef-card-del" onclick="window.__delQual('+i+')">×</button>'
+      +'<div class="ef-card-title">'+(isAgency?'证书':'资质')+' '+ (i+1) +'</div>'
+      +'<div class="ef-field"><label>'+(isAgency?'证书名称':'资质名称')+' <span class="ef-req">*</span></label>'
+        +'<input id="q-name-'+i+'" class="ap-input ef-input" placeholder="'+(isAgency?'如：招标代理资质 / 造价咨询资质 / CMA 检测资质':'如：建筑工程施工总承包')+'" value="'+esc(q.name)+'">'
+        +'<div class="ef-err"></div></div>'
+      +'<div class="ef-field"><label>'+(isAgency?'证书等级':'资质等级')+'</label>'
+        +'<div class="ef-select-field" data-picker="quallevel" data-idx="'+i+'" data-value="'+esc(q.level)+'">'
+        +'<span class="ef-select-label'+(q.level?'':' ph')+'">'+(q.level||'请选择等级')+'</span>'
+        +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+        +'</div></div>'
+      +'<div class="ef-field"><label>证书编号 <span class="ef-req">*</span></label>'
+        +'<input id="q-no-'+i+'" class="ap-input mono ef-input" placeholder="'+(isAgency?'资质/许可证书编号':'证书编号')+'" value="'+esc(q.no)+'">'
+        +'<div class="ef-err"></div></div>'
+      +'<div class="ef-field"><label>有效期至</label>'
+        +'<input id="q-exp-'+i+'" class="ap-input ef-input" type="date" value="'+esc(q.expireAt)+'"></div>'
+      +'<div class="ef-field ef-field-up"><label>证书影像</label>'
+        +'<div class="ef-up-box" id="q-up-'+i+'" onclick="window.__upQualImg('+i+')">'
+          +(q.image?'<div class="ef-up-img-wrap"><img src="'+q.image+'" class="ef-up-preview" alt="证书"><button class="up-reupload" onclick="event.stopPropagation();window.__upQualImg('+i+')">重新上传</button></div>':'<div class="ef-up-ph"><svg class="ic" style="width:20px;height:20px;"><use href="#i-upload"/></svg><span>上传证书图片</span></div>')
+        +'</div></div>'
+    +'</div>';
+  }).join(''):'<div class="ef-empty">'+(isAgency?'暂无资质证书，点击下方添加':'暂无资质，点击下方添加')+'</div>';
+  return '<div class="group-title">'+(isAgency?'资质证书（选填）':'建筑资质')+'</div>'
+    +reqNote+list
+    +'<button class="btn btn-ghost btn-block ef-add-btn" onclick="window.__addQual()">'+(isAgency?'+ 添加证书':'+ 添加资质')+'</button>';
+}
+function bindStep2(){
+  form.qualifications.forEach(function(q,i){
+    ['q-name-'+i,'q-no-'+i,'q-exp-'+i].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.addEventListener('input',function(){collectStep2();saveDraft();clearErr(id);});
+    });
+  });
+}
+function collectStep2(){
+  form.qualifications.forEach(function(q,i){
+    q.name=val('q-name-'+i);
+    q.level=q.level||QUAL_LEVELS[0];
+    q.no=val('q-no-'+i);
+    q.expireAt=val('q-exp-'+i);
+  });
+}
+function validateStep2(){
+  collectStep2();
+  if(type==='construction'&&form.qualifications.length===0){
+    UI.toast('建筑企业需至少添加1项资质','warn');
+    return false;
+  }
+  var ok=true;
+  form.qualifications.forEach(function(q,i){
+    if(!q.name){showErr('q-name-'+i,isAgency?'请填写证书名称':'请填写资质名称');ok=false;}
+    if(!q.no){showErr('q-no-'+i,'请填写证书编号');ok=false;}
+  });
+  if(!ok)scrollToFirstErr();
+  return ok;
+}
+window.__addQual=function(){
+  collectStep2();
+  form.qualifications.push({name:'',level:QUAL_LEVELS[0],no:'',expireAt:'',image:''});
+  saveDraft();
+  renderStep();
+};
+window.__delQual=function(i){
+  collectStep2();
+  form.qualifications.splice(i,1);
+  saveDraft();
+  renderStep();
+};
+window.__upQualImg=function(i){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传证书影像',
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；资质证书需编号、印章清晰，四角完整无遮挡。',
+      namePrefix:'证书影像', source:'入驻资料', sourceKey:'entry-qual-img',
+      onLocal:function(){ runUpQualImg(i); }
+    });
+  } else {
+    runUpQualImg(i);
+  }
+};
+function runUpQualImg(i){
+  var box=document.getElementById('q-up-'+i);
+  if(!box||box.classList.contains('up-loading'))return;
+  box.classList.add('up-loading');
+  box.innerHTML='<div class="up-loading"><svg class="up-spinner" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span>上传中...</span></div>';
+  setTimeout(function(){
+    form.qualifications[i].image='../../../assets/mock-certs/qualification-cert.jpg';
+    saveDraft();
+    renderStep();
+  },800);
+}
+
+/* ============ Step3: 企业介绍 ============ */
+function renderStep3(){
+  var descLen=form.intro.desc.length;
+  return '<div class="group-title">企业介绍</div>'
+  +'<div class="group ap-group">'
+    +'<div class="ef-field"><label>成立年份 <span class="ef-req">*</span></label>'
+      +'<input id="i-founded" class="ap-input mono ef-input" type="number" min="1900" max="2099" placeholder="如：2015" value="'+esc(form.intro.founded)+'">'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>注册资本 <span class="ef-req">*</span></label>'
+      +'<div class="ef-input-suffix"><input id="i-capital" class="ap-input mono ef-input" type="number" placeholder="如：1000" value="'+esc(form.intro.capital)+'"><span class="ef-suffix">万元</span></div>'
+      +'<div class="ef-err"></div></div>'
+    +'<div class="ef-field"><label>员工规模</label>'
+      +'<div class="ef-select-field" data-picker="staff" data-value="'+esc(form.intro.staffSize)+'">'
+      +'<span class="ef-select-label'+(form.intro.staffSize?'':' ph')+'">'+(form.intro.staffSize||'请选择员工规模')+'</span>'
+      +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+      +'</div></div>'
+  +'</div>'
+  +'<div class="group-title">企业简介</div>'
+  +'<div class="group ap-group">'
+    +'<div class="ef-field ef-field-ta"><label>简介 <span class="ef-req">*</span></label>'
+      +'<textarea id="i-desc" class="ap-textarea ef-input" placeholder="'+(isAgency?'机构简介、服务团队、擅长领域与典型业绩等（50-500字）':'企业简介（50-500字）')+'" rows="5" maxlength="500">'+esc(form.intro.desc)+'</textarea>'
+      +'<div class="ef-char-count"><span id="desc-count">'+descLen+'</span>/500</div>'
+      +'<div class="ef-err"></div></div>'
+  +'</div>';
+}
+function bindStep3(){
+  ['i-founded','i-capital'].forEach(function(id){
+    var el=document.getElementById(id);
+    if(el)el.addEventListener('input',function(){collectStep3();saveDraft();clearErr(id);});
+  });
+  var desc=document.getElementById('i-desc');
+  if(desc){
+    desc.addEventListener('input',function(){
+      collectStep3();saveDraft();clearErr('i-desc');
+      var c=document.getElementById('desc-count');
+      if(c)c.textContent=desc.value.length;
+    });
+  }
+}
+function collectStep3(){
+  form.intro.founded=val('i-founded');
+  form.intro.capital=val('i-capital');
+  form.intro.staffSize=form.intro.staffSize||STAFF_SIZES[0];
+  form.intro.desc=val('i-desc');
+}
+function validateStep3(){
+  collectStep3();
+  var ok=true;
+  if(!form.intro.founded){showErr('i-founded','请填写成立年份');ok=false;}
+  else if(!/^\d{4}$/.test(form.intro.founded)){showErr('i-founded','请填写4位年份');ok=false;}
+  if(!form.intro.capital){showErr('i-capital','请填写注册资本');ok=false;}
+  else if(isNaN(Number(form.intro.capital))||Number(form.intro.capital)<=0){showErr('i-capital','请填写正确的注册资本金额');ok=false;}
+  if(!form.intro.desc){showErr('i-desc','请填写企业简介');ok=false;}
+  else if(form.intro.desc.length<50){showErr('i-desc','企业简介至少50个字');ok=false;}
+  if(!ok)scrollToFirstErr();
+  return ok;
+}
+
+/* ============ Step4: 企业案例 ============ */
+function renderStep4(){
+  var list=form.cases.length?form.cases.map(function(c,i){
+    var imgs=(c.images||[]).map(function(img,ji){
+      return '<div class="ef-case-img"><img src="'+img+'" alt="案例图" decoding="async"><button class="ef-case-img-del" onclick="window.__delCaseImg('+i+','+ji+')">×</button></div>';
+    }).join('');
+    var addBtn=(c.images&&c.images.length<3)?'<div class="ef-up-box ef-up-box-sm" onclick="window.__upCaseImg('+i+',this)"><div class="ef-up-ph"><svg class="ic" style="width:16px;height:16px;"><use href="#i-upload"/></svg><span>图片</span></div></div>':'';
+    return '<div class="ef-card" data-cidx="'+i+'">'
+      +'<button class="ef-card-del" onclick="window.__delCase('+i+')">×</button>'
+      +'<div class="ef-card-title">案例 '+ (i+1) +'</div>'
+      +'<div class="ef-field"><label>'+(isAgency?'案例名称':'项目名称')+' <span class="ef-req">*</span></label>'
+        +'<input id="c-name-'+i+'" class="ap-input ef-input" placeholder="'+(isAgency?'如：某产业园区造价咨询服务项目':'如：成都锦澜商业中心项目')+'" value="'+esc(c.name)+'">'
+        +'<div class="ef-err"></div></div>'
+      +'<div class="ef-field"><label>'+(isAgency?'服务类型':'项目类型')+'</label>'
+        +'<div class="ef-select-field" data-picker="casetype" data-idx="'+i+'" data-value="'+esc(c.type)+'">'
+        +'<span class="ef-select-label'+(c.type?'':' ph')+'">'+(c.type||'请选择类型')+'</span>'
+        +'<svg class="ef-select-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>'
+        +'</div></div>'
+      +'<div class="ef-field"><label>'+(isAgency?'合同金额':'项目金额')+'</label>'
+        +'<div class="ef-input-suffix"><input id="c-amount-'+i+'" class="ap-input mono ef-input" type="number" placeholder="如：500" value="'+esc(c.amount)+'"><span class="ef-suffix">万元</span></div></div>'
+      +'<div class="ef-field"><label>开始时间</label>'
+        +'<input id="c-start-'+i+'" class="ap-input ef-input" type="date" value="'+esc(c.startDate)+'"></div>'
+      +'<div class="ef-field"><label>结束时间</label>'
+        +'<input id="c-end-'+i+'" class="ap-input ef-input" type="date" value="'+esc(c.endDate)+'"></div>'
+      +'<div class="ef-field ef-field-ta"><label>案例描述</label>'
+        +'<textarea id="c-desc-'+i+'" class="ap-textarea ef-input" placeholder="'+(isAgency?'服务内容、对接客户与成果亮点等':'项目概况、亮点等')+'" rows="3">'+esc(c.desc)+'</textarea></div>'
+      +'<div class="ef-field ef-field-up"><label>案例图片</label>'
+        +'<div class="ef-imgs-row">'+imgs+addBtn+'</div></div>'
+    +'</div>';
+  }).join(''):'<div class="ef-empty">暂无案例，点击下方添加</div>';
+
+  var attList=form.attachments.length?form.attachments.map(function(a,i){
+    return '<div class="ef-att-item"><span class="ef-att-ic"><svg class="ic" style="width:14px;height:14px;"><use href="#i-file"/></svg></span>'
+      +'<span class="ef-att-name">'+esc(a.name)+'</span>'
+      +'<button class="ef-att-del" onclick="window.__delAtt('+i+')">×</button></div>';
+  }).join(''):'';
+
+  return '<div class="group-title">'+(isAgency?'服务案例':'企业案例')+'</div>'
+    +'<div class="ef-note">'+(isAgency?'选填，可添加多个代表性服务案例':'选填，可添加多个代表性项目案例')+'</div>'
+    +list
+    +'<button class="btn btn-ghost btn-block ef-add-btn" onclick="window.__addCase()">+ 添加案例</button>'
+    +'<div class="group-title" style="margin-top:18px;">其他附件（选填）</div>'
+    +'<div class="group ap-group" style="padding:12px 14px;">'
+      +attList
+      +'<button class="ef-att-add" onclick="window.__addAtt()">+ 上传附件（营业执照、授权书等）</button>'
+    +'</div>';
+}
+function bindStep4(){
+  form.cases.forEach(function(c,i){
+    ['c-name-'+i,'c-amount-'+i,'c-start-'+i,'c-end-'+i,'c-desc-'+i].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el)el.addEventListener('input',function(){collectStep4();saveDraft();
+        if(id.indexOf('c-name')===0)clearErr(id);
+      });
+    });
+  });
+}
+function collectStep4(){
+  form.cases.forEach(function(c,i){
+    c.name=val('c-name-'+i);
+    c.type=c.type||CASE_TYPES[0];
+    c.amount=val('c-amount-'+i);
+    c.startDate=val('c-start-'+i);
+    c.endDate=val('c-end-'+i);
+    c.desc=val('c-desc-'+i);
+  });
+}
+function validateStep4(){
+  collectStep4();
+  var ok=true;
+  form.cases.forEach(function(c,i){
+    if(!c.name){showErr('c-name-'+i,isAgency?'请填写案例名称':'请填写项目名称');ok=false;}
+  });
+  if(!ok)scrollToFirstErr();
+  return ok;
+}
+window.__addCase=function(){
+  collectStep4();
+  form.cases.push({name:'',type:CASE_TYPES[0],amount:'',startDate:'',endDate:'',desc:'',images:[]});
+  saveDraft();
+  renderStep();
+};
+window.__delCase=function(i){
+  collectStep4();
+  form.cases.splice(i,1);
+  saveDraft();
+  renderStep();
+};
+window.__upCaseImg=function(i,el){
+  if(window.ImageSourceSheet){
+    ImageSourceSheet.open({
+      title:'上传案例图片',
+      note:'支持 <b>JPG / PNG / WebP</b> 格式，单张不超过 <b>10MB</b>；现场照片需真实清晰，每个案例最多 3 张。',
+      namePrefix:'案例图片', source:'入驻资料', sourceKey:'entry-case-img',
+      onLocal:function(){ runUpCaseImg(i,el); }
+    });
+  } else {
+    runUpCaseImg(i,el);
+  }
+};
+function runUpCaseImg(i,el){
+  if(el&&el.classList.contains('up-loading'))return;
+  if(el){el.classList.add('up-loading');el.innerHTML='<svg class="up-spinner-sm" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-opacity=".25"/><path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';}
+  setTimeout(function(){
+    if(!form.cases[i].images)form.cases[i].images=[];
+    if(form.cases[i].images.length>=3){UI.toast('每个案例最多3张图片','warn');return;}
+    form.cases[i].images.push('../../../assets/mock-certs/qualification-cert.jpg');
+    saveDraft();
+    renderStep();
+  },800);
+}
+window.__delCaseImg=function(i,ji){
+  form.cases[i].images.splice(ji,1);
+  saveDraft();
+  renderStep();
+};
+window.__addAtt=function(){
+  var mockFiles=[
+    {name:'营业执照副本.pdf',size:1240000},
+    {name:'资质证书扫描件.jpg',size:860000},
+    {name:'授权委托书.pdf',size:520000}
+  ];
+  var f=mockFiles[form.attachments.length%mockFiles.length];
+  form.attachments.push({name:f.name,size:f.size,data:''});
+  saveDraft();
+  renderStep();
+  UI.toast('附件已上传','ok');
+};
+window.__delAtt=function(i){
+  form.attachments.splice(i,1);
+  saveDraft();
+  renderStep();
+};
+
+/* ============ Step5: 确认提交 ============ */
+function renderStep5(){
+  var addr=form.address.province+form.address.city+form.address.district+form.address.detail;
+  var qualHtml=form.qualifications.length?form.qualifications.map(function(q,i){
+    return '<div class="ef-sum-item"><b>'+esc(q.name)+'</b>'
+      +'<span>'+esc(q.level)+(q.no?' · '+esc(q.no):'')+(q.expireAt?' · 至'+esc(q.expireAt):'')+'</span></div>';
+  }).join(''):'<div class="ef-sum-empty">'+(isAgency?'未填写资质证书':'未填写资质')+'</div>';
+
+  var introHtml='<div class="ef-sum-item"><b>成立年份</b><span>'+esc(form.intro.founded||'—')+'</span></div>'
+    +'<div class="ef-sum-item"><b>注册资本</b><span>'+(form.intro.capital?esc(form.intro.capital)+' 万元':'—')+'</span></div>'
+    +'<div class="ef-sum-item"><b>员工规模</b><span>'+esc(form.intro.staffSize||'—')+'</span></div>'
+    +'<div class="ef-sum-item ef-sum-desc"><b>企业简介</b><span>'+esc(form.intro.desc||'—')+'</span></div>';
+
+  var caseHtml=form.cases.length?form.cases.map(function(c,i){
+    return '<div class="ef-sum-case"><b>'+esc(c.name)+'</b>'
+      +'<span>'+esc(c.type)+(c.amount?' · '+esc(c.amount)+'万元':'')+(c.startDate&&c.endDate?' · '+esc(c.startDate)+'至'+esc(c.endDate):'')+'</span>'
+      +(c.desc?'<p>'+esc(c.desc)+'</p>':'')
+    +'</div>';
+  }).join(''):'<div class="ef-sum-empty">未填写案例</div>';
+
+  return '<div class="group-title">确认提交信息</div>'
+  +'<div class="ef-sum-card">'
+    +'<div class="ef-sum-head"><span>联系与经营</span><a class="ef-sum-edit" onclick="window.__goStep(0)">返回修改</a></div>'
+    +'<div class="ef-sum-item"><b>联系人</b><span>'+esc(form.contact)+'</span></div>'
+    +'<div class="ef-sum-item"><b>联系电话</b><span>'+esc(form.tel)+'</span></div>'
+    +'<div class="ef-sum-item"><b>所属行业</b><span>'+esc(form.industry||'—')+'</span></div>'
+    +'<div class="ef-sum-item"><b>经营类型</b><span>'+esc((window.ENTERPRISE_TAXONOMY?ENTERPRISE_TAXONOMY.entTypesLabel(form.entTypes):(form.entTypes||[]).map(function(e){return e.l2||e.l1;}).join('、'))||'—')+'</span></div>'
+    +'<div class="ef-sum-item ef-sum-desc"><b>'+(isAgency?'服务范围':'经营范围')+'</b><span>'+esc(form.scope)+'</span></div>'
+    +'<div class="ef-sum-item ef-sum-desc"><b>办公地址</b><span>'+esc(addr)+'</span></div>'
+    +(form.website?'<div class="ef-sum-item"><b>企业官网</b><span>'+esc(form.website)+'</span></div>':'')
+  +'</div>'
+  +(form.controller.name||form.controller.title||form.controller.shareRatio||form.controller.phone||form.controller.wechat
+    ?'<div class="ef-sum-card">'
+      +'<div class="ef-sum-head"><span>实际控制人</span><a class="ef-sum-edit" onclick="window.__goStep(0)">返回修改</a></div>'
+      +'<div class="ef-sum-item"><b>姓名</b><span>'+esc(form.controller.name||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>职务</b><span>'+esc(form.controller.title||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>持股比例</b><span>'+esc(form.controller.shareRatio||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>联系电话</b><span>'+esc(form.controller.phone||'—')+'</span></div>'
+      +'<div class="ef-sum-item"><b>微信号</b><span>'+esc(form.controller.wechat||'—')+'</span></div>'
+    +'</div>':'')
+  +'<div class="ef-sum-card">'
+    +'<div class="ef-sum-head"><span>'+(isAgency?'资质证书（':'建筑资质（')+form.qualifications.length+'项）</span><a class="ef-sum-edit" onclick="window.__goStep(1)">返回修改</a></div>'
+    +qualHtml
+  +'</div>'
+  +'<div class="ef-sum-card">'
+    +'<div class="ef-sum-head"><span>企业介绍</span><a class="ef-sum-edit" onclick="window.__goStep(2)">返回修改</a></div>'
+    +introHtml
+  +'</div>'
+  +'<div class="ef-sum-card">'
+    +'<div class="ef-sum-head"><span>'+(isAgency?'服务案例（':'企业案例（')+form.cases.length+'个）</span><a class="ef-sum-edit" onclick="window.__goStep(3)">返回修改</a></div>'
+    +caseHtml
+    +(form.attachments.length?'<div class="ef-sum-item"><b>其他附件</b><span>'+form.attachments.length+'个文件</span></div>':'')
+  +'</div>'
+  +'<div class="card ef-fee">'
+    +'<div class="fb-between" style="margin-bottom:7px;"><span class="fw-600 fs-14">入驻费（按次一次性）</span><span class="fw-700 fs-17" style="color:var(--primary);">'+feeText()+'</span></div>'
+    +'<div class="text-3 fs-12" style="line-height:1.7;">'+feeNote()+'</div>'
+  +'</div>';
+}
+window.__goStep=function(s){
+  currentStep=s;
+  renderAll();
+  window.scrollTo(0,0);
+};
+
+/* ============ 渲染主流程 ============ */
+function renderStep(){
+  var el=document.getElementById('step-content');
+  var html='';
+  if(currentStep===0)html=renderStep1();
+  else if(currentStep===1)html=renderStep2();
+  else if(currentStep===2)html=renderStep3();
+  else if(currentStep===3)html=renderStep4();
+  else html=renderStep5();
+  el.innerHTML=html;
+  if(currentStep===0)bindStep1();
+  else if(currentStep===1)bindStep2();
+  else if(currentStep===2)bindStep3();
+  else if(currentStep===3)bindStep4();
+  updateCTA();
+}
+function updateCTA(){
+  var prev=document.getElementById('btn-prev');
+  var next=document.getElementById('btn-next');
+  prev.style.display=currentStep===0?'none':'flex';
+  if(currentStep===4){
+    next.textContent=fee===0?'确认提交':'支付并提交';
+    next.className='btn btn-primary ef-btn-next';
+  }else{
+    next.textContent='下一步';
+    next.className='btn btn-primary ef-btn-next';
+  }
+}
+function renderAll(){
+  renderIndicator();
+  renderStep();
+}
+
+/* ============ 门控 & 互斥 ============ */
+function gate(){
+  var curSt=deriveStatus();
+  if(curSt!=='enterprise'&&curSt!=='pro'&&curSt!=='resident'){
+    UI.dialog({title:'暂不具备入驻资格',text:'入驻需先完成<b>企业工商认证</b>或<b>专业资质认证</b>。',ok:'去认证',cancel:'返回',onOk:function(){location.href='auth.html';}});
+    return false;
+  }
+  return true;
+}
+function mutualLock(){
+  var e=EntryStore.read();
+  var opp=type==='construction'?'agency':(type==='agency'?'construction':null);
+  var types=(e.types&&e.types.length)?e.types:(e.type?[e.type]:[]);
+  if(opp&&e.active&&types.indexOf(opp)>=0){
+    UI.dialog({title:'类型互斥',text:'建筑企业与服务商企业不可同时入驻，您已入驻另一类型。',ok:'我知道了',cancel:null});
+    return false;
+  }
+  if(e.status==='pending'||e.status==='first_ok'){UI.toast('已有入驻申请审核中','warn');setTimeout(function(){location.href='entry-review.html';},800);return false;}
+  return true;
+}
+
+/* ============ 提交 ============ */
+function pad2(n){return ('0'+n).slice(-2);}
+function showResult(e){
+  var name=(t&&t.label)||'企业专业入驻';
+  var feeVal=(e&&(e.fee||e.fee===0))?e.fee:fee;
+  var submitted=(e&&e.submittedAt)?new Date(e.submittedAt):new Date();
+  var sTime=submitted.getFullYear()+'-'+pad2(submitted.getMonth()+1)+'-'+pad2(submitted.getDate())+' '+pad2(submitted.getHours())+':'+pad2(submitted.getMinutes());
+  /* 隐藏表单各区块与底部 CTA */
+  document.querySelector('.ef-head').style.display='none';
+  document.getElementById('step-indicator').style.display='none';
+  document.querySelector('.ef-fill-bar').style.display='none';
+  document.getElementById('step-content').style.display='none';
+  document.getElementById('cta-bar').style.display='none';
+  var rb=document.getElementById('result-box');
+  rb.style.display='block';
+  rb.innerHTML=
+    '<div class="ef-result">'+
+      '<span class="ef-r-ic"><svg class="ic" style="width:26px;height:26px;"><use href="#i-check"/></svg></span>'+
+      '<div class="fw-700 fs-17">入驻申请已提交 · 审核中</div>'+
+      '<div class="text-3 fs-12" style="margin-top:6px;line-height:1.7;">资料已提交平台，预计 <b style="color:var(--warning);">3-5 个工作日</b> 内完成初审与终审，审核结果将在消息中心同步通知。</div>'+
+    '</div>'+
+    '<div class="card" style="padding:14px;margin-bottom:12px;">'+
+      '<div class="ef-sum-item"><b>入驻类型</b><span>'+name+'</span></div>'+
+      '<div class="ef-sum-item"><b>入驻费</b><span>'+(Number(feeVal)>0?'¥'+Number(feeVal).toLocaleString():'¥0 · 免费审核制')+'</span></div>'+
+      '<div class="ef-sum-item"><b>提交时间</b><span>'+sTime+'</span></div>'+
+      '<div class="ef-sum-item" style="border:none;margin-bottom:0;"><b>预计审核</b><span>3-5 个工作日</span></div>'+
+    '</div>'+
+    '<button class="btn btn-primary btn-block btn-lg" onclick="location.href=\'index.html\'">返回个人中心</button>';
+  document.querySelector('.ef-scroll').style.paddingBottom='28px';
+}
+/* 已有 pending 入驻记录 → 进入页直接展示审核中结果态 */
+function checkPending(){
+  var e=EntryStore.read();
+  if(e.status==='pending'||e.status==='first_ok'){showResult(e);return true;}
+  return false;
+}
+function doApply(payMethod){
+  var payload={
+    contact:form.contact,tel:form.tel,scope:form.scope,industry:form.industry,
+    entTypes:form.entTypes,
+    controller:form.controller,
+    qualifications:form.qualifications,
+    intro:form.intro,
+    cases:form.cases,
+    address:form.address,
+    website:form.website,
+    attachments:form.attachments
+  };
+  var _effFee=(window._entryPromo&&_entryPromo.effFee)||fee;
+  var r=DataBus.entryApply(type,payload,_effFee,payMethod||'balance');
+  if(r&&r.error){UI.toast(r.error,'warn');return;}
+  clearDraft();
+  if(window._entryPromo&&_entryPromo.charged&&_entryPromo.catKey&&window.PromoCard)PromoCard.markUsed(_entryPromo.catKey);
+  UI.toast(fee===0?'申请已提交，等待平台审核':'支付成功，申请已进入审核','ok');
+  /* 提交成功后不立即跳转，当前页展示审核中结果态 */
+  showResult(EntryStore.read());
+  window.scrollTo(0,0);
+}
+function handleSubmit(){
+  if(!gate()||!mutualLock())return;
+  /* 最终全量校验：逐步骤渲染并校验，失败则停在该步骤 */
+  for(var s=0;s<4;s++){
+    currentStep=s;
+    renderStep();
+    var fn=[validateStep1,validateStep2,validateStep3,validateStep4][s];
+    if(!fn()){
+      renderIndicator();
+      window.scrollTo(0,0);
+      UI.toast('请完善第'+(s+1)+'步信息','warn');
+      return;
+    }
+  }
+  currentStep=4;
+  renderAll();
+  if(fee===0){doApply();return;}
+  var avail=window.BalanceStore?BalanceStore.available():0;
+  /* 首单限时价（PromoCard 通用组件，人民币定额立减） */
+  var promoCatKey='entry:'+(type||'');
+  var promoOn=!!(window.PromoCard&&PromoCard.eligible({scene:'entry',mode:'cash',regular:fee,categoryKey:promoCatKey}));
+  var promoCharged=promoOn&&PromoCard.remain()>0;
+  var effFee=promoCharged?PromoCard.promoCost({mode:'cash',regular:fee,scene:'entry'}):fee;
+  var promoHint='可用余额 '+UI.money(avail)+(avail>=effFee?'':' · 还差 '+UI.money(Math.max(0,effFee-avail)));
+  var headerHtml=promoOn
+    ? PromoCard.priceHtml({scene:'entry',mode:'cash',regular:fee,cost:effFee,statusText:promoHint})
+    : '<div class="us-header"><div style="font-size:12px;color:var(--text-2);">'+(t?t.label:'入驻')+'</div>'+
+        '<div class="mono fw-700" style="font-size:22px;color:var(--primary);margin-top:4px;">'+UI.money(fee)+'</div>'+
+        '<div class="text-3 fs-11" style="margin-top:2px;">入驻费（按次）· 两级审核通过后生效</div></div>';
+  window._entryPromo={charged:promoCharged,catKey:promoCatKey,effFee:effFee};
+  var feeSheet=UI.sheet();
+  feeSheet.setText((t?t.label:'')+' · 入驻支付');
+  var panel=PayPanel.create({
+    ids:['balance','wechat','alipay'], rmb:effFee,
+    balanceAvailable:avail,
+    actionLabel:'立即支付'
+  });
+  feeSheet.html(
+    '<div class="unlock-sheet">'+
+      headerHtml+
+      '<div class="text-3 fs-11" style="margin-top:2px;">入驻费（按次）· 两级审核通过后生效</div>'+
+      panel.html+
+      '<label class="pay-agree" id="ef-agree" style="margin:12px 0 10px;"><span class="pa-box"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span><span>我已阅读并同意<a href="../agreement/user.html#entry">《入驻服务协议》</a></span></label>'+
+      '<button class="btn btn-primary btn-block btn-lg" id="ef-cfm">'+panel.label(panel.defaultId)+'</button>'+
+      '<div class="us-secure"><svg class="ic"><use href="#i-shield"/></svg>平台审核通过后身份正式生效</div>'+
+    '</div>'
+  );
+  var agreed=false;
+  var agreeRow=feeSheet.body().querySelector('#ef-agree');
+  if(agreeRow) agreeRow.addEventListener('click',function(e){
+    if(e.target.tagName==='A'){
+      e.preventDefault();
+      UI.agreementModal({ title: '入驻服务协议', items: [{ anchor: 'entry', title: '入驻服务协议' }], okText: '同意', agreeRow: agreeRow,
+        onAgree: function(){ agreed=true; agreeRow.classList.add('on'); },
+        onReject: function(){ agreed=false; agreeRow.classList.remove('on'); } });
+      return;
+    }
+    agreed=!agreed; agreeRow.classList.toggle('on',agreed);
+  });
+
+  function confirmApply(){
+    var method=panel.current();
+    /* 余额支付前置支付密码闸门；微信/支付宝放行不拦 */
+    PayPwdGate.check({
+      method: method,
+      detail: '本次支付 · ' + UI.money(effFee),
+      onPass: function () {
+        feeSheet.close();
+        doApply(method);
+      },
+      onCancel: function () { /* 取消校验：停留支付面板，不扣费 */ }
+    });
+  }
+  var cfm=feeSheet.body().querySelector('#ef-cfm');
+  if(cfm) cfm.addEventListener('click',function(){
+    if(!agreed){
+      var dlg=UI.dialog({title:'确认协议',text:'请确认您已阅读并同意<a href="../agreement/user.html#entry">《入驻服务协议》</a>',ok:'确认并继续提交',cancel:'取消',onOk:function(){ agreed=true; if(agreeRow)agreeRow.classList.add('on'); confirmApply(); }});
+      var dlgLink=dlg.querySelector('.d-text a');
+      if(dlgLink) dlgLink.addEventListener('click',function(ev){
+        ev.preventDefault();
+        UI.agreementModal({ title: '入驻服务协议', items: [{ anchor: 'entry', title: '入驻服务协议' }], okText: '确认并继续提交', agreeRow: agreeRow,
+          onAgree: function(){ agreed=true; agreeRow.classList.add('on'); dlg.close(); confirmApply(); } });
+      });
+      return;
+    }
+    confirmApply();
+  });
+  panel.bind(feeSheet.body());
+  feeSheet.show();
+  /* 促销倒计时挂载；关闭弹层后自动清理 */
+  if(promoOn){
+    var promoRoot=feeSheet.body().querySelector('[data-promo-root]');
+    var stopPromo=promoRoot?PromoCard.mount(promoRoot,{
+      remain:PromoCard.remain,regular:fee,cost:effFee,mode:'cash',
+      btnSelector:'#ef-cfm',
+      onExpire:promoCharged?function(){ if(UI.toast)UI.toast('首单限时价已结束，按常规价 '+UI.money(fee)+' 支付','warn'); }:null
+    }):null;
+    var _origClose=feeSheet.close;
+    feeSheet.close=function(){ if(stopPromo)stopPromo.stop(); _origClose(); };
+  }
+}
+
+/* ============ 事件绑定 ============ */
+document.getElementById('btn-prev').onclick=function(){
+  if(currentStep>0){currentStep--;saveDraft();renderAll();window.scrollTo(0,0);}
+};
+document.getElementById('btn-next').onclick=function(){
+  /* [Q8 · D型] 游客先弹统一登录门，不推进步骤、不提交/支付 */
+  if(window.GuestGate && (function(){try{var s=JSON.parse(localStorage.getItem('engchain-state')||'{}');return !(s&&s.loggedIn);}catch(e){return true;}})()){
+    GuestGate.open({mode:'overlay',icon:'users',badge:'游客模式',title:'登录后填写入驻资料',note:'入驻表单可先浏览，推进步骤、确认提交与缴费需先登录账号。',benefits:['登录后分步骤填写企业资料与资质','确认提交后进入平台两级审核','审核通过后开通经营身份与权益'],btnText:'去登录 / 注册',btnHref:'../auth/login.html'});
+    return;
+  }
+  if(currentStep===4){handleSubmit();return;}
+  var fn=[validateStep1,validateStep2,validateStep3,validateStep4][currentStep];
+  if(fn&&!fn())return;
+  saveDraft();
+  currentStep++;
+  renderAll();
+  window.scrollTo(0,0);
+};
+
+/* ============ 预填实名信息 ============ */
+function prefill(){
+  if(!form.contact&&!form.tel){
+    var a=AuthStore.read();
+    form.contact=a.realname.name||(UI.state.get().user)||'';
+    var pm=a.realname.mobile||'';
+    form.tel=/^1[3-9]\d{9}$/.test(pm)?pm:'';
+  }
+  if(!form.scope){
+    form.scope=type==='construction'?'房屋建筑工程 · 市政公用工程':(type==='agency'?'工程服务 · 招标代理 · 造价咨询':'');
+  }
+}
+
+window.fillExample=function(){
+  var d=window.mockFormData&&window.mockFormData.enterpriseEntry;
+  if(!d){UI.toast('示例数据未加载','warn');return;}
+  var r=window.mockFormData.realname||{};
+  /* 重置为默认表单 */
+  form=defaultForm();
+  /* Step1: 联系与经营 */
+  form.contact=r.name||'陈建国';
+  form.tel=r.mobile||'13800138000';
+  form.scope=isAgency?'工程招标代理 · 造价咨询 · 工程监理与技术咨询服务':'房屋建筑工程 · 市政公用工程 · 公路工程施工总承包';
+  if(d.address){
+    form.address.province=d.address.province||'';
+    form.address.city=d.address.city||'';
+    form.address.district=d.address.district||'';
+    form.address.detail=d.address.detail||'';
+  }
+  form.website=d.website?'https://'+d.website.replace(/^https?:\/\//,''):'';
+  /* 经营类型示例（多标签） */
+  if(window.ENTERPRISE_TAXONOMY){
+    form.entTypes=(type==='agency')
+      ?[{l1:'agency',l2:'cost',l3:''}]
+      :[{l1:'construction',l2:'c-construction',l3:'c-general'}];
+  }
+  form.industry=isAgency?'招标代理与造价咨询':(d.industry||'专业技术服务业');
+  /* Step2: 资质证书 / 建筑资质 */
+  if(isAgency){
+    form.qualifications=[{name:'造价咨询资质（乙级）',level:'乙级',no:'ZY202300123',expireAt:'2027-12-31',image:'../../../assets/mock-certs/qualification-cert.jpg'}];
+  }else if(d.qualifications&&d.qualifications.length){
+    form.qualifications=d.qualifications.map(function(q){
+      return {
+        name:q.name||'建筑工程施工总承包',
+        level:q.level||'一级',
+        no:'D15100'+Math.floor(10000+Math.random()*90000),
+        expireAt:'2027-12-31',
+        image:'../../../assets/mock-certs/qualification-cert.jpg'
+      };
+    });
+  }else{
+    form.qualifications=[{name:'建筑工程施工总承包',level:'一级',no:'D1510012345',expireAt:'2027-12-31',image:'../../../assets/mock-certs/qualification-cert.jpg'}];
+  }
+  /* Step3: 企业介绍 */
+  if(d.intro){
+    form.intro.founded=d.intro.founded||'2018';
+    form.intro.capital=String(d.intro.capital||'').replace(/万$/,'')||'5000';
+    var sm=d.intro.staffSize||'';
+    var smMap={'1-20人':'1-20人','21-50人':'21-50人','51-100人':'51-100人','101-500人':'101-500人','200-500人':'101-500人','500人以上':'500人以上'};
+    form.intro.staffSize=smMap[sm]||'101-500人';
+    form.intro.desc=d.intro.desc&&d.intro.desc.length>=50?d.intro.desc:(isAgency?'专注工程招标代理、造价咨询与工程监理服务，配备注册造价工程师、监理工程师专业团队，擅长项目全过程造价管控与技术咨询，累计服务各类工程咨询项目百余项。':'大型建筑施工企业，拥有建筑工程施工总承包一级资质，专注房屋建筑、市政公用、公路工程等领域，累计完成各类工程项目百余项，具备丰富的施工管理经验和技术实力。');
+  }
+  /* Step4: 企业案例 */
+  if(isAgency){
+    form.cases=[{name:'某产业园区造价咨询服务项目',type:'造价咨询',amount:'120',startDate:'2021-03-01',endDate:'2021-12-31',desc:'承担园区建设全过程造价咨询、工程量清单编制与结算审核，服务覆盖主体工程与配套设施。',images:['../../../assets/mock-certs/qualification-cert.jpg']}];
+  }else if(d.cases&&d.cases.length){
+    form.cases=d.cases.map(function(c){
+      return {
+        name:c.name||'成都地铁18号线',
+        type:'市政公用',
+        amount:'8000',
+        startDate:(c.year||'2020')+'-03-01',
+        endDate:(c.year||'2020')+'-12-31',
+        desc:c.desc||'轨道交通工程，线路全长约66公里，设车站12座，包含土建施工、机电安装、装饰装修等全流程工程总承包。',
+        images:['../../../assets/mock-certs/qualification-cert.jpg']
+      };
+    });
+  }else{
+    form.cases=[{name:'成都地铁18号线',type:'市政公用',amount:'8000',startDate:'2020-03-01',endDate:'2020-12-31',desc:'轨道交通工程，线路全长约66公里。',images:['../../../assets/mock-certs/qualification-cert.jpg']}];
+  }
+  form.attachments=[{name:'营业执照副本.pdf',size:1240000,data:''}];
+  saveDraft();
+  renderAll();
+  UI.toast('已填充示例信息，请核对后提交','ok');
+};
+
+/* ============ 初始化 ============ */
+renderHead();
+renderFee();
+prefill();
+saveDraft();
+/* 步骤指示器：已到达的步骤可点击回跳，未到达步骤不可点 */
+var stepIndicator=document.getElementById('step-indicator');
+if(stepIndicator){
+  stepIndicator.addEventListener('click',function(e){
+    var node=e.target.closest('.ef-step');
+    if(!node)return;
+    var idx=Number(node.getAttribute('data-step'));
+    if(isNaN(idx)||idx>currentStep)return;
+    window.__goStep(idx);
+  });
+}
+/* 表单底部弹层选择器：统一委托打开 */
+var stepContent=document.getElementById('step-content');
+if(stepContent){
+  stepContent.addEventListener('click',function(e){
+    var f=e.target.closest('.ef-select-field');
+    if(!f)return;
+    openPickerField(f);
+  });
+}
+/* 已有审核中入驻记录 → 直接展示结果态，不渲染空白表单 */
+if(!checkPending()){renderAll();}
+window.addEventListener('engchain:mode', renderFee);
+window.addEventListener('engchain:store-change', renderFee);
+})();
+</script>
+<style>
+.ef-scroll{padding-top:12px;padding-bottom:110px;}
+.group-title{padding:0 4px 7px;font-size:12px;color:var(--text-3);letter-spacing:.05em;}
+.ef-head{display:flex;align-items:center;gap:12px;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:var(--shadow-xs);}
+.ef-head-ic{width:42px;height:42px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none;}
+.ef-head-ic .ic{width:21px;height:21px;}
+
+/* Step 指示器 */
+.ef-steps{display:flex;align-items:flex-start;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px 10px;margin-bottom:14px;position:sticky;top:0;z-index:30;box-shadow:0 4px 14px rgba(0,0,0,.06);}
+.ef-step{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;min-width:0;cursor:default;}
+.ef-step.can-go{cursor:pointer;}
+.ef-step-dot{width:26px;height:26px;border-radius:50%;background:var(--bg-card-2);color:var(--text-3);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;transition:all .3s var(--e-out);}
+.ef-step-label{font-size:10px;color:var(--text-3);text-align:center;line-height:1.3;white-space:nowrap;}
+.ef-step.active .ef-step-dot{background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);box-shadow:0 3px 10px rgba(176, 138, 60, .35);}
+.ef-step.active .ef-step-label{color:var(--primary);font-weight:600;}
+.ef-step.done .ef-step-dot{background:var(--primary-soft);color:var(--primary);}
+.ef-step.done .ef-step-label{color:var(--text-2);}
+.ef-step-line{flex:0 0 12px;height:2px;background:var(--line);margin-top:12px;}
+.ef-step-line.done{background:var(--primary);}
+
+/* 表单字段 */
+.ap-group{padding:2px 14px;margin-bottom:14px;}
+.ef-field{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);position:relative;flex-wrap:wrap;}
+.ef-field:last-child{border-bottom:none;}
+.ef-field label{flex:none;width:72px;font-size:13px;color:var(--text-2);}
+.ef-req{color:var(--danger);margin-left:2px;}
+.ef-input{flex:1;min-width:0;border:none;outline:none;background:transparent;text-align:right;font-size:14px;color:var(--text-1);}
+.ef-input::placeholder{color:var(--text-3);}
+.ef-input-err{color:var(--danger);}
+.ef-err{width:100%;font-size:12px;color:var(--danger);margin-top:2px;padding-left:84px;line-height:1.4;min-height:0;display:none;}
+.ef-err:not(:empty){display:block;}
+.ef-field-ta{align-items:flex-start;}
+.ef-field-ta label{padding-top:8px;}
+.ap-textarea{flex:1;min-width:0;border:none;outline:none;background:transparent;font-size:14px;color:var(--text-1);resize:vertical;line-height:1.6;text-align:left;font-family:inherit;}
+.ap-textarea::placeholder{color:var(--text-3);}
+.ef-select-field{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer;padding:2px 0;}
+.ef-select-label{font-size:14px;color:var(--text-1);text-align:right;overflow-wrap:break-word;}
+.ef-select-label.ph{color:var(--text-3);}
+.ef-select-chev{flex:none;width:13px;height:13px;color:var(--text-3);}
+.ef-input-suffix{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:4px;}
+.ef-input-suffix .ef-input{flex:0 1 auto;text-align:right;}
+.ef-suffix{font-size:12px;color:var(--text-3);flex:none;}
+.ef-char-count{width:100%;text-align:right;font-size:11px;color:var(--text-3);margin-top:2px;}
+.ef-note{font-size:11px;color:var(--text-3);line-height:1.6;padding:0 4px 8px;}
+.ef-guide{display:flex;align-items:center;gap:10px;padding:11px 14px;margin:10px 0;border-radius:var(--r-m);background:var(--bg-card);border:1px solid var(--line);text-decoration:none;}
+.ef-guide .eg-ic{flex:none;width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--primary-dim);display:flex;align-items:center;justify-content:center;}
+.ef-guide .eg-tx{flex:1;min-width:0;}
+.ef-guide .eg-t{display:block;font-size:13px;font-weight:700;color:var(--text-1);}
+.ef-guide .eg-s{display:block;font-size:11px;color:var(--text-3);margin-top:2px;line-height:1.55;}
+.ef-guide .eg-go{flex:none;font-size:12px;font-weight:600;color:var(--primary-dim);}
+
+/* 经营类型多标签 */
+.ef-ent-types{flex:1;min-width:0;}
+.ef-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.ef-chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--bg-card-2);color:var(--text-2);font-size:12.5px;font-weight:500;cursor:pointer;}
+.ef-chip.on{background:var(--primary-soft);color:var(--primary-dim,var(--primary));border-color:var(--accent-line,var(--line));font-weight:600;}
+.ef-ent-l3{margin-top:8px;max-width:260px;}
+
+/* 多条目卡片 */
+.ef-card{position:relative;background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px 14px 10px;margin-bottom:12px;}
+.ef-card-title{font-size:13px;font-weight:600;color:var(--primary);margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--line);}
+.ef-card-del{position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;border:none;background:var(--bg-card-2);color:var(--text-3);font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:2;}
+.ef-card-del:active{background:rgba(212,76,71,.12);color:var(--danger);}
+.ef-add-btn{margin-bottom:14px;height:46px;font-size:14px;}
+.ef-empty{text-align:center;padding:28px 16px;color:var(--text-3);font-size:13px;background:var(--bg-card);border:1px dashed var(--line);border-radius:14px;margin-bottom:12px;}
+
+/* 上传 */
+.ef-field-up{align-items:flex-start;}
+.ef-field-up label{padding-top:10px;}
+.ef-up-box{position:relative;flex:1;min-width:0;min-height:80px;border:1.5px dashed var(--line);border-radius:10px;background:var(--bg-card-2);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;transition:border-color .2s;}
+.ef-up-box:active{border-color:var(--primary);}
+.ef-up-box-sm{width:72px;height:72px;min-height:0;flex:none;}
+.ef-up-ph{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--text-3);font-size:11px;}
+.ef-up-preview{width:100%;height:100%;object-fit:cover;display:block;}
+.ef-up-img-wrap{position:absolute;inset:0;width:100%;height:100%;}
+.ef-up-img-wrap .ef-up-preview{position:absolute;inset:0;}
+.up-reupload{position:absolute;top:6px;right:6px;padding:3px 9px;border-radius:20px;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:10px;cursor:pointer;z-index:2;min-height:22px;line-height:1;}
+.up-loading{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--text-3);font-size:11px;}
+.up-spinner{width:26px;height:26px;animation:up-spin .8s linear infinite;color:var(--primary);}
+.up-spinner-sm{width:22px;height:22px;animation:up-spin .8s linear infinite;color:var(--primary);}
+@keyframes up-spin{to{transform:rotate(360deg);}}
+.ef-fill-bar{padding:0 4px 12px;}
+.ap-fill-btn{width:100%;height:40px;border-radius:11px;border:1.5px solid rgba(176, 138, 60, .5);background:rgba(176, 138, 60, .06);color:var(--primary-dim);font-size:13.5px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all var(--d-fast);}
+.ap-fill-btn:active{background:rgba(176, 138, 60, .12);transform:scale(.98);}
+.ef-imgs-row{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0;}
+.ef-case-img{position:relative;width:72px;height:72px;border-radius:10px;overflow:hidden;border:1px solid var(--line);}
+.ef-case-img img{width:100%;height:100%;object-fit:cover;}
+.ef-case-img-del{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.5);color:#fff;font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;}
+
+/* 附件 */
+.ef-att-item{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);}
+.ef-att-item:last-of-type{border-bottom:none;}
+.ef-att-ic{width:28px;height:28px;border-radius:8px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none;}
+.ef-att-name{flex:1;min-width:0;font-size:13px;color:var(--text-1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ef-att-del{width:24px;height:24px;border:none;background:transparent;color:var(--text-3);font-size:16px;cursor:pointer;flex:none;}
+.ef-att-add{width:100%;padding:12px;border:1.5px dashed var(--line);border-radius:10px;background:transparent;color:var(--text-3);font-size:13px;cursor:pointer;margin-top:8px;}
+.ef-att-add:active{border-color:var(--primary);color:var(--primary);}
+
+/* 汇总页 */
+.ef-sum-card{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:14px;padding:14px;margin-bottom:12px;}
+.ef-sum-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed var(--line);}
+.ef-sum-head>span{font-size:14px;font-weight:600;color:var(--text-1);}
+.ef-sum-edit{font-size:12px;color:var(--primary);cursor:pointer;font-weight:500;}
+.ef-sum-item{display:flex;align-items:flex-start;gap:10px;padding:6px 0;font-size:13px;}
+.ef-sum-item b{flex:none;width:72px;font-weight:500;color:var(--text-3);font-size:12px;}
+.ef-sum-item span{flex:1;min-width:0;color:var(--text-1);line-height:1.5;word-break:break-word;}
+.ef-sum-desc span{text-align:left;}
+.ef-sum-empty{font-size:12px;color:var(--text-3);padding:6px 0;}
+.ef-sum-case{padding:8px 0;border-bottom:1px dashed var(--line);}
+.ef-sum-case:last-child{border-bottom:none;}
+.ef-sum-case b{font-size:13px;color:var(--text-1);display:block;margin-bottom:3px;}
+.ef-sum-case>span{font-size:11.5px;color:var(--text-3);display:block;}
+.ef-sum-case p{font-size:12px;color:var(--text-2);line-height:1.6;margin:5px 0 0;}
+
+/* 费用卡 */
+.ef-fee{padding:14px;margin-bottom:12px;}
+.ef-fee-divider{height:1px;background:var(--line);margin:12px 0;}
+
+/* 提交成功·审核中结果态 */
+.ef-result{background:var(--bg-card);border:1px solid var(--card-border, var(--line));border-radius:16px;padding:26px 20px;text-align:center;margin-bottom:14px;box-shadow:var(--shadow-xs);}
+.ef-r-ic{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-dim));color:var(--text-inv);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;box-shadow:0 4px 14px rgba(176, 138, 60, .3);}
+
+/* CTA */
+.ef-cta{left:14px;right:14px;}
+.ef-cta-row{display:flex;gap:10px;}
+.ef-cta-row .btn{flex:1;height:50px;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.ef-btn-prev{flex:0 0 38% !important;}
+
+/* 375px 适配 */
+@media(max-width:375px){
+  .ef-step-label{font-size:9px;}
+  .ef-step-line{flex:0 0 8px;}
+  .ef-field label{width:64px;font-size:12px;}
+  .ef-err{padding-left:76px;}
+  .ef-sum-item b{width:64px;}
+}
+</style>
+<script src="../../../js/liquid-glass.iife.js?v=2026100310"></script>
+<script src="../../../js/liquid-cta.js?v=20260928184535"></script>
+</body>
+</html>

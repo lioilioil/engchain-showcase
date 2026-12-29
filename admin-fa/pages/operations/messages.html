@@ -12,6 +12,7 @@
       <h2>消息中心</h2>
       <p class="page-desc">站内通知与待办提醒收件箱，区分已读 / 未读（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
     <button class="btn btn-sm" id="btn-read-all">全部已读</button>
   </div>
 
@@ -158,6 +159,18 @@
         ['keyword', 'category', 'read'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            title: r.title, category: M.meta.category[r.category] || r.category, receiver: r.receiver,
+            createdAt: r.createdAt, read: r.read ? '已读' : '未读'
+          };
+        });
+        FA.exportCsv('消息中心.csv', rows, [
+          { prop: 'title', label: '通知标题' }, { prop: 'category', label: '类别' }, { prop: 'receiver', label: '接收对象' },
+          { prop: 'createdAt', label: '时间' }, { prop: 'read', label: '状态' }
+        ]);
+      });
       document.getElementById('btn-read-all').addEventListener('click', function () {
         var unread = M.list.filter(function (x) { return !x.read; });
         if (!unread.length) { FA.toast('当前没有未读消息', 'warning'); return; }
@@ -176,7 +189,8 @@
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/messages.json').then(function (data) {
+    FA.loadSafe('../../mock/messages.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       renderStats();

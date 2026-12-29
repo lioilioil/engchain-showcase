@@ -15,7 +15,9 @@ import WecomModal from './WecomModal.vue'
  */
 const props = defineProps({
   lead: { type: Object, default: null },
-  size: { type: String, default: 'block' } // block | sm
+  size: { type: String, default: 'block' }, // block | sm
+  // panelMode：聊天工具栏窄栏内浮层（absolute、不越出工具栏）；false 为整页全局弹窗
+  panelMode: { type: Boolean, default: false }
 })
 
 const store = useWecomStore()
@@ -138,7 +140,7 @@ const qrCells = computed(() => {
     </template>
 
     <!-- 企微私信演示预览 -->
-    <div v-if="previewOpen" class="wx-pop-mask" @click.self="previewOpen = false">
+    <div v-if="previewOpen" class="wx-pop-mask" :class="panelMode ? 'is-panel' : ''" @click.self="previewOpen = false">
       <div class="wx-pop">
         <div class="wx-pop-head">
           <div class="wx-pop-avatar">{{ displayName.slice(0, 1) }}</div>
@@ -162,7 +164,7 @@ const qrCells = computed(() => {
     </div>
 
     <!-- 邀请加企微 -->
-    <WecomModal title="邀请添加企业微信" :visible="inviteOpen" @close="inviteOpen = false">
+    <WecomModal title="邀请添加企业微信" :scope="panelMode ? 'panel' : 'global'" :visible="inviteOpen" @close="inviteOpen = false">
       <div class="invite">
         <div class="qr">
           <div class="qr-grid" :style="{ gridTemplateColumns: `repeat(${qrCells.n}, 1fr)` }">
@@ -213,9 +215,11 @@ const qrCells = computed(() => {
 
 .wce-hint { margin: 8px 2px 0; font-size: 11.5px; line-height: 1.6; color: $color-text-placeholder; }
 
-/* 企微私信预览 */
+/* 企微私信预览：默认整页全局弹窗；工具栏窄栏内（is-panel）改为绝对定位、不越出工具栏 */
 .wx-pop-mask { position: fixed; inset: 0; background: rgba(17,24,39,.42); display: flex; align-items: center; justify-content: center; z-index: 2100; }
 .wx-pop { width: 380px; max-width: calc(100vw - 40px); height: 520px; max-height: calc(100vh - 60px); background: $wm-bg-hover; border-radius: $wm-radius-panel; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(17,24,39,.25); }
+.wx-pop-mask.is-panel { position: absolute; inset: 0; background: rgba(17,24,39,.35); z-index: 30; }
+.wx-pop-mask.is-panel .wx-pop { width: 100%; max-width: 252px; max-height: calc(100% - 24px); border-radius: $wm-radius-card; }
 .wx-pop-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: #fff; border-bottom: 1px solid $color-border-light; }
 .wx-pop-avatar { width: 36px; height: 36px; border-radius: 10px; background: $wm-avatar; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 600; flex: none; }
 .wx-pop-main { flex: 1; min-width: 0; }

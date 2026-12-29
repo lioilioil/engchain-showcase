@@ -1,11 +1,14 @@
 <script setup>
 import { ref, computed, onBeforeUnmount } from 'vue'
 import { useWecomStore } from '@/store/wecom.js'
+import { ROLE } from '@/api/mock/wecom'
 
 const store = useWecomStore()
 const emit = defineEmits(['select'])
 
 const keyword = ref('')
+
+const roleOptions = computed(() => Object.entries(ROLE).map(([k, v]) => ({ k, label: v.label, scope: v.scope })))
 
 // 会话列宽度：右缘拖拽调整，记忆到本地；右侧聊天工作区 flex 自适应
 const WIDTH_KEY = 'wecom.convWidth'
@@ -61,7 +64,7 @@ function bucket(time) {
 
 const groups = computed(() => {
   const kw = keyword.value.trim().toLowerCase()
-  const matched = store.conversations.filter(c => {
+  const matched = store.visibleConvs.filter(c => {
     if (!kw) return true
     return [c.name, c.preview, c.tag].some(t => (t || '').toLowerCase().includes(kw))
   })
@@ -90,6 +93,13 @@ function onSelect(id) {
         <input v-model="keyword" class="kw" type="text" placeholder="搜索" />
       </div>
       <button class="add" title="添加外部联系人">+</button>
+    </div>
+    <div class="role-bar" :title="ROLE[store.currentRole].scope">
+      <span class="rb-label">演示角色</span>
+      <select class="rb-select" :value="store.currentRole" @change="store.setRole($event.target.value)">
+        <option v-for="r in roleOptions" :key="r.k" :value="r.k">{{ r.label }}</option>
+      </select>
+      <span class="rb-scope">{{ ROLE[store.currentRole].scope }}</span>
     </div>
     <div class="wm-chat-list">
       <template v-for="g in groups" :key="g.label">
@@ -141,6 +151,10 @@ function onSelect(id) {
 .wm-search .kw { flex: 1; min-width: 0; border: none; background: transparent; outline: none; font-size: 13px; font-family: inherit; color: $color-text-primary; }
 .wm-search .kw::placeholder { color: $color-text-placeholder; }
 .wm-search .add { flex: none; width: 32px; height: 32px; border-radius: $wm-radius-control; border: 1px solid $color-border-light; background: #fff; color: $color-text-regular; font-size: 18px; line-height: 1; cursor: pointer; }
+.role-bar { display: flex; align-items: center; gap: 8px; padding: 0 14px 10px; font-size: 11.5px; color: $color-text-placeholder; }
+.rb-label { flex: none; }
+.rb-select { flex: none; border: 1px solid $color-border; border-radius: 7px; padding: 4px 8px; font-size: 12px; font-family: inherit; color: $color-text-primary; background: #fff; }
+.rb-scope { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wm-chat-list { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 4px 10px 12px; }
 .wm-conv { display: flex; gap: 11px; padding: 10px 10px; border-radius: $wm-radius-card; cursor: pointer; transition: background .15s ease; }
 .wm-conv:hover { background: $wm-bg-hover; }

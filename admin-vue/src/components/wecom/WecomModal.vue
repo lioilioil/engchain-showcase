@@ -3,7 +3,9 @@ import { watch, onMounted, onUnmounted } from 'vue'
 
 const props = defineProps({
   title: { type: String, default: '' },
-  visible: { type: Boolean, default: false }
+  visible: { type: Boolean, default: false },
+  // global：整页视图弹窗（fixed 全屏遮罩、居中）；panel：聊天工具栏窄栏内浮层（绝对定位、不越出工具栏）
+  scope: { type: String, default: 'global' }
 })
 const emit = defineEmits(['close'])
 
@@ -11,12 +13,12 @@ function onKey(e) { if (e.key === 'Escape') emit('close') }
 onMounted(() => window.addEventListener('keydown', onKey))
 onUnmounted(() => window.removeEventListener('keydown', onKey))
 watch(() => props.visible, (v) => {
-  document.body.style.overflow = v ? 'hidden' : ''
+  if (props.scope === 'global') document.body.style.overflow = v ? 'hidden' : ''
 })
 </script>
 
 <template>
-  <div v-if="visible" class="wm-modal-mask" @click.self="emit('close')">
+  <div v-if="visible" class="wm-modal-mask" :class="scope === 'panel' ? 'is-panel' : ''" @click.self="emit('close')">
     <div class="wm-modal">
       <div class="wm-modal-head">
         <span class="wm-modal-title">{{ title }}</span>
@@ -33,6 +35,15 @@ watch(() => props.visible, (v) => {
 <style lang="scss" scoped>
 .wm-modal-mask { position: fixed; inset: 0; background: rgba(17,24,39,.42); display: flex; align-items: center; justify-content: center; z-index: 2000; }
 .wm-modal { width: 420px; max-width: calc(100vw - 40px); background: #fff; border-radius: $wm-radius-panel; overflow: hidden; box-shadow: 0 20px 50px rgba(17,24,39,.25); }
+
+/* panel 模式：浮层约束在聊天工具栏窄栏内，遮罩与弹窗均不越出工具栏，不锁整页滚动 */
+.wm-modal-mask.is-panel { position: absolute; inset: 0; z-index: 30; background: rgba(17,24,39,.35); }
+.wm-modal-mask.is-panel .wm-modal { width: 100%; max-width: 252px; max-height: calc(100% - 24px); border-radius: $wm-radius-card; display: flex; flex-direction: column; }
+.wm-modal-mask.is-panel .wm-modal-body { overflow-y: auto; }
+.wm-modal-mask.is-panel .wm-modal-head { padding: 14px 14px 0; }
+.wm-modal-mask.is-panel .wm-modal-title { font-size: 14px; }
+.wm-modal-mask.is-panel .wm-modal-body { padding: 14px; }
+.wm-modal-mask.is-panel .wm-modal-foot { padding: 0 14px 14px; }
 .wm-modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 0; }
 .wm-modal-title { font-size: 16px; font-weight: 600; color: $color-text-primary; }
 .wm-modal-x { border: none; background: $color-info-bg; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: $color-text-placeholder; cursor: pointer; }

@@ -12,6 +12,7 @@
       <h2>合规审计</h2>
       <p class="page-desc">合规抽检记录台账：抽检对象、检查项、依据规则、结论与留痕（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">审计留痕对内可见；抽检人工执行，不设敏感词命中率等自动质检考核。问题项可转整改，生成待办与通知。</div>
@@ -141,11 +142,27 @@
         ['keyword', 'type', 'conclusion', 'auditor'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            auditNo: r.auditNo, target: r.target, targetType: M.meta.targetType[r.targetType] || r.targetType,
+            items: (r.items || []).length + ' 项', rule: r.rule,
+            conclusion: (M.meta.auditConclusion[r.conclusion] || {}).label || r.conclusion,
+            auditor: r.auditor, auditedAt: r.auditedAt
+          };
+        });
+        FA.exportCsv('合规审计台账.csv', rows, [
+          { prop: 'auditNo', label: '审计号' }, { prop: 'target', label: '抽检对象' }, { prop: 'targetType', label: '对象类型' },
+          { prop: 'items', label: '检查项数' }, { prop: 'rule', label: '依据规则' }, { prop: 'conclusion', label: '结论' },
+          { prop: 'auditor', label: '审计人' }, { prop: 'auditedAt', label: '审计时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/risk.json').then(function (data) {
+    FA.loadSafe('../../mock/risk.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       M.list = data.audit;
       fillSelects(); bindFilters(); renderStats(); renderTable();

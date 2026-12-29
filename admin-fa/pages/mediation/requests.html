@@ -12,6 +12,7 @@
       <h2>供需信息池</h2>
       <p class="page-desc">可撮合供需池，承接顾问 / 运营浏览画像并发起匹配；联系方式与完整资质受控（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：条目按认证等级与地区脱敏展示；联系方式回 App 受控页查看；本池为只读台账，不直接编辑条目。</div>
@@ -152,11 +153,26 @@
         ['keyword', 'side', 'category', 'region', 'cert', 'intent'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderStats(); renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            title: r.title, side: M.meta.side[r.side] || r.side, category: r.category, region: r.region,
+            workCondition: r.workCondition || '—', certLevel: M.meta.certLevel[r.certLevel] || r.certLevel,
+            intent: (INTENT_BADGE[r.intent] || [r.intent])[0], publishedAt: r.publishedAt
+          };
+        });
+        FA.exportCsv('供需信息池.csv', rows, [
+          { prop: 'title', label: '供需条目' }, { prop: 'side', label: '方向' }, { prop: 'category', label: '品类' },
+          { prop: 'region', label: '地区' }, { prop: 'workCondition', label: '工况' }, { prop: 'certLevel', label: '认证' },
+          { prop: 'intent', label: '意向' }, { prop: 'publishedAt', label: '发布时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/mediation.json').then(function (data) {
+    FA.loadSafe('../../mock/mediation.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.requests; M.meta = data.meta;
       fillSelects();
       renderStats();

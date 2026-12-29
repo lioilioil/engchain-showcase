@@ -12,6 +12,7 @@
       <h2>私域客户台账</h2>
       <p class="page-desc">私域沉淀客户列表，按阶段 / 意向 / 来源触点分组跟进；字段口径与企微 CRM 同源，敏感信息受控展示（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：手机号前台掩码、明文仅服务端持有；e1 旅程阶段与认证 / 入驻身份由 App 同源只读回写，私域侧不改写；行为标签来自会话 / 浏览事件，内部归因字段不进客户可见落地页。</div>
@@ -59,7 +60,7 @@
 
     function fillSelects() {
       var stageSel = document.getElementById('f-stage');
-      Object.entries(M.meta.stage).forEach(function ([v, t]) { stageSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
+      Object.entries(M.meta.stage).forEach(function ([v, t]) { var label = (t && t.label) ? t.label : t; stageSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + label + '</option>'); });
       var sideSel = document.getElementById('f-side');
       Object.entries(M.meta.side).forEach(function ([v, t]) { sideSel.insertAdjacentHTML('beforeend', '<option value="' + v + '">' + t + '</option>'); });
       var bindSel = document.getElementById('f-bind');
@@ -187,11 +188,31 @@
         document.getElementById('f-bind').value = '';
         renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            name: r.name, company: r.company || '个人客户', side: M.meta.side[r.side] || r.side, region: r.region,
+            cat: r.cat, workCondition: r.workCondition || '—', scale: r.scale || '—',
+            stage: (M.meta.stage[r.stage] || {}).label || r.stage, intent: M.meta.intent[r.intent] || r.intent,
+            source: M.meta.source[r.source] || r.source, bind: M.meta.bind[r.bind] || r.bind,
+            e1: M.meta.e1[r.e1] || r.e1, owner: r.owner,
+            status: r.paused ? '暂停联系' : (r.lastWake ? r.lastWake : '正常跟进')
+          };
+        });
+        FA.exportCsv('客户台账.csv', rows, [
+          { prop: 'name', label: '客户' }, { prop: 'company', label: '企业/单位' }, { prop: 'side', label: '类型' },
+          { prop: 'region', label: '地区' }, { prop: 'cat', label: '意向品类' }, { prop: 'workCondition', label: '工况' },
+          { prop: 'scale', label: '量级' }, { prop: 'stage', label: '阶段' }, { prop: 'intent', label: '意向' },
+          { prop: 'source', label: '来源' }, { prop: 'bind', label: '绑定' }, { prop: 'e1', label: 'e1旅程' },
+          { prop: 'owner', label: '负责顾问' }, { prop: 'status', label: '状态' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/leads.json').then(function (data) {
+    FA.loadSafe('../../mock/leads.json', '#tbl').then(function (data) {
+      if (!data) return;
       M = data;
       fillSelects();
       renderStats();

@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script data-theme-fix="1">(function(){try{var t=localStorage.getItem('engchain-theme');if(t==='dark')document.documentElement.setAttribute('data-theme','dark');}catch(e){}})();</script>
+<script data-engchain-basefix="2">
+(function(){
+function rm(){var a=document.querySelectorAll('base');for(var i=0;i<a.length;i++){if(!a[i].dataset.ef){a[i].parentNode.removeChild(a[i]);}}}
+var p=location.pathname,m=/^(\/app\/[^/]+)/.exec(p),pf=m?m[1]:"";var dir="pages/match/";var base;
+if(pf){base=pf+"/"+dir;}else{var q=p.indexOf("?")>-1?p.slice(0,p.indexOf("?")):p;base=q.slice(0,q.lastIndexOf("/")+1);}
+rm();var b=document.createElement("base");b.href=base;b.setAttribute("data-ef","1");document.head.insertBefore(b,document.head.firstChild);
+})();
+</script><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>匹配偏好 · 工程链</title>
+<link rel="stylesheet" href="../../../css/app.css?v=20261211a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M8%201.2%2013.2%203.3v4.1c0%203.1-2.2%205.5-5.2%206.4-3-.9-5.2-3.3-5.2-6.4V3.3L8%201.2Z%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.3%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cellipse%20cx%3D%226.55%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3Cellipse%20cx%3D%229.45%22%20cy%3D%228%22%20rx%3D%221.55%22%20ry%3D%221.05%22%20stroke%3D%22%23B08A3C%22%20stroke-width%3D%221.1%22%2F%3E%3C%2Fsvg%3E" />
+<link rel="stylesheet" href="../../../css/state.css">
+<style>
+/* ============ 匹配偏好页 · 页面级样式（复用 app.css 设计变量，明暗主题自适应） ============ */
+.pref-card { background: var(--bg-card); border: 1px solid var(--card-border, var(--line)); border-radius: 14px; padding: 16px; margin-bottom: 12px; }
+.pref-label { font-size: 13px; font-weight: 700; color: var(--text-1); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.pref-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.pref-head .pref-label { margin-bottom: 0; }
+.pref-meta { display: flex; align-items: center; gap: 10px; }
+.pref-count { font-size: 11px; color: var(--text-3); font-family: var(--font-num); }
+.pref-clear { font-size: 11px; color: var(--primary-dim); background: none; border: none; cursor: pointer; padding: 2px 4px; }
+.pref-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pref-chip { padding: 7px 14px; border-radius: 999px; font-size: 12px; cursor: pointer; border: 1px solid var(--line); color: var(--text-2); background: var(--bg); transition: all .15s; position: relative; user-select: none; -webkit-tap-highlight-color: transparent; }
+.pref-chip:active { transform: scale(.96); }
+.pref-chip.on { border-color: var(--primary); color: var(--primary-dim); background: var(--primary-soft); font-weight: 600; }
+.pref-chip .cnt { font-size: 10px; color: var(--text-3); margin-left: 4px; font-family: var(--font-num); }
+.pref-chip.on .cnt { color: var(--primary-dim); opacity: .75; }
+.pref-sub-note { font-size: 10.5px; color: var(--text-3); line-height: 1.6; margin-top: 10px; }
+.pref-sub-tag { font-size: 9px; font-weight: 700; letter-spacing: .05em; color: var(--primary-dim); background: var(--primary-soft); border: 1px solid var(--accent-line); padding: 2px 7px; border-radius: 999px; }
+
+/* ---- 实时匹配预览 ---- */
+.prev-card { border-radius: 14px; padding: 16px; margin-bottom: 12px; border: 1px solid var(--card-border, var(--line)); background: var(--bg-card); }
+.prev-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.prev-head .pref-label { margin-bottom: 0; }
+.prev-count { font-size: 11px; color: var(--text-3); font-family: var(--font-num); }
+.prev-list { display: flex; flex-direction: column; gap: 8px; }
+.prev-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); animation: pv-in .28s var(--e-out) both; text-decoration: none; color: inherit; }
+.prev-item:active { transform: scale(.985); border-color: var(--accent-line); }
+@keyframes pv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.pv-body { flex: 1; min-width: 0; }
+.pv-title { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-1); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-meta { font-size: 10.5px; color: var(--text-3); margin-top: 4px; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pv-mp { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-hint { flex: none; font-size: 9px; color: var(--primary-dim); background: var(--primary-soft); border-radius: 999px; padding: 1px 6px; margin-left: 2px; }
+.pv-score { flex: none; width: 56px; text-align: right; }
+.pv-num { font-family: var(--font-num); font-size: 15px; font-weight: 700; color: var(--primary-dim); }
+.pv-bar { margin-top: 3px; height: 3px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.pv-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary-dim), var(--primary)); }
+.prev-empty { text-align: center; padding: 26px 16px 18px; color: var(--text-3); font-size: 12px; line-height: 1.7; }
+.prev-empty .pv-total { font-family: var(--font-num); color: var(--primary-dim); font-weight: 700; }
+.pv-parent { font-size: 10px; opacity: .6; font-weight: 400; }
+
+/* ---- 底部操作 ---- */
+.pref-actions { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: var(--phone-w); max-width: 100%; display: flex; gap: 10px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); background: var(--bg-elev); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px -12px rgba(0,0,0,.18); z-index: var(--fa-z-pay); }
+.pref-reset { flex: 1; height: 46px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2); font-size: 14px; cursor: pointer; }
+.pref-reset:active { background: var(--bg-card-2); }
+.pref-save { flex: 2; height: 46px; border-radius:11px; border: none; background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: var(--btn-lift); transition: opacity .2s, transform .1s; }
+.pref-save:active { transform: scale(.985); }
+.pref-save:disabled { opacity: .6; }
+
+/* 保存结果 sheet 内卡片 */
+.sv-list { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 4px; }
+.sv-card { display: block; background: var(--bg-card-2); border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; text-decoration: none; color: inherit; }
+.sv-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.sv-title { font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text-1); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sv-meta { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+.sv-foot { margin-top: 14px; display: flex; gap: 10px; }
+.sv-cta { flex: 2; height: 44px; line-height: 44px; text-align: center; border-radius:11px; background: linear-gradient(180deg, var(--action), var(--action-deep)); color: var(--on-action); font-size: 14px; font-weight: 600; text-decoration: none; }
+.sv-stay { flex: 1; height: 44px; line-height: 44px; text-align: center; border-radius: 12px; border: 1px solid var(--line); background: var(--bg-card); color: var(--text-2); font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="navbar">
+    <button class="nav-back" onclick="history.back()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="nav-title">匹配偏好</div>
+    <div class="nav-right"></div>
+  </div>
+  <div class="scroll" style="padding:12px 16px 96px;">
+
+    <!-- 关注品类（多选，带活跃条目数） -->
+    <div class="pref-card">
+      <div class="pref-head">
+        <div class="pref-label">关注品类</div>
+        <div class="pref-meta">
+          <span class="pref-count" id="cat-count">已选 0 项</span>
+          <button type="button" class="pref-clear" id="cat-all">全选</button>
+          <button type="button" class="pref-clear" id="cat-clear">清空</button>
+        </div>
+      </div>
+      <div class="pref-chips" id="cat-chips"></div>
+      <div class="pref-sub-note">可多选；选中后下方自动展开对应品类细分。</div>
+    </div>
+
+    <!-- 品类细分（多选，跟随选中品类动态展开） -->
+    <div class="pref-card" id="sub-card" style="display:none;">
+      <div class="pref-head">
+        <div class="pref-label">品类细分 <span class="pref-sub-tag">进阶</span></div>
+        <div class="pref-meta"><span class="pref-count" id="sub-count">已选 0 项</span></div>
+      </div>
+      <div class="pref-chips" id="sub-chips"></div>
+      <div class="pref-sub-note">细分仅作用于已选品类内的信息；不选表示不限细分。</div>
+    </div>
+
+    <!-- 关注方向（单选） -->
+    <div class="pref-card">
+      <div class="pref-label">关注方向</div>
+      <div class="pref-chips" id="dir-chips">
+        <span class="pref-chip" data-v="">不限</span>
+        <span class="pref-chip" data-v="supply">供方 · 有资源/服务找客户</span>
+        <span class="pref-chip" data-v="demand">需方 · 找采购/合作</span>
+      </div>
+      <div class="pref-sub-note">方向仅作用于材料、设备、劳务、服务商、运输、资金投资等供需资源类；资质招商、建企买卖、企业招聘、求职人才类信息不按方向过滤，始终计入推荐。</div>
+    </div>
+
+    <!-- 画像依据（透明展示：身份 + 行为沉淀） -->
+    <div class="pref-card" id="profile-card">
+      <div class="pref-head">
+        <div class="pref-label">为你推断的偏好依据</div>
+        <button type="button" class="pref-clear" id="pref-clear-all">清空偏好与不感兴趣</button>
+      </div>
+      <div class="pref-sub-note" id="profile-summary">根据你的身份、所在地区，以及收藏、投递、解锁等行为自动汇总；可随时调整上方选项。</div>
+    </div>
+
+    <!-- 关注地区（单选，动态派生） -->
+    <div class="pref-card">
+      <div class="pref-label">关注地区</div>
+      <div class="pref-chips" id="loc-chips"></div>
+      <div class="pref-sub-note">地区选项按平台现有活跃信息自动生成，无数据的城市不展示。</div>
+    </div>
+
+    <!-- 实时匹配预览：随选择即时刷新 -->
+    <div class="prev-card">
+      <div class="prev-head">
+        <div class="pref-label">实时匹配预览</div>
+        <span class="prev-count" id="prev-count">命中 0 条</span>
+      </div>
+      <div class="prev-list" id="prev-list"></div>
+      <div class="prev-empty" id="prev-empty">当前为「不限」偏好：将按平台全部活跃信息推荐<br>选择品类 / 细分 / 方向 / 地区后，此处即时展示 Top 5 匹配结果</div>
+    </div>
+
+  </div>
+
+  <div class="pref-actions">
+    <button type="button" class="pref-reset" id="reset-btn">重置</button>
+    <button type="button" class="pref-save" id="save-btn" onclick="savePrefs()">保存并生成推荐</button>
+  </div>
+</div>
+
+<script src="../../../js/data.js?v=20261228b"></script>
+<script src="../../../js/common.js?v=20261228b"></script>
+<script src="../../../js/stores.js?v=20261219b"></script>
+<script src="../../../js/databus.js?v=20261219a"></script>
+<script src="../../../js/preference-engine.js?v=20261225c"></script>
+<script src="../../../js/mp-visitor.js?v=20261229d"></script>
+<script>
+(function () {
+  'use strict';
+  window.__ROOT__ = '../../../';
+
+  /* ============ 数据源 ============ */
+  var E = window.PreferenceEngine;
+  var pool = [];
+  try { pool = (window.MatchStore && MatchStore.pool()) || []; } catch (e) {}
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  var CAT_STAT = E.catStats();
+  var LOCS = E.locStats();
+
+  /* ============ 状态（draft = 未保存的当前表单；saved 取自画像存储） ============ */
+  var saved = E.readPrefs();
+  var draft = {
+    cats: saved.cats.slice(),
+    subs: saved.subs.slice(),
+    dir: saved.dir || '',
+    location: saved.location || ''
+  };
+
+  /* [Auth 连通] 从未保存过地区时，用已认证地域兜底默认选中 */
+  (function authRegionFallback() {
+    if (draft.location) return;
+    try {
+      if (window.AuthStore && AuthStore.read) {
+        var a = AuthStore.read() || {};
+        var en = a.enterprise || {};
+        var basic = (a.personalEntry && a.personalEntry.profile && a.personalEntry.profile.basic) || {};
+        var region = en.region || basic.location || '';
+        if (region) {
+          for (var i = 0; i < LOCS.length; i++) {
+            if (region.indexOf(LOCS[i].v) >= 0) { draft.location = LOCS[i].v; break; }
+          }
+        }
+      }
+    } catch (e) {}
+  })();
+
+  /* ============ 渲染 ============ */
+  var $ = function (id) { return document.getElementById(id); };
+
+  function catLabel(v) {
+    for (var i = 0; i < E.CATS.length; i++) if (E.CATS[i].v === v) return E.CATS[i].label;
+    return v;
+  }
+
+  /* 品类 */
+  function renderCats() {
+    var box = $('cat-chips');
+    box.innerHTML = E.CATS.map(function (c) {
+      var on = draft.cats.indexOf(c.v) >= 0;
+      var n = CAT_STAT[c.v] || 0;
+      return '<span class="pref-chip' + (on ? ' on' : '') + '" data-v="' + c.v + '">' + c.label + '<span class="cnt">' + n + '</span></span>';
+    }).join('');
+  }
+  function catCount() {
+    $('cat-count').textContent = '已选 ' + draft.cats.length + ' 项';
+  }
+
+  /* 品类细分：按选中品类从活跃数据聚合 */
+  function subOptions() { return E.subStats(draft.cats); }
+
+  function renderSubs() {
+    var card = $('sub-card');
+    var so = subOptions();
+    if (!draft.cats.length || !so.opts.length) {
+      card.style.display = 'none';
+      return;
+    }
+    card.style.display = '';
+    var box = $('sub-chips');
+    box.innerHTML = so.opts.map(function (s) {
+      var on = draft.subs.indexOf(s) >= 0;
+      var parent = (so.parents[s] || []).map(catLabel).join(' / ');
+      return '<span class="pref-chip' + (on ? ' on' : '') + '" data-v="' + esc(s) + '"><span class="pv-parent">' + esc(parent) + ' · </span>' + esc(s) + '</span>';
+    }).join('');
+    $('sub-count').textContent = '已选 ' + draft.subs.length + ' 项';
+  }
+
+  /* 方向 */
+  function renderDirs() {
+    document.querySelectorAll('#dir-chips .pref-chip').forEach(function (c) {
+      c.classList.toggle('on', c.dataset.v === draft.dir);
+    });
+  }
+
+  /* 地区 */
+  function renderLocs() {
+    var box = $('loc-chips');
+    box.innerHTML = '<span class="pref-chip' + (draft.location === '' ? ' on' : '') + '" data-v="">不限</span>' +
+      LOCS.map(function (l) {
+        var on = draft.location === l.v;
+        return '<span class="pref-chip' + (on ? ' on' : '') + '" data-v="' + esc(l.v) + '">' + esc(l.v) + '<span class="cnt">' + l.n + '</span></span>';
+      }).join('');
+  }
+
+  /* 画像依据：身份 + 行为沉淀汇总（只读展示） */
+  function renderProfileSummary() {
+    var box = $('profile-summary');
+    if (!box) return;
+    var bs = E.behaviorSummary();
+    var parts = [];
+    if (bs.city) parts.push('所在地区 ' + bs.city);
+    if (bs.inferredDir) parts.push(bs.inferredDir === 'supply' ? '供方身份' : '需方身份');
+    if (bs.cats.length) parts.push('常关注 ' + bs.cats.join('、'));
+    if (bs.locs.length) parts.push('常看 ' + bs.locs.join('、'));
+    var cnt = bs.counts || {};
+    var acts = [];
+    if (cnt.unlock) acts.push('解锁 ' + cnt.unlock + ' 条');
+    if (cnt.apply) acts.push('投递 ' + cnt.apply + ' 次');
+    if (cnt.favorite) acts.push('收藏 ' + cnt.favorite + ' 条');
+    if (acts.length) parts.push('行为：' + acts.join('、'));
+    box.textContent = parts.length ? '依据：' + parts.join(' · ' ) + '。上方勾选会优先于行为推断。' : '根据你的身份与所在地区推断；勾选上方品类、方向或地区后，将优先按你的选择推荐。';
+  }
+
+  /* ============ 实时匹配预览 ============ */
+  function hintsOf(it) {
+    var hints = [];
+    if (draft.cats.length && draft.cats.some(function (v) { return E.catHit(it, v); })) hints.push('品类');
+    var sub = it.sub || it.subType || it.subCate || '';
+    if (draft.subs.length && sub && draft.subs.indexOf(sub) >= 0) hints.push('细分');
+    if (draft.dir && E.effDir(it) === draft.dir) hints.push('方向');
+    var c = E.cityOf(it);
+    if (draft.location && c && (c === draft.location || String(it.location || '').indexOf(draft.location) >= 0)) hints.push('地区');
+    if (it.verified) hints.push('认证');
+    if (it.hot) hints.push('热门');
+    return hints;
+  }
+
+  function renderPreview() {
+    var hasPref = !!(draft.cats.length || draft.subs.length || draft.dir || draft.location);
+    var list = [];
+    if (hasPref) {
+      try {
+        list = pool.map(function (it) {
+          return { it: it, score: E.score(it, {}) };
+        }).sort(function (a, b) { return b.score - a.score; });
+      } catch (e) { list = []; }
+    }
+    var hit = hasPref ? list.filter(function (x) { return x.score > 0; }).length : pool.length;
+    $('prev-count').textContent = hasPref ? ('命中 ' + hit + ' 条') : ('全部 ' + pool.length + ' 条');
+    var top5 = list.slice(0, 5);
+    var box = $('prev-list'), empty = $('prev-empty');
+    if (!hasPref) {
+      box.innerHTML = '';
+      empty.innerHTML = '当前为「不限」偏好：将按平台全部活跃信息推荐<br>选择品类 / 细分 / 方向 / 地区后，此处即时展示 Top 5 匹配结果';
+      empty.style.display = '';
+      return;
+    }
+    if (!hit || !top5.length) {
+      box.innerHTML = '';
+      empty.innerHTML = '按当前偏好暂无命中信息<br>可放宽品类 / 细分 / 地区后重新查看';
+      empty.style.display = '';
+      return;
+    }
+    empty.style.display = 'none';
+    box.innerHTML = top5.map(function (x, i) {
+      var it = x.it;
+      var ed = E.effDir(it);
+      var tp = ed === 'supply' ? '供方' : '需方';
+      var cat = it.cat || '';
+      var loc = E.cityOf(it) || '全国';
+      var href = '../supply/detail.html?id=' + encodeURIComponent(it.id);
+      var hints = hintsOf(it).map(function (h) {
+        return '<span class="pv-hint">' + h + '</span>';
+      }).join('');
+      return '<a class="prev-item" href="' + href + '" style="animation-delay:' + (i * 45) + 'ms">' +
+        '<span class="badge ' + (ed==='supply'?'b-supply':'b-demand') + '">' + tp + '</span>' +
+        '<span class="pv-body">' +
+          '<span class="pv-title">' + esc(it.title || '') + '</span>' +
+          '<span class="pv-meta"><span class="pv-mp">' + esc(cat) + (it.sub ? ' · ' + esc(it.sub) : '') + ' · ' + esc(loc) + '</span>' + hints + '</span>' +
+        '</span>' +
+        '<span class="pv-score"><span class="pv-num">' + x.score + '%</span><span class="pv-bar"><i style="width:' + x.score + '%"></i></span></span>' +
+      '</a>';
+    }).join('');
+  }
+
+  /* ============ 事件绑定 ============ */
+  $('cat-chips').addEventListener('click', function (e) {
+    var chip = e.target.closest('.pref-chip');
+    if (!chip) return;
+    var v = chip.dataset.v;
+    var i = draft.cats.indexOf(v);
+    if (i >= 0) draft.cats.splice(i, 1); else draft.cats.push(v);
+    /* 细分联动：父品类取消时清理其下的已选细分 */
+    if (draft.cats.indexOf(v) < 0) {
+      var so = subOptions();
+      draft.subs = draft.subs.filter(function (s) { return so.opts.indexOf(s) >= 0; });
+    }
+    renderCats(); catCount(); renderSubs(); renderPreview();
+  });
+  $('cat-clear').addEventListener('click', function () {
+    draft.cats = []; draft.subs = [];
+    renderCats(); catCount(); renderSubs(); renderPreview();
+  });
+  $('cat-all').addEventListener('click', function () {
+    draft.cats = E.CATS.map(function (c) { return c.v; });
+    renderCats(); catCount(); renderSubs(); renderPreview();
+  });
+  $('sub-chips').addEventListener('click', function (e) {
+    var chip = e.target.closest('.pref-chip');
+    if (!chip) return;
+    var v = chip.dataset.v;
+    var i = draft.subs.indexOf(v);
+    if (i >= 0) draft.subs.splice(i, 1); else draft.subs.push(v);
+    renderSubs(); renderPreview();
+  });
+  $('dir-chips').addEventListener('click', function (e) {
+    var chip = e.target.closest('.pref-chip');
+    if (!chip) return;
+    draft.dir = chip.dataset.v;
+    renderDirs(); renderPreview();
+  });
+  $('loc-chips').addEventListener('click', function (e) {
+    var chip = e.target.closest('.pref-chip');
+    if (!chip) return;
+    draft.location = chip.dataset.v;
+    renderLocs(); renderPreview();
+  });
+  $('reset-btn').addEventListener('click', function () {
+    draft.cats = []; draft.subs = []; draft.dir = ''; draft.location = '';
+    renderCats(); catCount(); renderSubs(); renderDirs(); renderLocs(); renderPreview();
+  });
+  $('pref-clear-all').addEventListener('click', function () {
+    if (window.UI && UI.sheet) {
+      var sh = UI.sheet();
+      sh.setText('清空偏好与不感兴趣');
+      sh.html('<div class="prev-empty">将清除你保存的偏好勾选，以及「不感兴趣」的记录；收藏、投递、解锁等历史行为保留，仍会作为推断参考。</div>');
+      var foot = '<div class="sv-foot"><button class="sv-stay" onclick="UI.closeSheet()">取消</button><button class="sv-cta" id="pref-confirm-clear">确认清空</button></div>';
+      sh.html(sh.html() + foot);
+      sh.show();
+      document.getElementById('pref-confirm-clear').addEventListener('click', function () {
+        E.clearAll();
+        draft.cats = []; draft.subs = []; draft.dir = ''; draft.location = '';
+        renderCats(); catCount(); renderSubs(); renderDirs(); renderLocs(); renderPreview(); renderProfileSummary();
+        UI.closeSheet();
+        if (window.UI && UI.toast) UI.toast.ok('偏好已清空');
+      });
+    } else {
+      E.clearAll();
+      draft.cats = []; draft.subs = []; draft.dir = ''; draft.location = '';
+      renderCats(); catCount(); renderSubs(); renderDirs(); renderLocs(); renderPreview(); renderProfileSummary();
+    }
+  });
+
+  /* ============ 保存并生成推荐 ============ */
+  window.savePrefs = function () {
+    var btn = $('save-btn');
+    if (btn && btn.disabled) return;
+    if (btn) { btn.disabled = true; btn.textContent = '生成中…'; }
+    try {
+      var so = subOptions();
+      var validSubs = draft.subs.filter(function (s) { return so.opts.indexOf(s) >= 0; });
+      var newPrefs = E.savePrefs({
+        cats: draft.cats.slice(),
+        subs: validSubs,
+        dir: draft.dir,
+        location: draft.location
+      });
+      var feed = (window.MatchStore && MatchStore.read) ? (MatchStore.read().feed || []) : [];
+      var summary = (newPrefs.cats.length ? '品类 ' + newPrefs.cats.length + ' 项' : '品类不限') +
+        (validSubs.length ? '·细分 ' + validSubs.length + ' 项' : '') +
+        ' · ' + (newPrefs.dir === 'supply' ? '供方 · 找客户' : newPrefs.dir === 'demand' ? '需方 · 找合作' : '方向不限') +
+        ' · ' + (newPrefs.location || '地区不限');
+      draft.cats = newPrefs.cats; draft.subs = validSubs; draft.dir = newPrefs.dir; draft.location = newPrefs.location;
+      renderPreview(); renderProfileSummary();
+      if (window.UI && UI.toast) UI.toast.ok('偏好已保存：' + summary);
+      else if (window.alert) alert('偏好已保存');
+      showResultSheet(feed.slice(0, 5), summary);
+    } catch (err) {
+      if (btn) { btn.disabled = false; btn.textContent = '保存并生成推荐'; }
+      if (window.UI && UI.toast) UI.toast.err('保存失败，请重试');
+      return;
+    }
+    if (btn) { btn.disabled = false; btn.textContent = '保存并生成推荐'; }
+  };
+
+  /* 保存结果半屏弹窗：新推荐卡片 + 去消息中心 */
+  function showResultSheet(feed, summary) {
+    if (!window.UI || !UI.sheet) return;
+    var sh = UI.sheet();
+    sh.setText('智能推荐已生成');
+    var rows = '<div class="sv-list">' + (feed.length ? feed.map(function (f) {
+      var tp = f.type === 'supply' ? '供方' : '需方';
+      var href = '../supply/detail.html?id=' + encodeURIComponent(f.sourceId != null ? f.sourceId : f.id);
+      return '<a class="sv-card" href="' + href + '">' +
+        '<div class="sv-top"><span class="badge ' + (f.type === 'supply' ? 'b-supply' : 'b-demand') + '">' + tp + '</span></div>' +
+        '<div class="sv-title">' + esc(f.title || '') + '</div>' +
+        '<div class="sv-meta">' + esc(f.cat || '') + (f.location ? ' · ' + esc(f.location) : '') + '</div>' +
+      '</a>';
+    }).join('') : '<div class="prev-empty">按当前偏好暂无命中信息<br>可放宽品类 / 地区后重新生成</div>') + '</div>';
+    var foot = '<div class="sv-foot"><a class="sv-cta" href="../message/index.html">去消息中心查看全部</a><button class="sv-stay" onclick="UI.closeSheet()">留在本页</button></div>';
+    sh.html(rows + foot);
+    sh.show();
+  }
+
+  /* ============ 首屏渲染 ============ */
+  renderCats(); catCount(); renderSubs(); renderDirs(); renderLocs(); renderPreview(); renderProfileSummary();
+})();
+</script>
+</body>
+</html>

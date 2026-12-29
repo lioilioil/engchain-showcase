@@ -5,8 +5,9 @@
    旧版数字索引（渐变预设）自动回退为首字母文字头像，不报错。
    ============================================================================ */
 (function () {
-  // 页面位于 pages/profile/ 下，资产前缀为 ../../
-  var BASE = '../../assets/me/avatars/';
+  // 资产前缀按页面距仓库根深度推导：母版二级深 ../../，小程序副本三级深 ../../../
+  var ROOT = (function(){ try { var p = location.pathname, i = p.indexOf('/pages/'); return i < 0 ? '' : '../'.repeat(p.slice(i + 6).split('/').filter(Boolean).length); } catch (e) { return ''; } })();
+  var BASE = ROOT + 'assets/me/avatars/';
 
   var LIST = [
     { file: 'ox-01.jpg',    label: '黄牛 · 酋长',   species: '牛' },

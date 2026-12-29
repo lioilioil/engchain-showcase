@@ -12,6 +12,7 @@
       <h2>供方库</h2>
       <p class="page-desc">供方 / 服务商主体档案库，看主营品类、认证等级、信用分与评价摘要（Mock 演示）</p>
     </div>
+    <button class="btn btn-sm" id="btn-export">导出</button>
   </div>
 
   <div class="note">口径：信用分仅取平台内已提交评价均分归一；无评价不出分；履约闭环未接入不计权。敏感证件与联系方式脱敏留存。</div>
@@ -177,11 +178,26 @@
         ['keyword', 'category', 'region', 'cert', 'level', 'status'].forEach(function (k) { document.getElementById('f-' + k).value = ''; });
         renderStats(); renderTable();
       });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var rows = filtered().map(function (r) {
+          return {
+            name: r.name, category: r.category, region: r.region, certLevel: M.meta.certLevel[r.certLevel] || r.certLevel,
+            creditScore: r.creditScore, creditLevel: (LEVEL_BADGE[r.creditLevel] || [r.creditLevel])[0],
+            reviewCount: r.reviewCount, status: M.meta.sellerStatus[r.status] || r.status, enteredAt: r.enteredAt
+          };
+        });
+        FA.exportCsv('供方库.csv', rows, [
+          { prop: 'name', label: '主体名称' }, { prop: 'category', label: '主营品类' }, { prop: 'region', label: '地区' },
+          { prop: 'certLevel', label: '认证' }, { prop: 'creditScore', label: '信用分' }, { prop: 'creditLevel', label: '信用等级' },
+          { prop: 'reviewCount', label: '评价数' }, { prop: 'status', label: '状态' }, { prop: 'enteredAt', label: '入驻时间' }
+        ]);
+      });
     }
 
     FA.skeleton('#tbl', 6);
 
-    FA.load('../../mock/mediation.json').then(function (data) {
+    FA.loadSafe('../../mock/mediation.json', '#tbl').then(function (data) {
+      if (!data) return;
       M.list = data.sellers; M.meta = data.meta;
       fillSelects();
       renderStats();
